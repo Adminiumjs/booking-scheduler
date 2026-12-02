@@ -169,6 +169,21 @@ export function linkRefs(config: PublicConfig, tables: Readonly<Record<string, s
   };
 }
 
+/**
+ * The boxes a booking's write carries, each only through a door that takes its column (V9: a page newer than the
+ * install's manifest must not send a column the door would refuse) and only when ticked:
+ *   - the review box, the person's standing "no" (cQ10);
+ *   - the box for texts, a yes for the number typed (plan 80);
+ *   - the early-start tick (plan 84 Q17), only ever `true`.
+ */
+export function boxesFor(writable: readonly string[], ticked: { noReview?: boolean | undefined; texts?: boolean | undefined; early?: boolean | undefined }): Record<string, true> {
+  return {
+    ...(writable.includes("no_review_request") && ticked.noReview === true ? { no_review_request: true as const } : {}),
+    ...(writable.includes("texts_ok") && ticked.texts === true ? { texts_ok: true as const } : {}),
+    ...(writable.includes("early_start") && ticked.early === true ? { early_start: true as const } : {}),
+  };
+}
+
 // ── where a session is kept ─────────────────────────────────────────────────
 
 type Store = { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void };
@@ -407,14 +422,7 @@ export class LumenDoor {
     const refs = await this.refs();
     const { no_review: noReview, texts, early, ...sent } = values;
     const config = await this.client.config();
-    // The box is the person's standing "no" (cQ10), through the door's own column.
-    const writable = config.refs[refs.doors[door]]?.writable ?? [];
-    const takesBox = writable.includes("no_review_request");
-    // The box for texts is its own column: a yes to texts about this booking, for the number typed (plan 80). Never sent unticked.
-    const takesTexts = writable.includes("texts_ok") && texts === true && sent.phone !== undefined;
-    // The early-start tick: only ever true, and only through a door that takes it (V9).
-    const takesTick = writable.includes("early_start") && early === true;
-    const write = { ...sent, ...(takesBox && noReview === true ? { no_review_request: true } : {}), ...(takesTexts ? { texts_ok: true } : {}), ...(takesTick ? { early_start: true } : {}), client_key: clientKey };
+    const write = { ...sent, ...boxesFor(config.refs[refs.doors[door]]?.writable ?? [], { noReview, texts: texts === true && sent.phone !== undefined, early }), client_key: clientKey };
     const kids = {
       ...(children?.codes !== undefined && children.codes.length > 0 ? { booking_codes: children.codes.map((typed) => ({ values: { typed } })) } : {}),
       ...(children?.card ? { payments: [{ values: { card_code: children.card } }] } : {}),
