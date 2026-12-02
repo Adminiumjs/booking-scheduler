@@ -59,7 +59,7 @@ describe.skipIf(skip !== null)(`the hourly limit on the desk${skip === null ? ""
           const reply = await tab.raw<{ time: string; state: string }[]>("GET", `/api/v1/public/availability/${availability}?kind=${String(service["id"])}&date=${day}`);
           const free = reply.status === 200 ? reply.body.data.find((slot) => slot.state === "free") : undefined;
           if (free === undefined) continue;
-          return tab.create(door, { values: { service_id: service["id"], starts_at: pdt(day, free.time), name: "Limit Guest", email: `limit.${randomBytes(6).toString("hex")}@lumen-guests.dev`, language: "en-US", channel: "page" } });
+          return tab.create(door, { values: { service_id: service["id"], starts_at: pdt(day, free.time), name: "Limit Guest", email: `limit.${randomBytes(6).toString("hex")}@lumen-guests.dev`, language: "en-US", channel: "page", early_start: true } });
         }
         throw new Error("no free time in the window");
       };
