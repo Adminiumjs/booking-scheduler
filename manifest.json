@@ -92,7 +92,10 @@
         "policy": "/policy",
         "privacy": "/privacy",
         "terms": "/terms",
-        "review": "/review"
+        "review": "/review",
+        "legalNotice": "/legal-notice",
+        "withdrawal": "/withdrawal",
+        "withdraw": "/withdraw"
       },
       "instances": true,
       "embed": {

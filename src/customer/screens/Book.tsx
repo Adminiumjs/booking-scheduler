@@ -12,12 +12,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { A, useApp, type Service } from "../app.tsx";
 import type { Booked, Held, Row } from "../door.ts";
 import { addDays, dayNumber, dayOf, firstName, fmtDay, fmtMoney, fmtRange, fmtTime, hhmm, initials, momentOf, monthShort, weekdayShort } from "../format.ts";
+import { AcceptLine, ContractButton, useLegal } from "../legal.tsx";
 import { Blank, Err, Icon, Rows } from "../parts.tsx";
 import { doorFor, dueNow, letGoLine, looksLikeEmail, nearestTimes, nextFreeDay, partOf, refusalOf, usesLeft, type DayPart, type Refusal, type StripDay } from "../rules.ts";
 import { NAME_MAX } from "../../limits.ts";
 import { lookAtPhone, textsPossible } from "../phone.ts";
 import { keepBooking } from "../session.ts";
 import type { Word } from "../words/index.ts";
+
+/** The withdrawal period: a visit less than this after the booking asks for the early-start tick (plan 84 Q17). */
+const WITHDRAWAL_MS = 14 * 24 * 3_600_000;
 
 const STRIP = 14;
 const ANYONE = "any";
@@ -79,6 +83,7 @@ function useStrip(serviceId: string | null, who: string | null, exclude: string 
 
 export default function Book({ move }: { move?: MoveTarget }) {
   const app = useApp();
+  const legal = useLegal();
   const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast } = app;
   const today = dayOf(clock, new Date(now()).toISOString());
 
@@ -109,6 +114,11 @@ export default function Book({ move }: { move?: MoveTarget }) {
   const [packs, setPacks] = useState<Row[]>([]);
   const [replayed, setReplayed] = useState(false);
   const [usePack, setUsePack] = useState(route.query.get("pack"));
+  // Plan 84 (Q17): the early-start tick, whether this install's door takes it (V9), and whether Adminium asked for it.
+  const [early, setEarly] = useState(false);
+  const [tickErr, setTickErr] = useState(false);
+  const [takesTick, setTakesTick] = useState(false);
+  const [serverAsked, setServerAsked] = useState(false);
   const [useCard, setUseCard] = useState<string | null>(null);
   const [wl, setWl] = useState<"idle" | "form" | "added">("idle");
   const [wlForm, setWlForm] = useState({ name: String(me?.["name"] ?? ""), email: String(me?.["email"] ?? "") });
@@ -212,7 +222,6 @@ export default function Book({ move }: { move?: MoveTarget }) {
   }, [step, service, day, time, teamId, door0, me, held, door, clock, locale, frame]);
   const due = service === null ? 0 : dueNow(service, door0);
   const coveredByPack = pack !== null;
-  const payNow = coveredByPack ? 0 : due;
   const paused = service !== null && door0 === null;
 
   const payRow = () => {
@@ -223,6 +232,30 @@ export default function Book({ move }: { move?: MoveTarget }) {
   };
   const whenText = day === null ? "—" : time === null ? fmtDay(clock, day) : `${fmtDay(clock, day)} · ${service === null ? fmtTime(clock, time) : fmtRange(clock, time, time + service.minutes)}`;
   const policy = [t("policyShort", { n: studio.cancelHours }), coveredByPack || useCard !== null ? t("policyUse") : due > 0 ? (service?.online === "full" ? t("policyFull") : t("policyDeposit")) : null].filter((x) => x !== null).join(" ");
+
+  // When the tick is asked for, as Adminium decides it (`early_start_needed`): not leisure, and the visit less than 14
+  // days away; or a visit from a pack bought less than 14 days before it (the signed-in customer's own last pack).
+  const slotAt = day !== null && time !== null ? new Date(momentOf(clock, day, time)).getTime() : null;
+  const packBought = me?.["pack_bought_at"] ? Date.parse(String(me["pack_bought_at"])) : Number.NaN;
+  const needsTick =
+    !moving &&
+    service !== null &&
+    slotAt !== null &&
+    ((!service.leisure && slotAt - now() < WITHDRAWAL_MS) || (coveredByPack && !Number.isNaN(packBought) && slotAt - packBought < WITHDRAWAL_MS));
+  const askTick = takesTick && (needsTick || serverAsked);
+  useEffect(() => {
+    if (door0 === null || moving) return;
+    let on = true;
+    void door
+      .takesTick(door0)
+      .catch(() => false)
+      .then((yes) => {
+        if (on) setTakesTick(yes);
+      });
+    return () => {
+      on = false;
+    };
+  }, [door, door0, moving]);
 
   const pickService = (s: Service) => {
     setService(s);
@@ -290,6 +323,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
       document.getElementById(bad.name === true ? "lm-name" : "lm-email")?.focus();
       return;
     }
+    if (askTick && !early) {
+      setTickErr(true);
+      document.getElementById("lm-early")?.focus();
+      announce(legal.l("tickError"));
+      return;
+    }
     setSaving(true);
     setRefused(null);
     const values = {
@@ -304,6 +343,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
       channel: frame === null ? ("page" as const) : ("embed" as const),
       no_review: form.noReview,
       texts: textsReady && form.texts && textsPossible(lookAtPhone(form.phone)),
+      early: askTick && early,
     };
     const sig = JSON.stringify([values, usePack, useCard]);
     if (clientKey.current?.sig !== sig) clientKey.current = { sig, key: door.newKey() };
@@ -315,7 +355,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
     } catch (error) {
       const why = refusalOf(error, door.signedIn());
       if (why === "taken" || why === "no-longer-fits") await backToDay(time, why === "taken" ? "taken" : "noLongerFits");
-      else setRefused(why);
+      else if (why === "early-start") {
+        // Adminium asked for the tick where the page did not: drawn now, its error on it.
+        setServerAsked(true);
+        setTickErr(true);
+        requestAnimationFrame(() => document.getElementById("lm-early")?.focus());
+      } else setRefused(why);
     } finally {
       setSaving(false);
     }
@@ -974,10 +1019,40 @@ export default function Book({ move }: { move?: MoveTarget }) {
             ) : null}
             {step === 4 && frameWait === null ? (
               <div className="lm-col" style={{ padding: "0 20px 20px", gap: 10 }}>
-                <button type="button" className="lm-btn primary large" disabled={saving || paused} onClick={() => void confirm()}>
-                  {saving ? <Icon name="loader-circle" size={17} className="lm-spin" /> : null}
-                  {payNow > 0 ? (service.online === "full" ? t("toPayment") : t("toDeposit")) : t("confirm")}
-                </button>
+                {/* Plan 84: a leisure booking on a set date says it carries no right of withdrawal (§ 312g(2) no. 9). */}
+                {service.leisure && !coveredByPack ? (
+                  <p className="lm-locked" data-locked="noWithdrawal">
+                    {legal.locked.noWithdrawal}
+                  </p>
+                ) : null}
+                {/* The early-start tick (Q17): required where Adminium asks for it, its words locked. */}
+                {askTick ? (
+                  <div className="lm-tick">
+                    <label className="lm-check" data-invalid={tickErr ? "" : undefined}>
+                      <input
+                        id="lm-early"
+                        type="checkbox"
+                        required
+                        checked={early}
+                        aria-invalid={tickErr}
+                        aria-describedby={tickErr ? "lm-early-req lm-early-err" : "lm-early-req"}
+                        onChange={(e) => {
+                          setEarly(e.target.checked);
+                          if (e.target.checked) setTickErr(false);
+                        }}
+                      />
+                      <span>
+                        <span data-locked="earlyStart">{legal.locked.earlyStart}</span>
+                        <span id="lm-early-req" className="lm-tick-req">
+                          {legal.locked.earlyRequired}
+                        </span>
+                      </span>
+                    </label>
+                    {tickErr ? <Err id="lm-early-err">{legal.l("tickError")}</Err> : null}
+                  </div>
+                ) : null}
+                <AcceptLine />
+                <ContractButton kind={coveredByPack ? "book" : "bookPay"} busy={saving} disabled={saving || paused} onClick={() => void confirm()} />
                 {paused ? (
                   <div className="lm-note warn">
                     <Icon name="info" size={16} />

@@ -51,6 +51,10 @@ export const CUSTOMER_ROUTES = {
   privacy: "/privacy",
   terms: "/terms",
   review: "/review",
+  // Plan 84: the legal notice, the withdrawal information, and "Cancel a contract". Never in `EMBED.paths` (S21).
+  legalNotice: "/legal-notice",
+  withdrawal: "/withdrawal",
+  withdraw: "/withdraw",
 };
 
 /**

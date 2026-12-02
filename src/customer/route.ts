@@ -20,6 +20,9 @@ export type Screen =
   | "policy"
   | "privacy"
   | "terms"
+  | "legalNotice"
+  | "withdrawal"
+  | "withdraw"
   | "expired"
   | "notFound";
 
@@ -44,10 +47,17 @@ const PATHS: Record<string, Screen> = {
   "/policy": "policy",
   "/privacy": "privacy",
   "/terms": "terms",
+  // Plan 84: the legal notice, the withdrawal information, and "Cancel a contract". Never framed (S21).
+  "/legal-notice": "legalNotice",
+  "/withdrawal": "withdrawal",
+  "/withdraw": "withdraw",
   "/expired": "expired",
 };
 
 export const pathOf = (screen: Screen): string => Object.entries(PATHS).find(([, s]) => s === screen)?.[0] ?? "/";
+
+/** The pages every customer surface keeps open, a closed one too (plan 84 Q16): the legal pages and "Cancel a contract". */
+export const LEGAL_SCREENS: readonly Screen[] = ["legalNotice", "withdrawal", "withdraw", "privacy", "terms", "policy"];
 
 /** The screens a frame may show (cQ7). `/b` and everything with a person's details never are. */
 export const FRAMED_SCREENS: readonly Screen[] = ["home", "book", "reviews"];

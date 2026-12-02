@@ -53,10 +53,13 @@ export type Refusal =
   | "off" // online booking is off
   | "rate" // too many tries
   | "network"
+  | "early-start" // the early-start tick was needed and not given (plan 84 Q17)
   | "unknown";
 
 export function refusalOf(error: unknown, signedIn: boolean): Refusal {
   if (!(error instanceof PublicApiError)) return "unknown";
+  // Adminium refuses a booking that needed the early-start tick by the rule that holds it, whatever the code says it with.
+  if (JSON.stringify(error.params ?? {}).includes("early_start")) return "early-start";
   const reason = typeof error.params["reason"] === "string" ? error.params["reason"] : null;
   switch (error.code) {
     case "PUBLIC_SLOT_FULL":

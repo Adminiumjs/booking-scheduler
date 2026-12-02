@@ -9,6 +9,7 @@ import { rememberPayReturn } from "@adminiumjs/public-client/frame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useApp, yes } from "../app.tsx";
+import { AcceptLine, ContractButton } from "../legal.tsx";
 import type { Row } from "../door.ts";
 import { dayOf, firstName, fmtDay, fmtMoment, fmtMoney, fmtTime, fmtWhen, minutesOf } from "../format.ts";
 import { Blank, Icon, Tile } from "../parts.tsx";
@@ -315,7 +316,6 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
     return [t("freeUntil", { when: fmtMoment(clock, b.freeUntil) }), after].filter((x) => x !== null).join(" ");
   };
   const policyText = policy();
-  const payLabel = b.payMode === "full" ? t("payFullAmt", { amt: money(b.payDue) }) : t("payDepAmt", { amt: money(b.payDue) });
 
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 680 }}>
@@ -431,10 +431,8 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {actions.includes("pay") ? (
-            <button type="button" className="lm-btn primary mid" style={{ flex: "1 1 160px" }} disabled={paying} onClick={() => void startPay()}>
-              <Icon name={paying ? "loader-circle" : "lock"} size={16} {...(paying ? { className: "lm-spin" } : {})} />
-              {b.payDue > 0 ? payLabel : t("confirm")}
-            </button>
+            // Plan 84: paying for a held time makes the contract; the amount is in the rows above, never on the button.
+            <ContractButton kind="bookPay" size="mid" style={{ flex: "1 1 160px" }} busy={paying} disabled={paying} onClick={() => void startPay()} />
           ) : null}
           {actions.includes("move") ? (
             <button type="button" className="lm-btn mid" style={{ flex: "1 1 140px" }} onClick={onMove}>
@@ -563,9 +561,8 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
             {problem}
           </div>
         )}
-        <button type="button" className="lm-btn primary large" disabled={busy} onClick={() => void take()}>
-          {due > 0 ? (full ? t("payFullAmt", { amt: fmtMoney(clock, due) }) : t("payToBook", { amt: fmtMoney(clock, due) })) : t("bookIt")}
-        </button>
+        <AcceptLine />
+        <ContractButton kind="bookPay" busy={busy} disabled={busy} onClick={() => void take()} />
       </div>
     </main>
   );
