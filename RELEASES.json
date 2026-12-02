@@ -12,6 +12,12 @@
       "version": "0.2.1",
       "integrity": "sha512-t0acOsWJlCrVmzEu0ZXarXbFRMdTWgXpdxRlj1KQCTx9d8qce/wpl3PZdy8jZ4MQ8LmQTFqA/chT53X4kve8IQ==",
       "publishedAt": "2026-11-24T23:48:41.000Z"
+    },
+    {
+      "name": "@adminiumjs/app-bookings",
+      "version": "0.2.2",
+      "integrity": "sha512-7ILTHawYZbdLaauqRD3ePuzK+qg69g6tYH++NRhTLkXHFbcEHBjKPGsBOSh9ULkU/jlj6QTcPk6Sc485Lv2/yg==",
+      "publishedAt": "2026-12-02T19:17:00.000Z"
     }
   ]
 }
