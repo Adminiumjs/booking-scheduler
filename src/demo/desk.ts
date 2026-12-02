@@ -81,6 +81,8 @@ export class DemoDesk implements DeskDoor {
         bookings: all("bookings").sort((a, b) => String(a["starts_at"]).localeCompare(String(b["starts_at"])) || Number(a.id) - Number(b.id)),
         payments: all("payments"),
         messages: all("messages"),
+        // The demo has no "Cancel a contract" rows: its Today shows none to check.
+        withdrawals: [],
         reviews: { reviews: all("reviews").sort((a, b) => String(b["submitted_at"]).localeCompare(String(a["submitted_at"]))), totals: [] },
         offers: this.offers(),
         calendars,
@@ -279,6 +281,10 @@ export class DemoDesk implements DeskDoor {
 
   saveSettings(settings: Row, values: Record<string, unknown>): Promise<Row> {
     return this.save("settings", settings.id, values);
+  }
+
+  saveWithdrawal(row: Row, values: { booking_id?: Id | null; checked?: boolean; staff_note?: string | null }): Promise<Row> {
+    return Promise.resolve({ ...row, ...values });
   }
 
   addClosure(values: { from_date: string; to_date: string; name: string }): Promise<Row> {

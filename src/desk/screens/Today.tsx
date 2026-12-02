@@ -3,14 +3,14 @@
  * someone. Every line opens what it talks about, and every figure is counted
  * from the rows.
  */
-import { CalendarSync, ChevronRight, Hourglass, ListOrdered, Rocket, ShieldAlert, Star, TriangleAlert, Wallet } from "lucide-react";
+import { CalendarSync, ChevronRight, FileX, Hourglass, ListOrdered, Rocket, Scale, ShieldAlert, Star, TriangleAlert, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useData, useEnv, useRun } from "../env.tsx";
 import { byId, calendarName, endOf, firstName, kindOf, letGoAt, movesOf, needsOf, ON_THE_DAY, startOf, type Need } from "../facts.ts";
 import { useFmt, type Fmt } from "../format.ts";
 import { useDeskT, type DeskT } from "../i18n/index.ts";
-import { go, newBooking, openBooking, useDesk } from "../store.ts";
+import { go, newBooking, openBooking, openSheet, useDesk } from "../store.ts";
 import { dayIn } from "../time.ts";
 import { Chip, Fig } from "../ui.tsx";
 import { num, same, text, type Row } from "../wire.ts";
@@ -108,6 +108,9 @@ const ICONS: Record<Need["kind"], ReactNode> = {
   waiting: <ListOrdered size={16} />,
   reviews: <Star size={16} />,
   firstRun: <Rocket size={16} />,
+  legal: <Scale size={16} />,
+  withdrawal: <FileX size={16} />,
+  owedBack: <Wallet size={16} />,
 };
 
 /** The busy time a clash sits in, when the sync's blocks were read; the overlap itself otherwise. */
@@ -226,12 +229,66 @@ function NeedRow({ need }: { need: Need }) {
       words = t("needs.reviews", {}, need.count);
       open = () => go("reviews");
       break;
+    case "legal":
+      words = t(need.gap === "legalNotice" ? "needs.legalNotice" : "needs.withdrawal");
+      open = () => go("settings", { settingsTab: "legal" });
+      break;
+    case "withdrawal": {
+      // Plan 84: a "Cancel a contract", as the customer typed it. Nothing was looked up; the match is a hint for the staff.
+      const { row, booking, sale } = need;
+      const received = row["received_at"] === null || row["received_at"] === undefined ? "" : `${fmt.day(row["received_at"])}, ${fmt.time(row["received_at"])}`;
+      words = t("needs.withdrawn", { ref: text(row["number"]) ?? "", name: text(row["name"]) ?? "", when: received, typed: text(row["order_ref"]) ?? "" });
+      if (booking !== undefined) open = () => openBooking(booking.id);
+      const leisure = booking !== undefined && booking["leisure"] === true;
+      acts = (
+        <>
+          <span className="lm-need-lines">
+            {row["scope"] === "some" && <span>{t("needs.withdrawnPart", { which: text(row["which"]) ?? "" })}</span>}
+            <span>{booking !== undefined ? t("needs.withdrawnBooking", { code: text(booking["code"]) ?? "" }) : sale ? t("needs.withdrawnSale") : t("needs.withdrawnNoMatch")}</span>
+            {leisure && <span>{t("needs.withdrawnLeisure")}</span>}
+            {need.receiptFailed && <span className="is-warn">{t("needs.receiptFailed")}</span>}
+          </span>
+          {booking !== undefined && (
+            <button type="button" className="lm-btn" onClick={() => openBooking(booking.id)}>
+              {t("needs.openBooking")}
+            </button>
+          )}
+          <button
+            type="button"
+            className="lm-btn lm-btn--ink"
+            disabled={busy}
+            onClick={() =>
+              void run(async (d) => {
+                await d.saveWithdrawal(row, { ...(booking !== undefined && (row["booking_id"] === null || row["booking_id"] === undefined) ? { booking_id: booking.id } : {}), checked: true });
+                return t("toast.checked");
+              })
+            }
+          >
+            {t("needs.check")}
+          </button>
+        </>
+      );
+      break;
+    }
+    case "owedBack": {
+      const { booking } = need;
+      words = t("needs.owedBack", { cust: text(booking["name"]) ?? t("common.noName"), code: text(booking["code"]) ?? "", amt: fmt.money(booking["paid"]) });
+      open = () => openBooking(booking.id);
+      // The studio's existing refund, which asks first (CD59): never a refund by itself.
+      acts =
+        door.payments()?.refund === true ? (
+          <button type="button" className="lm-btn lm-btn--ink" onClick={() => openSheet({ kind: "refund", bookingId: booking.id })}>
+            {t("needs.refund")}
+          </button>
+        ) : null;
+      break;
+    }
     case "firstRun":
       words = t("needs.firstRun", { list: need.missing.map((gap) => t(gap === "hours" ? "needs.gap.hours" : gap === "service" ? "needs.gap.service" : "needs.gap.person")).join(", ") });
       open = () => go(need.missing[0] === "service" ? "services" : need.missing[0] === "person" ? "team" : "settings");
       break;
   }
-  const warn = ["clash", "reconnect", "paying", "letGo", "lateMoney", "limit"].includes(need.kind);
+  const warn = ["clash", "reconnect", "paying", "letGo", "lateMoney", "limit", "legal", "withdrawal", "owedBack"].includes(need.kind);
   return (
     <div className="lm-need">
       <span className={`lm-need-ico${warn ? " is-warn" : ""}`} aria-hidden="true">
