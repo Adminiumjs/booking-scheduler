@@ -1,5 +1,5 @@
 /**
- * What the desk says about a text (plan 80). Adminium writes each text row's
+ * What the desk says about a text. Adminium writes each text row's
  * outcome twice: a sentence for people (`error`) and one code for apps
  * (`text_reason`, the outbox's `textReason`). The desk reads the code, in its
  * own words, and shows a code it does not know as "Not sent".

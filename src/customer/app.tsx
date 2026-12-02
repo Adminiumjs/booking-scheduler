@@ -24,7 +24,7 @@ export interface Service {
   online: PayMode;
   deposit: number | null;
   bring: string | null;
-  /** The owner's word: leisure on a set date, no right of withdrawal (plan 84 Q9). */
+  /** The owner's word: leisure on a set date, no right of withdrawal. */
   leisure: boolean;
 }
 
@@ -58,7 +58,7 @@ export interface Studio {
   team: Person[];
   /** Who does what: service id → team ids. */
   doers: Map<string, string[]>;
-  /** The studio's own legal pages (plan 84), each null until written. */
+  /** The studio's own legal pages, each null until written. */
   legal: { legalNotice: string | null; privacy: string | null; terms: string | null; withdrawalInfo: string | null };
   /** One line of the studio's address, for the model withdrawal form. */
   address: string;

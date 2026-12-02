@@ -24,7 +24,7 @@ interface KeptPurchase {
   toEmail?: string;
   sendOn?: string | null;
   pack?: string;
-  /** Plan 84 (CD49): the sale's reference and the buyer's address, for the done screen. */
+  /** The sale's reference and the buyer's address, for the done screen. */
   code?: string;
   email?: string;
 }
@@ -114,7 +114,7 @@ function Back({ active }: { active: boolean }) {
       <p className="lm-muted" style={{ fontSize: 14 }}>
         {purchase.kind === "pack" ? t("packDoneSub") : t("gDoneSub", { email: purchase.toEmail ?? "" })}
       </p>
-      {/* Plan 84 (CD49): the sale's reference, and where its confirmation with the legal texts went. */}
+      {/* The sale's reference, and where its confirmation with the legal texts went. */}
       {purchase.code ? (
         <p className="lm-muted" data-sale-reference="" style={{ fontSize: 13.5 }}>
           <bdi>{legal.l("packDoneSub", { code: purchase.code, email: purchase.email ?? "" })}</bdi>
@@ -271,7 +271,7 @@ export function GiftCards() {
               {problem}
             </div>
           )}
-          {/* Plan 84: the total in mono directly above the locked button, which never carries it. No VAT words (O2). */}
+          {/* The total in mono directly above the locked button, which never carries it. No VAT words. */}
           <div className="lm-total">
             <span>{legal.l("total")}</span>
             <span className="lm-mono6">{fmtMoney(clock, amount?.["amount"])}</span>

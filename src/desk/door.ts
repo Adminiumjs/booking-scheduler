@@ -148,7 +148,7 @@ export interface DeskData {
   /** Empty for a role that reads none. */
   payments: Row[];
   messages: Row[];
-  /** "Cancel a contract" (plan 84), newest first. Empty for a role that reads none, and on an install from before it. */
+  /** "Cancel a contract", newest first. Empty for a role that reads none, and on an install from before it. */
   withdrawals: Row[];
   reviews: ReviewRows | null;
   /** Packs and gift cards by customer id, as the role reads Offers' tables; null without Offers or without the grant. */

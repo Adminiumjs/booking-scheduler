@@ -592,7 +592,7 @@ export const ar: Partial<Record<keyof typeof en, string>> = {
   "err.moved": "تغيّر هذا منذ فتحته. هذه هي حالته الآن.",
   "err.notAllowed": "دورك لا يسمح بهذا الإجراء.",
   "err.refused": "لم تتم العملية: {why}",
-  // Plan 84: the legal duties.
+  // The legal duties.
   "settings.legal": "الصفحات القانونية",
   "legal.lead": "نصوصك الخاصة، تظهر على صفحة الحجز كما تكتبها. لا يكتب Adminium أي نص قانوني نيابةً عنك ولا يقدّم استشارة قانونية.",
   "legal.notice": "البيانات القانونية",

@@ -1,5 +1,5 @@
 /**
- * The studio's texts as the manifest declares them (plan 80, T19): two kinds,
+ * The studio's texts as the manifest declares them: two kinds,
  * their words in eight languages, and the box on the booking form.
  */
 import { describe, expect, it } from "vitest";
@@ -78,7 +78,7 @@ describe("the studio's texts", () => {
     const producers = outbox["producers"] as Doc[];
     const mail = producers.find((p) => p["kind"] === "reminder")!;
     const text = producers.find((p) => p["kind"] === "reminder_text")!;
-    // A `before` reminder's moment is its visit: the send path never holds it past that (Q9).
+    // A `before` reminder's moment is its visit: the send path never holds it past that.
     expect(text["before"]).toEqual({ ...mail["before"], where: { column: "text_reminds", eq: 1 } });
     expect(JSON.stringify(column("text_reminds")["rules"])).toContain('"texts_ok",true');
     expect(outbox["waiting"]).not.toContain("reminder_text");

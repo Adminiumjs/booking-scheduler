@@ -1,5 +1,5 @@
 /**
- * Plan 84, W0: the legal duties as the manifest declares them. What a built Adminium does with them is
+ * The legal duties as the manifest declares them. What a built Adminium does with them is
  * `src/contract/legal.contract.test.ts`; this holds the declarations to what was ruled. Product research, not legal advice.
  */
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ const table = (ref: string) => TABLES.find((t) => t.ref === ref)!;
 const column = (t: string, c: string) => table(t).columns.find((x) => x.ref === c);
 const manifest = buildManifest() as { frontends: { side: string; embed?: { paths: (string | { path: string })[] } }[] };
 
-describe("the contract buttons' words (§ 312j(3) BGB, CD32)", () => {
+describe("the contract buttons' words (§ 312j(3) BGB)", () => {
   it("say the law's words in German, and never an amount", () => {
     expect([LOCKED["de-DE"].bookPay, LOCKED["de-DE"].buyPay, LOCKED["de-DE"].book]).toEqual(["Zahlungspflichtig buchen", "Zahlungspflichtig bestellen", "Buchen"]);
     expect([LOCKED["en-US"].bookPay, LOCKED["en-US"].buyPay, LOCKED["en-US"].book]).toEqual(["Book and pay", "Buy and pay", "Book"]);
@@ -61,22 +61,22 @@ describe("the customer pages' legal words", () => {
   });
 });
 
-describe("the studio's legal texts (plan 84, U23)", () => {
-  it("keeps the four pages in settings, open on every surface with no sign-in (Q16)", () => {
+describe("the studio's legal texts", () => {
+  it("keeps the four pages in settings, open on every surface with no sign-in", () => {
     for (const c of ["legal_notice", "privacy", "terms", "withdrawal_info"]) expect(column("settings", c)?.nullable, c).toBe(true);
     const read = ENTRIES.find((e) => e.table === "settings" && e.methods.includes("GET"))!;
     expect(read.everySurface).toBe(true);
     expect(read.select).toEqual(expect.arrayContaining(["legal_notice", "privacy", "terms", "withdrawal_info"]));
   });
 
-  it("routes the legal notice, the withdrawal information and \"Cancel a contract\", and never frames them (S21)", () => {
+  it("routes the legal notice, the withdrawal information and \"Cancel a contract\", and never frames them", () => {
     expect([CUSTOMER_ROUTES.legalNotice, CUSTOMER_ROUTES.withdrawal, CUSTOMER_ROUTES.withdraw]).toEqual(["/legal-notice", "/withdrawal", "/withdraw"]);
     const paths = manifest.frontends.find((f) => f.side === "customer")!.embed!.paths.map((p) => (typeof p === "string" ? p : p.path));
     for (const legal of ["/legal-notice", "/withdrawal", "/withdraw", "/terms", "/privacy", "/policy"]) expect(paths, legal).not.toContain(legal);
   });
 });
 
-describe("\"Cancel a contract\" (§ 356a BGB, D9)", () => {
+describe("\"Cancel a contract\" (§ 356a BGB)", () => {
   const door = ENTRIES.find((e) => e.table === "withdrawals" && e.methods.includes("POST"))!;
 
   it("is open on every surface, behind the human check, capped per address and per IP", () => {
@@ -112,7 +112,7 @@ describe("\"Cancel a contract\" (§ 356a BGB, D9)", () => {
   });
 });
 
-describe("the early-start tick (Q17, V11)", () => {
+describe("the early-start tick", () => {
   const doors = ENTRIES.filter((e) => e.table === "bookings" && e.methods.includes("POST"));
 
   it("is the customer's own, only ever true, through each booking door; staff never give it", () => {
@@ -142,14 +142,14 @@ describe("the early-start tick (Q17, V11)", () => {
     expect(column("services", "leisure")?.default).toBe(false);
   });
 
-  it("is sent only through a door that takes it (V9)", () => {
+  it("is sent only through a door that takes it", () => {
     expect(boxesFor(["service_id", "starts_at"], { early: true })).toEqual({});
     expect(boxesFor(["service_id", "early_start"], { early: true })).toEqual({ early_start: true });
     expect(boxesFor(["service_id", "early_start"], { early: false })).toEqual({});
   });
 });
 
-describe("the confirmations (CD49)", () => {
+describe("the confirmations", () => {
   const templates = emailTemplates() as { key: string; locales: Record<string, { blocks: { id: string; showWhen?: { var: string }; otherwise?: string; data: Record<string, unknown> }[] }> }[];
   const blocks = (key: string, tag = "en-US") => templates.find((t) => t.key === key)!.locales[tag]!.blocks;
 
@@ -172,13 +172,13 @@ describe("the confirmations (CD49)", () => {
         expect(all.find((b) => b.id === id), `${key} ${id}`).toBeDefined();
         expect(all.find((b) => b.id === id)?.showWhen, `${key} ${id}`).toBeUndefined();
       }
-      // The studio's own terms, or the app's own while it has written none (U23): one or the other, always.
+      // The studio's own terms, or the app's own while it has written none: one or the other, always.
       const terms = all.find((b) => b.id === "terms")!;
       expect([terms.showWhen, typeof terms.otherwise]).toEqual([{ var: "practice.terms" }, "string"]);
     }
   });
 
-  it("a gift card's face value carries no VAT words (O2)", () => {
+  it("a gift card's face value carries no VAT words", () => {
     for (const tag of LOCALES) {
       const row = blocks("bookings-card-bought", tag).find((b) => b.id === "purchase")!;
       expect(JSON.stringify(row.data), tag).not.toMatch(/VAT|MwSt|TVA|moms|DPH|ضريبة|税/);

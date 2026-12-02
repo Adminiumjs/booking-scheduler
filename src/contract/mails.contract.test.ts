@@ -71,7 +71,7 @@ describe.skipIf(why !== null)(`the e-mails${why === null ? "" : ` — skipped: $
         email: address(who),
         language: "en-US",
         channel: "page" as const,
-        // Plan 84 (Q17): the guest ticks the early-start box; the door sends it only where the install takes it (V9).
+        // The guest ticks the early-start box; the door sends it only where the install takes it.
         early: true,
         ...more,
       });
@@ -441,7 +441,7 @@ describe.skipIf(why !== null)(`the e-mails${why === null ? "" : ` — skipped: $
         expect(off.text).not.toContain("refunded in full.");
       });
 
-      // Plan 80: no text provider is connected here, as on a studio that never set texts up. The page asks and hides its box;
+      // No text provider is connected here, as on a studio that never set texts up. The page asks and hides its box;
       // a yes sent anyway is still the guest's own, and each text is written beside its mail and skipped, with Adminium's
       // sentence for people and its code for the desk: nothing goes, nothing breaks.
       it("the box for texts is the guest's own, and with no provider each text is written and skipped, beside its mail", async () => {

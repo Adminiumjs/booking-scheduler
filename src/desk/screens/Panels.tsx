@@ -74,7 +74,7 @@ const MAIL_WORDS: Record<string, DeskKey> = {
   offer_text: "mail.offerText",
 };
 
-/** A text's line (plan 80): what Adminium did with it, in the desk's words. A text not sent says why, small, and stops nothing. */
+/** A text's line: what Adminium did with it, in the desk's words. A text not sent says why, small, and stops nothing. */
 function TextRow({ message, label, when }: { message: Row; label: string; when: unknown }) {
   const t = useDeskT();
   const fmt = useFmt();

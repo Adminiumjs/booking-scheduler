@@ -20,7 +20,7 @@ export const VERSION = "0.2.2";
 
 /**
  * The engine release that first opens a public entry on every customer surface (`everySurface`): the legal pages and
- * "Cancel a contract" need no sign-in on a closed or members' surface (plan 84 Q16). It also sends texts (0.3.76).
+ * "Cancel a contract" need no sign-in on a closed or members' surface. It also sends texts (0.3.76).
  */
 export const MIN_ADMINIUM = "0.3.83";
 
@@ -51,7 +51,7 @@ export const CUSTOMER_ROUTES = {
   privacy: "/privacy",
   terms: "/terms",
   review: "/review",
-  // Plan 84: the legal notice, the withdrawal information, and "Cancel a contract". Never in `EMBED.paths` (S21).
+  // The legal notice, the withdrawal information, and "Cancel a contract". Never in `EMBED.paths`.
   legalNotice: "/legal-notice",
   withdrawal: "/withdrawal",
   withdraw: "/withdraw",

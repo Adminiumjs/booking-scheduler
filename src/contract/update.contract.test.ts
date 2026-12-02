@@ -355,7 +355,7 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
   });
 
   /*
-   * The released 0.2.0, sample and a desk booking in, takes this release in place (plan 80, T20): only additions, no rule
+   * The released 0.2.0, sample and a desk booking in, takes this release in place: only additions, no rule
    * skipped, every row kept, and no booking made before the update counts as a yes to texts.
    */
   ENGINES.forEach(([engine, available], index) => {
@@ -411,10 +411,10 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
   });
 
   /*
-   * Plan 84: the released 0.2.1, sample and a desk booking in, takes this release in place: only additions, no rule
+   * The released 0.2.1, sample and a desk booking in, takes this release in place: only additions, no rule
    * skipped, every row kept. Old rows keep their behaviour: no service is leisure, no booking asks for or holds the
    * early-start tick, nothing is "likely owed back", the legal texts are empty (the app's own privacy and terms stay
-   * readable, U23), and "Cancel a contract" opens with nothing in it. A guest's booking after it asks for the tick.
+   * readable), and "Cancel a contract" opens with nothing in it. A guest's booking after it asks for the tick.
    */
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`an installed 0.2.1 on ${engine}`, () => {

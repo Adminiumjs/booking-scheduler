@@ -1075,7 +1075,7 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
         <strong id="lm-se-bookable">{t("service.bookable")}</strong>
         <Switch on={form.bookable} labelledBy="lm-se-bookable" onChange={(on) => set({ bookable: on })} />
       </div>
-      {/* Plan 84 (Q9, V11): off by default, and its help says plainly what turning it on does and that it must be true. */}
+      {/* Off by default, and its help says plainly what turning it on does and that it must be true. */}
       <div className="lm-switch-row">
         <span>
           <strong id="lm-se-leisure">{t("service.leisure")}</strong>

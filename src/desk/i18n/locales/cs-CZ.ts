@@ -592,7 +592,7 @@ export const cs: Partial<Record<keyof typeof en, string>> = {
   "err.moved": "Od chvíle, kdy jste to otevřeli, se to změnilo. Tady je aktuální stav.",
   "err.notAllowed": "Vaše role to nesmí.",
   "err.refused": "Nepovedlo se: {why}",
-  // Plan 84: the legal duties.
+  // The legal duties.
   "settings.legal": "Právní stránky",
   "legal.lead": "Vaše vlastní texty, zobrazené na vaší rezervační stránce tak, jak je napíšete. Adminium za vás nepíše žádné právní texty a neposkytuje právní poradenství.",
   "legal.notice": "Právní informace",

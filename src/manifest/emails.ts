@@ -90,8 +90,8 @@ const policy = (w: Words): Block => when("booking.free_hours", para("policy", w.
 const paidPolicy = (w: Words): Block => when("booking.shown_paid", para("paid-policy", w.paidPolicy));
 
 /**
- * Plan 84 (CD49): what a contract's confirmation carries below it, as the studio's current texts. Its terms (the app's own
- * short terms while it has written none, U23); the withdrawal information with the EU's model form, or for a leisure
+ * What a contract's confirmation carries below it, as the studio's current texts. Its terms (the app's own
+ * short terms while it has written none); the withdrawal information with the EU's model form, or for a leisure
  * booking on a set date the "no right of withdrawal" line, never both; and the record of an early start asked for.
  * Product research, not legal advice.
  */
@@ -116,7 +116,7 @@ function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
   ];
 }
 
-/** The cancellation policy's locked line (Q17): the legal right stays, said under the policy of a booking that has it. */
+/** The cancellation policy's locked line: the legal right stays, said under the policy of a booking that has it. */
 const rightStays = (tag: Tag): Block => when("booking.withdrawal_right", para("right-stays", emailLocked(tag).rightStays));
 
 function blocks(kind: Kind, w: Words, tag: Tag): { subject: string; preheader: string; blocks: Block[] } {

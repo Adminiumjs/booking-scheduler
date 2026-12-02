@@ -1,14 +1,14 @@
 /**
- * The studio's legal pages (plan 84, W0): the legal notice, the withdrawal information with the EU's model form after
+ * The studio's legal pages: the legal notice, the withdrawal information with the EU's model form after
  * it, and "Cancel a contract" in its two steps and its one done page.
  *
- * Rules screens: the app draws them, never a skin (CD5). The texts are the studio's own, from its settings; an empty
- * one says the studio has not written it yet (CD4). The model form is the statutory one (`../../legal/texts.ts`).
+ * Rules screens: the app draws them, never a skin. The texts are the studio's own, from its settings; an empty
+ * one says the studio has not written it yet. The model form is the statutory one (`../../legal/texts.ts`).
  *
- * "Cancel a contract" looks nothing up (D9). Step 1 asks for the name, the booking or order number as typed, the whole
+ * "Cancel a contract" looks nothing up. Step 1 asks for the name, the booking or order number as typed, the whole
  * or a part of it (as typed) and an e-mail; step 2 repeats it with "Confirm the cancellation"; the server stamps when it
  * was received. Every case gets the same done page, whatever was typed. The human check is invisible (the engine's proof
- * of work, solved before the write is sent); its caps per address and per IP answer "Too many tries" on step 2 (CD11).
+ * of work, solved before the write is sent); its caps per address and per IP answer "Too many tries" on step 2.
  * A field Adminium refuses is said on that field (Maker's review fix).
  *
  * Product research, not legal advice (`workplan/84-research/F-law-per-app.md`).

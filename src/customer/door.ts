@@ -85,7 +85,7 @@ export interface CustomerRefs {
   letOfferGo: string | null;
   takeBooked: string | null;
   takePaying: string | null;
-  /** "Cancel a contract" (plan 84): null on an install from before it. */
+  /** "Cancel a contract": null on an install from before it. */
   withdraw: string | null;
 }
 
@@ -112,7 +112,7 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
   const updates = bookings.filter(([, e]) => has(e, "update"));
   const updating = (column: string) => updates.find(([, e]) => e.writable.includes(column))?.[0] ?? null;
   // In the manifest's order: the cancel, then taking an offer as it is, then through paying. From 0.2.2 the two takes
-  // also take the early-start tick; an install from before has them as the state alone (V9).
+  // also take the early-start tick; an install from before has them as the state alone.
   const stateOnly = updates.filter(([, e]) => e.writable.length === 1 && e.writable[0] === "state").map(([r]) => r);
   const takes = updates.filter(([, e]) => e.writable.length === 2 && e.writable.includes("state") && e.writable.includes("early_start")).map(([r]) => r);
   const purchases = of("purchases");
@@ -173,11 +173,11 @@ export function linkRefs(config: PublicConfig, tables: Readonly<Record<string, s
 }
 
 /**
- * The boxes a booking's write carries, each only through a door that takes its column (V9: a page newer than the
+ * The boxes a booking's write carries, each only through a door that takes its column (a page newer than the
  * install's manifest must not send a column the door would refuse) and only when ticked:
  *   - the review box, the person's standing "no" (cQ10);
- *   - the box for texts, a yes for the number typed (plan 80);
- *   - the early-start tick (plan 84 Q17), only ever `true`.
+ *   - the box for texts, a yes for the number typed;
+ *   - the early-start tick, only ever `true`.
  */
 export function boxesFor(writable: readonly string[], ticked: { noReview?: boolean | undefined; texts?: boolean | undefined; early?: boolean | undefined }): Record<string, true> {
   return {
@@ -253,13 +253,13 @@ export interface BookingValues {
   language: string;
   channel: "page" | "embed";
   no_review?: boolean;
-  /** The box for texts, ticked (plan 80). Sent only with a number it can stand for. */
+  /** The box for texts, ticked. Sent only with a number it can stand for. */
   texts?: boolean;
-  /** The early-start tick, ticked (plan 84 Q17). Sent only where the install's door takes it (V9). */
+  /** The early-start tick, ticked. Sent only where the install's door takes it. */
   early?: boolean;
 }
 
-/** What "Cancel a contract" sends: as typed, nothing looked up (D9). */
+/** What "Cancel a contract" sends: as typed, nothing looked up. */
 export interface WithdrawalValues {
   name: string;
   order_ref: string;
@@ -400,7 +400,7 @@ export class LumenDoor {
 
   /**
    * Whether the studio can send texts at all (a provider and a sender set, texts not switched off): the box for texts is drawn
-   * only then (plan 80). It says nothing of the account. Any doubt hides the box: a guest is never asked for a yes to texts
+   * only then. It says nothing of the account. Any doubt hides the box: a guest is never asked for a yes to texts
    * that cannot go.
    */
   async textsReady(): Promise<boolean> {
@@ -412,7 +412,7 @@ export class LumenDoor {
   }
 
   /**
-   * Whether this install's door takes the early-start tick (V9): a page newer than the install's manifest must not send a
+   * Whether this install's door takes the early-start tick: a page newer than the install's manifest must not send a
    * column the door would refuse, so an install not yet updated books as it did, with no tick asked for.
    */
   async takesTick(door: DoorName): Promise<boolean> {
@@ -455,9 +455,9 @@ export class LumenDoor {
     return newClientKey();
   }
 
-  // ── "Cancel a contract" (plan 84) ─────────────────────────────────────────
+  // ── "Cancel a contract" ─────────────────────────────────────────
 
-  /** Whether this install takes "Cancel a contract" (V9: an install from before it has no door for it). */
+  /** Whether this install takes "Cancel a contract" (an install from before it has no door for it). */
   async canWithdraw(): Promise<boolean> {
     try {
       return (await this.refs()).withdraw !== null;
@@ -476,7 +476,7 @@ export class LumenDoor {
 
   /**
    * What every surface keeps open, read when the studio itself is not (a surface closed, or for invited customers only):
-   * the settings, so the legal pages and "Cancel a contract" draw with no sign-in (plan 84 Q16). Every other list is empty.
+   * the settings, so the legal pages and "Cancel a contract" draw with no sign-in. Every other list is empty.
    */
   async essentials(): Promise<StudioRows> {
     const refs = await this.refs();
@@ -746,7 +746,7 @@ export class LumenDoor {
     await v.client.update(v.google!, String(id), { google_pressed: true }).catch(() => undefined);
   }
 
-  /** Whether this install takes the early-start tick with an offer (V9). */
+  /** Whether this install takes the early-start tick with an offer. */
   async takesOfferTick(signedIn: boolean): Promise<boolean> {
     try {
       const client = signedIn ? this.client : this.linkClient;
@@ -759,7 +759,7 @@ export class LumenDoor {
     }
   }
 
-  /** Taking an offer: with the early-start tick when ticked, through an entry that takes it (V9). */
+  /** Taking an offer: with the early-start tick when ticked, through an entry that takes it. */
   async takeOffer(id: unknown, paying: boolean, signedIn: boolean, early = false): Promise<Row> {
     const client = signedIn ? this.client : this.linkClient!;
     const ref = signedIn ? ((paying ? (await this.refs()).takePaying : (await this.refs()).takeBooked) ?? "") : paying ? (await this.linkRefs()).takePaying : (await this.linkRefs()).takeBooked;

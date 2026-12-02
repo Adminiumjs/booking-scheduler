@@ -1,16 +1,16 @@
 /**
- * THE STUDIO'S LEGAL DUTIES, ON A BUILT ADMINIUM (plan 84, W0).
+ * THE STUDIO'S LEGAL DUTIES, ON A BUILT ADMINIUM.
  *
  * On each engine, Lumen installed with its sample at Tuesday 15 September 2026, 10:40, and the studio's own legal texts
  * written. Driven through `LumenDoor`, the code the pages call:
  *
- *   - the early-start tick, decided by Adminium (Q17): required for a visit less than 14 days away that is not leisure,
+ *   - the early-start tick, decided by Adminium: required for a visit less than 14 days away that is not leisure,
  *     refused without it, stamped by the server with it; not asked for leisure or a visit further away;
  *   - the confirmation: the withdrawal information and the model form, or for leisure the "no right of withdrawal" line,
- *     never both, and the record of the early start asked for (CD49);
+ *     never both, and the record of the early start asked for;
  *   - "Cancel a contract" (§ 356a BGB) as a stranger, with no lookup, its receipt, its caps; on a members' surface too,
- *     where the studio itself is closed (Q16);
- *   - a deposit kept for a late cancel inside the 14 days: likely owed back (Q17);
+ *     where the studio itself is closed;
+ *   - a deposit kept for a late cancel inside the 14 days: likely owed back;
  *   - a gift card's and a pack's confirmations, with the policy and the withdrawal information.
  *
  * Product research, not legal advice.
@@ -205,8 +205,8 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
         expect(manifest.publicAccess.filter((e) => e.everySurface === true).map((e) => `${e.methods.join()} ${e.table}`).sort()).toEqual(["GET settings", "POST withdrawals"]);
       });
 
-      describe("the early-start tick (Q17)", () => {
-        it("takes the tick through each booking door of this install (V9)", async () => {
+      describe("the early-start tick", () => {
+        it("takes the tick through each booking door of this install", async () => {
           const door = tab();
           expect([await door.takesTick("studio"), await door.takesTick("money"), await door.takesTick("off")]).toEqual([true, true, true]);
         });
@@ -281,7 +281,7 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
         });
       });
 
-      describe("'Cancel a contract' (§ 356a BGB, D9)", () => {
+      describe("'Cancel a contract' (§ 356a BGB)", () => {
         it("takes a stranger's, as typed: the reference and the moment come back, nothing is looked up", async () => {
           await nextHour();
           const sent = await tab().withdraw({ name: "Jana Novak", order_ref: "LMN-1706", scope: "all", email: `jana.${engine}@lumen-guests.dev`, language: "de-DE" }, retryKey("w1"));
@@ -389,7 +389,7 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           expect([yes(row["late_cancel"]), num(row["paid"]) > 0, row["owed_back"]]).toEqual([true, true, 1]);
         });
 
-        it("confirms a gift card bought: its reference, the policy and the withdrawal information, no VAT words (O2)", async () => {
+        it("confirms a gift card bought: its reference, the policy and the withdrawal information, no VAT words", async () => {
           const amount = (await stand.rows("gift_amounts")).find((a) => num(a["amount"]) === 50)!;
           const buyer = `giver.${engine}@lumen-guests.dev`;
           const bought = await money().buyCard({ gift_amount_id: amount["id"], to_name: "Ola Gift", to_email: `ola.${engine}@lumen-guests.dev` }, { buyer_name: "A Giver", buyer_email: buyer, language: "en-US" }, retryKey("g1"));

@@ -1541,7 +1541,7 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   color: var(--lm-star);
 }
 
-/* The box for texts in step 4 (plan 80, A5): its label, then its line, beside the tick. */
+/* The box for texts in step 4: its label, then its line, beside the tick. */
 .lm-texts label {
   display: block;
   font-size: 14px;
@@ -1572,9 +1572,9 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   margin-top: 2px;
 }
 
-/* ── Plan 84, the legal duties: the band, the locked lines, the tick, the text pages, "Cancel a contract" ── */
+/* ── The legal duties: the band, the locked lines, the tick, the text pages, "Cancel a contract" ── */
 
-/* The legal band: after the footer on every page, never a slot (CD3, CD37). */
+/* The legal band: after the footer on every page, never a slot. */
 .lm-band {
   border-top: 1px solid var(--border);
   background: var(--surface-2);
@@ -1646,7 +1646,7 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   font-weight: 700;
 }
 
-/* The early-start tick (Q17): required, its error tied to it. */
+/* The early-start tick: required, its error tied to it. */
 .lm-tick .lm-check[data-invalid] {
   border-color: var(--danger);
 }

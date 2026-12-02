@@ -1,9 +1,9 @@
 /**
- * The legal texts Bookings carries itself (plan 84, W0), in the eight languages it ships: the EU's model withdrawal form,
+ * The legal texts Bookings carries itself, in the eight languages it ships: the EU's model withdrawal form,
  * and the locked lines no studio and no skin may change: the contract buttons' words, the early-start tick, the "no right
  * of withdrawal" line for a leisure booking on a set date, and the cancellation policy's line that the legal right stays.
  * Everything else legal is the studio's own text (its legal notice, privacy notice, terms and withdrawal information),
- * which the app never writes (CD4).
+ * which the app never writes.
  *
  * Copied from Maker Shop's B0 and the Online Shop's OS-L (`src/legal/texts.ts` there), one file, so the later move onto
  * `@adminiumjs/legal-kit` is one import.
@@ -16,10 +16,10 @@
  *     translations, and say so.
  *   - The contract buttons carry the law's own words where a language has them: German "zahlungspflichtig buchen" and
  *     "zahlungspflichtig bestellen" (§ 312j(3) BGB); French, Danish and Czech the wording of the directive's own language
- *     versions; Arabic and Chinese an equally plain wording. Never the amount (CD32). A visit paid from a pack creates no
- *     duty to pay, so its button is a plain "Book" (plan 84 O3).
+ *     versions; Arabic and Chinese an equally plain wording. Never the amount. A visit paid from a pack creates no
+ *     duty to pay, so its button is a plain "Book".
  *   - The early-start tick carries § 356(5) and § 357a(2) BGB in one sentence: the customer asks to start before the 14
- *     days end, knows the right lapses once the service is fully done, and owes value for what was done (plan 84 Q17).
+ *     days end, knows the right lapses once the service is fully done, and owes value for what was done.
  *   - "Cancel a contract" is § 356a BGB's "Vertrag widerrufen".
  *
  * Drafts until a native speaker and the owner's legal review have read them.
@@ -168,7 +168,7 @@ export interface Locked {
   bookPay: string;
   /** A gift card or a pack. */
   buyPay: string;
-  /** A visit paid from a pack: nothing is paid at it (O3). */
+  /** A visit paid from a pack: nothing is paid at it. */
   book: string;
   /** The withdrawal button (§ 356a BGB). */
   cancelContract: string;
@@ -177,7 +177,7 @@ export interface Locked {
   earlyRequired: string;
   /** A leisure booking on a set date (§ 312g(2) no. 9 BGB). */
   noWithdrawal: string;
-  /** The cancellation policy's line that the legal right stays (plan 84 Q17). */
+  /** The cancellation policy's line that the legal right stays. */
   rightStays: string;
 }
 

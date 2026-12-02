@@ -464,8 +464,8 @@ function EmailsTab({ settings }: { settings: Row }) {
 }
 
 /**
- * Plan 84: the studio's own legal pages, as it writes them. The legal notice and the withdrawal information are new; the
- * privacy notice and the terms take the place of the app's own short pages once written (U23). Plain text: paragraphs
+ * The studio's own legal pages, as it writes them. The legal notice and the withdrawal information are new; the
+ * privacy notice and the terms take the place of the app's own short pages once written. Plain text: paragraphs
  * kept, nothing read as markup. Never a pause: an empty one is a line on Today.
  */
 const LEGAL_TEXTS: { column: string; word: DeskKey; hint: DeskKey }[] = [

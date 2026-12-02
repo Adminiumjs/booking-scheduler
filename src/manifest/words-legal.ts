@@ -1,5 +1,5 @@
 /**
- * The manifest's words for the legal duties (plan 84, W0) in the seven languages beside English, keyed by the English
+ * The manifest's words for the legal duties in the seven languages beside English, keyed by the English
  * label as `labels.ts` looks them up. Their own file, beside `words.ts`; several are the Online Shop's own (OS-L), so the
  * fleet says them alike. Drafts until a native speaker has read them.
  */
