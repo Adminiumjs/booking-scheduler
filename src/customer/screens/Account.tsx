@@ -28,11 +28,11 @@ function VisitRow({ row }: { row: Row }) {
     <A to={`/b?id=${String(row["id"])}`} className="lm-visit">
       <Tile icon={icon} size={48} iconSize={22} />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>{service?.name ?? ""}</span>
-        <span className="lm-mono lm-muted" style={{ display: "block", fontSize: 12.5, marginTop: 3 }}>
+        <span style={{ display: "block", fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)" }}>{service?.name ?? ""}</span>
+        <span className="lm-mono lm-muted" style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 3 }}>
           {when}
         </span>
-        <span className="lm-muted" style={{ display: "block", fontSize: 12.5, marginTop: 2 }}>
+        <span className="lm-muted" style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 2 }}>
           {person?.name ?? t("anyone")}
         </span>
       </span>
@@ -51,11 +51,11 @@ function PastRow({ row }: { row: Row }) {
       <A to={`/b?id=${String(row["id"])}`} style={{ flex: "1 1 160px", minWidth: 0, display: "flex", alignItems: "center", gap: 14, color: "var(--fg)" }}>
         <Tile icon={icon} size={48} iconSize={22} />
         <span style={{ minWidth: 0 }}>
-          <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>{service?.name ?? ""}</span>
-          <span className="lm-mono lm-muted" style={{ display: "block", fontSize: 12.5, marginTop: 3 }}>
+          <span style={{ display: "block", fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)" }}>{service?.name ?? ""}</span>
+          <span className="lm-mono lm-muted" style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 3 }}>
             {fmtWhen(clock, String(row["starts_at"]), Number(row["minutes"] ?? service?.minutes ?? 60))}
           </span>
-          <span className="lm-muted" style={{ display: "block", fontSize: 12.5, marginTop: 2 }}>
+          <span className="lm-muted" style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 2 }}>
             {person?.name ?? ""}
           </span>
         </span>
@@ -120,7 +120,7 @@ export default function Account() {
   if (left !== null) {
     return (
       <Blank icon="circle-alert" title={t("deletedExcept")}>
-        <div role="status" className="lm-col" style={{ gap: 10, textAlign: "start", fontSize: 14.5, lineHeight: 1.55 }}>
+        <div role="status" className="lm-col" style={{ gap: 10, textAlign: "start", fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.55 }}>
           {left.keptBalances > 0 ? <p>{t("deletedKept", { n: left.keptBalances })}</p> : null}
           {left.giftsNotLinked ? <p>{t("deletedGifts")}</p> : null}
         </div>
@@ -142,7 +142,7 @@ export default function Account() {
   if (me === null || bookings === null) {
     return (
       <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 880 }} aria-busy="true" aria-label={t("loading")}>
-        <div className="lm-skel" style={{ height: 320, borderRadius: 20 }} />
+        <div className="lm-skel" style={{ height: 320, borderRadius: "calc(var(--radius-card) + 2px)" }} />
       </main>
     );
   }
@@ -209,7 +209,7 @@ export default function Account() {
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 880, paddingBlock: "clamp(24px,4cqi,44px)" }}>
       <h1 className="lm-title">{t("visitsTitle")}</h1>
-      <p className="lm-muted" style={{ marginTop: 6, marginBottom: 24, fontSize: 14.5 }}>
+      <p className="lm-muted" style={{ marginTop: 6, marginBottom: 24, fontSize: "calc(var(--text-md) + 0.5px)" }}>
         {`${String(me["name"] ?? "")} · ${String(me["email"] ?? "")}`}
       </p>
       {problem === null ? null : (
@@ -233,7 +233,7 @@ export default function Account() {
             <H2 id="lm-h-up">{t("comingUp")}</H2>
             <div className="lm-col" style={{ gap: 10 }}>
               {upcoming.length === 0 ? (
-                <p className="lm-muted" style={{ fontSize: 13.5 }}>
+                <p className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
                   {t("noUpcoming")}
                 </p>
               ) : null}
@@ -245,7 +245,7 @@ export default function Account() {
           {typed.length > 0 ? (
             <section aria-labelledby="lm-h-typed">
               <H2 id="lm-h-typed">{t("bookedWithEmail")}</H2>
-              <p className="lm-muted" style={{ fontSize: 12.5, marginBottom: 10, lineHeight: 1.5 }}>
+              <p className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginBottom: 10, lineHeight: 1.5 }}>
                 {t("bookedWithEmailSub")}
               </p>
               <div className="lm-col" style={{ gap: 10 }}>
@@ -265,11 +265,11 @@ export default function Account() {
                   return (
                     <div key={String(w["id"])} className="lm-visit" style={{ flexWrap: "wrap", boxShadow: "none" }}>
                       <span style={{ flex: "1 1 160px", minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>{service?.name ?? ""}</span>
-                        <span className="lm-mono lm-muted" style={{ display: "block", fontSize: 12.5, marginTop: 3 }}>
+                        <span style={{ display: "block", fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)" }}>{service?.name ?? ""}</span>
+                        <span className="lm-mono lm-muted" style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 3 }}>
                           {fmtDay(clock, String(w["day"]).slice(0, 10))}
                         </span>
-                        <span className="lm-muted" style={{ display: "block", fontSize: 12.5, marginTop: 2 }}>
+                        <span className="lm-muted" style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 2 }}>
                           {person?.name ?? t("anyone")}
                         </span>
                       </span>
@@ -288,7 +288,7 @@ export default function Account() {
             <H2 id="lm-h-past">{t("past")}</H2>
             <div className="lm-col" style={{ gap: 10 }}>
               {past.length === 0 ? (
-                <p className="lm-muted" style={{ fontSize: 13.5 }}>
+                <p className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
                   {t("noPast")}
                 </p>
               ) : null}
@@ -303,7 +303,7 @@ export default function Account() {
             <H2 id="lm-h-packs">{t("packsH")}</H2>
             <div className="lm-col" style={{ gap: 10 }}>
               {packs.length === 0 ? (
-                <p className="lm-muted" style={{ fontSize: 13.5 }}>
+                <p className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
                   {t("noPacks")}
                 </p>
               ) : null}
@@ -314,17 +314,17 @@ export default function Account() {
                 const covers = studio.services.find((s) => s.id === String(product?.["service_id"] ?? ""))?.name ?? studio.categories.find((c) => c.id === String(product?.["category_id"] ?? ""))?.name ?? "";
                 const label = t("packLeft", { n: left, total });
                 return (
-                  <div key={String(p["id"])} className="lm-card lm-col" style={{ padding: "16px 18px", borderRadius: 18, gap: 10 }}>
+                  <div key={String(p["id"])} className="lm-card lm-col" style={{ padding: "16px 18px", borderRadius: "var(--radius-card)", gap: 10 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                      <span style={{ fontSize: 15, fontWeight: 800 }}>{String(p["public_name"] ?? "")}</span>
-                      <span className="lm-mono6" style={{ fontSize: 13 }}>
+                      <span style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)" }}>{String(p["public_name"] ?? "")}</span>
+                      <span className="lm-mono6" style={{ fontSize: "var(--text-sm)" }}>
                         {label}
                       </span>
                     </div>
                     <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={left} aria-label={label} className="lm-bar lm-pack-bar" style={{ flex: "none" }}>
                       <span style={{ width: `${String(total === 0 ? 0 : (left / total) * 100)}%` }} />
                     </div>
-                    <div className="lm-muted" style={{ fontSize: 12.5 }}>
+                    <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)" }}>
                       {[covers, p["expires_on"] ? t("packValid", { day: fmtDayYear(clock, String(p["expires_on"]).slice(0, 10)) }) : null].filter((x) => x !== null && x !== "").join(" · ")}
                     </div>
                     {left > 0 ? (
@@ -342,41 +342,41 @@ export default function Account() {
             <H2 id="lm-h-gifts">{t("giftsH")}</H2>
             <div className="lm-col" style={{ gap: 10 }}>
               {held.cards.length === 0 ? (
-                <p className="lm-muted" style={{ fontSize: 13.5 }}>
+                <p className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
                   {t("noGifts")}
                 </p>
               ) : null}
               {held.cards.map((g) => (
-                <div key={String(g["id"])} className="lm-card" style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 18px", borderRadius: 18 }}>
-                  <span style={{ width: 44, height: 44, borderRadius: 12, background: "var(--accent-soft)", color: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <div key={String(g["id"])} className="lm-card" style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 18px", borderRadius: "var(--radius-card)" }}>
+                  <span style={{ width: 44, height: 44, borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--accent-soft)", color: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     <Icon name="gift" size={20} />
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 14.5, fontWeight: 800 }}>{String(g["label"] ?? t("giftsH"))}</span>
+                    <span style={{ display: "block", fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{String(g["label"] ?? t("giftsH"))}</span>
                     {g["expires_on"] ? (
-                      <span className="lm-muted" style={{ display: "block", fontSize: 12.5, marginTop: 2 }}>
+                      <span className="lm-muted" style={{ display: "block", fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 2 }}>
                         {t("giftUntil", { day: fmtDay(clock, dayOf(clock, `${String(g["expires_on"]).slice(0, 10)}T12:00:00Z`)) })}
                       </span>
                     ) : null}
                   </span>
-                  <span className="lm-mono6" style={{ fontSize: 14 }}>
+                  <span className="lm-mono6" style={{ fontSize: "var(--text-md)" }}>
                     {fmtMoney(clock, g["balance"])}
                   </span>
                 </div>
               ))}
             </div>
           </section>
-          <section aria-labelledby="lm-h-prefs" className="lm-card" style={{ borderRadius: 18, overflow: "hidden" }}>
+          <section aria-labelledby="lm-h-prefs" className="lm-card" style={{ borderRadius: "var(--radius-card)", overflow: "hidden" }}>
             <h2 id="lm-h-prefs" className="lm-eyebrow" style={{ padding: "14px 18px 0" }}>
               {t("settingsH")}
             </h2>
             <button type="button" role="switch" aria-checked={asks} onClick={() => void toggleAsk()} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 56, padding: "14px 18px", border: "none", borderBottom: "1px solid var(--border)", background: "transparent", color: "var(--fg)", textAlign: "start", whiteSpace: "normal" }}>
-              <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{t("askReviews")}</span>
+              <span style={{ flex: 1, fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)" }}>{t("askReviews")}</span>
               <span aria-hidden="true" className={`lm-switch-track${asks ? " on" : ""}`}>
                 <span className="lm-switch-knob" />
               </span>
             </button>
-            <button type="button" onClick={askDelete} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: "14px 18px", border: "none", background: "transparent", color: "var(--danger)", fontSize: 14, fontWeight: 700, textAlign: "start" }}>
+            <button type="button" onClick={askDelete} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: "14px 18px", border: "none", background: "transparent", color: "var(--danger)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", textAlign: "start" }}>
               <Icon name="trash-2" size={16} />
               {t("deleteDetails")}
             </button>
@@ -384,7 +384,7 @@ export default function Account() {
           <button
             type="button"
             className="lm-link quiet"
-            style={{ alignSelf: "flex-start", fontWeight: 700 }}
+            style={{ alignSelf: "flex-start", fontWeight: "var(--weight-bold)" }}
             onClick={() => {
               void door.signOut().finally(() => {
                 forgetBooking();

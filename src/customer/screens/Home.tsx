@@ -19,11 +19,11 @@ export function ReviewCardBody({ row }: { row: Row }) {
   return (
     <>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 14.5, fontWeight: 800 }}>{name}</span>
+        <span style={{ fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{name}</span>
         <Stars value={stars} label={t("starsOf", { n: stars })} />
       </div>
-      {row["body"] ? <p style={{ fontSize: 14, lineHeight: 1.55, textWrap: "pretty" }}>{String(row["body"])}</p> : null}
-      <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: "4px 10px", fontSize: 12, color: "var(--fg-subtle)" }}>
+      {row["body"] ? <p style={{ fontSize: "var(--text-md)", lineHeight: 1.55, textWrap: "pretty" }}>{String(row["body"])}</p> : null}
+      <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: "4px 10px", fontSize: "var(--text-xs)", color: "var(--fg-subtle)" }}>
         <span>{who === "" ? about : t("withWho", { svc: about, who })}</span>
         <span className="lm-mono">{when}</span>
       </div>
@@ -37,13 +37,13 @@ export function RatingBars({ page }: { page: ReviewPage }) {
     <div className="lm-col" style={{ gap: 7 }}>
       {page.bars.map((count, i) => (
         <div key={5 - i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="lm-mono lm-muted" style={{ width: 22, fontSize: 12 }}>
+          <span className="lm-mono lm-muted" style={{ width: 22, fontSize: "var(--text-xs)" }}>
             {5 - i}
           </span>
           <span className="lm-bar">
             <span style={{ width: `${String((count / max) * 100)}%` }} />
           </span>
-          <span className="lm-mono lm-muted" style={{ width: 34, textAlign: "end", fontSize: 12 }}>
+          <span className="lm-mono lm-muted" style={{ width: 34, textAlign: "end", fontSize: "var(--text-xs)" }}>
             {count}
           </span>
         </div>
@@ -157,7 +157,7 @@ export default function Home() {
             <h2 id="lm-h-services" className="lm-h2">
               {t("servicesTitle")}
             </h2>
-            <p className="lm-muted" style={{ marginTop: 6, fontSize: 14 }}>
+            <p className="lm-muted" style={{ marginTop: 6, fontSize: "var(--text-md)" }}>
               {t("servicesSub")}
             </p>
           </div>
@@ -196,14 +196,14 @@ export default function Home() {
         </h2>
         <div className="lm-team-grid">
           {studio.team.map((p) => (
-            <div key={p.id} className="lm-card" style={{ display: "flex", gap: 14, padding: 18, borderRadius: 18 }}>
+            <div key={p.id} className="lm-card" style={{ display: "flex", gap: 14, padding: 18, borderRadius: "var(--radius-card)" }}>
               <div aria-hidden="true" className="lm-avatar" style={{ "--tint": p.tint } as Record<string, string>}>
                 {initials(p.name)}
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-.01em" }}>{p.name}</div>
-                <div style={{ fontSize: 12.5, color: "var(--accent)", fontWeight: 700, marginTop: 2 }}>{p.role}</div>
-                <div className="lm-muted" style={{ fontSize: 12.5, marginTop: 7, lineHeight: 1.45 }}>
+                <div style={{ fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.01em" }}>{p.name}</div>
+                <div style={{ fontSize: "calc(var(--text-xs) + 0.5px)", color: "var(--accent)", fontWeight: "var(--weight-bold)", marginTop: 2 }}>{p.role}</div>
+                <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 7, lineHeight: 1.45 }}>
                   {doesOf(p.id)}
                 </div>
               </div>
@@ -218,13 +218,13 @@ export default function Home() {
         </h2>
         <div className="lm-three">
           <div className="lm-card lm-pad">
-            <h3 style={{ marginBottom: 12, fontSize: 15, fontWeight: 800 }}>{t("hoursTitle")}</h3>
+            <h3 style={{ marginBottom: 12, fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)" }}>{t("hoursTitle")}</h3>
             <div className="lm-col">
               {hours.map((h) => (
                 <div key={h.key} className={`lm-hours-row${h.key === todayKey ? " today" : ""}`}>
-                  <span style={{ fontWeight: 700, fontSize: 13.5 }}>{h.day}</span>
+                  <span style={{ fontWeight: "var(--weight-bold)", fontSize: "calc(var(--text-sm) + 0.5px)" }}>{h.day}</span>
                   {h.key === todayKey ? <span className="lm-today">{t("today")}</span> : null}
-                  <span className="lm-mono" style={{ marginInlineStart: "auto", fontSize: 12.5, whiteSpace: "nowrap" }}>
+                  <span className="lm-mono" style={{ marginInlineStart: "auto", fontSize: "calc(var(--text-xs) + 0.5px)", whiteSpace: "nowrap" }}>
                     {h.time ?? t("closedDay")}
                   </span>
                 </div>
@@ -236,34 +236,34 @@ export default function Home() {
               <Icon name="map-pin" size={30} />
             </div>
             <div className="lm-col" style={{ padding: "18px 20px", gap: 8 }}>
-              <div style={{ fontSize: 15, fontWeight: 800 }}>{studio.name}</div>
-              <div className="lm-muted" style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+              <div style={{ fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)" }}>{studio.name}</div>
+              <div className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}>
                 <bdi>{address}</bdi>
                 <br />
                 <bdi>{line2}</bdi>
               </div>
-              <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontSize: 13.5, fontWeight: 600 }}>
+              <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>
                 {studio.email}
               </a>
-              <a href={maps} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 700, marginTop: 4 }}>
+              <a href={maps} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-bold)", marginTop: 4 }}>
                 {t("directions")}
                 <Icon name="external-link" size={14} />
               </a>
             </div>
           </div>
           <div className="lm-card lm-pad">
-            <h3 style={{ marginBottom: 12, fontSize: 15, fontWeight: 800 }}>{t("goodToKnow")}</h3>
+            <h3 style={{ marginBottom: 12, fontSize: "var(--text-base)", fontWeight: "var(--weight-heavy)" }}>{t("goodToKnow")}</h3>
             <ul className="lm-col" style={{ gap: 12 }}>
-              <li style={{ display: "flex", gap: 10, fontSize: 13.5, lineHeight: 1.5 }}>
+              <li style={{ display: "flex", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}>
                 <Icon name="calendar-check" size={16} />
                 <span>{t("gtkFree", { n: studio.cancelHours })}</span>
               </li>
-              <li style={{ display: "flex", gap: 10, fontSize: 13.5, lineHeight: 1.5 }}>
+              <li style={{ display: "flex", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}>
                 <Icon name="clock" size={16} />
                 <span>{notice}</span>
               </li>
               {paysDeposit ? (
-                <li style={{ display: "flex", gap: 10, fontSize: 13.5, lineHeight: 1.5 }}>
+                <li style={{ display: "flex", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}>
                   <Icon name="info" size={16} />
                   <span>{t("gtkDeposit")}</span>
                 </li>
@@ -290,12 +290,12 @@ export default function Home() {
           <div className="lm-rv-grid">
             <div className="lm-card lm-pad lm-col" style={{ gap: 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <span className="lm-mono6" style={{ fontSize: 34, letterSpacing: "-.03em", lineHeight: 1 }}>
+                <span className="lm-mono6" style={{ fontSize: "var(--text-4xl)", letterSpacing: "-.03em", lineHeight: 1 }}>
                   {reviews.average.toFixed(1)}
                 </span>
                 <div>
                   <Stars value={reviews.average} label={t("starsOf", { n: reviews.average.toFixed(1) })} />
-                  <div className="lm-muted" style={{ fontSize: 12.5, marginTop: 4 }}>
+                  <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 4 }}>
                     {t("fromReviews", { n: reviews.count })}
                   </div>
                 </div>
@@ -315,8 +315,8 @@ export default function Home() {
         <section aria-label={t("googleBoxTitle")} className="lm-sec" style={{ paddingBlock: "clamp(12px,2cqi,20px) clamp(28px,4cqi,48px)" }}>
           <div className="lm-google">
             <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-              <div style={{ fontSize: 14.5, fontWeight: 800 }}>{t("googleBoxTitle")}</div>
-              <div className="lm-muted" style={{ fontSize: 12.5, marginTop: 3 }}>
+              <div style={{ fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{t("googleBoxTitle")}</div>
+              <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 3 }}>
                 {t("googleBoxSub")}
               </div>
             </div>

@@ -249,11 +249,11 @@ function SheetBody({ onClose }: { onClose: () => void }) {
 export function Blank({ icon, title, sub, children }: { icon: string; title: string; sub?: string; children?: ReactNode }) {
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 520, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, paddingBlock: "clamp(48px,8cqi,96px)" }}>
-      <div className="lm-badge mute" style={{ width: 72, height: 72, borderRadius: 22 }}>
+      <div className="lm-badge mute" style={{ width: 72, height: 72, borderRadius: "calc(var(--radius-card) + 4px)" }}>
         <Icon name={icon} size={32} />
       </div>
-      <h1 style={{ fontSize: "clamp(24px,4cqi,30px)", fontWeight: 800, letterSpacing: "-.03em", textWrap: "balance" }}>{title}</h1>
-      {sub === undefined ? null : <p style={{ fontSize: 14.5, color: "var(--fg-muted)", lineHeight: 1.55 }}>{sub}</p>}
+      <h1 style={{ fontSize: "clamp(calc(var(--text-2xl) + 2px), 4cqi, calc(var(--text-3xl) + 4px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em", textWrap: "balance" }}>{title}</h1>
+      {sub === undefined ? null : <p style={{ fontSize: "calc(var(--text-md) + 0.5px)", color: "var(--fg-muted)", lineHeight: 1.55 }}>{sub}</p>}
       {children}
     </main>
   );

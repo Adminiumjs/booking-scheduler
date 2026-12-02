@@ -67,13 +67,13 @@ function GoogleBox({ auto }: { auto: boolean }) {
   const has = place !== null;
   if (studio.googleLink === null && !has) return null;
   return (
-    <section aria-labelledby="lm-h-google" style={{ marginTop: 36, padding: 20, border: "1px dashed var(--border-strong)", borderRadius: 20, background: "var(--surface-2)" }}>
+    <section aria-labelledby="lm-h-google" style={{ marginTop: 36, padding: 20, border: "1px dashed var(--border-strong)", borderRadius: "calc(var(--radius-card) + 2px)", background: "var(--surface-2)" }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "10px 16px" }}>
         <div>
-          <h2 id="lm-h-google" style={{ fontSize: 17, fontWeight: 800 }}>
+          <h2 id="lm-h-google" style={{ fontSize: "calc(var(--text-lg) + 1px)", fontWeight: "var(--weight-heavy)" }}>
             {t("googleBoxTitle")}
           </h2>
-          <div className="lm-muted" style={{ fontSize: 12.5, marginTop: 3 }}>
+          <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 3 }}>
             {t("googleSub")}
           </div>
         </div>
@@ -91,19 +91,19 @@ function GoogleBox({ auto }: { auto: boolean }) {
               <button type="button" className="lm-btn" onClick={() => setState("loading")}>
                 {t("seeGoogle")}
               </button>
-              <span className="lm-muted" style={{ fontSize: 12.5 }}>
+              <span className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)" }}>
                 {t("loadsFromGoogle")}
               </span>
             </div>
           ) : null}
           {state === "loading" ? (
             <div aria-busy="true" className="lm-col" style={{ gap: 10 }}>
-              <div className="lm-muted" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, fontWeight: 600 }}>
+              <div className="lm-muted" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>
                 <Icon name="loader-circle" size={16} className="lm-spin" />
                 {t("loadingGoogle")}
               </div>
               {[0, 1, 2].map((k) => (
-                <div key={k} className="lm-skel" style={{ height: 74, borderRadius: 14 }} />
+                <div key={k} className="lm-skel" style={{ height: 74, borderRadius: "calc(var(--radius-card) - 4px)" }} />
               ))}
             </div>
           ) : null}
@@ -118,9 +118,9 @@ function GoogleBox({ auto }: { auto: boolean }) {
             />
           ) : null}
           {state === "error" ? (
-            <div role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 14, background: "var(--surface)" }}>
+            <div role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: "calc(var(--radius-card) - 4px)", background: "var(--surface)" }}>
               <Icon name="cloud-off" size={18} />
-              <span style={{ flex: "1 1 200px", fontSize: 13.5, fontWeight: 600 }}>{t("googleError")}</span>
+              <span style={{ flex: "1 1 200px", fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>{t("googleError")}</span>
               <button type="button" className="lm-btn" onClick={() => setState("loading")}>
                 {t("tryAgain")}
               </button>
@@ -169,18 +169,18 @@ export default function Reviews() {
 
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 880, paddingBlock: "clamp(24px,4cqi,44px)" }}>
-      <h1 className="lm-title" style={{ fontSize: "clamp(26px,4cqi,36px)" }}>
+      <h1 className="lm-title" style={{ fontSize: "clamp(var(--text-3xl), 4cqi, calc(var(--text-4xl) + 2px))" }}>
         {t("reviewsTitle")}
       </h1>
       <p className="lm-sub">{t("reviewsIntro")}</p>
-      {page === null && !off ? <div className="lm-skel" style={{ height: 180, borderRadius: 20 }} /> : null}
+      {page === null && !off ? <div className="lm-skel" style={{ height: 180, borderRadius: "calc(var(--radius-card) + 2px)" }} /> : null}
       {empty ? (
         <div className="lm-empty">
           <div className="lm-empty-mark">
             <Icon name="star" size={24} />
           </div>
-          <h2 style={{ fontSize: 18, fontWeight: 800 }}>{t("noReviews")}</h2>
-          <p className="lm-muted" style={{ fontSize: 14 }}>
+          <h2 style={{ fontSize: "var(--text-xl)", fontWeight: "var(--weight-heavy)" }}>{t("noReviews")}</h2>
+          <p className="lm-muted" style={{ fontSize: "var(--text-md)" }}>
             {t("noReviewsSub")}
           </p>
         </div>
@@ -189,12 +189,12 @@ export default function Reviews() {
         <>
           <div className="lm-card lm-pad" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(240px,100%),1fr))", alignItems: "center", gap: "18px 28px", marginBottom: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span className="lm-mono6" style={{ fontSize: 40, letterSpacing: "-.03em", lineHeight: 1 }}>
+              <span className="lm-mono6" style={{ fontSize: "calc(var(--text-4xl) + 6px)", letterSpacing: "-.03em", lineHeight: 1 }}>
                 {page.average.toFixed(1)}
               </span>
               <div>
                 <Stars value={page.average} label={t("starsOf", { n: page.average.toFixed(1) })} />
-                <div className="lm-muted" style={{ fontSize: 12.5, marginTop: 4 }}>
+                <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 4 }}>
                   {t("fromReviews", { n: page.count })}
                 </div>
               </div>
@@ -203,10 +203,10 @@ export default function Reviews() {
           </div>
           <ul className="lm-col" style={{ gap: 12 }}>
             {list.map((r) => (
-              <li key={String(r["id"])} className="lm-card lm-col" style={{ padding: "18px 20px", borderRadius: 18, gap: 10, boxShadow: "none" }}>
+              <li key={String(r["id"])} className="lm-card lm-col" style={{ padding: "18px 20px", borderRadius: "var(--radius-card)", gap: 10, boxShadow: "none" }}>
                 <ReviewCardBody row={r} />
                 {r["reply"] ? (
-                  <div style={{ marginTop: 2, padding: "12px 14px", borderRadius: 12, background: "var(--surface-2)", fontSize: 13.5, lineHeight: 1.5 }}>
+                  <div style={{ marginTop: 2, padding: "12px 14px", borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--surface-2)", fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}>
                     <div className="lm-eyebrow" style={{ marginBottom: 4 }}>
                       {t("replyFrom", { studio: studio.name })}
                     </div>

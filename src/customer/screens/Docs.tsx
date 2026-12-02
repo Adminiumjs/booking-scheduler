@@ -58,17 +58,17 @@ export default function Docs({ page }: { page: Extract<Screen, "help" | "policy"
       ) : null}
       <div className="lm-col" style={{ gap: 12 }}>
         {doc.items.map(([h, p]) => (
-          <section key={h} className="lm-card" style={{ padding: "18px 20px", borderRadius: 18 }}>
-            <h2 style={{ marginBottom: 6, fontSize: 15.5, fontWeight: 800 }}>{h}</h2>
-            <p className="lm-muted" style={{ fontSize: 14, lineHeight: 1.6, textWrap: "pretty" }}>
+          <section key={h} className="lm-card" style={{ padding: "18px 20px", borderRadius: "var(--radius-card)" }}>
+            <h2 style={{ marginBottom: 6, fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{h}</h2>
+            <p className="lm-muted" style={{ fontSize: "var(--text-md)", lineHeight: 1.6, textWrap: "pretty" }}>
               {p}
             </p>
           </section>
         ))}
       </div>
-      <p className="lm-muted" style={{ marginTop: 22, fontSize: 13.5 }}>
+      <p className="lm-muted" style={{ marginTop: 22, fontSize: "calc(var(--text-sm) + 0.5px)" }}>
         {t("questions")}{" "}
-        <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontWeight: 700 }}>
+        <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontWeight: "var(--weight-bold)" }}>
           {studio.email}
         </a>
       </p>

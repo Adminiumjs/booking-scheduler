@@ -128,9 +128,9 @@ function PayCard({ row, view, stopped, signedIn }: { row: Row | null; view: PayV
         <div className={`lm-badge ${badge}`}>
           <Icon name={icon} size={28} {...(icon === "loader-circle" ? { className: "lm-spin" } : {})} />
         </div>
-        <h1 style={{ fontSize: "clamp(20px,3cqi,24px)", fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.3, textWrap: "balance" }}>{titles[view]}</h1>
+        <h1 style={{ fontSize: "clamp(calc(var(--text-xl) + 2px), 3cqi, calc(var(--text-2xl) + 2px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", lineHeight: 1.3, textWrap: "balance" }}>{titles[view]}</h1>
         {view === "confirming" ? (
-          <p className="lm-muted" style={{ fontSize: 14.5, lineHeight: 1.55, maxWidth: 420 }}>
+          <p className="lm-muted" style={{ fontSize: "calc(var(--text-md) + 0.5px)", lineHeight: 1.55, maxWidth: 420 }}>
             {t("confirmingSub")}
           </p>
         ) : null}
@@ -170,7 +170,7 @@ function PayCard({ row, view, stopped, signedIn }: { row: Row | null; view: PayV
             </button>
           ) : null}
         </div>
-        <div style={{ fontSize: 12, color: "var(--fg-subtle)", lineHeight: 1.5 }}>{t("payVia")}</div>
+        <div style={{ fontSize: "var(--text-xs)", color: "var(--fg-subtle)", lineHeight: 1.5 }}>{t("payVia")}</div>
       </div>
     </main>
   );

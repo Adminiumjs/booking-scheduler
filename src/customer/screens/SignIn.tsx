@@ -135,7 +135,7 @@ export default function SignIn({ find = false }: { find?: boolean }) {
   const prefix = String(studio.rows.settings["code_prefix"] ?? "");
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: find ? 520 : 480 }}>
-      <h1 className="lm-title" style={{ fontSize: "clamp(26px,4cqi,32px)" }}>
+      <h1 className="lm-title" style={{ fontSize: "clamp(var(--text-3xl), 4cqi, calc(var(--text-3xl) + 6px))" }}>
         {find ? t("findTitle2") : t("signInTitle")}
       </h1>
       <p className="lm-sub">{find ? t("findIntro") : t("signInIntro")}</p>
@@ -155,7 +155,7 @@ export default function SignIn({ find = false }: { find?: boolean }) {
           </>
         ) : (
           <>
-            <p style={{ fontSize: 14, lineHeight: 1.55 }}>{find ? t("sentCode", { email: sentTo, n: CODE_MINUTES }) : t("sentCodeShort", { email: sentTo, n: CODE_MINUTES })}</p>
+            <p style={{ fontSize: "var(--text-md)", lineHeight: 1.55 }}>{find ? t("sentCode", { email: sentTo, n: CODE_MINUTES }) : t("sentCodeShort", { email: sentTo, n: CODE_MINUTES })}</p>
             <div className="lm-field">
               <label htmlFor="lm-si-otp">{t("otp")}</label>
               <input id="lm-si-otp" className="lm-input lm-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" value={otp} aria-invalid={err !== null} {...described} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} />
@@ -183,11 +183,11 @@ export default function SignIn({ find = false }: { find?: boolean }) {
         ) : null}
       </form>
       {find ? (
-        <p className="lm-muted" style={{ marginTop: 18, fontSize: 13, lineHeight: 1.5 }}>
+        <p className="lm-muted" style={{ marginTop: 18, fontSize: "var(--text-sm)", lineHeight: 1.5 }}>
           {t("haveAccount")} <A to="/sign-in">{t("signIn")}</A> {t("toSeeVisits")}
         </p>
       ) : (
-        <p className="lm-muted" style={{ marginTop: 18, fontSize: 13, lineHeight: 1.5 }}>
+        <p className="lm-muted" style={{ marginTop: 18, fontSize: "var(--text-sm)", lineHeight: 1.5 }}>
           {t("noAccount")}
         </p>
       )}

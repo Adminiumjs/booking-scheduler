@@ -83,7 +83,7 @@ function Back({ active }: { active: boolean }) {
         <div className="lm-badge pos">
           <Icon name="gift" size={28} />
         </div>
-        <h1 style={{ fontSize: 24, fontWeight: 800 }}>{t("paidThanks")}</h1>
+        <h1 style={{ fontSize: "calc(var(--text-2xl) + 2px)", fontWeight: "var(--weight-heavy)" }}>{t("paidThanks")}</h1>
       </div>
     );
   }
@@ -94,7 +94,7 @@ function Back({ active }: { active: boolean }) {
         <div className={`lm-badge ${state === "failed" ? "danger" : state === "confirming" ? "warn" : ""}`}>
           <Icon name={state === "failed" ? "circle-x" : state === "confirming" ? "hourglass" : "loader-circle"} size={28} {...(state === "checking" ? { className: "lm-spin" } : {})} />
         </div>
-        <h1 style={{ fontSize: 22, fontWeight: 800, textWrap: "balance" }}>{title}</h1>
+        <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: "var(--weight-heavy)", textWrap: "balance" }}>{title}</h1>
         {state === "confirming" ? <p className="lm-muted">{t("confirmingSub")}</p> : null}
         {state === "failed" ? (
           <button type="button" className="lm-btn primary" onClick={() => go(purchase.kind === "pack" ? "/packs" : "/gift-cards", { replace: true })}>
@@ -110,13 +110,13 @@ function Back({ active }: { active: boolean }) {
       <div className="lm-badge pos">
         <Icon name={purchase.kind === "pack" ? "package" : "gift"} size={28} />
       </div>
-      <h1 style={{ fontSize: "clamp(22px,3.6cqi,26px)", fontWeight: 800, letterSpacing: "-.02em", textWrap: "balance" }}>{title}</h1>
-      <p className="lm-muted" style={{ fontSize: 14 }}>
+      <h1 style={{ fontSize: "clamp(var(--text-2xl), 3.6cqi, var(--text-3xl))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", textWrap: "balance" }}>{title}</h1>
+      <p className="lm-muted" style={{ fontSize: "var(--text-md)" }}>
         {purchase.kind === "pack" ? t("packDoneSub") : t("gDoneSub", { email: purchase.toEmail ?? "" })}
       </p>
       {/* The sale's reference, and where its confirmation with the legal texts went. */}
       {purchase.code ? (
-        <p className="lm-muted" data-sale-reference="" style={{ fontSize: 13.5 }}>
+        <p className="lm-muted" data-sale-reference="" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
           <bdi>{legal.l("packDoneSub", { code: purchase.code, email: purchase.email ?? "" })}</bdi>
         </p>
       ) : null}
@@ -278,7 +278,7 @@ export function GiftCards() {
           </div>
           <AcceptLine buying />
           <ContractButton kind="buyPay" type="submit" busy={busy} disabled={busy || amount === undefined} />
-          <div style={{ fontSize: 12, color: "var(--fg-subtle)", lineHeight: 1.5 }}>{t("gPayVia")}</div>
+          <div style={{ fontSize: "var(--text-xs)", color: "var(--fg-subtle)", lineHeight: 1.5 }}>{t("gPayVia")}</div>
         </form>
       )}
     </main>
@@ -360,13 +360,13 @@ export function Packs() {
               </div>
               <div className="lm-col" style={{ padding: "16px 18px 18px", gap: 8, flex: 1 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-                  <span style={{ fontSize: 17, fontWeight: 800 }}>{String(p["name"] ?? "")}</span>
-                  <span className="lm-mono6" style={{ fontSize: 16 }}>
+                  <span style={{ fontSize: "calc(var(--text-lg) + 1px)", fontWeight: "var(--weight-heavy)" }}>{String(p["name"] ?? "")}</span>
+                  <span className="lm-mono6" style={{ fontSize: "var(--text-lg)" }}>
                     {fmtMoney(clock, p["price"])}
                   </span>
                 </div>
-                <div style={{ fontSize: 13.5, lineHeight: 1.5 }}><bdi>{t("packCovers", { n: Number(p["uses"] ?? 0), what: service?.name ?? category?.name ?? "" })}</bdi></div>
-                <div className="lm-muted" style={{ fontSize: 12.5 }}>
+                <div style={{ fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}><bdi>{t("packCovers", { n: Number(p["uses"] ?? 0), what: service?.name ?? category?.name ?? "" })}</bdi></div>
+                <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)" }}>
                   {days % 365 === 0 || Math.abs(days / 30.4 - months) < 0.2 ? t("packValidMonths", { n: months }) : t("packValidFor", { n: days })}
                 </div>
                 {me === null ? (

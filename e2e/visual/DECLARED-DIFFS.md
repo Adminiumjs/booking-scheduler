@@ -31,3 +31,17 @@ withdraw-refused (1280, 390-ar), gift-refused, book-tick-error (1280, 390-ar),
 account, booked, visit (1280, 390, 390-ar), visit-late, visit-past, gift-done,
 pack-done (1280, 390-ar), pay-failed, pay-confirming, review-sent-5, book-time
 (390, 390-ar): 20 shots.
+
+## 2. The sheet and the screens onto tokens
+
+Every `border-radius`, `font-size`, `font-weight` and `font-family` in
+`src/customer/customer.css` (201) and in the customer screens' inline styles
+(`style={{ fontSize: 13.5 }}`, 206) now reads a token, and every colour reads a
+named one (`src/customer/sheets.test.ts` holds both). Nothing merged:
+a size or corner between the steps is written as its step and an offset
+(`calc(var(--text-sm) + 0.5px)`, `calc(var(--radius-card) + 4px)`), the
+headings read `--font-heading` (the home page's name `--font-display`), all
+Manrope as before.
+
+**States moved: none.** The whole table compared with no tolerance against §1:
+100 of 100 identical.

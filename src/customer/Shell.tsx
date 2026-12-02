@@ -193,7 +193,7 @@ function Footer() {
             </span>
             {studio.name}
           </div>
-          <div className="lm-muted" style={{ fontSize: 13, lineHeight: 1.55 }}>
+          <div className="lm-muted" style={{ fontSize: "var(--text-sm)", lineHeight: 1.55 }}>
             <bdi>{String(s["address_line1"] ?? "")}</bdi>
             <br />
             <bdi>{addressLine2(s)}</bdi>
@@ -212,7 +212,7 @@ function Footer() {
         </div>
         <div className="lm-foot-col">
           <div className="lm-foot-h">{t("fContact")}</div>
-          <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontSize: 13, fontWeight: 600, alignSelf: "flex-start" }}>
+          <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontSize: "var(--text-sm)", fontWeight: "var(--weight-semibold)", alignSelf: "flex-start" }}>
             {studio.email}
           </a>
         </div>
