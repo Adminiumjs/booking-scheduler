@@ -249,19 +249,14 @@ const STATES: State[] = [
     },
     proof: "#lm-wl-name",
   },
+  // The card's "taken" ticks the early-start box and presses the button after another guest took the time.
   {
     id: "book-taken",
-    // The card's "taken" presses the button without the early-start tick (a gap in `src/demo/shortcuts.ts` since
-    // 0.2.2): when the page has heard by then that the tick is asked, it asks for it instead of saving. Then it is
-    // ticked here and pressed again, as a guest would, to reach the refusal.
     drive: async (p) => {
       await shortcut(p, "taken");
-      const refused = p.locator('div[role="alert"].lm-note.warn');
-      await expect(refused.or(p.locator("#lm-early-err")).first()).toBeVisible({ timeout: 15_000 });
-      if ((await refused.count()) === 0) {
-        await p.locator("#lm-early").check();
-        await p.locator('[data-contract="bookPay"]').click();
-      }
+      await expect(p.locator('div[role="alert"].lm-note.warn')).toBeVisible({ timeout: 15_000 });
+      // The refusal is the only answer (the page is back on the day): the tick was ticked, so it was never asked for.
+      await expect(p.locator("#lm-early-err")).toHaveCount(0);
     },
     proof: 'div[role="alert"].lm-note.warn',
   },
