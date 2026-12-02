@@ -50,17 +50,28 @@ function linked(text: string, links: Record<string, ReactNode>): ReactNode[] {
   });
 }
 
-/** Directly above a contract button: the terms, the policy, privacy and the withdrawal information, each a link. */
-export function AcceptLine({ buying = false }: { buying?: boolean }) {
+/**
+ * Directly above a contract button: the terms, the policy, privacy and the withdrawal information, each a link that
+ * opens in a new tab, so nothing typed on the page is lost. A leisure booking on a set date carries no right of
+ * withdrawal, so its line leaves that part out.
+ */
+export function AcceptLine({ buying = false, leisure = false }: { buying?: boolean; leisure?: boolean }) {
   const { l } = useLegal();
-  const link = (to: string, word: LegalWord) => (
-    <A to={to} className="lm-legal-inline" target="_blank" rel="noopener">
-      {l(word)}
-    </A>
-  );
+  const { base, frame } = useApp();
+  const link = (to: string, word: LegalWord) =>
+    frame === null ? (
+      <a href={`${base}${to}`} className="lm-legal-inline" target="_blank" rel="noopener">
+        {l(word)}
+      </a>
+    ) : (
+      // In a frame, a page that is not framed opens in a new tab by itself.
+      <A to={to} className="lm-legal-inline">
+        {l(word)}
+      </A>
+    );
   return (
     <p className="lm-accept" data-accept="">
-      {linked(l(buying ? "acceptBuying" : "acceptBooking"), {
+      {linked(l(buying ? "acceptBuying" : leisure ? "acceptLeisure" : "acceptBooking"), {
         terms: link("/terms", "termsLink"),
         policy: link("/policy", "policyLink"),
         privacy: link("/privacy", "privacyLink"),

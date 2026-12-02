@@ -28,8 +28,10 @@ legal advice: have the wording read by someone who knows your country's law.
   a plain "Book" ("Buchen") for a visit paid from a pack. The button never carries the amount; the total is shown
   above it. The words are the same in every language and cannot be changed.
 - **The early-start tick.** For a visit less than 14 days away, of a service not marked leisure, the customer ticks
-  "I ask you to start before my 14-day withdrawal period ends…" to book that time. Adminium decides when it is needed
-  and refuses a booking without it. The tick and the moment it was given are kept on the booking.
+  "I ask you to start before my 14-day withdrawal period ends…" to book that time, or to take a waiting-list offer
+  for it. Adminium decides when it is needed and refuses the booking without it. The tick and the moment it was
+  given are kept on the booking. A visit paid from a pack bought less than 14 days before it asks for the tick on the
+  booking page too. Moving a booking later does not ask again.
 - **A legal band on every page**, after the footer: Legal notice, Terms, Privacy, Withdrawal information, and
   **Cancel a contract**. In a booking frame on your own website the same links sit in the frame's foot and open in a
   new tab.
@@ -48,7 +50,8 @@ legal advice: have the wording read by someone who knows your country's law.
 
 - **Today** lists every "Cancel a contract" not yet checked, with what was typed and the booking it seems to be about,
   and a **Mark checked** button. A deposit kept for a late cancel inside 14 days of booking, for a service not marked
-  leisure, shows as **Deposit likely owed back**, with **Refund** opening the usual refund, which asks first.
+  leisure, booked online, shows as **Deposit likely owed back**, with **Refund** opening the usual refund, which asks
+  first. It stays on Today until the money is given back.
 - **Services** shows "14 days" or "No withdrawal" beside each service.
 
 **If you edited the confirmation e-mails** in Adminium, the legal blocks are part of the app's templates: an edited

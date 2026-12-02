@@ -346,6 +346,8 @@ export class DemoGuest implements CustomerDoor {
     });
   }
 
+  takesOfferTick: CustomerDoor["takesOfferTick"] = () => Promise.resolve(true);
+
   takeOffer(id: unknown, paying: boolean): Promise<Row> {
     return run(() => {
       const row = this.world.moveVisit(id, "offered", paying ? "paying" : "booked");

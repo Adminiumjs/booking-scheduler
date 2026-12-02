@@ -9,10 +9,10 @@ import { rememberPayReturn } from "@adminiumjs/public-client/frame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useApp, yes } from "../app.tsx";
-import { AcceptLine, ContractButton } from "../legal.tsx";
+import { AcceptLine, ContractButton, useLegal } from "../legal.tsx";
 import type { Row } from "../door.ts";
 import { dayOf, firstName, fmtDay, fmtMoment, fmtMoney, fmtTime, fmtWhen, minutesOf } from "../format.ts";
-import { Blank, Icon, Tile } from "../parts.tsx";
+import { Blank, Err, Icon, Tile } from "../parts.tsx";
 import { tokenOf } from "../route.ts";
 import { actionsOf, cancelledLine, isFree, keptOnLate, letGoLine, paidRow, refusalOf, statusOf, type BookingFacts, type BookingState, type PayMode } from "../rules.ts";
 import { forgetBooking, keepBooking, keptBooking } from "../session.ts";
@@ -479,13 +479,36 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
   const until = row["offer_until"] ? new Date(String(row["offer_until"])).getTime() : 0;
   const open = !gone && until > now();
   const name = firstName(row["name"]);
+  // Plan 84 (Q17): taking it may ask for the early-start tick, as Adminium decides (`early_start_needed`), through an
+  // entry that takes it (V9). A leisure service says it carries no right of withdrawal.
+  const legal = useLegal();
+  const [takesTick, setTakesTick] = useState(false);
+  const [early, setEarly] = useState(false);
+  const [tickErr, setTickErr] = useState(false);
+  const [serverAsked, setServerAsked] = useState(false);
+  const askTick = serverAsked || (takesTick && row["early_start_needed"] === 1);
+  const leisure = service?.leisure === true;
+  useEffect(() => {
+    let on = true;
+    void door.takesOfferTick(signedIn).then((yes) => {
+      if (on) setTakesTick(yes);
+    });
+    return () => {
+      on = false;
+    };
+  }, [door, signedIn]);
 
   const take = async () => {
+    if (askTick && !early) {
+      setTickErr(true);
+      document.getElementById("lm-offer-early")?.focus();
+      return;
+    }
     setBusy(true);
     setProblem(null);
     try {
       const paying = due > 0;
-      await door.takeOffer(row["id"], paying, signedIn);
+      await door.takeOffer(row["id"], paying, signedIn, askTick && early);
       if (paying) {
         const url = await door.startPaying(row["id"], signedIn);
         keepBooking({ id: String(row["id"]), token: null, name: String(row["name"] ?? ""), email: String(row["email"] ?? ""), fresh: true, signedIn });
@@ -498,7 +521,11 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
     } catch (error) {
       // Only a real refusal means the time has gone: a failed request can be pressed again.
       const why = refusalOf(error, signedIn);
-      if (why === "taken" || why === "no-longer-fits" || why === "too-late" || why === "not-offered") setGone(true);
+      if (why === "early-start") {
+        setServerAsked(true);
+        setTickErr(true);
+        requestAnimationFrame(() => document.getElementById("lm-offer-early")?.focus());
+      } else if (why === "taken" || why === "no-longer-fits" || why === "too-late" || why === "not-offered") setGone(true);
       else if (error instanceof PublicApiError && error.status === 409) setGone(true);
       else setProblem(why === "network" ? t("offline") : t("somethingWrong"));
     } finally {
@@ -561,7 +588,37 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
             {problem}
           </div>
         )}
-        <AcceptLine />
+        {leisure && !askTick ? (
+          <p className="lm-locked" data-locked="noWithdrawal">
+            {legal.locked.noWithdrawal}
+          </p>
+        ) : null}
+        {askTick ? (
+          <div className="lm-tick">
+            <label className="lm-check" data-invalid={tickErr ? "" : undefined}>
+              <input
+                id="lm-offer-early"
+                type="checkbox"
+                required
+                checked={early}
+                aria-invalid={tickErr}
+                aria-describedby={tickErr ? "lm-offer-early-req lm-offer-early-err" : "lm-offer-early-req"}
+                onChange={(e) => {
+                  setEarly(e.target.checked);
+                  if (e.target.checked) setTickErr(false);
+                }}
+              />
+              <span>
+                <span data-locked="earlyStart">{legal.locked.earlyStart}</span>
+                <span id="lm-offer-early-req" className="lm-tick-req">
+                  {legal.locked.earlyRequired}
+                </span>
+              </span>
+            </label>
+            {tickErr ? <Err id="lm-offer-early-err">{legal.l("tickError")}</Err> : null}
+          </div>
+        ) : null}
+        <AcceptLine leisure={leisure && !askTick} />
         <ContractButton kind="bookPay" busy={busy} disabled={busy} onClick={() => void take()} />
       </div>
     </main>

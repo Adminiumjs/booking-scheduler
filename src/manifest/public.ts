@@ -318,8 +318,9 @@ const OWN_GOOGLE = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["goo
 const LET_OFFER_GO = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "lapsed_by"], writableValues: { state: ["lapsed"], lapsed_by: ["guest"] }, writableWhen: { state: ["offered"] } };
 
 /** Taking an offer while it is open: as it is, or through paying when the service asks for money (MOD-8). */
-const TAKE_OFFER = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state"], writableValues: { state: ["booked"] }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
-const TAKE_OFFER_PAYING = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state"], writableValues: { state: ["paying"] }, defaults: { pay_started: true }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
+// With the early-start tick, where Adminium asks for it (plan 84 Q17): only ever `true`.
+const TAKE_OFFER = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "early_start"], writableValues: { state: ["booked"], early_start: [true] }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
+const TAKE_OFFER_PAYING = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "early_start"], writableValues: { state: ["paying"], early_start: [true] }, defaults: { pay_started: true }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
 
 const SIGNED_IN = { level: "verified", claimedBy: { table: "customers", column: "customer_id" } };
 /** The one entry that opens the link's row. */

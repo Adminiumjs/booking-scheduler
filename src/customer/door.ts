@@ -111,8 +111,10 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
   const reads = bookings.filter(([, e]) => has(e, "read") && e.kind !== "availability").map(([r]) => r);
   const updates = bookings.filter(([, e]) => has(e, "update"));
   const updating = (column: string) => updates.find(([, e]) => e.writable.includes(column))?.[0] ?? null;
-  // In the manifest's order: the cancel, then taking an offer as it is, then through paying.
+  // In the manifest's order: the cancel, then taking an offer as it is, then through paying. From 0.2.2 the two takes
+  // also take the early-start tick; an install from before has them as the state alone (V9).
   const stateOnly = updates.filter(([, e]) => e.writable.length === 1 && e.writable[0] === "state").map(([r]) => r);
+  const takes = updates.filter(([, e]) => e.writable.length === 2 && e.writable.includes("state") && e.writable.includes("early_start")).map(([r]) => r);
   const purchases = of("purchases");
   const purchaseCreates = purchases.filter(([, e]) => has(e, "create")).map(([r]) => r);
   const waitlist = of("waitlist");
@@ -137,8 +139,8 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
     leaveList: waitlist.find(([, e]) => has(e, "update"))?.[0] ?? null,
     myPurchases: purchases.find(([, e]) => has(e, "read"))?.[0] ?? null,
     cancel: stateOnly[0] ?? null,
-    takeBooked: stateOnly[1] ?? null,
-    takePaying: stateOnly[2] ?? null,
+    takeBooked: takes[0] ?? stateOnly[1] ?? null,
+    takePaying: takes[1] ?? stateOnly[2] ?? null,
     move: updating("starts_at"),
     pay: updating("pay_started"),
     google: updating("google_pressed"),
@@ -153,6 +155,7 @@ export function linkRefs(config: PublicConfig, tables: Readonly<Record<string, s
   const read = entries.find(([, e]) => has(e, "read"))?.[0] ?? `${table}_claimed`;
   const updates = entries.filter(([, e]) => has(e, "update"));
   const stateOnly = updates.filter(([, e]) => e.writable.length === 1 && e.writable[0] === "state").map(([r]) => r);
+  const takes = updates.filter(([, e]) => e.writable.length === 2 && e.writable.includes("state") && e.writable.includes("early_start")).map(([r]) => r);
   const updating = (column: string) => updates.find(([, e]) => e.writable.includes(column))?.[0] ?? "";
   const codesTable = tables["booking_codes"] ?? `${PREFIX}booking_codes`;
   return {
@@ -162,8 +165,8 @@ export function linkRefs(config: PublicConfig, tables: Readonly<Record<string, s
     move: updating("starts_at"),
     pay: updating("pay_started"),
     google: updating("google_pressed"),
-    takeBooked: stateOnly[1] ?? "",
-    takePaying: stateOnly[2] ?? "",
+    takeBooked: takes[0] ?? stateOnly[1] ?? "",
+    takePaying: takes[1] ?? stateOnly[2] ?? "",
     letOfferGo: updates.find(([, e]) => e.writable.includes("lapsed_by"))?.[0] ?? null,
     codes: Object.keys(config.refs).find((r) => r.startsWith(codesTable)) ?? null,
   };
@@ -744,13 +747,25 @@ export class LumenDoor {
     await v.client.update(v.google!, String(id), { google_pressed: true }).catch(() => undefined);
   }
 
-  async takeOffer(id: unknown, paying: boolean, signedIn: boolean): Promise<Row> {
-    if (signedIn) {
-      const r = await this.refs();
-      return this.client.update<Row>((paying ? r.takePaying : r.takeBooked)!, String(id), { state: paying ? "paying" : "booked" });
+  /** Whether this install takes the early-start tick with an offer (V9). */
+  async takesOfferTick(signedIn: boolean): Promise<boolean> {
+    try {
+      const client = signedIn ? this.client : this.linkClient;
+      if (client === null) return false;
+      const config = await client.config();
+      const ref = signedIn ? (await this.refs()).takeBooked : (await this.linkRefs()).takeBooked;
+      return ref !== null && (config.refs[ref]?.writable ?? []).includes("early_start");
+    } catch {
+      return false;
     }
-    const r = await this.linkRefs();
-    return this.linkClient!.update<Row>(paying ? r.takePaying : r.takeBooked, String(id), { state: paying ? "paying" : "booked" });
+  }
+
+  /** Taking an offer: with the early-start tick when ticked, through an entry that takes it (V9). */
+  async takeOffer(id: unknown, paying: boolean, signedIn: boolean, early = false): Promise<Row> {
+    const client = signedIn ? this.client : this.linkClient!;
+    const ref = signedIn ? ((paying ? (await this.refs()).takePaying : (await this.refs()).takeBooked) ?? "") : paying ? (await this.linkRefs()).takePaying : (await this.linkRefs()).takeBooked;
+    const config = await client.config();
+    return client.update<Row>(ref, String(id), { state: paying ? "paying" : "booked", ...boxesFor(config.refs[ref]?.writable ?? [], { early }) });
   }
 
   // ── reviews ───────────────────────────────────────────────────────────────
@@ -904,5 +919,5 @@ export type CustomerDoor = Pick<
   | "myBookings" | "myWaitlist" | "leaveList" | "held" | "forgetMe" | "cancelBooking" | "moveBooking" | "startPaying"
   | "payState" | "pressedGoogle" | "takeOffer" | "reviews" | "googlePlace" | "readReviewLink" | "sendReviewLink"
   | "reviewState" | "sendReview" | "buyCard" | "buyPack" | "payPurchase" | "purchaseState" | "joinList" | "openLink"
-  | "linkBooking" | "linkCalendar" | "takesTick" | "canWithdraw" | "withdraw" | "essentials"
+  | "linkBooking" | "linkCalendar" | "takesTick" | "takesOfferTick" | "canWithdraw" | "withdraw" | "essentials"
 >;

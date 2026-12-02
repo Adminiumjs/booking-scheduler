@@ -104,7 +104,7 @@ function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
   return [
     para("keep-it", lw.keepIt),
     subheading("terms-title", lw.termsTitle),
-    when("practice.terms", para("terms", "{{practice.terms}}"), lw.appTerms),
+    when("practice.terms", para("terms", "{{practice.terms}}"), about === "sale" ? lw.appSaleTerms : lw.appTerms),
     ...(about === "booking" ? [when("booking.no_withdrawal", para("no-withdrawal", lk.noWithdrawal))] : []),
     right(subheading("withdraw-title", lw.withdrawTitle)),
     right(para("withdraw", `{{practice.withdrawal_info|${lw.notWritten}}}`)),

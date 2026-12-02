@@ -3326,6 +3326,10 @@
                     {
                       "column": "pay_due",
                       "lte": 0
+                    },
+                    {
+                      "column": "early_start_ok",
+                      "eq": 1
                     }
                   ]
                 }
@@ -3337,6 +3341,10 @@
                     {
                       "column": "pay_due",
                       "gt": 0
+                    },
+                    {
+                      "column": "early_start_ok",
+                      "eq": 1
                     }
                   ]
                 }
@@ -6259,7 +6267,47 @@
                   {
                     "isNull": "door"
                   },
-                  0,
+                  {
+                    "if": [
+                      {
+                        "isNull": "waitlist_id"
+                      },
+                      0,
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "leisure",
+                              true
+                            ]
+                          },
+                          0,
+                          {
+                            "if": [
+                              {
+                                "lt": [
+                                  {
+                                    "coalesce": [
+                                      {
+                                        "hoursBetween": [
+                                          "offer_until",
+                                          "starts_at"
+                                        ]
+                                      },
+                                      336
+                                    ]
+                                  },
+                                  336
+                                ]
+                              },
+                              1,
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
                   {
                     "if": [
                       {
@@ -6316,8 +6364,8 @@
                 "if": [
                   {
                     "eq": [
-                      "early_start",
-                      true
+                      "state",
+                      "offered"
                     ]
                   },
                   1,
@@ -6325,12 +6373,23 @@
                     "if": [
                       {
                         "eq": [
-                          "early_start_needed",
-                          1
+                          "early_start",
+                          true
                         ]
                       },
-                      0,
-                      1
+                      1,
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "early_start_needed",
+                              1
+                            ]
+                          },
+                          0,
+                          1
+                        ]
+                      }
                     ]
                   }
                 ]
@@ -6355,9 +6414,16 @@
               "formula": {
                 "if": [
                   {
-                    "eq": [
-                      "leisure",
-                      true
+                    "and": [
+                      {
+                        "eq": [
+                          "leisure",
+                          true
+                        ]
+                      },
+                      {
+                        "isNull": "early_start"
+                      }
                     ]
                   },
                   1,
@@ -6389,9 +6455,16 @@
               "formula": {
                 "if": [
                   {
-                    "eq": [
-                      "leisure",
-                      true
+                    "and": [
+                      {
+                        "eq": [
+                          "leisure",
+                          true
+                        ]
+                      },
+                      {
+                        "isNull": "early_start"
+                      }
                     ]
                   },
                   {
@@ -6400,6 +6473,32 @@
                       0
                     ]
                   },
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "shown_from_list",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "From the waiting list",
+              "de-DE": "Von der Warteliste",
+              "fr-FR": "Depuis la liste d'attente",
+              "da-DK": "Fra ventelisten",
+              "cs-CZ": "Z čekací listiny",
+              "ar-EG": "من قائمة الانتظار",
+              "zh-CN": "来自候补名单",
+              "zh-TW": "來自候補名單"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "waitlist_id"
+                  },
+                  0,
                   1
                 ]
               }
@@ -6428,6 +6527,34 @@
                         "eq": [
                           "state",
                           "cancelled"
+                        ]
+                      },
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "door",
+                              "at_studio"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "door",
+                              "with_money"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "door",
+                              "deposits_off"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "shown_from_list",
+                              1
+                            ]
+                          }
                         ]
                       },
                       {
@@ -14330,7 +14457,8 @@
             "early_start_needed",
             "early_start_ok",
             "no_withdrawal",
-            "withdrawal_right"
+            "withdrawal_right",
+            "shown_from_list"
           ],
           "writable": [
             "state"
@@ -15054,11 +15182,15 @@
         "early_start_needed"
       ],
       "writable": [
-        "state"
+        "state",
+        "early_start"
       ],
       "writableValues": {
         "state": [
           "booked"
+        ],
+        "early_start": [
+          true
         ]
       },
       "writableWhen": {
@@ -15120,11 +15252,15 @@
         "early_start_needed"
       ],
       "writable": [
-        "state"
+        "state",
+        "early_start"
       ],
       "writableValues": {
         "state": [
           "paying"
+        ],
+        "early_start": [
+          true
         ]
       },
       "defaults": {
@@ -16618,11 +16754,15 @@
         "early_start_needed"
       ],
       "writable": [
-        "state"
+        "state",
+        "early_start"
       ],
       "writableValues": {
         "state": [
           "booked"
+        ],
+        "early_start": [
+          true
         ]
       },
       "writableWhen": {
@@ -16685,11 +16825,15 @@
         "early_start_needed"
       ],
       "writable": [
-        "state"
+        "state",
+        "early_start"
       ],
       "writableValues": {
         "state": [
           "paying"
+        ],
+        "early_start": [
+          true
         ]
       },
       "defaults": {
@@ -31893,7 +32037,6 @@
         "practice.cancel_hours",
         "practice.city",
         "practice.email",
-        "practice.hold_min",
         "practice.region",
         "practice.terms",
         "practice.withdrawal_info",
@@ -31993,7 +32136,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "A booking is made when we e-mail you that you're booked. While a deposit is paid, we hold the time for {{practice.hold_min}} minutes. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
+              "otherwise": "A gift card or a pack is bought when we e-mail you this confirmation. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
             },
             {
               "block": "email.heading",
@@ -32129,7 +32272,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "Eine Buchung ist zustande gekommen, wenn wir Ihnen per E-Mail bestätigen, dass Sie gebucht sind. Während eine Anzahlung bezahlt wird, halten wir den Termin {{practice.hold_min}} Minuten frei. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
+              "otherwise": "Eine Geschenkkarte oder ein Paket ist gekauft, wenn wir Ihnen diese Bestätigung per E-Mail schicken. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
             },
             {
               "block": "email.heading",
@@ -32265,7 +32408,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "Une réservation est faite lorsque nous vous confirmons par e-mail que vous êtes réservé. Pendant le paiement d'un acompte, nous gardons le créneau {{practice.hold_min}} minutes. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
+              "otherwise": "Une carte cadeau ou un forfait est acheté lorsque nous vous envoyons cette confirmation par e-mail. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
             },
             {
               "block": "email.heading",
@@ -32401,7 +32544,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "En booking er indgået, når vi skriver til dig, at du er booket. Mens et depositum betales, holder vi tiden i {{practice.hold_min}} minutter. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
+              "otherwise": "Et gavekort eller et klippekort er købt, når vi sender dig denne bekræftelse på e-mail. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
             },
             {
               "block": "email.heading",
@@ -32537,7 +32680,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "Rezervace vznikne, když vám e-mailem potvrdíme, že jste rezervováni. Během platby zálohy vám termín držíme {{practice.hold_min}} minut. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
+              "otherwise": "Dárková karta nebo balíček je zakoupen, když vám pošleme toto potvrzení e-mailem. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
             },
             {
               "block": "email.heading",
@@ -32673,7 +32816,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "يتم الحجز عندما نؤكد لك بالبريد الإلكتروني أنك حجزت. أثناء دفع العربون نحجز الموعد لمدة {{practice.hold_min}} دقيقة. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
+              "otherwise": "يتم شراء بطاقة الهدية أو الباقة عندما نرسل إليك هذا التأكيد بالبريد الإلكتروني. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
             },
             {
               "block": "email.heading",
@@ -32809,7 +32952,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "我们通过邮件确认您已预约时，预约即告成立。支付定金期间，我们为您保留该时段 {{practice.hold_min}} 分钟。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
+              "otherwise": "我们通过邮件向您发送此确认时，礼品卡或套餐即告购买成功。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
             },
             {
               "block": "email.heading",
@@ -32945,7 +33088,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "我們以電子郵件確認您已預約時，預約即告成立。支付訂金期間，我們為您保留該時段 {{practice.hold_min}} 分鐘。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
+              "otherwise": "我們以電子郵件寄出此確認時，禮物卡或套餐即告購買成功。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
             },
             {
               "block": "email.heading",
@@ -33019,7 +33162,6 @@
         "practice.cancel_hours",
         "practice.city",
         "practice.email",
-        "practice.hold_min",
         "practice.region",
         "practice.terms",
         "practice.withdrawal_info",
@@ -33109,7 +33251,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "A booking is made when we e-mail you that you're booked. While a deposit is paid, we hold the time for {{practice.hold_min}} minutes. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
+              "otherwise": "A gift card or a pack is bought when we e-mail you this confirmation. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
             },
             {
               "block": "email.heading",
@@ -33237,7 +33379,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "Eine Buchung ist zustande gekommen, wenn wir Ihnen per E-Mail bestätigen, dass Sie gebucht sind. Während eine Anzahlung bezahlt wird, halten wir den Termin {{practice.hold_min}} Minuten frei. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
+              "otherwise": "Eine Geschenkkarte oder ein Paket ist gekauft, wenn wir Ihnen diese Bestätigung per E-Mail schicken. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
             },
             {
               "block": "email.heading",
@@ -33365,7 +33507,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "Une réservation est faite lorsque nous vous confirmons par e-mail que vous êtes réservé. Pendant le paiement d'un acompte, nous gardons le créneau {{practice.hold_min}} minutes. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
+              "otherwise": "Une carte cadeau ou un forfait est acheté lorsque nous vous envoyons cette confirmation par e-mail. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
             },
             {
               "block": "email.heading",
@@ -33493,7 +33635,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "En booking er indgået, når vi skriver til dig, at du er booket. Mens et depositum betales, holder vi tiden i {{practice.hold_min}} minutter. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
+              "otherwise": "Et gavekort eller et klippekort er købt, når vi sender dig denne bekræftelse på e-mail. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
             },
             {
               "block": "email.heading",
@@ -33621,7 +33763,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "Rezervace vznikne, když vám e-mailem potvrdíme, že jste rezervováni. Během platby zálohy vám termín držíme {{practice.hold_min}} minut. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
+              "otherwise": "Dárková karta nebo balíček je zakoupen, když vám pošleme toto potvrzení e-mailem. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
             },
             {
               "block": "email.heading",
@@ -33749,7 +33891,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "يتم الحجز عندما نؤكد لك بالبريد الإلكتروني أنك حجزت. أثناء دفع العربون نحجز الموعد لمدة {{practice.hold_min}} دقيقة. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
+              "otherwise": "يتم شراء بطاقة الهدية أو الباقة عندما نرسل إليك هذا التأكيد بالبريد الإلكتروني. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
             },
             {
               "block": "email.heading",
@@ -33877,7 +34019,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "我们通过邮件确认您已预约时，预约即告成立。支付定金期间，我们为您保留该时段 {{practice.hold_min}} 分钟。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
+              "otherwise": "我们通过邮件向您发送此确认时，礼品卡或套餐即告购买成功。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
             },
             {
               "block": "email.heading",
@@ -34005,7 +34147,7 @@
               "showWhen": {
                 "var": "practice.terms"
               },
-              "otherwise": "我們以電子郵件確認您已預約時，預約即告成立。支付訂金期間，我們為您保留該時段 {{practice.hold_min}} 分鐘。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
+              "otherwise": "我們以電子郵件寄出此確認時，禮物卡或套餐即告購買成功。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
             },
             {
               "block": "email.heading",

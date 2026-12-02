@@ -242,7 +242,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
     service !== null &&
     slotAt !== null &&
     ((!service.leisure && slotAt - now() < WITHDRAWAL_MS) || (coveredByPack && !Number.isNaN(packBought) && slotAt - packBought < WITHDRAWAL_MS));
-  const askTick = takesTick && (needsTick || serverAsked);
+  const askTick = serverAsked || (takesTick && needsTick);
+  // A new time or service is a new question: Adminium's last answer was for the one before.
+  useEffect(() => {
+    setServerAsked(false);
+    setTickErr(false);
+  }, [service, day, time, usePack]);
   useEffect(() => {
     if (door0 === null || moving) return;
     let on = true;
@@ -1020,7 +1025,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
             {step === 4 && frameWait === null ? (
               <div className="lm-col" style={{ padding: "0 20px 20px", gap: 10 }}>
                 {/* Plan 84: a leisure booking on a set date says it carries no right of withdrawal (§ 312g(2) no. 9). */}
-                {service.leisure && !coveredByPack ? (
+                {service.leisure && !coveredByPack && !askTick ? (
                   <p className="lm-locked" data-locked="noWithdrawal">
                     {legal.locked.noWithdrawal}
                   </p>
@@ -1051,7 +1056,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
                     {tickErr ? <Err id="lm-early-err">{legal.l("tickError")}</Err> : null}
                   </div>
                 ) : null}
-                <AcceptLine />
+                <AcceptLine leisure={service.leisure && !coveredByPack && !askTick} />
                 <ContractButton kind={coveredByPack ? "book" : "bookPay"} busy={saving} disabled={saving || paused} onClick={() => void confirm()} />
                 {paused ? (
                   <div className="lm-note warn">

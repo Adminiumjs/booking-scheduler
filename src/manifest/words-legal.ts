@@ -6,6 +6,7 @@
 import type { Translation } from "./labels.ts";
 
 export const LEGAL_WORDS: Record<string, Translation> = {
+  "From the waiting list": { "de-DE": "Von der Warteliste", "fr-FR": "Depuis la liste d’attente", "da-DK": "Fra ventelisten", "cs-CZ": "Z čekací listiny", "ar-EG": "من قائمة الانتظار", "zh-CN": "来自候补名单", "zh-TW": "來自候補名單" },
   "A pack, paid": { "de-DE": "Ein Paket, bezahlt", "fr-FR": "Un forfait, payé", "da-DK": "Et klippekort, betalt", "cs-CZ": "Balíček, zaplacený", "ar-EG": "باقة مدفوعة", "zh-CN": "套餐（已付）", "zh-TW": "套餐（已付）" },
   "Asked to start within the withdrawal period": { "de-DE": "Bat um Beginn innerhalb der Widerrufsfrist", "fr-FR": "A demandé un début pendant le délai de rétractation", "da-DK": "Bad om start inden for fortrydelsesfristen", "cs-CZ": "Požádal(a) o začátek během lhůty pro odstoupení", "ar-EG": "طلب البدء خلال مهلة الانسحاب", "zh-CN": "请求在撤销期内开始", "zh-TW": "請求在撤銷期內開始" },
   "Booking or order number, as typed": { "de-DE": "Buchungs- oder Bestellnummer, wie eingegeben", "fr-FR": "Numéro de réservation ou de commande, tel que saisi", "da-DK": "Booking- eller ordrenummer, som skrevet", "cs-CZ": "Číslo rezervace nebo objednávky, jak bylo napsáno", "ar-EG": "رقم الحجز أو الطلب كما كُتب", "zh-CN": "预约号或订单号（按填写原样）", "zh-TW": "預約編號或訂單編號（依填寫原樣）" },

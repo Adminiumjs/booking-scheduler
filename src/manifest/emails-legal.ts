@@ -38,6 +38,8 @@ export interface LegalEmailWords {
   termsTitle: string;
   /** The app's own short terms, while the studio has written none (`{HOLD}` the hold's minutes). */
   appTerms: string;
+  /** The same for a gift card or a pack bought. */
+  appSaleTerms: string;
   policyTitle: string;
   withdrawTitle: string;
   /** In place of a withdrawal text the studio has not written yet. */
@@ -91,6 +93,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "Keep this e-mail: it holds your booking, our terms, the cancellation policy and, where it applies, how to withdraw.",
     termsTitle: "Terms",
     appTerms: "A booking is made when we e-mail you that you're booked. While a deposit is paid, we hold the time for {HOLD} minutes. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card.",
+    appSaleTerms: "A gift card or a pack is bought when we e-mail you this confirmation. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card.",
     policyTitle: "Cancellation policy",
     withdrawTitle: "Your right of withdrawal",
     notWritten: "The studio has not written this text yet.",
@@ -127,6 +130,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "Bewahren Sie diese E-Mail auf: Sie enthält Ihre Buchung, unsere Bedingungen, die Stornierungsbedingungen und, wo es gilt, wie Sie widerrufen.",
     termsTitle: "Bedingungen",
     appTerms: "Eine Buchung ist zustande gekommen, wenn wir Ihnen per E-Mail bestätigen, dass Sie gebucht sind. Während eine Anzahlung bezahlt wird, halten wir den Termin {HOLD} Minuten frei. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie.",
+    appSaleTerms: "Eine Geschenkkarte oder ein Paket ist gekauft, wenn wir Ihnen diese Bestätigung per E-Mail schicken. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie.",
     policyTitle: "Stornierungsbedingungen",
     withdrawTitle: "Ihr Widerrufsrecht",
     notWritten: "Das Studio hat diesen Text noch nicht geschrieben.",
@@ -163,6 +167,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "Conservez cet e-mail : il contient votre réservation, nos conditions, la politique d'annulation et, le cas échéant, la façon de vous rétracter.",
     termsTitle: "Conditions",
     appTerms: "Une réservation est faite lorsque nous vous confirmons par e-mail que vous êtes réservé. Pendant le paiement d'un acompte, nous gardons le créneau {HOLD} minutes. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte.",
+    appSaleTerms: "Une carte cadeau ou un forfait est acheté lorsque nous vous envoyons cette confirmation par e-mail. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte.",
     policyTitle: "Politique d'annulation",
     withdrawTitle: "Votre droit de rétractation",
     notWritten: "Le studio n'a pas encore rédigé ce texte.",
@@ -199,6 +204,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "Gem denne e-mail: den indeholder din booking, vores vilkår, afbestillingsreglerne og, hvor det gælder, hvordan du fortryder.",
     termsTitle: "Vilkår",
     appTerms: "En booking er indgået, når vi skriver til dig, at du er booket. Mens et depositum betales, holder vi tiden i {HOLD} minutter. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort.",
+    appSaleTerms: "Et gavekort eller et klippekort er købt, når vi sender dig denne bekræftelse på e-mail. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort.",
     policyTitle: "Afbestillingsregler",
     withdrawTitle: "Din fortrydelsesret",
     notWritten: "Studiet har ikke skrevet denne tekst endnu.",
@@ -235,6 +241,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "Tento e-mail si uschovejte: obsahuje vaši rezervaci, naše podmínky, storno podmínky a tam, kde to platí, jak odstoupit od smlouvy.",
     termsTitle: "Podmínky",
     appTerms: "Rezervace vznikne, když vám e-mailem potvrdíme, že jste rezervováni. Během platby zálohy vám termín držíme {HOLD} minut. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme.",
+    appSaleTerms: "Dárková karta nebo balíček je zakoupen, když vám pošleme toto potvrzení e-mailem. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme.",
     policyTitle: "Storno podmínky",
     withdrawTitle: "Vaše právo na odstoupení od smlouvy",
     notWritten: "Studio tento text zatím nenapsalo.",
@@ -271,6 +278,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "احتفظ بهذه الرسالة: فهي تتضمن حجزك وشروطنا وسياسة الإلغاء، وطريقة الانسحاب حيث ينطبق ذلك.",
     termsTitle: "الشروط",
     appTerms: "يتم الحجز عندما نؤكد لك بالبريد الإلكتروني أنك حجزت. أثناء دفع العربون نحجز الموعد لمدة {HOLD} دقيقة. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا.",
+    appSaleTerms: "يتم شراء بطاقة الهدية أو الباقة عندما نرسل إليك هذا التأكيد بالبريد الإلكتروني. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا.",
     policyTitle: "سياسة الإلغاء",
     withdrawTitle: "حقك في الانسحاب",
     notWritten: "لم يكتب الاستوديو هذا النص بعد.",
@@ -307,6 +315,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "请保存此邮件：其中包含您的预约、我们的条款、取消政策，以及适用时的撤销方法。",
     termsTitle: "条款",
     appTerms: "我们通过邮件确认您已预约时，预约即告成立。支付定金期间，我们为您保留该时段 {HOLD} 分钟。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。",
+    appSaleTerms: "我们通过邮件向您发送此确认时，礼品卡或套餐即告购买成功。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。",
     policyTitle: "取消政策",
     withdrawTitle: "您的撤销权",
     notWritten: "工作室尚未撰写此文本。",
@@ -343,6 +352,7 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     keepIt: "請保存此郵件：其中包含您的預約、我們的條款、取消政策，以及適用時的撤銷方式。",
     termsTitle: "條款",
     appTerms: "我們以電子郵件確認您已預約時，預約即告成立。支付訂金期間，我們為您保留該時段 {HOLD} 分鐘。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。",
+    appSaleTerms: "我們以電子郵件寄出此確認時，禮物卡或套餐即告購買成功。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。",
     policyTitle: "取消政策",
     withdrawTitle: "您的撤銷權",
     notWritten: "工作室尚未撰寫此文字。",

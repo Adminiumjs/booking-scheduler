@@ -224,9 +224,10 @@ const BOOKING_LIFE = {
   create: { requires: { where: [{ column: "door_fits", eq: 1 }, { column: "early_start_ok", eq: 1 }] } },
   moves: {
     // An offer: taken as it is when nothing is due, or through paying when the service asks for money.
+    // Taking it is the contract: the early-start tick where Adminium asks for it, as on a new booking (plan 84 Q17).
     offered: [
-      { to: "booked", requires: { where: [{ column: "pay_due", lte: 0 }] } },
-      { to: "paying", requires: { where: [{ column: "pay_due", gt: 0 }] } },
+      { to: "booked", requires: { where: [{ column: "pay_due", lte: 0 }, { column: "early_start_ok", eq: 1 }] } },
+      { to: "paying", requires: { where: [{ column: "pay_due", gt: 0 }, { column: "early_start_ok", eq: 1 }] } },
       "lapsed",
     ],
     // The payment moves it to booked; so does a card or a pack that left nothing due (MON-3). No cancel while paying.
@@ -335,7 +336,9 @@ const within14 = (from: string, to: string) => ({ lt: [{ coalesce: [{ hoursBetwe
  *   - `leisure`: the service's word, frozen when it is made;
  *   - the early-start tick, decided by Adminium: a booking made online (`door`), not leisure, for a visit less than 14 days
  *     after it is made. Then the tick is required, and a booking without it is refused (`early_start_ok`, the state's
- *     create rule). A visit from a pack bought less than 14 days before it asks for the tick too (Q17); a booking cannot
+ *     create rule). An offer from the waiting list asks for it when it is taken, while its visit may be less than 14 days
+ *     after the take (its last moment to take is `offer_until`, so never too few are asked). A visit from a pack bought
+ *     less than 14 days before it asks for the tick too (Q17); a booking cannot
  *     read who bought what (its customer link is one a stranger may type, and a pack's sale is Offers'), so the page asks
  *     for that one from the signed-in customer's own `pack_bought_at`, and a non-leisure one is held here anyway (a visit
  *     less than 14 days after the pack's purchase is less than 14 days after the booking too);
@@ -356,18 +359,28 @@ const BOOKING_LEGAL: Column[] = [
     rules: {
       formula: {
         if: [
-          // The desk's own bookings and its offers: no door, no tick.
+          // The desk's own bookings: no door, no tick. Its offers from the waiting list: when they are taken.
           { isNull: "door" },
-          0,
+          { if: [{ isNull: "waitlist_id" }, 0, { if: [LEISURE, 0, { if: [within14("offer_until", "starts_at"), 1, 0] }] }] },
           { if: [LEISURE, 0, { if: [within14("made_at", "starts_at"), 1, 0] }] },
         ],
       },
     },
   },
-  { ref: "early_start_ok", type: "int", nullable: true, label: l("Early-start tick given where needed"), rules: { formula: { if: [{ eq: ["early_start", true] }, 1, { if: [{ eq: ["early_start_needed", 1] }, 0, 1] }] } } },
-  // For the e-mails: 1 or empty, so a block shows on one and not the other.
-  { ref: "no_withdrawal", type: "int", nullable: true, label: l("No right of withdrawal (for the e-mails)"), rules: { formula: { if: [LEISURE, 1, NOTHING] } } },
-  { ref: "withdrawal_right", type: "int", nullable: true, label: l("Right of withdrawal (for the e-mails)"), rules: { formula: { if: [LEISURE, NOTHING, 1] } } },
+  // An offer not yet taken is judged when it is taken (the `offered` moves), never when the desk makes it.
+  {
+    ref: "early_start_ok",
+    type: "int",
+    nullable: true,
+    label: l("Early-start tick given where needed"),
+    rules: { formula: { if: [{ eq: ["state", "offered"] }, 1, { if: [{ eq: ["early_start", true] }, 1, { if: [{ eq: ["early_start_needed", 1] }, 0, 1] }] }] } },
+  },
+  // For the e-mails: 1 or empty, so a block shows on one and not the other. A leisure visit with the tick is one paid
+  // from a pack still inside its own 14 days: the pack's right is what the mail says, never "no right" beside the tick.
+  { ref: "no_withdrawal", type: "int", nullable: true, label: l("No right of withdrawal (for the e-mails)"), rules: { formula: { if: [{ and: [LEISURE, { isNull: "early_start" }] }, 1, NOTHING] } } },
+  { ref: "withdrawal_right", type: "int", nullable: true, label: l("Right of withdrawal (for the e-mails)"), rules: { formula: { if: [{ and: [LEISURE, { isNull: "early_start" }] }, NOTHING, 1] } } },
+  // 1 for a booking that came from the waiting list (an offer taken online), else 0: what a formula can count with.
+  { ref: "shown_from_list", type: "int", nullable: true, label: l("From the waiting list"), rules: { formula: { if: [{ isNull: "waitlist_id" }, 0, 1] } } },
   {
     ref: "owed_back",
     type: "int",
@@ -379,6 +392,8 @@ const BOOKING_LEGAL: Column[] = [
           {
             and: [
               { eq: ["state", "cancelled"] },
+              // Made online: through a booking door, or an offer taken from the waiting list. Never a desk booking.
+              { or: [{ eq: ["door", "at_studio"] }, { eq: ["door", "with_money"] }, { eq: ["door", "deposits_off"] }, { eq: ["shown_from_list", 1] }] },
               { eq: ["late_cancel", true] },
               { eq: ["cancelled_by", "customer"] },
               { gt: [c0("paid"), 0] },

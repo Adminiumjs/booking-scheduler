@@ -16,15 +16,18 @@
  * Product research, not legal advice.
  */
 import { request } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LumenDoor, type Row, type Served } from "../customer/door.ts";
 import { refusalOf } from "../customer/rules.ts";
 import { LOCKED, MODEL_FORM } from "../legal/texts.ts";
-import { Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { ADMINIUM_REPO, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
-import { ADD_ONS, inbox, isCodeMail, num, retryKey, standUp, yes, type Mail, type Stand } from "./stand.ts";
+import { ADD_ONS, dbName, inbox, isCodeMail, num, retryKey, standUp, yes, type Mail, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the legal contract must run here, and cannot: ${why}`);
@@ -39,6 +42,41 @@ const TEXTS = {
   terms: "Our terms, as the studio wrote them.",
   withdrawal_info: "How to withdraw, in the studio's own words.",
 };
+
+/** A booking's link code, read from the database: no staff read holds it (as the customer contract reads it). */
+async function linkCodeOf(engine: Engine, base: string, id: unknown): Promise<string> {
+  const load = createRequire(join(ADMINIUM_REPO, "apps", "e2e", "package.json"));
+  const name = dbName("legal", engine);
+  const query = `SELECT link_token AS t FROM bookings_bookings WHERE id = ${String(Number(id))}`;
+  if (engine === "sqlite") {
+    const Database = load("better-sqlite3") as new (file: string) => { prepare(sql: string): { get(): { t: string } }; close(): void };
+    const db = new Database(join(tmpdir(), `${name}-${new URL(base).port}.db`));
+    try {
+      return db.prepare(query).get().t;
+    } finally {
+      db.close();
+    }
+  }
+  const url = new URL(engine === "postgres" ? process.env["TEST_POSTGRES_URL"]! : process.env["TEST_MYSQL_URL"]!);
+  url.pathname = `/${name}`;
+  if (engine === "postgres") {
+    const pg = load("pg") as { Client: new (o: { connectionString: string }) => { connect(): Promise<void>; query(sql: string): Promise<{ rows: { t: string }[] }>; end(): Promise<void> } };
+    const client = new pg.Client({ connectionString: url.toString() });
+    await client.connect();
+    try {
+      return (await client.query(query)).rows[0]!.t;
+    } finally {
+      await client.end();
+    }
+  }
+  const mysql = load("mysql2/promise") as { createConnection(o: { uri: string }): Promise<{ query(sql: string): Promise<[{ t: string }[]]>; end(): Promise<void> }> };
+  const connection = await mysql.createConnection({ uri: url.toString() });
+  try {
+    return (await connection.query(query))[0][0]!.t;
+  } finally {
+    await connection.end();
+  }
+}
 
 /**
  * A browser on one of the studio's domains: Node's fetch always says the address it dials as the `Host`, so this one
@@ -181,6 +219,26 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           expect(mail.text).toContain(LOCKED["en-US"].noWithdrawal);
           expect(mail.text).not.toContain(MODEL_FORM["en-US"].title);
           expect(mail.text).not.toContain(LOCKED["en-US"].rightStays);
+        });
+
+        it("asks for it when an offer from the waiting list is taken for a visit less than 14 days away", async () => {
+          await nextHour();
+          await tab().joinList({ service_id: services["Gel Manicure"]!["id"], team_id: null, day: "2026-09-18", name: "Gia Waiting", email: `gia.${engine}@lumen-guests.dev`, language: "en-US" }, retryKey("o0"));
+          const entry = (await stand.rows("waitlist")).find((w) => w["name"] === "Gia Waiting")!;
+          const team = (await stand.rows("team")).find((t) => String(t["name"]).startsWith("Ivy"))!;
+          const day = "2026-09-18";
+          const time = (await tab().times(String(services["Gel Manicure"]!["id"]), String(team["id"]), day)).find((t) => t.state === "free")!.time;
+          const offer = await stand.create("bookings", { waitlist_id: entry["id"], service_id: entry["service_id"], team_id: team["id"], customer_id: entry["customer_id"], name: entry["name"], email: entry["email"], starts_at: pdt(day, time), state: "offered" });
+          expect(offer["early_start_needed"]).toBe(1);
+          const door = tab();
+          expect(await door.openLink(await linkCodeOf(engine as Engine, stand.server.base, offer["id"]))).toBe("opened");
+          expect(await door.takesOfferTick(false)).toBe(true);
+          const refused = await door.takeOffer(offer["id"], false, false).catch((e: unknown) => e);
+          expect(refusalOf(refused, false)).toBe("early-start");
+          expect((await stand.row("bookings", offer["id"]))["state"]).toBe("offered");
+          await door.takeOffer(offer["id"], false, false, true);
+          const taken = await stand.row("bookings", offer["id"]);
+          expect([taken["state"], yes(taken["early_start"])]).toEqual(["booked", true]);
         });
 
         it("asks nothing for a visit 14 days or more away", async () => {
