@@ -143,10 +143,21 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
         return pdt(day, time);
       };
       /** The mails to one address, newest last, once one has come. */
-      const mailTo = (address: string, subject: RegExp) => until(async () => (await inbox(stand.server)).filter((m) => m.to.includes(address) && subject.test(m.subject)).at(-1), `the mail "${subject.source}" to ${address}`, 90_000);
+      const mailTo = async (address: string, subject: RegExp): Promise<Mail> => {
+        try {
+          return await until(async () => (await inbox(stand.server)).filter((m) => m.to.includes(address) && subject.test(m.subject)).at(-1), `the mail "${subject.source}" to ${address}`, 60_000);
+        } catch (error) {
+          const all = (await inbox(stand.server)).filter((m) => m.to.some((to) => to.includes(address.split("@")[0]!)));
+          throw new Error(`${String(error)}; to that address: ${JSON.stringify(all.map((m) => [m.to, m.subject]))}`);
+        }
+      };
       const withdrawals = async () => stand.rows("withdrawals");
       /** A refusal as the pages read it, with what Adminium said, so a wrong one says why. */
-      const said = (error: unknown) => `${refusalOf(error, false)} ${JSON.stringify({ code: (error as { code?: unknown }).code, status: (error as { status?: unknown }).status, params: (error as { params?: unknown }).params })}`;
+      const said = (error: unknown) => {
+        const out = `${refusalOf(error, false)} ${JSON.stringify({ code: (error as { code?: unknown }).code, status: (error as { status?: unknown }).status, params: (error as { params?: unknown }).params, message: (error as { message?: unknown }).message })}`;
+        if (!out.startsWith("early-start")) console.info(`REFUSAL ${out}`);
+        return out;
+      };
       /** The outbox row of a kind for a sale, once written, with its status: a mail that never comes says why. */
       const saleMessage = async (kind: string, purchase: unknown): Promise<Row> => {
         try {
@@ -344,20 +355,18 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
         it("marks a deposit kept for a late cancel inside the 14 days as likely owed back", async () => {
           const guest = money();
           // Tomorrow morning: inside the free-cancel window, so the customer's cancel is late and keeps the deposit.
-          const balayage = String(services["Balayage"]!["id"]);
           const now = await stand.row("settings", (await stand.rows("settings"))[0]!["id"]);
           const hours = num(now["cancel_hours"]);
-          // The first free time inside the window: the next days, as the page offers them.
-          let starts: string | null = null;
-          for (const day of ["2026-09-15", "2026-09-16", "2026-09-17"]) {
-            const time = (await guest.times(balayage, null, day)).find((t) => t.state === "free" && Date.parse(pdt(day, t.time)) - clock < hours * 3_600_000)?.time;
-            if (time !== undefined) {
-              starts = pdt(day, time);
-              break;
+          // The first free time inside the window, of any service that takes money online, as the page offers them.
+          let pick: { service: string; starts: string } | null = null;
+          for (const [name, service] of Object.entries(services).filter(([, v]) => v["online"] !== "none" && v["online"] !== undefined)) {
+            for (const day of ["2026-09-15", "2026-09-16", "2026-09-17"]) {
+              const time = (await guest.times(String(service["id"]), null, day)).find((t) => t.state === "free" && Date.parse(pdt(day, t.time)) - clock < hours * 3_600_000)?.time;
+              if (time !== undefined && pick === null) pick = { service: name, starts: pdt(day, time) };
             }
           }
-          if (starts === null) throw new Error("no Balayage time free inside the cancel window");
-          const made = await guest.book("money", values("Balayage", starts, "Pia", { early: true }), retryKey("o1"));
+          if (pick === null) throw new Error("no money service free inside the cancel window");
+          const made = await guest.book("money", values(pick.service, pick.starts, "Pia", { early: true }), retryKey("o1"));
           const back = money();
           expect(await back.openLink(made.token!)).toBe("opened");
           await stand.payDemo(await back.startPaying(made.row["id"], false));
