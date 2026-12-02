@@ -145,6 +145,18 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
       /** The mails to one address, newest last, once one has come. */
       const mailTo = (address: string, subject: RegExp) => until(async () => (await inbox(stand.server)).filter((m) => m.to.includes(address) && subject.test(m.subject)).at(-1), `the mail "${subject.source}" to ${address}`, 90_000);
       const withdrawals = async () => stand.rows("withdrawals");
+      /** A refusal as the pages read it, with what Adminium said, so a wrong one says why. */
+      const said = (error: unknown) => `${refusalOf(error, false)} ${JSON.stringify({ code: (error as { code?: unknown }).code, status: (error as { status?: unknown }).status, params: (error as { params?: unknown }).params })}`;
+      /** The outbox row of a kind for a sale, once written, with its status: a mail that never comes says why. */
+      const saleMessage = async (kind: string, purchase: unknown): Promise<Row> => {
+        try {
+          return await until(async () => (await stand.rows("messages")).find((m) => m["kind"] === kind && String(m["purchase_id"]) === String(purchase) && m["status"] !== "queued"), `the "${kind}" message`, 60_000);
+        } catch {
+          const sale = await stand.row("purchases", purchase);
+          const all = (await stand.rows("messages")).filter((m) => String(m["purchase_id"] ?? "") === String(purchase) || ["card_bought", "pack_bought"].includes(String(m["kind"])));
+          throw new Error(`no "${kind}" message: purchase ${JSON.stringify({ state: sale["state"], pack_lines: sale["pack_lines"], pack_paid: sale["pack_paid"] })}, messages ${JSON.stringify(all.map((m) => [m["kind"], m["status"], m["error"], m["purchase_id"]]))}`);
+        }
+      };
 
       beforeAll(async () => {
         stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, "legal");
@@ -185,7 +197,7 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           const error = await tab()
             .book("studio", values("Gel Manicure", await free("Gel Manicure", "2026-09-17"), "Ana"), retryKey("t0"))
             .catch((e: unknown) => e);
-          expect(refusalOf(error, false)).toBe("early-start");
+          expect(said(error)).toMatch(/^early-start /);
           expect((await stand.rows("bookings")).length).toBe(before);
         });
 
@@ -234,7 +246,7 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           expect(await door.openLink(await linkCodeOf(engine as Engine, stand.server.base, offer["id"]))).toBe("opened");
           expect(await door.takesOfferTick(false)).toBe(true);
           const refused = await door.takeOffer(offer["id"], false, false).catch((e: unknown) => e);
-          expect(refusalOf(refused, false)).toBe("early-start");
+          expect(said(refused)).toMatch(/^early-start /);
           expect((await stand.row("bookings", offer["id"]))["state"]).toBe("offered");
           await door.takeOffer(offer["id"], false, false, true);
           const taken = await stand.row("bookings", offer["id"]);
@@ -333,8 +345,19 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           const guest = money();
           // Tomorrow morning: inside the free-cancel window, so the customer's cancel is late and keeps the deposit.
           const balayage = String(services["Balayage"]!["id"]);
-          const at = (await guest.times(balayage, null, "2026-09-16")).find((t) => t.state === "free")!.time;
-          const made = await guest.book("money", values("Balayage", pdt("2026-09-16", at), "Pia", { early: true }), retryKey("o1"));
+          const now = await stand.row("settings", (await stand.rows("settings"))[0]!["id"]);
+          const hours = num(now["cancel_hours"]);
+          // The first free time inside the window: the next days, as the page offers them.
+          let starts: string | null = null;
+          for (const day of ["2026-09-15", "2026-09-16", "2026-09-17"]) {
+            const time = (await guest.times(balayage, null, day)).find((t) => t.state === "free" && Date.parse(pdt(day, t.time)) - clock < hours * 3_600_000)?.time;
+            if (time !== undefined) {
+              starts = pdt(day, time);
+              break;
+            }
+          }
+          if (starts === null) throw new Error("no Balayage time free inside the cancel window");
+          const made = await guest.book("money", values("Balayage", starts, "Pia", { early: true }), retryKey("o1"));
           const back = money();
           expect(await back.openLink(made.token!)).toBe("opened");
           await stand.payDemo(await back.startPaying(made.row["id"], false));
@@ -352,6 +375,7 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           const buyer = `giver.${engine}@lumen-guests.dev`;
           const bought = await money().buyCard({ gift_amount_id: amount["id"], to_name: "Ola Gift", to_email: `ola.${engine}@lumen-guests.dev` }, { buyer_name: "A Giver", buyer_email: buyer, language: "en-US" }, retryKey("g1"));
           await stand.payDemo(bought.payUrl!);
+          expect((await saleMessage("card_bought", bought.row["id"]))["status"]).toBe("sent");
           const mail = await mailTo(buyer, /gift card purchase/i);
           expect(mail.subject).toContain(String(bought.row["code"]));
           expect(mail.text).toContain(TEXTS.withdrawal_info);
@@ -372,6 +396,7 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           const pack = (await stand.rows("pack_products")).find((p) => p["name"] === "Movement Ten")!;
           const made = await nell.buyPack(String(pack["id"]), { buyer_name: "Nell Guest", buyer_email: email, language: "en-US" }, retryKey("p1"));
           await stand.payDemo(made.payUrl!);
+          expect((await saleMessage("pack_bought", made.row["id"]))["status"]).toBe("sent");
           const mail = await mailTo(email, /Your pack/);
           expect(mail.subject).toContain(String(made.row["code"]));
           expect(mail.text).toContain("Movement Ten");

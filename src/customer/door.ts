@@ -470,8 +470,7 @@ export class LumenDoor {
   async withdraw(values: WithdrawalValues, clientKey: string): Promise<WithdrawalReceipt> {
     const refs = await this.refs();
     if (refs.withdraw === null) throw new PublicApiError("PUBLIC_REF_NOT_FOUND" as never, 404, "no way to cancel a contract here", undefined, {});
-    const made = await this.client.create(refs.withdraw, { ...values, client_key: clientKey });
-    const row = (made.data ?? {}) as Row;
+    const row = await this.client.create<Row>(refs.withdraw, { ...values, client_key: clientKey });
     return { number: typeof row["number"] === "string" ? row["number"] : null, receivedAt: typeof row["received_at"] === "string" ? row["received_at"] : null };
   }
 
