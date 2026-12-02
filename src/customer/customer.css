@@ -3,25 +3,7 @@
  * tokens (BN-08): the teal is the tokens' own, and every direction is logical,
  * so the pages mirror in Arabic.
  */
-:root {
-  --accent-light: #007167;
-  --accent-dark: #49bbae;
-  --lm-star: #b97900;
-  --lm-on-danger: #ffffff;
-  --surface-header: color-mix(in srgb, var(--surface) 82%, transparent);
-  --accent-line: color-mix(in srgb, var(--accent) 35%, transparent);
-  --lm-shadow: 0 1px 3px rgba(20, 20, 35, 0.05);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --lm-star: #f5b942;
-    --lm-on-danger: #1a0b0d;
-  }
-}
-:root[data-theme="dark"] {
-  --lm-star: #f5b942;
-  --lm-on-danger: #1a0b0d;
-}
+@import "./tokens.css";
 
 .lm-root {
   container-type: inline-size;
@@ -172,7 +154,7 @@ html[data-lm-closed] #root {
   font-size: 14.5px;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(10, 10, 20, 0.25);
+  box-shadow: var(--lm-shadow-launcher);
 }
 .lm-launcher:focus-visible {
   outline: 2px solid var(--fg);
@@ -423,7 +405,7 @@ html[data-lm-closed] #root {
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(10, 10, 15, 0.5);
+  background: var(--lm-scrim);
   backdrop-filter: blur(3px);
 }
 .lm-menu {
@@ -556,7 +538,7 @@ html[data-lm-closed] #root {
   color: var(--bg);
   font-size: 13.5px;
   font-weight: 700;
-  box-shadow: 0 12px 34px rgba(10, 10, 20, 0.32);
+  box-shadow: var(--shadow-md);
   animation: lm-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -565,7 +547,7 @@ html[data-lm-closed] #root {
   position: fixed;
   inset: 0;
   z-index: 310;
-  background: rgba(10, 10, 15, 0.5);
+  background: var(--lm-scrim);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -575,7 +557,7 @@ html[data-lm-closed] #root {
   max-width: 460px;
   background: var(--surface);
   border-radius: 22px 22px 0 0;
-  box-shadow: 0 24px 60px rgba(10, 10, 20, 0.35);
+  box-shadow: var(--shadow-lg);
   animation: lm-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @container (min-width: 640px) {
@@ -640,7 +622,7 @@ html[data-lm-closed] #root {
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--surface);
-  box-shadow: var(--lm-shadow);
+  box-shadow: var(--shadow);
 }
 .lm-pad {
   padding: 20px;
@@ -932,7 +914,7 @@ textarea.lm-input {
   border: 1px solid var(--border);
   border-radius: 18px;
   background: var(--surface);
-  box-shadow: var(--lm-shadow);
+  box-shadow: var(--shadow);
 }
 .lm-svc-name {
   font-size: 15px;
@@ -1297,7 +1279,7 @@ textarea.lm-input {
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--surface);
-  box-shadow: var(--lm-shadow);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .lm-summary-h {
@@ -1387,7 +1369,7 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   border: 1px solid var(--border);
   border-radius: 22px;
   background: var(--surface);
-  box-shadow: var(--lm-shadow);
+  box-shadow: var(--shadow);
   padding: clamp(22px, 4cqi, 32px);
   display: flex;
   flex-direction: column;
@@ -1469,7 +1451,7 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   border: 1px solid var(--border);
   border-radius: 18px;
   background: var(--surface);
-  box-shadow: var(--lm-shadow);
+  box-shadow: var(--shadow);
   text-align: start;
   color: var(--fg);
 }
@@ -1501,7 +1483,7 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--lm-knob);
 }
 .lm-seg {
   display: inline-flex;
@@ -1523,7 +1505,7 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
 .lm-seg button[aria-checked="true"] {
   background: var(--surface);
   color: var(--fg);
-  box-shadow: var(--lm-shadow);
+  box-shadow: var(--shadow);
 }
 .lm-rate-star {
   width: 52px;
