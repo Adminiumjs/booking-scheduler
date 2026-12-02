@@ -656,7 +656,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
                       const sub = d.state === "closed" ? t("closedChip") : d.state === "full" || d.open === 0 ? t("fullChip") : t("openChip", { n: d.open });
                       const first = d.date.endsWith("-01");
                       return (
-                        <button key={d.date} type="button" className="lm-day" disabled={d.state === "closed"} aria-pressed={day === d.date} aria-label={`${fmtDay(clock, d.date)}, ${sub}`} onClick={() => pickDay(d.date)} style={off && day !== d.date ? { color: "var(--fg-subtle)" } : undefined}>
+                        <button key={d.date} type="button" className="lm-day" disabled={d.state === "closed"} aria-pressed={day === d.date} aria-label={`${fmtDay(clock, d.date)}, ${sub}`} onClick={() => pickDay(d.date)} {...(off && day !== d.date ? { "data-off": "" } : {})}>
                           <span className="lm-day-dow">{first ? monthShort(clock, d.date) : weekdayShort(clock, d.date)}</span>
                           <span className="lm-day-num">{dayNumber(clock, d.date)}</span>
                           <span className="lm-day-sub">{sub}</span>

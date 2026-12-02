@@ -174,7 +174,23 @@ describe("Studio's tokens, held to the kit's pairs", () => {
   });
 });
 
+/** Studio's team tints (the sample's), and the default a new person gets (`tables.ts`). */
+const TINTS = [...(JSON.parse(readFileSync(join(process.cwd(), "src/sample/lumen-sample.json"), "utf8")) as { team: { tint: string }[] }).team.map((t) => t.tint), "#6f8bb0"];
+
 for (const theme of ["light", "dark"] as const) {
+  describe(`a team member's initials, ${theme}`, () => {
+    const { tokens, color, ground } = studioColours(theme);
+    const share = Number(/^(\d+)%$/.exec(tokens.get("--lm-ink-share")!)![1]);
+    const tint = (hex: string): Rgba => resolve(hex, tokens);
+    const mixed = (a: Rgba, b: Rgba, p: number): Rgba => ({ r: a.r * p + b.r * (1 - p), g: a.g * p + b.g * (1 - p), b: a.b * p + b.b * (1 - p), a: 1 });
+    it.each(TINTS)("reads %s's initials at 4.5:1 on its avatar", (hex) => {
+      // `.lm-avatar`: the tint at --lm-ink-share over --fg, on the tint at 18% over --surface.
+      const ink = mixed(tint(hex), color("--fg"), share / 100);
+      const on = mixed(tint(hex), ground("--surface"), 0.18);
+      expect(contrast(hexOf(ink), hexOf(on))).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
   describe(`the shadows and the scrims, ${theme}`, () => {
     const { tokens, color } = studioColours(theme);
     it("keeps the shadow colour at .6 or under and draws every shadow in it", () => {

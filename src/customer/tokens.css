@@ -121,6 +121,13 @@
   --accent-line: color-mix(in srgb, var(--accent) 35%, transparent);
   /* Behind a sheet or the phone menu. */
   --lm-scrim: rgba(10, 10, 15, 0.5);
+  /*
+   * How much of a team member's own tint their initials take, over --fg: the
+   * most that still reads at 4.5:1 on the avatar's ground (the tint at 18%
+   * over --surface) for Studio's tints. 72% read 4.03:1 to 4.72:1 in light;
+   * dark keeps 72% (5.78:1 or more).
+   */
+  --lm-ink-share: 60%;
   /* A switch's knob, on the accent (on) or the strong border (off). */
   --lm-knob: #ffffff;
 }
@@ -136,6 +143,7 @@
     --shadow-lg: 0 24px 60px color-mix(in srgb, var(--shadow-color) 58.33%, transparent);
     --lm-star: #f5b942;
     --lm-on-danger: #1a0b0d;
+    --lm-ink-share: 72%;
   }
 }
 
@@ -149,4 +157,5 @@
   --shadow-lg: 0 24px 60px color-mix(in srgb, var(--shadow-color) 58.33%, transparent);
   --lm-star: #f5b942;
   --lm-on-danger: #1a0b0d;
+  --lm-ink-share: 72%;
 }

@@ -45,10 +45,12 @@
  *
  * ─── THE AXE ALLOW-LIST ────────────────────────────────────────────────────
  *
- * Bookings as it is in 0.2.2 is the baseline. Each violation it already has is
+ * Bookings as it is in 0.2.2 was the baseline. Each violation it still has is
  * listed in `ALLOWED` with its rule, the element and why, so the run is green
- * today and red the moment anything adds a new one. Nothing is fixed here; an
- * entry is deleted when the app is fixed.
+ * today and red the moment anything adds a new one; an entry is deleted when the
+ * app is fixed. The skin seam deleted the default look's contrast failures (the
+ * "Today" chip, the day strip, the team's initials, links in running text: comp
+ * map O1, `DECLARED-DIFFS.md` §3).
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -430,25 +432,10 @@ interface Allowed {
 }
 
 /**
- * TODAY'S VIOLATIONS, EACH ONE NAMED. Bookings 0.2.2 as it is; A0 fixes nothing.
- * Delete an entry when the app is fixed; never widen one to let a new element through.
+ * TODAY'S VIOLATIONS, EACH ONE NAMED. Delete an entry when the app is fixed; never widen one to let a new element
+ * through.
  */
 const ALLOWED: Allowed[] = [
-  // The accent as text, or white on the accent (comp map O1, ruled): #007167 on #cfe4e2 4.45:1, #49bbae on #27504f
-  // 3.83:1 dark; the pressed day #cce3e1 on #007167 4.39:1. Fixed in A1 (comp map O1).
-  { rule: "color-contrast", target: /\.lm-today/, states: ["home", "legal-band"], why: "the 'Today' chip on the hours card: accent on accent-soft, 4.45:1 light, 3.83:1 dark. Fixed in A1 (comp map O1)" },
-  {
-    rule: "color-contrast",
-    target: /^button\[aria-label=.+\] > \.lm-day-(dow|sub)$/,
-    states: ["book-time", "book-full-day", "book-waitlist-form", "book-taken"],
-    theme: "light",
-    why: "the day strip: the pressed day's small words at 80% on the accent (4.39:1), and a full day's in --fg-subtle on white (#7b7b84, 4.19:1). Fixed in A1 (comp map O1)",
-  },
-  // The team's own tints mixed into an avatar: a person's tint 72% over --fg on 18% over --surface.
-  { rule: "color-contrast", target: /\.lm-avatar\[aria-hidden="true"\]$/, states: ["home", "legal-band", "book-who"], theme: "light", why: "a team member's initials in their own tint (e.g. #866178 on #f1e8ed, 4.38:1); hidden from a screen reader, the name is beside it" },
-  // Links set in running text in the accent with no underline: 1.48:1 against the text around them (light), 1.17:1 dark.
-  { rule: "link-in-text-block", target: /^#lm-main > p > a$/, states: ["book-pay-studio", "book-tick-error", "book-pay-deposit", "book-pack-visit", "book-taken"], why: "'Have an account? Sign in' under step 4: an accent link without an underline. Fixed in A1 (comp map O1)" },
-  { rule: "link-in-text-block", target: /^(p:nth-child\(4\) > a|\.lm-muted > a)$/, states: ["find", "find-code"], why: "the sign-in link under Find your booking: an accent link without an underline. Fixed in A1 (comp map O1)" },
   // The step list below 720px shows only the current step's label: a done step is a check mark with no name.
   { rule: "button-name", target: /^\.done(:nth-child\(\d\))? > button$/, states: ["book-who", "book-time", "book-full-day", "book-waitlist-form", "book-taken", "book-pay-studio", "book-tick-error", "book-pay-deposit", "book-pack-visit"], why: "at 390 a done step of the four is a numbered/checked button whose label is hidden (`.lm-step-label` display:none)" },
   // The framed page: its foot (the frame's links, the legal links, the studio's name) sits in no landmark, and its

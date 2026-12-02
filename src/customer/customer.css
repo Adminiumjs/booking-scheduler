@@ -37,6 +37,10 @@ html[data-adminium-frame="inline"] .lm-shell {
 .lm-root a:hover {
   text-decoration: underline;
 }
+/* A link set in running text is told from the words around it by more than its colour (WCAG 1.4.1). */
+.lm-root p > a:not([class]) {
+  text-decoration: underline;
+}
 .lm-root input,
 .lm-root textarea,
 .lm-root select,
@@ -670,7 +674,8 @@ html[data-lm-closed] #root {
   height: 52px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--tint, var(--accent)) 18%, var(--surface));
-  color: color-mix(in srgb, var(--tint, var(--accent)) 72%, var(--fg));
+  /* The person's tint in the initials, as much as still reads at 4.5:1 on the light ground (`--lm-ink-share`). */
+  color: color-mix(in srgb, var(--tint, var(--accent)) var(--lm-ink-share), var(--fg));
   font-weight: var(--weight-heavy);
   font-size: var(--text-lg);
 }
@@ -733,7 +738,7 @@ html[data-lm-closed] #root {
   min-height: 46px;
   padding: 11px 13px;
   border-radius: calc(var(--radius-control) + 1px);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   background: var(--surface);
   color: var(--fg);
   font-size: var(--text-base);
@@ -971,7 +976,8 @@ textarea.lm-input {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--accent);
-  background: var(--accent-soft);
+  /* On the surface, not on a second layer of the row's accent-soft, where the accent read 4.45:1 (3.83:1 dark). */
+  background: var(--surface);
   padding: 2px 8px;
   border-radius: var(--radius-pill);
 }
@@ -1115,7 +1121,7 @@ textarea.lm-input {
   min-height: 40px;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   background: var(--surface);
   color: var(--fg-muted);
   font-weight: var(--weight-bold);
@@ -1152,7 +1158,7 @@ textarea.lm-input {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--border-control);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1181,7 +1187,7 @@ textarea.lm-input {
   gap: 5px;
   padding: 8px 4px;
   border-radius: calc(var(--radius-card) - 4px);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
   background: var(--surface);
   color: var(--fg);
 }
@@ -1193,6 +1199,16 @@ textarea.lm-input {
 .lm-day:disabled {
   background: var(--surface-2);
   color: var(--fg-subtle);
+}
+/* A full day, not pressed: its words in --fg-subtle. */
+.lm-day[data-off] {
+  color: var(--fg-subtle);
+}
+/* The pressed day's, a full day's and a closed day's small words at full strength: at .8 they read under 4.5:1. */
+.lm-day[aria-pressed="true"] :is(.lm-day-dow, .lm-day-sub),
+.lm-day[data-off] :is(.lm-day-dow, .lm-day-sub),
+.lm-day:disabled :is(.lm-day-dow, .lm-day-sub) {
+  opacity: 1;
 }
 .lm-day-dow {
   font-size: var(--text-2xs);
@@ -1226,7 +1242,7 @@ textarea.lm-input {
   justify-content: center;
   gap: 4px;
   border-radius: calc(var(--radius-card) - 4px);
-  border: 1.5px dashed var(--border-strong);
+  border: 1.5px dashed var(--border-control);
   background: transparent;
   color: var(--fg-muted);
   font-size: calc(var(--text-2xs) + 0.5px);
@@ -1241,7 +1257,7 @@ textarea.lm-input {
   min-height: 44px;
   padding: 8px 6px;
   border-radius: var(--radius-control);
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--border-control);
   background: var(--surface);
   color: var(--fg);
   font-family: var(--font-mono);

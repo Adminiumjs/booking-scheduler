@@ -45,3 +45,31 @@ Manrope as before.
 
 **States moved: none.** The whole table compared with no tolerance against §1:
 100 of 100 identical.
+
+## 3. The default look's contrast failures, fixed (comp map O1, ruled A)
+
+Only the failing values moved; `src/customer/tokens.test.ts` holds each pair,
+and their five `ALLOWED` entries in `bookings.visual.ts` are deleted (axe is
+green without them).
+
+| What | Before | After |
+|---|---|---|
+| The "Today" chip on the hours card | the accent on a second layer of the row's accent-soft: 4.45:1 light, 3.84:1 dark | on `--surface`: 5.90:1 light, 7.87:1 dark |
+| The day strip: the pressed day's small words | white at .8 on `#007167`, 4.39:1 | at full strength, 5.90:1 (dark 5.87 → 8.19) |
+| The day strip: a full day's and a closed day's small words | `--fg-subtle` at .8, `#7b7b84` on white, 4.19:1 | at full strength, 6.81:1 (6.52:1 on `--surface-2`) |
+| A team member's initials | the tint at 72% over `--fg`: 4.03 to 4.72:1 on Studio's tints | 60% (`--lm-ink-share`): 5.01 to 5.74:1; dark keeps 72% (5.78:1 or more) |
+| Links in running text ("Have an account? Sign in", the Find page's, the help and legal pages') | the accent with no underline, 1.48:1 against the words around them | underlined |
+| A control's edge: a field, a radio's ring, a time, a day, the more-days button, a filter chip | `--border-strong` `#e2e2e8`: 1.14 to 1.29:1 (dark white 13%: 1.38 to 1.50:1) | `--border-control` `#84848f`: 3.28 to 3.70:1 (dark `#7a7a86`: 3.63 to 4.67:1) |
+
+The accent itself passes as words on every ground (5.24:1 or more) and under
+white (5.90:1): this build's teal is `#007167`, not the comp's `#0d9488`, so it
+is unchanged.
+
+**States moved: 50 shots.** book-service (1280, 390, 390-ar), book-who,
+book-time (1280, dark, 390, 390-ar), book-full-day, book-waitlist-form,
+book-taken, book-pay-studio (1280, dark, 390, 390-ar, 390-de), book-tick-error
+(1280, 390-ar), book-pay-deposit (1280, dark, 390), book-pack-visit, find,
+find-code, sign-in, review, gift (1280, dark, 390, 390-ar), gift-refused,
+withdraw (1280, dark, 390, 390-ar), help, policy, terms (1280, dark, 390-ar),
+home (1280, dark), frame-inline (1280, dark, 390), frame-inline-foot (1280,
+390-ar), frame-button-open (1280, 390), frame-floating-open.
