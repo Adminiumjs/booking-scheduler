@@ -17,6 +17,7 @@
  */
 import { EMAIL_EN, type Words } from "./email-en.ts";
 import { EMAIL_AR, EMAIL_CS, EMAIL_DA, EMAIL_DE, EMAIL_FR, EMAIL_ZH_CN, EMAIL_ZH_TW } from "./email-words.ts";
+import { emailForm, emailLocked, LEGAL_EMAIL_WORDS } from "./emails-legal.ts";
 import { LOCALES, type Tag } from "./labels.ts";
 import { KINDS, templateKey, type Kind } from "./outbox.ts";
 
@@ -37,6 +38,7 @@ const MARKS: Record<string, string> = {
   "{HOLD}": "{{practice.hold_min}}",
   "{UNTIL}": "{{booking.link_until.date}}, {{booking.link_until.time}}",
   "{H}": "{{practice.cancel_hours}}",
+  "{AT}": "{{booking.early_start_at.date}}, {{booking.early_start_at.time}}",
 };
 const fill = (text: string) => text.replace(/\{[A-Z]+\}/g, (mark) => MARKS[mark] ?? mark);
 
@@ -45,6 +47,7 @@ type Block = { block: string; id: string; data: Record<string, unknown>; showWhe
 const para = (id: string, ...paras: string[]): Block => ({ block: "email.text", id, data: { paras: paras.map(fill) } });
 const when = (variable: string, block: Block, otherwise?: string): Block => ({ ...block, showWhen: { var: variable }, ...(otherwise === undefined ? {} : { otherwise: fill(otherwise) }) });
 const heading = (text: string): Block => ({ block: "email.heading", id: "heading", data: { text: fill(text) } });
+const subheading = (id: string, text: string): Block => ({ block: "email.heading", id, data: { text: fill(text), level: 2 } });
 const button = (id: string, label: string, url: string): Block => ({ block: "email.button", id, data: { label: fill(label), url } });
 const links = (id: string, ...items: { label: string; url: string }[]): Block => ({ block: "email.social", id, data: { links: items.map((item) => ({ label: fill(item.label), url: item.url })) } });
 const lines = (id: string, ...rows: { label: string; amount: string }[]): Block => ({ block: "email.tax-breakdown", id, data: { lines: rows.map((row) => ({ label: fill(row.label), amount: fill(row.amount) })) } });
@@ -86,14 +89,97 @@ const policy = (w: Words): Block => when("booking.free_hours", para("policy", w.
 /** Said only when money came in online, so a visit paid at the studio or covered by a code is promised nothing. */
 const paidPolicy = (w: Words): Block => when("booking.shown_paid", para("paid-policy", w.paidPolicy));
 
-function blocks(kind: Kind, w: Words): { subject: string; preheader: string; blocks: Block[] } {
+/**
+ * Plan 84 (CD49): what a contract's confirmation carries below it, as the studio's current texts. Its terms (the app's own
+ * short terms while it has written none, U23); the withdrawal information with the EU's model form, or for a leisure
+ * booking on a set date the "no right of withdrawal" line, never both; and the record of an early start asked for.
+ * Product research, not legal advice.
+ */
+function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
+  const lw = LEGAL_EMAIL_WORDS[tag];
+  const lk = emailLocked(tag);
+  const form = emailForm(tag);
+  // A sale (a pack, a gift card) always carries the right; a booking unless it is leisure on a set date.
+  const right = (block: Block) => (about === "sale" ? block : when("booking.withdrawal_right", block));
+  return [
+    para("keep-it", lw.keepIt),
+    subheading("terms-title", lw.termsTitle),
+    when("practice.terms", para("terms", "{{practice.terms}}"), lw.appTerms),
+    ...(about === "booking" ? [when("booking.no_withdrawal", para("no-withdrawal", lk.noWithdrawal))] : []),
+    right(subheading("withdraw-title", lw.withdrawTitle)),
+    right(para("withdraw", `{{practice.withdrawal_info|${lw.notWritten}}}`)),
+    right(subheading("form-title", form.title)),
+    right(para("form", form.intro, form.to, ...form.lines, form.note)),
+    ...(about === "booking"
+      ? [when("booking.early_start_at", subheading("early-title", lw.earlyTitle)), when("booking.early_start_at", para("early", lw.earlyAsked, `“${lk.earlyStart}”`))]
+      : []),
+  ];
+}
+
+/** The cancellation policy's locked line (Q17): the legal right stays, said under the policy of a booking that has it. */
+const rightStays = (tag: Tag): Block => when("booking.withdrawal_right", para("right-stays", emailLocked(tag).rightStays));
+
+function blocks(kind: Kind, w: Words, tag: Tag): { subject: string; preheader: string; blocks: Block[] } {
   const anyoneLine = when("booking.shown_anyone", para("anyone", w.anyone));
+  const lw = LEGAL_EMAIL_WORDS[tag];
   switch (kind) {
+    case "withdrawal_receipt":
+      return {
+        subject: lw.receiptSubject,
+        preheader: lw.receiptPre,
+        blocks: [
+          heading(lw.receiptHeading),
+          para("intro", lw.receiptIntro),
+          lines(
+            "declared",
+            { label: lw.reference, amount: "{{withdrawal.number}}" },
+            { label: lw.name, amount: "{{withdrawal.name}}" },
+            { label: lw.orderNumber, amount: "{{withdrawal.order_ref}}" },
+            { label: lw.cancelling, amount: "{{withdrawal.scope.label}}" },
+            { label: lw.received, amount: "{{withdrawal.received_at}}" },
+          ),
+          when("withdrawal.which", lines("which", { label: lw.whichPart, amount: "{{withdrawal.which}}" })),
+          para("after", lw.receiptAfter),
+          para("why", lw.whyReceipt),
+        ],
+      };
+    case "pack_bought":
+      return {
+        subject: lw.packSubject,
+        preheader: lw.packPre,
+        blocks: [
+          heading(lw.packHeading),
+          para("intro", lw.packIntro),
+          lines(
+            "purchase",
+            { label: lw.reference, amount: "{{purchase.code}}" },
+            { label: lw.pack, amount: "{{purchase.pack_name}}" },
+            { label: lw.visits, amount: "{{purchase.pack_uses}}" },
+            { label: lw.paid, amount: "{{purchase.total.money}}" },
+          ),
+          subheading("policy-title", lw.policyTitle),
+          para("policy", lw.packPolicy),
+          ...legalParts(tag, "sale"),
+        ],
+      };
+    case "card_bought":
+      return {
+        subject: lw.cardSubject,
+        preheader: lw.cardPre,
+        blocks: [
+          heading(lw.cardHeading),
+          para("intro", lw.cardIntro),
+          lines("purchase", { label: lw.reference, amount: "{{purchase.code}}" }, { label: lw.amount, amount: "{{purchase.total.money}}" }),
+          subheading("policy-title", lw.policyTitle),
+          para("policy", lw.cardPolicy),
+          ...legalParts(tag, "sale"),
+        ],
+      };
     case "booked":
       return {
         subject: w.bookedSubject,
         preheader: `${w.bookedPre} ${w.atStudio}.`,
-        blocks: [heading(w.bookedHeading), para("thanks", w.bookedThanks), facts(w), anyoneLine, priceAtStudio(w), ...addToCalendar(w), para("file", w.fileAttached), policy(w), manage(w)],
+        blocks: [heading(w.bookedHeading), para("thanks", w.bookedThanks), facts(w), anyoneLine, priceAtStudio(w), ...addToCalendar(w), para("file", w.fileAttached), policy(w), rightStays(tag), manage(w), ...legalParts(tag, "booking")],
       };
     case "deposit_receipt":
       return {
@@ -109,7 +195,9 @@ function blocks(kind: Kind, w: Words): { subject: string; preheader: string; blo
           para("file", w.fileAttached),
           policy(w),
           paidPolicy(w),
+          rightStays(tag),
           manage(w),
+          ...legalParts(tag, "booking"),
         ],
       };
     case "deposit_link":
@@ -235,8 +323,8 @@ function blocks(kind: Kind, w: Words): { subject: string; preheader: string; blo
 
 const FOOT = "{{appName}} · {{practice.address_line1}}, {{practice.city}}, {{practice.region}} {{practice.zip}}";
 
-function layout(kind: Kind, w: Words) {
-  const made = blocks(kind, w);
+function layout(kind: Kind, tag: Tag) {
+  const made = blocks(kind, emailWords()[tag], tag);
   return { subject: fill(made.subject), preheader: fill(made.preheader), blocks: made.blocks, footer: FOOT };
 }
 
@@ -283,7 +371,8 @@ const WITH_CALENDAR: ReadonlySet<Kind> = new Set(["booked", "deposit_receipt", "
 
 function varsOf(content: unknown): string[] {
   const found = new Set<string>();
-  for (const [, name] of JSON.stringify(content).matchAll(/\{\{([A-Za-z_][A-Za-z0-9_.]*)\}\}/g)) found.add(name!);
+  // `{{name|words}}`: a variable with the words said while it is empty.
+  for (const [, name] of JSON.stringify(content).matchAll(/\{\{([A-Za-z_][A-Za-z0-9_.]*)(?:\|[^}]*)?\}\}/g)) found.add(name!);
   return [...found].filter((name) => /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$/.test(name) || name === "appName").sort();
 }
 
@@ -302,8 +391,8 @@ export function emailTemplates(): unknown[] {
       brand: BRAND,
       ...(WITH_CALENDAR.has(kind) ? { calendar: { link: "booking" } } : {}),
       name: of((w) => w.names[kind]),
-      vars: varsOf(layout(kind, EMAIL_EN)),
-      locales: of((w) => layout(kind, w)),
+      vars: varsOf(layout(kind, "en-US")),
+      locales: Object.fromEntries(LOCALES.map((tag) => [tag, layout(kind, tag)])),
     })),
     {
       key: STAFF_TEMPLATE,

@@ -220,7 +220,8 @@ const BOOKING_LIFE = {
   starts: ["paying", "offered"],
   strict: true,
   // The door must fit how the service is paid (MON-4). Here, not as a door's `agrees`: those also bind every staff create.
-  create: { requires: { where: [{ column: "door_fits", eq: 1 }] } },
+  // And a booking made online that asks for the early-start tick carries it (plan 84 Q17): `early_start_ok` below.
+  create: { requires: { where: [{ column: "door_fits", eq: 1 }, { column: "early_start_ok", eq: 1 }] } },
   moves: {
     // An offer: taken as it is when nothing is due, or through paying when the service asks for money.
     offered: [
@@ -309,6 +310,127 @@ const PURCHASE_LIFE = {
   },
 };
 
+// ── the legal duties (plan 84, W0) ─────────────────────────────────────────
+// Product research, not legal advice (`workplan/84-research/F-law-per-app.md`). The texts are the studio's own: the app
+// writes no legal prose of its own beyond the statutory model form and the locked lines (`../legal/texts.ts`).
+
+/** A text with no length bound: a legal page. */
+const page = (ref: string, label: string): Column => ({ ref, type: "text", nullable: true, label: l(label), rules: { personal: false } });
+
+/**
+ * The studio's own legal pages, as it writes them. The legal notice and the withdrawal information are new; the privacy
+ * notice and the terms take the place of the app's own words once written (until then the app's stay readable, U23).
+ */
+const LEGAL_SETTINGS: Column[] = [page("legal_notice", "Legal notice"), page("privacy", "Privacy notice"), page("terms", "Terms"), page("withdrawal_info", "Withdrawal information")];
+
+/** The withdrawal period, in hours (14 days). */
+export const WITHDRAWAL_HOURS = 14 * 24;
+/** Leisure on a set date, as the booking froze it: `leisure` is empty on a booking made before 0.2.2, which reads as "no". */
+const LEISURE = { eq: ["leisure", true] } as const;
+/** Less than the withdrawal period between two moments of the row (an empty span, a stop before its start, is not). */
+const within14 = (from: string, to: string) => ({ lt: [{ coalesce: [{ hoursBetween: [from, to] }, WITHDRAWAL_HOURS] }, WITHDRAWAL_HOURS] });
+
+/**
+ * What a booking carries for the law (plan 84 Q9, Q17, V11):
+ *   - `leisure`: the service's word, frozen when it is made;
+ *   - the early-start tick, decided by Adminium: a booking made online (`door`), not leisure, for a visit less than 14 days
+ *     after it is made. Then the tick is required, and a booking without it is refused (`early_start_ok`, the state's
+ *     create rule). A visit from a pack bought less than 14 days before it asks for the tick too (Q17); a booking cannot
+ *     read who bought what (its customer link is one a stranger may type, and a pack's sale is Offers'), so the page asks
+ *     for that one from the signed-in customer's own `pack_bought_at`, and a non-leisure one is held here anyway (a visit
+ *     less than 14 days after the pack's purchase is less than 14 days after the booking too);
+ *   - the express-start record: the tick and the moment Adminium received it, never typed;
+ *   - for the e-mails: which withdrawal words the confirmation carries (one or the other, never both, CD49);
+ *   - for the desk: a deposit kept for a late cancel inside the 14 days, not leisure, is likely owed back (Q17).
+ */
+const BOOKING_LEGAL: Column[] = [
+  { ref: "leisure", type: "bool", nullable: true, label: l("Leisure on a set date"), rules: frozen("service_id", "leisure") },
+  // Only ever ticked: the doors take `true` and nothing else.
+  { ref: "early_start", type: "bool", nullable: true, label: l("Asked to start within the withdrawal period") },
+  at("early_start_at", "Early start asked at", { ...opt, rules: { stamp: { set: "now", on: onStateBool("early_start"), strict: true } } }),
+  {
+    ref: "early_start_needed",
+    type: "int",
+    nullable: true,
+    label: l("Early-start tick needed"),
+    rules: {
+      formula: {
+        if: [
+          // The desk's own bookings and its offers: no door, no tick.
+          { isNull: "door" },
+          0,
+          { if: [LEISURE, 0, { if: [within14("made_at", "starts_at"), 1, 0] }] },
+        ],
+      },
+    },
+  },
+  { ref: "early_start_ok", type: "int", nullable: true, label: l("Early-start tick given where needed"), rules: { formula: { if: [{ eq: ["early_start", true] }, 1, { if: [{ eq: ["early_start_needed", 1] }, 0, 1] }] } } },
+  // For the e-mails: 1 or empty, so a block shows on one and not the other.
+  { ref: "no_withdrawal", type: "int", nullable: true, label: l("No right of withdrawal (for the e-mails)"), rules: { formula: { if: [LEISURE, 1, NOTHING] } } },
+  { ref: "withdrawal_right", type: "int", nullable: true, label: l("Right of withdrawal (for the e-mails)"), rules: { formula: { if: [LEISURE, NOTHING, 1] } } },
+  {
+    ref: "owed_back",
+    type: "int",
+    nullable: true,
+    label: l("Deposit likely owed back"),
+    rules: {
+      formula: {
+        if: [
+          {
+            and: [
+              { eq: ["state", "cancelled"] },
+              { eq: ["late_cancel", true] },
+              { eq: ["cancelled_by", "customer"] },
+              { gt: [c0("paid"), 0] },
+              within14("made_at", "cancelled_at"),
+            ],
+          },
+          { if: [LEISURE, 0, 1] },
+          0,
+        ],
+      },
+    },
+  },
+];
+
+/**
+ * "Cancel a contract" (§ 356a BGB): what the person typed, as typed, and when Adminium received it. NO LOOKUP of a booking
+ * or a purchase (D9): every declaration gets the same answer and the same receipt, and staff link it to what it is about on
+ * Today and mark it checked. No booking or purchase row is written from here.
+ */
+const WITHDRAWALS: Table = {
+  ref: "withdrawals",
+  keep: { law: "contract" },
+  label: l("Cancellation"),
+  labelPlural: l("Cancellations"),
+  keyField: "number",
+  columns: [
+    id,
+    int("number_seq", "Number (running)", { ...opt, rules: { sequence: { gapless: true, start: 1001 } } }),
+    text("number", 16, "Reference", { ...opt, unique: true, rules: { format: { from: "number_seq", prefix: "WD-" } } }),
+    // What was typed, kept as typed.
+    text("name", NAME_MAX, "Name", { semantic: "name" }),
+    // Few digits: what is typed is quoted in a receipt to any address, so it never carries a phone number.
+    text("order_ref", 40, "Booking or order number, as typed", { rules: { personal: false, plainText: { digits: 8, max: 40 } } }),
+    choice("scope", "What is cancelled", { all: "The whole booking or purchase", some: "Part of it" }, { default: "all" }),
+    text("which", 200, "Which part, as typed", { ...opt, rules: { personal: false, plainText: { digits: 6, max: 200 } } }),
+    text("email", 254, "E-mail for the receipt", { semantic: "email", rules: { normalize: "email", validation: { format: "email" } } }),
+    language("language"),
+    // The customer surface it came from: empty until an install has several.
+    text("surface", 40, "Surface", { ...opt, rules: { personal: false } }),
+    text("client_key", 64, "Retry key", { ...opt, unique: true }),
+    // Stamped by Adminium, never the browser's clock.
+    at("received_at", "Received", { ...opt, rules: stamp("now", "create") }),
+    // The staff's side: what it is about, and the check that takes it off Today's list.
+    fk("booking_id", "bookings", "Booking", opt),
+    fk("purchase_id", "purchases", "Purchase", opt),
+    bool("checked", "Checked", false),
+    at("checked_at", "Checked at", { ...opt, rules: stamp("now", onStateBool("checked")) }),
+    text("checked_by", 80, "Checked by", { ...opt, rules: stamp("user-name", onStateBool("checked")) }),
+    text("staff_note", 500, "Note for the studio", { ...opt, rules: { personal: true } }),
+  ],
+};
+
 // ── the tables ──────────────────────────────────────────────────────────────
 
 export const TABLES: Table[] = [
@@ -350,6 +472,7 @@ export const TABLES: Table[] = [
       text("google_review_link", 300, "Google review link", { ...opt, rules: { validation: { format: "url" } } }),
       // What a booking's event says in a person's own calendar (cQ19).
       choice("event_detail", "Calendar events show", { name: "First name and initial", service: "The service only" }, { default: "name" }),
+      ...LEGAL_SETTINGS,
     ],
   },
   {
@@ -406,6 +529,9 @@ export const TABLES: Table[] = [
       bool("bookable_online", "Bookable online", true),
       choice("anyone_pick", "\"Anyone\" goes to", { even: "Share evenly", order: "In team order" }, { default: "even" }),
       text("bring", 200, "What to bring", opt),
+      // The owner's word that this is a leisure service on a set date, with no right of withdrawal (§ 312g(2) no. 9 BGB).
+      // Off by default: most personal services carry the right (plan 84 Q9, Q17). Product research, not legal advice.
+      bool("leisure", "Leisure on a set date (no right of withdrawal)", false),
       // How long before a visit its reminder is written: the day before, at 10 AM (D26). A number the outbox reads, not a setting anyone edits.
       int("remind_hours", "Reminder lead (hours)", { default: 24, rules: { validation: { min: 1, max: 48 } } }),
       bool("active", "Offered", true),
@@ -506,6 +632,9 @@ export const TABLES: Table[] = [
       text("staff_note", 500, "Note for the studio", { ...opt, rules: { personal: true } }),
       at("forgotten_at", "Details deleted", opt),
       at("created_at", "Added", { ...opt, role: "created_at", rules: stamp("now", "create") }),
+      // When they last bought a pack, paid (plan 84 Q17): a visit from a pack bought less than 14 days before it asks for the
+      // early-start tick. The latest of their paid packs, so it never says "older" than the pack a visit is paid from.
+      at("pack_bought_at", "Last pack bought", { ...opt, rules: { rollup: { from: "purchases", via: "customer_id", latest: { of: "paid_at", by: "paid_at" }, where: { column: "pack_paid", eq: 1 } } } }),
     ],
   },
   {
@@ -840,6 +969,7 @@ export const TABLES: Table[] = [
       // Pressed "Review us on Google", through the booking's own session: the Overview's count (REV-14).
       bool("google_pressed", "Pressed the Google link", false),
       at("google_pressed_at", "Pressed the Google link at", { ...opt, rules: stamp("now", onStateBool("google_pressed")) }),
+      ...BOOKING_LEGAL,
     ],
   },
   {
@@ -892,6 +1022,12 @@ export const TABLES: Table[] = [
       text("link_token", 16, "Link code", { ...opt, rules: { code: { length: 16, hiddenFromStaff: true } } }),
       bool("link_stopped", "Link stopped", false),
       at("link_expires", "Link works until", { ...opt, rules: stamp({ addMinutes: { hours: 90 * 24 } }, "create") }),
+      // Plan 84: whether it sold a pack, and once paid, when (what a pack visit's withdrawal window counts from).
+      int("pack_lines", "Packs in it", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", count: true, where: { column: "kind", eq: "pack" } } } }),
+      { ref: "pack_paid", type: "int", default: 0, label: l("A pack, paid"), rules: { formula: { if: [{ and: [{ eq: ["state", "paid"] }, { gt: [c0("pack_lines"), 0] }] }, 1, 0] } } },
+      // For the confirmation e-mail: the pack's name and its visits (a purchase holds one line).
+      text("pack_name", 80, "Pack", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", latest: { of: "pack_name", by: "id" } } } }),
+      int("pack_uses", "Visits", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", latest: { of: "pack_uses", by: "id" } } } }),
     ],
   },
   {
@@ -1072,6 +1208,7 @@ export const TABLES: Table[] = [
       at("made_at", "Made", { ...opt, rules: stamp("now", "create") }),
     ],
   },
+  WITHDRAWALS,
   {
     // The outbox: one row per e-mail. T15 writes the kinds and templates; the review request and its reminder are two of them (cT7).
     ref: "messages",
@@ -1092,6 +1229,8 @@ export const TABLES: Table[] = [
       fk("purchase_id", "purchases", "Purchase", opt),
       fk("waitlist_id", "waitlist", "Waiting-list entry", opt),
       fk("customer_id", "customers", "Customer", opt),
+      // Plan 84: the receipt of a "Cancel a contract", to the address the person typed.
+      fk("withdrawal_id", "withdrawals", "Cancellation", opt),
       at("due_at", "Due", opt),
       at("created_at", "Created", { ...opt, role: "created_at", rules: stamp("now", "create") }),
       at("sent_at", "Sent", opt),

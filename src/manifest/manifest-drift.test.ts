@@ -75,7 +75,8 @@ describe("the tables, as ruled", () => {
   });
 
   it("keeps only the money by law: a booking's personal copies can be erased (ACC-10)", () => {
-    expect(TABLES.filter((t) => t.keep !== undefined).map((t) => t.ref).sort()).toEqual(["payments", "purchase_lines", "purchase_refunds", "purchases"]);
+    // And a "Cancel a contract", kept as a contract's record (plan 84): no booking's personal copy is in it.
+    expect(TABLES.filter((t) => t.keep !== undefined).map((t) => t.ref).sort()).toEqual(["payments", "purchase_lines", "purchase_refunds", "purchases", "withdrawals"]);
     for (const name of ["name", "email", "phone", "note", "staff_note"]) expect(column("bookings", name)?.nullable, name).toBe(true);
   });
 

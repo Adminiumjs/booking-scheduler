@@ -80,7 +80,7 @@ const SPECS: PageSpec[] = [
     config: form(
       [title("name"), ref("category_id"), wide("blurb", "text"), f("minutes", { control: "stepper" }), f("buffer_min", { control: "stepper" })],
       [money("price"), f("online", { control: "segmented" }), money("deposit"), toggle("bookable_online"), f("anyone_pick"), toggle("active"), f("position", { control: "stepper" })],
-      [wide("bring", "text")],
+      [wide("bring", "text"), toggle("leisure")],
     ),
   },
   {
@@ -199,6 +199,21 @@ const SPECS: PageSpec[] = [
       [f("code_prefix"), f("grid_min", { control: "stepper" }), f("notice_min", { control: "stepper" }), f("window_days", { control: "stepper" }), f("cancel_hours", { control: "stepper" })],
       [f("hold_min", { control: "stepper" }), f("link_hold_hours", { control: "stepper" }), f("offer_hours", { control: "stepper" }), toggle("online_booking"), toggle("online_payments")],
       [toggle("reviews_on"), f("review_reminder_days", { control: "stepper" }), f("google_review_link"), f("event_detail")],
+      // Plan 84: the studio's own legal pages.
+      [wide("legal_notice"), wide("privacy"), wide("terms"), wide("withdrawal_info")],
+    ),
+  },
+  {
+    ref: "bookings-withdrawals",
+    title: "Cancellations",
+    group: "records",
+    icon: "file-x",
+    order: 11,
+    table: "withdrawals",
+    config: form(
+      [title("number"), when("received_at"), f("name"), f("email", { control: "email" }), f("language")],
+      [f("order_ref"), f("scope"), wide("which", "text")],
+      [ref("booking_id"), ref("purchase_id"), toggle("checked"), when("checked_at"), f("checked_by"), wide("staff_note")],
     ),
   },
   {

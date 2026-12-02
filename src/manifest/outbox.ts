@@ -24,6 +24,15 @@
  *   offer_text        beside the offer. It carries no link (a text never does),
  *                     so it sends the guest to the offer's e-mail or the phone.
  *
+ * And the legal duties' (plan 84), each to the address the person typed:
+ *
+ *   withdrawal_receipt  "Cancel a contract": what they sent, as they typed it, and
+ *                       when it was received. Nothing was looked up (D9);
+ *   pack_bought         a pack paid for: its reference, the terms, the
+ *                       cancellation policy and the withdrawal information;
+ *   card_bought         a gift card paid for: the same, to the buyer. The card's
+ *                       own mail to whoever it is for stays Offers'.
+ *
  * The rest are not the app's to word: the sign-in code is the engine's (FIL-11),
  * gift cards are Offers' (L3-F13), connect links are the core's (L3-F14).
  *
@@ -46,6 +55,9 @@ export const KINDS = [
   "offer",
   "review_request",
   "review_reminder",
+  "withdrawal_receipt",
+  "pack_bought",
+  "card_bought",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -98,7 +110,7 @@ export const OUTBOX = {
     // One code beside each text's sentence (`sent`, `no-consent`, `not-set-up`, …): what the desk reads.
     textReason: "text_reason",
   },
-  links: { booking: "booking_id", customer: "customer_id" },
+  links: { booking: "booking_id", customer: "customer_id", purchase: "purchase_id", withdrawal: "withdrawal_id" },
   recipient: {
     via: "customer_id",
     table: "customers",
@@ -191,6 +203,11 @@ export const OUTBOX = {
       holdSeconds: 5,
       dropWhen: [{ column: "state", in: ["paying", "booked", "lapsed", "cancelled"], reason: "no-longer-needed" }],
     },
+    // Plan 84: the receipt of "Cancel a contract", at once, to the address typed, in the language it was sent in.
+    { kind: "withdrawal_receipt", link: "withdrawal_id", onCreate: { table: "withdrawals" }, recipient: { column: "email", name: "name", language: "language" } },
+    // A sale paid: its confirmation, to the buyer, with the legal texts (CD49). A pack's and a gift card's words differ.
+    { kind: "pack_bought", link: "purchase_id", onChange: { table: "purchases", column: "state", to: "paid", where: { column: "pack_paid", eq: 1 } }, recipient: { column: "buyer_email", name: "buyer_name", language: "language" } },
+    { kind: "card_bought", link: "purchase_id", onChange: { table: "purchases", column: "state", to: "paid", where: { column: "pack_paid", eq: 0 } }, recipient: { column: "buyer_email", name: "buyer_name", language: "language" } },
     reviewMail("review_request", "starts_at", 1),
     // Counted from the morning of the request, so "4 days" in Settings is 4 days after it.
     reviewMail("review_reminder", "review_from", { setting: { table: "settings", column: "review_reminder_days" } }),
