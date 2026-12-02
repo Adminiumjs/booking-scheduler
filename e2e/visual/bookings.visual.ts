@@ -200,10 +200,6 @@ async function withdrawFilled(page: Page): Promise<void> {
   await expect(page.locator("#lm-wd-h")).toBeVisible();
 }
 
-const click = (selector: string) => async (page: Page) => {
-  await page.locator(selector).first().click();
-};
-
 // ── the states ──────────────────────────────────────────────────────────────
 
 interface State {
@@ -220,11 +216,6 @@ interface State {
   at?: string;
   /** An overlay, shot where it is. */
   overlay?: boolean;
-  /**
-   * Why axe cannot look at this state's colours and targets at all: `MUST_RUN` is not asked of it. Only for a state
-   * whose content axe skips as it should (an inert subtree); deleted when the app is fixed.
-   */
-  blind?: string;
 }
 
 const STATES: State[] = [
@@ -233,13 +224,16 @@ const STATES: State[] = [
   { id: "legal-band", drive: (p) => go(p, "page"), proof: "[data-legal-band]", at: "[data-legal-band]", more: [PHONE, PHONE_AR, PHONE_DARK] },
   {
     id: "menu",
-    drive: click('button.lm-narrow[aria-expanded="false"]'),
+    drive: async (p) => {
+      await p.locator('button.lm-narrow[aria-expanded="false"]').click();
+      // Open means usable: the focus is in it (its close button), and the page behind is out of reach.
+      await expect(p.locator('.lm-menu button[aria-label]').first()).toBeFocused();
+      await expect(p.locator(".lm-shell")).toHaveAttribute("inert", "");
+      await expect(p.locator(".lm-menu").locator("xpath=ancestor::*[@inert]")).toHaveCount(0);
+    },
     proof: ".lm-menu",
     looks: [PHONE, PHONE_AR, PHONE_DARK],
     overlay: true,
-    // A BUG, kept as it is (A0 fixes nothing): the menu is drawn inside `.lm-shell`, which `useTrap` marks `inert`, so
-    // the whole menu is inert. Nothing in it can be pressed or focused, and axe (rightly) skips it.
-    blind: "the phone menu sits inside the inert .lm-shell",
   },
 
   // Book (`/book`): the four steps, the waiting list, a time taken meanwhile.
@@ -485,7 +479,7 @@ for (const state of STATES) {
         await info.attach("axe.json", { body: JSON.stringify({ violations: found, incomplete: nodes(result.incomplete) }, null, 2), contentType: "application/json" });
         expect(result.passes.length, "axe examined nothing").toBeGreaterThan(0);
         const looked = new Set([...result.passes, ...result.violations, ...result.incomplete].map((r) => r.id));
-        if (state.blind === undefined) for (const rule of MUST_RUN) expect(looked.has(rule), `${rule} never ran`).toBe(true);
+        for (const rule of MUST_RUN) expect(looked.has(rule), `${rule} never ran`).toBe(true);
         expect(
           found.filter((f) => !allowed(f.rule, f.target, state.id, l.theme)).map((f) => `${f.rule} (${f.impact}): ${f.target}`),
           `${name}: axe found violations not in ALLOWED`,

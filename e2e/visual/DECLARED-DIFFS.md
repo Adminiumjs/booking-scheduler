@@ -73,3 +73,15 @@ find-code, sign-in, review, gift (1280, dark, 390, 390-ar), gift-refused,
 withdraw (1280, dark, 390, 390-ar), help, policy, terms (1280, dark, 390-ar),
 home (1280, dark), frame-inline (1280, dark, 390), frame-inline-foot (1280,
 390-ar), frame-button-open (1280, 390), frame-floating-open.
+
+## 4. The phone menu works
+
+The phone menu was drawn inside `.lm-shell`, which the focus trap (`useTrap`)
+marks `inert` while a dialog is open, so nothing in the menu could be pressed or
+focused; and inside the sticky header, whose blur held the menu's scrim to the
+header's own box. It is now drawn beside the page (a portal into `.lm-root`):
+the focus moves to its close button, Tab stays in it, the page behind is inert,
+and the scrim dims and blurs the whole page as it was meant to. The state's
+`blind` mark is gone, so axe's contrast and target-size rules run on it.
+
+**States moved:** menu (390, 390-ar, dark-390): 3 shots.
