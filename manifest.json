@@ -3309,10 +3309,6 @@
                 {
                   "column": "door_fits",
                   "eq": 1
-                },
-                {
-                  "column": "early_start_ok",
-                  "eq": 1
                 }
               ]
             }
@@ -3326,10 +3322,6 @@
                     {
                       "column": "pay_due",
                       "lte": 0
-                    },
-                    {
-                      "column": "early_start_ok",
-                      "eq": 1
                     }
                   ]
                 }
@@ -3341,10 +3333,6 @@
                     {
                       "column": "pay_due",
                       "gt": 0
-                    },
-                    {
-                      "column": "early_start_ok",
-                      "eq": 1
                     }
                   ]
                 }
@@ -6218,6 +6206,39 @@
               "ar-EG": "طلب البدء خلال مهلة الانسحاب",
               "zh-CN": "请求在撤销期内开始",
               "zh-TW": "請求在撤銷期內開始"
+            },
+            "rules": {
+              "requiredWhen": {
+                "column": "early_start_needed",
+                "in": [
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "booked_for",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Visit time when booked",
+              "de-DE": "Terminzeit bei der Buchung",
+              "fr-FR": "Heure de la visite à la réservation",
+              "da-DK": "Besøgets tid ved bookingen",
+              "cs-CZ": "Čas návštěvy při rezervaci",
+              "ar-EG": "وقت الزيارة عند الحجز",
+              "zh-CN": "预约时的到访时间",
+              "zh-TW": "預約時的到訪時間"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": {
+                  "moment": {
+                    "column": "starts_at"
+                  }
+                },
+                "on": "create"
+              }
             }
           },
           {
@@ -6265,14 +6286,65 @@
               "formula": {
                 "if": [
                   {
-                    "isNull": "door"
+                    "or": [
+                      {
+                        "isNull": "booked_for"
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "offered"
+                        ]
+                      }
+                    ]
                   },
+                  0,
                   {
                     "if": [
                       {
-                        "isNull": "waitlist_id"
+                        "isNull": "door"
                       },
-                      0,
+                      {
+                        "if": [
+                          {
+                            "isNull": "waitlist_id"
+                          },
+                          0,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "leisure",
+                                  true
+                                ]
+                              },
+                              0,
+                              {
+                                "if": [
+                                  {
+                                    "lt": [
+                                      {
+                                        "coalesce": [
+                                          {
+                                            "hoursBetween": [
+                                              "offer_until",
+                                              "booked_for"
+                                            ]
+                                          },
+                                          336
+                                        ]
+                                      },
+                                      336
+                                    ]
+                                  },
+                                  1,
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
                       {
                         "if": [
                           {
@@ -6290,8 +6362,8 @@
                                     "coalesce": [
                                       {
                                         "hoursBetween": [
-                                          "offer_until",
-                                          "starts_at"
+                                          "made_at",
+                                          "booked_for"
                                         ]
                                       },
                                       336
@@ -6304,90 +6376,6 @@
                               0
                             ]
                           }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "if": [
-                      {
-                        "eq": [
-                          "leisure",
-                          true
-                        ]
-                      },
-                      0,
-                      {
-                        "if": [
-                          {
-                            "lt": [
-                              {
-                                "coalesce": [
-                                  {
-                                    "hoursBetween": [
-                                      "made_at",
-                                      "starts_at"
-                                    ]
-                                  },
-                                  336
-                                ]
-                              },
-                              336
-                            ]
-                          },
-                          1,
-                          0
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "ref": "early_start_ok",
-            "type": "int",
-            "nullable": true,
-            "label": {
-              "en-US": "Early-start tick given where needed",
-              "de-DE": "Häkchen für früheren Beginn gesetzt, wo nötig",
-              "fr-FR": "Case de début anticipé cochée là où il le faut",
-              "da-DK": "Flueben for tidlig start sat, hvor det kræves",
-              "cs-CZ": "Políčko dřívějšího začátku zaškrtnuto, kde je třeba",
-              "ar-EG": "تم وضع علامة البدء المبكر حيث يلزم",
-              "zh-CN": "需要时已勾选提前开始",
-              "zh-TW": "需要時已勾選提前開始"
-            },
-            "rules": {
-              "formula": {
-                "if": [
-                  {
-                    "eq": [
-                      "state",
-                      "offered"
-                    ]
-                  },
-                  1,
-                  {
-                    "if": [
-                      {
-                        "eq": [
-                          "early_start",
-                          true
-                        ]
-                      },
-                      1,
-                      {
-                        "if": [
-                          {
-                            "eq": [
-                              "early_start_needed",
-                              1
-                            ]
-                          },
-                          0,
-                          1
                         ]
                       }
                     ]
@@ -14453,9 +14441,9 @@
             "google_pressed_at",
             "leisure",
             "early_start",
+            "booked_for",
             "early_start_at",
             "early_start_needed",
-            "early_start_ok",
             "no_withdrawal",
             "withdrawal_right",
             "shown_from_list"

@@ -126,14 +126,14 @@ describe("the early-start tick (Q17, V11)", () => {
     const takes = ENTRIES.filter((e) => e.table === "bookings" && e.methods.includes("PATCH") && e.writable?.includes("early_start"));
     expect(takes.length).toBe(4);
     for (const take of takes) expect(take.writableValues?.["early_start"]).toEqual([true]);
-    const offered = (table("bookings").states as { moves: { offered: { to: string; requires?: { where: { column: string }[] } }[] } }).moves.offered;
-    for (const to of ["booked", "paying"]) expect(offered.find((m) => typeof m !== "string" && m.to === to)?.requires?.where.map((w) => w.column), to).toContain("early_start_ok");
   });
 
-  it("is required on create where Adminium says, and the moment it was given is stamped, never typed", () => {
-    const life = table("bookings").states as { create: { requires: { where: { column: string; eq: number }[] } } };
-    expect(life.create.requires.where).toContainEqual({ column: "early_start_ok", eq: 1 });
+  it("is required on its own column where Adminium says, judged by the visit's time when booked, and stamped, never typed", () => {
+    expect(column("bookings", "early_start")?.rules?.["requiredWhen"]).toEqual({ column: "early_start_needed", in: [1] });
     expect(column("bookings", "early_start_needed")?.rules?.["formula"]).toBeDefined();
+    expect(JSON.stringify(column("bookings", "early_start_needed")?.rules?.["formula"])).toContain("booked_for");
+    expect(JSON.stringify(column("bookings", "early_start_needed")?.rules?.["formula"])).not.toContain("starts_at");
+    expect(column("bookings", "booked_for")?.rules?.["stamp"]).toEqual({ set: { moment: { column: "starts_at" } }, on: "create" });
     expect((column("bookings", "early_start_at")?.rules?.["stamp"] as { strict?: boolean }).strict).toBe(true);
     expect(column("bookings", "leisure")?.rules?.["copy"]).toEqual({ via: "service_id", from: "leisure", mode: "always" });
   });

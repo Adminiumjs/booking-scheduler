@@ -159,6 +159,14 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
         return out;
       };
       /** The outbox row of a kind for a sale, once written, with its status: a mail that never comes says why. */
+      /** A sale's confirmation, by its code in the subject: while payments are rehearsed, Adminium may send it to the person rehearsing. */
+      const saleMail = async (code: string): Promise<Mail> => {
+        try {
+          return await until(async () => (await inbox(stand.server)).filter((m) => m.subject.includes(code)).at(-1), `the mail about ${code}`, 60_000);
+        } catch (error) {
+          throw new Error(`${String(error)}; subjects: ${JSON.stringify((await inbox(stand.server)).slice(-12).map((m) => [m.to, m.subject]))}`);
+        }
+      };
       const saleMessage = async (kind: string, purchase: unknown): Promise<Row> => {
         try {
           return await until(async () => (await stand.rows("messages")).find((m) => m["kind"] === kind && String(m["purchase_id"]) === String(purchase) && m["status"] !== "queued"), `the "${kind}" message`, 60_000);
@@ -384,8 +392,10 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           const buyer = `giver.${engine}@lumen-guests.dev`;
           const bought = await money().buyCard({ gift_amount_id: amount["id"], to_name: "Ola Gift", to_email: `ola.${engine}@lumen-guests.dev` }, { buyer_name: "A Giver", buyer_email: buyer, language: "en-US" }, retryKey("g1"));
           await stand.payDemo(bought.payUrl!);
-          expect((await saleMessage("card_bought", bought.row["id"]))["status"]).toBe("sent");
-          const mail = await mailTo(buyer, /gift card purchase/i);
+          const message = await saleMessage("card_bought", bought.row["id"]);
+          expect([message["status"], message["to_address"]]).toEqual(["sent", buyer]);
+          const mail = await saleMail(String(bought.row["code"]));
+          expect(mail.subject).toMatch(/gift card purchase/i);
           expect(mail.subject).toContain(String(bought.row["code"]));
           expect(mail.text).toContain(TEXTS.withdrawal_info);
           expect(mail.text).toContain(MODEL_FORM["en-US"].title);
@@ -405,8 +415,10 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           const pack = (await stand.rows("pack_products")).find((p) => p["name"] === "Movement Ten")!;
           const made = await nell.buyPack(String(pack["id"]), { buyer_name: "Nell Guest", buyer_email: email, language: "en-US" }, retryKey("p1"));
           await stand.payDemo(made.payUrl!);
-          expect((await saleMessage("pack_bought", made.row["id"]))["status"]).toBe("sent");
-          const mail = await mailTo(email, /Your pack/);
+          const message = await saleMessage("pack_bought", made.row["id"]);
+          expect([message["status"], message["to_address"]]).toEqual(["sent", email]);
+          const mail = await saleMail(String(made.row["code"]));
+          expect(mail.subject).toMatch(/Your pack/);
           expect(mail.subject).toContain(String(made.row["code"]));
           expect(mail.text).toContain("Movement Ten");
           expect(mail.text).toContain(MODEL_FORM["en-US"].title);

@@ -220,14 +220,12 @@ const BOOKING_LIFE = {
   starts: ["paying", "offered"],
   strict: true,
   // The door must fit how the service is paid (MON-4). Here, not as a door's `agrees`: those also bind every staff create.
-  // And a booking made online that asks for the early-start tick carries it (plan 84 Q17): `early_start_ok` below.
-  create: { requires: { where: [{ column: "door_fits", eq: 1 }, { column: "early_start_ok", eq: 1 }] } },
+  create: { requires: { where: [{ column: "door_fits", eq: 1 }] } },
   moves: {
     // An offer: taken as it is when nothing is due, or through paying when the service asks for money.
-    // Taking it is the contract: the early-start tick where Adminium asks for it, as on a new booking (plan 84 Q17).
     offered: [
-      { to: "booked", requires: { where: [{ column: "pay_due", lte: 0 }, { column: "early_start_ok", eq: 1 }] } },
-      { to: "paying", requires: { where: [{ column: "pay_due", gt: 0 }, { column: "early_start_ok", eq: 1 }] } },
+      { to: "booked", requires: { where: [{ column: "pay_due", lte: 0 }] } },
+      { to: "paying", requires: { where: [{ column: "pay_due", gt: 0 }] } },
       "lapsed",
     ],
     // The payment moves it to booked; so does a card or a pack that left nothing due (MON-3). No cancel while paying.
@@ -335,8 +333,9 @@ const within14 = (from: string, to: string) => ({ lt: [{ coalesce: [{ hoursBetwe
  * What a booking carries for the law (plan 84 Q9, Q17, V11):
  *   - `leisure`: the service's word, frozen when it is made;
  *   - the early-start tick, decided by Adminium: a booking made online (`door`), not leisure, for a visit less than 14 days
- *     after it is made. Then the tick is required, and a booking without it is refused (`early_start_ok`, the state's
- *     create rule). An offer from the waiting list asks for it when it is taken, while its visit may be less than 14 days
+ *     after it is made. Then the tick is required, and a write without it is refused on the tick's own column
+ *     (`requiredWhen`). It is judged by the visit's time when booked (`booked_for`), so a later move never asks again,
+ *     and a booking made before 0.2.2 never asks at all. An offer from the waiting list asks for it when it is taken, while its visit may be less than 14 days
  *     after the take (its last moment to take is `offer_until`, so never too few are asked). A visit from a pack bought
  *     less than 14 days before it asks for the tick too (Q17); a booking cannot
  *     read who bought what (its customer link is one a stranger may type, and a pack's sale is Offers'), so the page asks
@@ -348,8 +347,12 @@ const within14 = (from: string, to: string) => ({ lt: [{ coalesce: [{ hoursBetwe
  */
 const BOOKING_LEGAL: Column[] = [
   { ref: "leisure", type: "bool", nullable: true, label: l("Leisure on a set date"), rules: frozen("service_id", "leisure") },
-  // Only ever ticked: the doors take `true` and nothing else.
-  { ref: "early_start", type: "bool", nullable: true, label: l("Asked to start within the withdrawal period") },
+  // Only ever ticked: the doors take `true` and nothing else. Required where Adminium says (`early_start_needed`): a write
+  // without it is refused on this column, so the page says so on the tick.
+  { ref: "early_start", type: "bool", nullable: true, label: l("Asked to start within the withdrawal period"), rules: { requiredWhen: { column: "early_start_needed", in: [1] } } },
+  // The visit's time when the booking was made, kept as it was: what the tick is judged by, so a later move never asks
+  // again of a booking already made. Empty on a booking made before 0.2.2, which is never asked.
+  at("booked_for", "Visit time when booked", { ...opt, rules: stamp({ moment: { column: "starts_at" } }, "create") }),
   at("early_start_at", "Early start asked at", { ...opt, rules: { stamp: { set: "now", on: onStateBool("early_start"), strict: true } } }),
   {
     ref: "early_start_needed",
@@ -359,21 +362,20 @@ const BOOKING_LEGAL: Column[] = [
     rules: {
       formula: {
         if: [
-          // The desk's own bookings: no door, no tick. Its offers from the waiting list: when they are taken.
-          { isNull: "door" },
-          { if: [{ isNull: "waitlist_id" }, 0, { if: [LEISURE, 0, { if: [within14("offer_until", "starts_at"), 1, 0] }] }] },
-          { if: [LEISURE, 0, { if: [within14("made_at", "starts_at"), 1, 0] }] },
+          // Made before 0.2.2, or an offer not taken yet: nothing to ask (an offer is asked when it is taken).
+          { or: [{ isNull: "booked_for" }, { eq: ["state", "offered"] }] },
+          0,
+          {
+            if: [
+              // The desk's own bookings: no door, no tick. Its offers from the waiting list: when they are taken.
+              { isNull: "door" },
+              { if: [{ isNull: "waitlist_id" }, 0, { if: [LEISURE, 0, { if: [within14("offer_until", "booked_for"), 1, 0] }] }] },
+              { if: [LEISURE, 0, { if: [within14("made_at", "booked_for"), 1, 0] }] },
+            ],
+          },
         ],
       },
     },
-  },
-  // An offer not yet taken is judged when it is taken (the `offered` moves), never when the desk makes it.
-  {
-    ref: "early_start_ok",
-    type: "int",
-    nullable: true,
-    label: l("Early-start tick given where needed"),
-    rules: { formula: { if: [{ eq: ["state", "offered"] }, 1, { if: [{ eq: ["early_start", true] }, 1, { if: [{ eq: ["early_start_needed", 1] }, 0, 1] }] }] } },
   },
   // For the e-mails: 1 or empty, so a block shows on one and not the other. A leisure visit with the tick is one paid
   // from a pack still inside its own 14 days: the pack's right is what the mail says, never "no right" beside the tick.
