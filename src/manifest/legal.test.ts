@@ -122,6 +122,12 @@ describe("the early-start tick (Q17, V11)", () => {
       expect(d.writableValues?.["early_start"]).toEqual([true]);
     }
     expect(NOT_TYPED_ON_A_BOOKING).toContain("early_start");
+    // Taking a waiting-list offer is a contract too: both take entries carry the tick, and its moves require it.
+    const takes = ENTRIES.filter((e) => e.table === "bookings" && e.methods.includes("PATCH") && e.writable?.includes("early_start"));
+    expect(takes.length).toBe(4);
+    for (const take of takes) expect(take.writableValues?.["early_start"]).toEqual([true]);
+    const offered = (table("bookings").states as { moves: { offered: { to: string; requires?: { where: { column: string }[] } }[] } }).moves.offered;
+    for (const to of ["booked", "paying"]) expect(offered.find((m) => typeof m !== "string" && m.to === to)?.requires?.where.map((w) => w.column), to).toContain("early_start_ok");
   });
 
   it("is required on create where Adminium says, and the moment it was given is stamped, never typed", () => {
