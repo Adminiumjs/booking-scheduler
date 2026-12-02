@@ -30,9 +30,9 @@ describe("manifest.json", () => {
     expect(untranslated()).toEqual(listed);
   });
 
-  // A patch: releases move only the patch (owner policy). The floor is the engine that first sends texts.
-  it("is Lumen 0.2.1, on the engine that sends texts, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.1", "0.3.76", ">=0.2.0"]);
+  // A patch: releases move only the patch (owner policy). The floor is the engine that opens the legal pages on every surface.
+  it("is Lumen 0.2.2, on the engine that opens legal pages everywhere, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.2", "0.3.83", ">=0.2.0"]);
   });
 });
 
