@@ -72,6 +72,11 @@ export const BOOKING_SELECT = [
   "reviewed_at",
   "customer_proved",
   "made_proved",
+  // Plan 84: the service's word, the early-start tick and Adminium's answer whether it was needed, and when it was given.
+  "leisure",
+  "early_start",
+  "early_start_at",
+  "early_start_needed",
 ];
 
 /** What making a booking answers: an endpoint anyone may call selects nothing personal. */
@@ -79,7 +84,7 @@ export const MADE_SELECT = BOOKING_SELECT.filter((c) => !["team_id", "name", "em
 /** A change's answer: the page reads the person again through a read that keeps "Anyone" unsaid. */
 export const CHANGED_SELECT = BOOKING_SELECT.filter((c) => c !== "team_id");
 
-export const SERVICE_SELECT = ["id", "name", "category_id", "blurb", "minutes", "price", "online", "deposit", "pays_online", "bring", "position"];
+export const SERVICE_SELECT = ["id", "name", "category_id", "blurb", "minutes", "price", "online", "deposit", "pays_online", "bring", "position", "leisure"];
 export const TEAM_SELECT = ["id", "name", "role_title", "tint", "position"];
 export const SETTINGS_SELECT = [
   "id",
@@ -100,6 +105,11 @@ export const SETTINGS_SELECT = [
   "online_payments",
   "reviews_on",
   "google_review_link",
+  // Plan 84: the studio's own legal pages. Empty until it writes them; privacy and terms fall back to the app's own words.
+  "legal_notice",
+  "privacy",
+  "terms",
+  "withdrawal_info",
 ];
 
 /**
@@ -111,7 +121,9 @@ const NOT_YET_WHO = { withhold: { columns: ["team_id"], when: { where: [{ column
 const IS_ON = [{ column: "active", op: "eq", value: true }];
 
 const PUBLIC_FACE = [
-  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT },
+  // On every customer surface (Adminium 0.3.83), a closed one or a members' one too: it carries the studio's legal pages,
+  // its name and its address, which the legal pages and "Cancel a contract" are drawn with (plan 84 Q16).
+  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, everySurface: true },
   { table: "categories", methods: ["GET"], select: ["id", "name", "icon", "position"] },
   // BOOK-12: a service switched off for online booking is gone from here, and refused at every door.
   {
@@ -143,8 +155,11 @@ const PUBLIC_FACE = [
   { table: "bookings", kind: "availability", methods: ["GET"] },
 ];
 
-/** What every door takes from the guest. `channel` is their word, a statistic only (MOD-16). */
-const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok"];
+/**
+ * What every door takes from the guest. `channel` is their word, a statistic only (MOD-16). `early_start` is the tick that
+ * asks the studio to start inside the withdrawal period (plan 84 Q17): only ever `true`, and required where Adminium says.
+ */
+const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start"];
 
 /** The box on the booking form: ticked, the person's standing "no" to review requests, with the sentence they saw (cQ10). */
 const NO_REVIEWS = {
@@ -196,7 +211,7 @@ const door = (more: Record<string, unknown>) => ({
   methods: ["POST"],
   select: MADE_SELECT,
   writable: TYPED,
-  writableValues: { channel: ["page", "embed"] },
+  writableValues: { channel: ["page", "embed"], early_start: [true] },
   requires: ["service_id", "starts_at", "name", "email"],
   ...WHO,
   ...more,
@@ -303,8 +318,9 @@ const OWN_GOOGLE = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["goo
 const LET_OFFER_GO = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "lapsed_by"], writableValues: { state: ["lapsed"], lapsed_by: ["guest"] }, writableWhen: { state: ["offered"] } };
 
 /** Taking an offer while it is open: as it is, or through paying when the service asks for money (MOD-8). */
-const TAKE_OFFER = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state"], writableValues: { state: ["booked"] }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
-const TAKE_OFFER_PAYING = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state"], writableValues: { state: ["paying"] }, defaults: { pay_started: true }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
+// With the early-start tick, where Adminium asks for it (plan 84 Q17): only ever `true`.
+const TAKE_OFFER = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "early_start"], writableValues: { state: ["booked"], early_start: [true] }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
+const TAKE_OFFER_PAYING = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "early_start"], writableValues: { state: ["paying"], early_start: [true] }, defaults: { pay_started: true }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
 
 const SIGNED_IN = { level: "verified", claimedBy: { table: "customers", column: "customer_id" } };
 /** The one entry that opens the link's row. */
@@ -315,12 +331,30 @@ const OWN_LINK_CLAIM = {
 /** Every other change through the link: the same row, the session's own. */
 const OWN_LINK = { key: LINK_KEY, level: "verified", claimedBy: { table: "bookings", column: "id" } };
 
+/**
+ * "Cancel a contract" (§ 356a BGB): no lookup (D9). It answers only the reference, the scope and the moment Adminium
+ * received it, so the answer is the same whether a booking or a purchase of that number exists or not. Behind the human
+ * check, with caps per address and per IP; open on every customer surface, a closed one too, with no sign-in (plan 84 Q16).
+ */
+const WITHDRAW = {
+  table: "withdrawals",
+  methods: ["POST"],
+  humanCheck: true,
+  everySurface: true,
+  select: ["id", "number", "scope", "received_at"],
+  writable: ["name", "order_ref", "scope", "which", "email", "language", "client_key"],
+  requires: ["name", "order_ref", "scope", "email"],
+  anonymous: { perValue: { columns: ["email"], n: 3 }, perIpHour: 6, perKeyHour: 120, plainText: ["name"] },
+  clientKey: "client_key",
+};
+
 export const PUBLIC_ACCESS = [
   // ── the customer who signs in with a code e-mailed to them ──────────────────
   {
     table: "customers",
     methods: ["GET", "PATCH"],
-    select: ["id", "name", "email", "phone", "language", "review_requests"],
+    // `pack_bought_at`: their own last pack's moment, so the booking page asks for the early-start tick as Adminium will.
+    select: ["id", "name", "email", "phone", "language", "review_requests", "pack_bought_at"],
     writable: ["name", "phone", "language", "review_requests"],
     claim: { verify: "email-link", email: "email" },
     humanCheck: true,
@@ -351,6 +385,9 @@ export const PUBLIC_ACCESS = [
   JOIN_WAITLIST,
   BUY_CARD,
   BUY_PACK,
+
+  // ── "Cancel a contract" (plan 84) ─────────────────────────────────────────────
+  WITHDRAW,
 
   // ── one booking, by its own link ─────────────────────────────────────────────
   { table: "bookings", methods: ["GET"], ...OWN_LINK_CLAIM, select: BOOKING_SELECT, ...NOT_YET_WHO },

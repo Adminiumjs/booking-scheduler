@@ -85,6 +85,8 @@ export interface CustomerRefs {
   letOfferGo: string | null;
   takeBooked: string | null;
   takePaying: string | null;
+  /** "Cancel a contract" (plan 84): null on an install from before it. */
+  withdraw: string | null;
 }
 
 export interface LinkRefs {
@@ -109,8 +111,10 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
   const reads = bookings.filter(([, e]) => has(e, "read") && e.kind !== "availability").map(([r]) => r);
   const updates = bookings.filter(([, e]) => has(e, "update"));
   const updating = (column: string) => updates.find(([, e]) => e.writable.includes(column))?.[0] ?? null;
-  // In the manifest's order: the cancel, then taking an offer as it is, then through paying.
+  // In the manifest's order: the cancel, then taking an offer as it is, then through paying. From 0.2.2 the two takes
+  // also take the early-start tick; an install from before has them as the state alone (V9).
   const stateOnly = updates.filter(([, e]) => e.writable.length === 1 && e.writable[0] === "state").map(([r]) => r);
+  const takes = updates.filter(([, e]) => e.writable.length === 2 && e.writable.includes("state") && e.writable.includes("early_start")).map(([r]) => r);
   const purchases = of("purchases");
   const purchaseCreates = purchases.filter(([, e]) => has(e, "create")).map(([r]) => r);
   const waitlist = of("waitlist");
@@ -135,12 +139,13 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
     leaveList: waitlist.find(([, e]) => has(e, "update"))?.[0] ?? null,
     myPurchases: purchases.find(([, e]) => has(e, "read"))?.[0] ?? null,
     cancel: stateOnly[0] ?? null,
-    takeBooked: stateOnly[1] ?? null,
-    takePaying: stateOnly[2] ?? null,
+    takeBooked: takes[0] ?? stateOnly[1] ?? null,
+    takePaying: takes[1] ?? stateOnly[2] ?? null,
     move: updating("starts_at"),
     pay: updating("pay_started"),
     google: updating("google_pressed"),
     letOfferGo: updating("lapsed_by"),
+    withdraw: of("withdrawals").find(([, e]) => has(e, "create"))?.[0] ?? null,
   };
 }
 
@@ -150,6 +155,7 @@ export function linkRefs(config: PublicConfig, tables: Readonly<Record<string, s
   const read = entries.find(([, e]) => has(e, "read"))?.[0] ?? `${table}_claimed`;
   const updates = entries.filter(([, e]) => has(e, "update"));
   const stateOnly = updates.filter(([, e]) => e.writable.length === 1 && e.writable[0] === "state").map(([r]) => r);
+  const takes = updates.filter(([, e]) => e.writable.length === 2 && e.writable.includes("state") && e.writable.includes("early_start")).map(([r]) => r);
   const updating = (column: string) => updates.find(([, e]) => e.writable.includes(column))?.[0] ?? "";
   const codesTable = tables["booking_codes"] ?? `${PREFIX}booking_codes`;
   return {
@@ -159,10 +165,25 @@ export function linkRefs(config: PublicConfig, tables: Readonly<Record<string, s
     move: updating("starts_at"),
     pay: updating("pay_started"),
     google: updating("google_pressed"),
-    takeBooked: stateOnly[1] ?? "",
-    takePaying: stateOnly[2] ?? "",
+    takeBooked: takes[0] ?? stateOnly[1] ?? "",
+    takePaying: takes[1] ?? stateOnly[2] ?? "",
     letOfferGo: updates.find(([, e]) => e.writable.includes("lapsed_by"))?.[0] ?? null,
     codes: Object.keys(config.refs).find((r) => r.startsWith(codesTable)) ?? null,
+  };
+}
+
+/**
+ * The boxes a booking's write carries, each only through a door that takes its column (V9: a page newer than the
+ * install's manifest must not send a column the door would refuse) and only when ticked:
+ *   - the review box, the person's standing "no" (cQ10);
+ *   - the box for texts, a yes for the number typed (plan 80);
+ *   - the early-start tick (plan 84 Q17), only ever `true`.
+ */
+export function boxesFor(writable: readonly string[], ticked: { noReview?: boolean | undefined; texts?: boolean | undefined; early?: boolean | undefined }): Record<string, true> {
+  return {
+    ...(writable.includes("no_review_request") && ticked.noReview === true ? { no_review_request: true as const } : {}),
+    ...(writable.includes("texts_ok") && ticked.texts === true ? { texts_ok: true as const } : {}),
+    ...(writable.includes("early_start") && ticked.early === true ? { early_start: true as const } : {}),
   };
 }
 
@@ -234,6 +255,24 @@ export interface BookingValues {
   no_review?: boolean;
   /** The box for texts, ticked (plan 80). Sent only with a number it can stand for. */
   texts?: boolean;
+  /** The early-start tick, ticked (plan 84 Q17). Sent only where the install's door takes it (V9). */
+  early?: boolean;
+}
+
+/** What "Cancel a contract" sends: as typed, nothing looked up (D9). */
+export interface WithdrawalValues {
+  name: string;
+  order_ref: string;
+  scope: "all" | "some";
+  which?: string;
+  email: string;
+  language: string;
+}
+
+/** What it answers: the reference and the moment Adminium received it, nothing else. */
+export interface WithdrawalReceipt {
+  number: string | null;
+  receivedAt: string | null;
 }
 
 export interface Held {
@@ -372,16 +411,21 @@ export class LumenDoor {
     }
   }
 
+  /**
+   * Whether this install's door takes the early-start tick (V9): a page newer than the install's manifest must not send a
+   * column the door would refuse, so an install not yet updated books as it did, with no tick asked for.
+   */
+  async takesTick(door: DoorName): Promise<boolean> {
+    const refs = await this.refs();
+    const config = await this.client.config();
+    return (config.refs[refs.doors[door]]?.writable ?? []).includes("early_start");
+  }
+
   async book(door: DoorName, values: BookingValues, clientKey: string, children?: { codes?: string[]; card?: string | null }): Promise<Booked> {
     const refs = await this.refs();
-    const { no_review: noReview, texts, ...sent } = values;
+    const { no_review: noReview, texts, early, ...sent } = values;
     const config = await this.client.config();
-    // The box is the person's standing "no" (cQ10), through the door's own column.
-    const writable = config.refs[refs.doors[door]]?.writable ?? [];
-    const takesBox = writable.includes("no_review_request");
-    // The box for texts is its own column: a yes to texts about this booking, for the number typed (plan 80). Never sent unticked.
-    const takesTexts = writable.includes("texts_ok") && texts === true && sent.phone !== undefined;
-    const write = { ...sent, ...(takesBox && noReview === true ? { no_review_request: true } : {}), ...(takesTexts ? { texts_ok: true } : {}), client_key: clientKey };
+    const write = { ...sent, ...boxesFor(config.refs[refs.doors[door]]?.writable ?? [], { noReview, texts: texts === true && sent.phone !== undefined, early }), client_key: clientKey };
     const kids = {
       ...(children?.codes !== undefined && children.codes.length > 0 ? { booking_codes: children.codes.map((typed) => ({ values: { typed } })) } : {}),
       ...(children?.card ? { payments: [{ values: { card_code: children.card } }] } : {}),
@@ -409,6 +453,50 @@ export class LumenDoor {
 
   newKey(): string {
     return newClientKey();
+  }
+
+  // ── "Cancel a contract" (plan 84) ─────────────────────────────────────────
+
+  /** Whether this install takes "Cancel a contract" (V9: an install from before it has no door for it). */
+  async canWithdraw(): Promise<boolean> {
+    try {
+      return (await this.refs()).withdraw !== null;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Sends what was typed. The answer is the same whether a booking or a purchase of that number exists or not. */
+  async withdraw(values: WithdrawalValues, clientKey: string): Promise<WithdrawalReceipt> {
+    const refs = await this.refs();
+    if (refs.withdraw === null) throw new PublicApiError("PUBLIC_REF_NOT_FOUND" as never, 404, "no way to cancel a contract here", undefined, {});
+    const row = await this.client.create<Row>(refs.withdraw, { ...values, client_key: clientKey });
+    return { number: typeof row["number"] === "string" ? row["number"] : null, receivedAt: typeof row["received_at"] === "string" ? row["received_at"] : null };
+  }
+
+  /**
+   * What every surface keeps open, read when the studio itself is not (a surface closed, or for invited customers only):
+   * the settings, so the legal pages and "Cancel a contract" draw with no sign-in (plan 84 Q16). Every other list is empty.
+   */
+  async essentials(): Promise<StudioRows> {
+    const refs = await this.refs();
+    const settings = (await this.client.list<Row>(refs.settings, { limit: 1 })).data;
+    const config = await this.client.config().catch(() => null);
+    return {
+      settings: settings[0] ?? {},
+      categories: [],
+      services: [],
+      team: [],
+      teamServices: [],
+      hours: [],
+      closures: [],
+      giftAmounts: [],
+      packs: [],
+      paymentsOnline: false,
+      timezone: config?.timezone ?? "UTC",
+      currency: config?.currency ?? "USD",
+      now: new Date(),
+    };
   }
 
   // ── the studio ────────────────────────────────────────────────────────────
@@ -658,13 +746,25 @@ export class LumenDoor {
     await v.client.update(v.google!, String(id), { google_pressed: true }).catch(() => undefined);
   }
 
-  async takeOffer(id: unknown, paying: boolean, signedIn: boolean): Promise<Row> {
-    if (signedIn) {
-      const r = await this.refs();
-      return this.client.update<Row>((paying ? r.takePaying : r.takeBooked)!, String(id), { state: paying ? "paying" : "booked" });
+  /** Whether this install takes the early-start tick with an offer (V9). */
+  async takesOfferTick(signedIn: boolean): Promise<boolean> {
+    try {
+      const client = signedIn ? this.client : this.linkClient;
+      if (client === null) return false;
+      const config = await client.config();
+      const ref = signedIn ? (await this.refs()).takeBooked : (await this.linkRefs()).takeBooked;
+      return ref !== null && (config.refs[ref]?.writable ?? []).includes("early_start");
+    } catch {
+      return false;
     }
-    const r = await this.linkRefs();
-    return this.linkClient!.update<Row>(paying ? r.takePaying : r.takeBooked, String(id), { state: paying ? "paying" : "booked" });
+  }
+
+  /** Taking an offer: with the early-start tick when ticked, through an entry that takes it (V9). */
+  async takeOffer(id: unknown, paying: boolean, signedIn: boolean, early = false): Promise<Row> {
+    const client = signedIn ? this.client : this.linkClient!;
+    const ref = signedIn ? ((paying ? (await this.refs()).takePaying : (await this.refs()).takeBooked) ?? "") : paying ? (await this.linkRefs()).takePaying : (await this.linkRefs()).takeBooked;
+    const config = await client.config();
+    return client.update<Row>(ref, String(id), { state: paying ? "paying" : "booked", ...boxesFor(config.refs[ref]?.writable ?? [], { early }) });
   }
 
   // ── reviews ───────────────────────────────────────────────────────────────
@@ -818,5 +918,5 @@ export type CustomerDoor = Pick<
   | "myBookings" | "myWaitlist" | "leaveList" | "held" | "forgetMe" | "cancelBooking" | "moveBooking" | "startPaying"
   | "payState" | "pressedGoogle" | "takeOffer" | "reviews" | "googlePlace" | "readReviewLink" | "sendReviewLink"
   | "reviewState" | "sendReview" | "buyCard" | "buyPack" | "payPurchase" | "purchaseState" | "joinList" | "openLink"
-  | "linkBooking" | "linkCalendar"
+  | "linkBooking" | "linkCalendar" | "takesTick" | "takesOfferTick" | "canWithdraw" | "withdraw" | "essentials"
 >;

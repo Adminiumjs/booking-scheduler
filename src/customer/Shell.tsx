@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { A, useApp } from "./app.tsx";
+import { FrameLegal, LegalBand } from "./legal.tsx";
 import { fmtTime, hhmm, type Clock, type Weekday } from "./format.ts";
 import { ConfirmSheet, Icon, useTrap } from "./parts.tsx";
 import type { Word } from "./words/index.ts";
@@ -238,6 +239,8 @@ function FrameFoot() {
         <A to="/find">{t("frameFind")}</A>
         <A to="/policy">{t("framePolicy")}</A>
       </div>
+      {/* Plan 84 (N4, U22): the legal band's links in the frame's own small foot, each opening in a new tab. */}
+      <FrameLegal />
       <div className="lm-frame-line">{studio.name}</div>
     </>
   );
@@ -270,7 +273,14 @@ export function Shell({ children }: { children: ReactNode }) {
         ) : null}
         {frame === null ? <Header /> : null}
         {children}
-        {frame === null ? <Footer /> : <FrameFoot />}
+        {frame === null ? (
+          <>
+            <Footer />
+            <LegalBand />
+          </>
+        ) : (
+          <FrameFoot />
+        )}
       </div>
     </div>
   );

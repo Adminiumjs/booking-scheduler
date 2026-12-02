@@ -32,6 +32,7 @@ const empty = (over: Partial<DeskData> = {}): DeskData => ({
   bookings: [],
   payments: [],
   messages: [],
+  withdrawals: [],
   reviews: null,
   offers: null,
   calendars: {},

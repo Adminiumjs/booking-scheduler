@@ -25,6 +25,7 @@ const TABS: { id: Tab; word: DeskKey }[] = [
   { id: "requests", word: "settings.requests" },
   { id: "website", word: "settings.website" },
   { id: "emails", word: "settings.emails" },
+  { id: "legal", word: "settings.legal" },
 ];
 const DAYS: { key: string; word: DeskKey }[] = [
   { key: "mon", word: "day.monday" },
@@ -462,6 +463,45 @@ function EmailsTab({ settings }: { settings: Row }) {
   );
 }
 
+/**
+ * Plan 84: the studio's own legal pages, as it writes them. The legal notice and the withdrawal information are new; the
+ * privacy notice and the terms take the place of the app's own short pages once written (U23). Plain text: paragraphs
+ * kept, nothing read as markup. Never a pause: an empty one is a line on Today.
+ */
+const LEGAL_TEXTS: { column: string; word: DeskKey; hint: DeskKey }[] = [
+  { column: "legal_notice", word: "legal.notice", hint: "legal.noticeHint" },
+  { column: "privacy", word: "legal.privacy", hint: "legal.privacyHint" },
+  { column: "terms", word: "legal.terms", hint: "legal.termsHint" },
+  { column: "withdrawal_info", word: "legal.withdrawal", hint: "legal.withdrawalHint" },
+];
+
+function LegalTab({ settings }: { settings: Row }) {
+  const t = useDeskT();
+  const { busy, run } = useRun();
+  const columns = useMemo(() => LEGAL_TEXTS.map((x) => x.column), []);
+  const { form, set, dirty, reset } = useSettingsForm(settings, columns);
+  const save = () =>
+    void run(async (d) => {
+      await d.saveSettings(settings, Object.fromEntries(columns.map((c) => [c, (form[c] ?? "").trim() === "" ? null : form[c]])));
+      return t("toast.saved");
+    });
+  return (
+    <section className="lm-card lm-pad lm-stack-col">
+      <p className="lm-hint">{t("legal.lead")}</p>
+      {LEGAL_TEXTS.map((x) => (
+        <div key={x.column} className="lm-field">
+          <label htmlFor={`lm-legal-${x.column}`}>{t(x.word)}</label>
+          <textarea id={`lm-legal-${x.column}`} dir="auto" rows={6} value={form[x.column] ?? ""} aria-describedby={`lm-legal-${x.column}-hint`} onChange={(e) => set(x.column, e.target.value)} />
+          <p id={`lm-legal-${x.column}-hint`} className="lm-hint">
+            {t(x.hint)}
+          </p>
+        </div>
+      ))}
+      <SaveBar dirty={dirty} busy={busy} onSave={save} onReset={reset} />
+    </section>
+  );
+}
+
 export function SettingsScreen() {
   const data = useData();
   const t = useDeskT();
@@ -475,6 +515,7 @@ export function SettingsScreen() {
     if (tab === "requests") body = <RequestsTab settings={settings} />;
     if (tab === "website") body = <WebsiteTab />;
     if (tab === "emails") body = <EmailsTab settings={settings} />;
+    if (tab === "legal") body = <LegalTab settings={settings} />;
   }
   return (
     <div className="lm-page lm-page--narrow">

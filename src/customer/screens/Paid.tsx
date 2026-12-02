@@ -11,6 +11,7 @@ import { takePayReturn } from "@adminiumjs/public-client/frame";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useApp } from "../app.tsx";
+import { ContractButton } from "../legal.tsx";
 import type { Row } from "../door.ts";
 import { fmtMoney, fmtWhen } from "../format.ts";
 import { Blank, Icon, Rows } from "../parts.tsx";
@@ -152,9 +153,7 @@ function PayCard({ row, view, stopped, signedIn }: { row: Row | null; view: PayV
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 4 }}>
           {view === "failed" ? (
             <>
-              <button type="button" className="lm-btn primary" disabled={busy} onClick={() => void again()}>
-                {full ? t("payFullAmt", { amt: fmtMoney(clock, b?.payDue ?? 0) }) : t("payDep")}
-              </button>
+              <ContractButton kind="bookPay" size="" busy={busy} disabled={busy} onClick={() => void again()} />
               <button type="button" className="lm-btn" onClick={() => go(`/book?service=${String(row?.["service_id"] ?? "")}`)}>
                 {t("chooseOther")}
               </button>

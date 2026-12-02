@@ -51,6 +51,7 @@ export function ServicesScreen() {
                   {seesMoney && <th scope="col">{t("service.price")}</th>}
                   {seesMoney && <th scope="col">{t("service.online")}</th>}
                   {seesMoney && <th scope="col">{t("service.bookable")}</th>}
+                  <th scope="col">{t("service.withdrawal")}</th>
                   <th scope="col">{t("service.who")}</th>
                 </tr>
               </thead>
@@ -74,6 +75,7 @@ export function ServicesScreen() {
                       {seesMoney && <td><Fig strong>{fmt.money(service["price"])}</Fig></td>}
                       {seesMoney && <td>{payOf(service)}</td>}
                       {seesMoney && <td>{service["bookable_online"] === false ? t("common.no") : t("common.yes")}</td>}
+                      <td>{service["leisure"] === true ? <Chip tone="neutral">{t("service.noWithdrawal")}</Chip> : <Chip tone="info">{t("service.fourteenDays")}</Chip>}</td>
                       <td>
                         <span className="lm-with">
                           <span className="lm-stack">

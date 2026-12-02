@@ -110,7 +110,7 @@ describe.skipIf(why !== null)(`who may do what at Lumen${why === null ? "" : ` â
           }
         }
         if (free === undefined) throw new Error("no deposit service is free inside the next 24 hours");
-        const soon = await tab.create(door, { values: { service_id: free.service, starts_at: free.at, name: "Pay Soon", email: `soon.${engine}@lumen-guests.dev`, language: "en-US", channel: "page", client_key: retryKey("soon") } });
+        const soon = await tab.create(door, { values: { service_id: free.service, starts_at: free.at, name: "Pay Soon", email: `soon.${engine}@lumen-guests.dev`, language: "en-US", channel: "page", client_key: retryKey("soon"), early_start: true } });
         if (soon.status !== 201) throw new Error(`the booking inside the window: ${JSON.stringify(soon.body).slice(0, 500)}`);
         await stand.payDemo(String(soon.body["payUrl"]));
         await until(async () => ((await stand.row("bookings", soon.body.data["id"]))["state"] === "booked" ? true : undefined), "the second deposit landed", 60_000);

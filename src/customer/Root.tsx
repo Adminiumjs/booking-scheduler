@@ -17,6 +17,7 @@ import Book from "./screens/Book.tsx";
 import Booking from "./screens/Booking.tsx";
 import Docs from "./screens/Docs.tsx";
 import Home from "./screens/Home.tsx";
+import { LegalNoticePage, WithdrawalPage, WithdrawPage } from "./screens/Legal.tsx";
 import Paid from "./screens/Paid.tsx";
 import { ReviewLinkPage } from "./screens/ReviewForm.tsx";
 import Reviews from "./screens/Reviews.tsx";
@@ -64,6 +65,12 @@ function Screen() {
     case "privacy":
     case "terms":
       return <Docs page={route.screen} />;
+    case "legalNotice":
+      return <LegalNoticePage />;
+    case "withdrawal":
+      return <WithdrawalPage />;
+    case "withdraw":
+      return <WithdrawPage />;
     case "expired":
       return (
         <Blank icon="link-2-off" title={t("exTitle")} sub={t("exSub")}>

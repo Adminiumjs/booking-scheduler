@@ -8,6 +8,7 @@ import { rememberPayReturn } from "@adminiumjs/public-client/frame";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { A, useApp } from "../app.tsx";
+import { AcceptLine, ContractButton, useLegal } from "../legal.tsx";
 import { addDays, dayOf, fmtDay, fmtMoney } from "../format.ts";
 import { Err, Icon } from "../parts.tsx";
 import { GIFT_MESSAGE_MAX, NAME_MAX } from "../../limits.ts";
@@ -23,6 +24,9 @@ interface KeptPurchase {
   toEmail?: string;
   sendOn?: string | null;
   pack?: string;
+  /** Plan 84 (CD49): the sale's reference and the buyer's address, for the done screen. */
+  code?: string;
+  email?: string;
 }
 
 const keep = (p: KeptPurchase) => {
@@ -71,6 +75,7 @@ function usePurchaseBack(active: boolean) {
 
 function Back({ active }: { active: boolean }) {
   const { t, clock, studio, go } = useApp();
+  const legal = useLegal();
   const { state, purchase } = usePurchaseBack(active);
   if (purchase === null) {
     return (
@@ -109,6 +114,12 @@ function Back({ active }: { active: boolean }) {
       <p className="lm-muted" style={{ fontSize: 14 }}>
         {purchase.kind === "pack" ? t("packDoneSub") : t("gDoneSub", { email: purchase.toEmail ?? "" })}
       </p>
+      {/* Plan 84 (CD49): the sale's reference, and where its confirmation with the legal texts went. */}
+      {purchase.code ? (
+        <p className="lm-muted" data-sale-reference="" style={{ fontSize: 13.5 }}>
+          <bdi>{legal.l("packDoneSub", { code: purchase.code, email: purchase.email ?? "" })}</bdi>
+        </p>
+      ) : null}
       {purchase.kind === "pack" ? (
         <A to="/account" className="lm-btn" style={{ marginTop: 6 }}>
           {t("seeVisits")}
@@ -124,6 +135,7 @@ function Back({ active }: { active: boolean }) {
 
 export function GiftCards() {
   const { t, clock, studio, door, me, route, locale, now } = useApp();
+  const legal = useLegal();
   const back = route.query.get("paid") === "1";
   const amounts = studio.rows.giftAmounts;
   const [amountId, setAmountId] = useState<string | null>(amounts[1] !== undefined ? String(amounts[1]["id"]) : amounts[0] !== undefined ? String(amounts[0]["id"]) : null);
@@ -168,7 +180,7 @@ export function GiftCards() {
     try {
       const sendOn = f.when === "date" ? f.date : null;
       const made = await door.buyCard({ gift_amount_id: amountId, to_name: f.to.trim(), to_email: f.toEmail.trim(), ...(f.msg.trim() === "" ? {} : { message: f.msg.trim() }), ...(sendOn === null ? {} : { send_on: sendOn }) }, { buyer_name: f.from.trim(), buyer_email: f.buyer.trim(), language: locale }, keyFor(amountId, sendOn));
-      keep({ kind: "card", id: String(made.row["id"]), to: f.to.trim(), toEmail: f.toEmail.trim(), sendOn });
+      keep({ kind: "card", id: String(made.row["id"]), to: f.to.trim(), toEmail: f.toEmail.trim(), sendOn, code: String(made.row["code"] ?? ""), email: f.buyer.trim() });
       if (made.payUrl === null && !door.holdsSale()) {
         // A retry of an order whose reply was lost: its way to pay went by e-mail, not in this reply.
         setProblem(t("saleReplay"));
@@ -259,9 +271,13 @@ export function GiftCards() {
               {problem}
             </div>
           )}
-          <button type="submit" className="lm-btn primary large" disabled={busy || amount === undefined}>
-            {t("payAmt", { amt: fmtMoney(clock, amount?.["amount"]) })}
-          </button>
+          {/* Plan 84: the total in mono directly above the locked button, which never carries it. No VAT words (O2). */}
+          <div className="lm-total">
+            <span>{legal.l("total")}</span>
+            <span className="lm-mono6">{fmtMoney(clock, amount?.["amount"])}</span>
+          </div>
+          <AcceptLine buying />
+          <ContractButton kind="buyPay" type="submit" busy={busy} disabled={busy || amount === undefined} />
           <div style={{ fontSize: 12, color: "var(--fg-subtle)", lineHeight: 1.5 }}>{t("gPayVia")}</div>
         </form>
       )}
@@ -288,7 +304,7 @@ export function Packs() {
     setProblem(null);
     try {
       const made = await door.buyPack(id, { buyer_name: String(me["name"] ?? ""), buyer_email: String(me["email"] ?? ""), language: locale }, keys.current.get(id)!);
-      keep({ kind: "pack", id: String(made.row["id"]), pack: String(pack["name"] ?? "") });
+      keep({ kind: "pack", id: String(made.row["id"]), pack: String(pack["name"] ?? ""), code: String(made.row["code"] ?? ""), email: String(me["email"] ?? "") });
       if (made.payUrl === null && !door.holdsSale()) {
         setProblem(t("saleReplay"));
         setBusy(null);
@@ -314,6 +330,7 @@ export function Packs() {
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 1000, paddingBlock: "clamp(24px,4cqi,44px)" }}>
       <h1 className="lm-title">{t("packsTitle")}</h1>
       <p className="lm-sub">{t("packsIntro")}</p>
+      {me !== null ? <AcceptLine buying /> : null}
       {!canPay ? (
         <div className="lm-note warn" style={{ marginBottom: 16 }}>
           <Icon name="info" size={16} />
@@ -352,9 +369,13 @@ export function Packs() {
                 <div className="lm-muted" style={{ fontSize: 12.5 }}>
                   {days % 365 === 0 || Math.abs(days / 30.4 - months) < 0.2 ? t("packValidMonths", { n: months }) : t("packValidFor", { n: days })}
                 </div>
-                <button type="button" className="lm-btn primary" style={{ marginTop: "auto" }} disabled={!canPay || busy !== null} aria-label={t("buyLabel", { pack: String(p["name"] ?? "") })} onClick={() => void buy(p)}>
-                  {me === null ? t("buySignIn") : t("buy")}
-                </button>
+                {me === null ? (
+                  <button type="button" className="lm-btn primary" style={{ marginTop: "auto" }} disabled={!canPay || busy !== null} aria-label={t("buyLabel", { pack: String(p["name"] ?? "") })} onClick={() => void buy(p)}>
+                    {t("buySignIn")}
+                  </button>
+                ) : (
+                  <ContractButton kind="buyPay" size="" style={{ marginTop: "auto" }} about={String(p["name"] ?? "")} busy={busy === String(p["id"])} disabled={!canPay || busy !== null} onClick={() => void buy(p)} />
+                )}
               </div>
             </div>
           );

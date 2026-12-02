@@ -14,7 +14,8 @@ import { TABLE_REFS, TABLES } from "../manifest/tables.ts";
 
 const why = missing();
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the install contract must run here, and cannot: ${why}`);
-const PORT_BASE = Number(process.env["CONTRACT_PORT_BASE"] ?? 5310) + 120;
+// Clear of 5432 and 3306, where a runner's Postgres and MySQL listen (+120 reached 5432 on its third engine).
+const PORT_BASE = Number(process.env["CONTRACT_PORT_BASE"] ?? 5310) + 210;
 const pdt = (day: string, time: string) => new Date(`${day}T${time}:00-07:00`).toISOString();
 
 describe.skipIf(why !== null)(`a new studio${why === null ? "" : ` — skipped: ${why}`}`, () => {
@@ -52,7 +53,7 @@ describe.skipIf(why !== null)(`a new studio${why === null ? "" : ` — skipped: 
         await stand.create("opening_hours", { weekday: "wed", opens: "09:00", closes: "17:00", open: true });
         const suffix = (ref: string) => Number(/_(\d+)$/.exec(ref)?.[1] ?? 1);
         const door = Object.keys(stand.refs).filter((r) => r.startsWith("bookings_bookings") && JSON.stringify(stand.refs[r]?.["actions"] ?? []) === '["create"]').sort((a, b) => suffix(a) - suffix(b))[0]!;
-        const made = await stand.guest("studio").create(door, { values: { service_id: service["id"], starts_at: at, name: "First Guest", email: `first.${engine}@lumen-guests.dev`, language: "en-US", channel: "page", client_key: retryKey("first") } });
+        const made = await stand.guest("studio").create(door, { values: { service_id: service["id"], starts_at: at, name: "First Guest", email: `first.${engine}@lumen-guests.dev`, language: "en-US", channel: "page", client_key: retryKey("first"), early_start: true } });
         expect(made.status, JSON.stringify(made.body).slice(0, 500)).toBe(201);
         // No prefix set yet: the code is the number alone.
         expect(String(made.body.data["code"])).toBe("1001");

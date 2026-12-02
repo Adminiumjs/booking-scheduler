@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Bookings' own checks, beside `ci.yml`, which is the fleet's synced workflow
+# (build, the suite, the manifest) and is never hand-edited.
+#
+#   the contract   `src/contract/`: this repo's manifest and sample installed on
+#                  a BUILT Adminium on SQLite, Postgres 16 and MySQL 8.4: every
+#                  table, every rule kept, the browser keys and the pages' own
+#                  door, the outbox, the legal duties, and the released 0.2.0
+#                  and 0.2.1 updated in place. It skips without the checkout;
+#                  here `ADMINIUM_REQUIRE_CONTRACT=1` makes a skip a failure, so
+#                  it cannot go quietly green.
+#   the builds     both hosted sides and the website's demo.
+#
+# The contract runs as one job per database (`CONTRACT_ENGINES` picks the leg,
+# and only that leg's URL is set), so no one job carries all three. SQLite's
+# job also runs the rest of the suite (the manifest, the validator held to the
+# product's, the units).
+#
+# The update contract reads the released manifests from this repository's own
+# history (`git show`), so the checkout fetches all of it.
+#
+# Both checkouts are moved out of the workspace before the suite runs:
+# vitest collects every `*.test.ts` under the repo root, and the product's own
+# suites are not this repo's to run.
+#
+# The pin moves with the manifest's floor (`MIN_ADMINIUM`), never apart from it.
+
+name: contract
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # The Adminium release this version asks for (its floor), and the add-ons release it was built against.
+  ADMINIUM_REF: v0.3.83
+  ADD_ONS_REF: v1.0.36
+
+jobs:
+  contract:
+    name: contract on ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    # The runner builds Adminium and the add-ons first (about 8 minutes); each file boots its own server.
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: sqlite
+            postgres: ""
+            mysql: ""
+            files: ""
+          - engine: postgres
+            postgres: postgres://postgres:postgres@127.0.0.1:5432/postgres
+            mysql: ""
+            files: src/contract/
+          - engine: mysql
+            postgres: ""
+            mysql: mysql://root@127.0.0.1:3306
+            files: src/contract/
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # The update contract installs the released 0.2.0 and 0.2.1 manifests from history.
+          fetch-depth: 0
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Pinned to the release the manifest names, so the contract proves what an operator installs.
+      - name: Check out Adminium
+        uses: actions/checkout@v4
+        with:
+          repository: MoSofi/Adminium
+          ref: ${{ env.ADMINIUM_REF }}
+          path: .adminium-product
+
+      - name: Check out the add-ons
+        uses: actions/checkout@v4
+        with:
+          repository: Adminiumjs/add-ons
+          ref: ${{ env.ADD_ONS_REF }}
+          path: .add-ons
+
+      # The e2e boot script serves the built server and the built dashboard, on the engine it is asked for: the same
+      # composition `adminium start` runs. The harness sets `NODE_ENV=test` and trusts the add-ons it packs from source
+      # (`ADMINIUM_ADD_ON_DEV_TRUST`), which a production server ignores.
+      - name: Build Adminium (the server, the dashboard, the e2e boot)
+        run: |
+          cd .adminium-product
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter="@adminium/e2e..."
+
+      - name: Build the add-ons
+        run: |
+          cd .add-ons
+          npm ci
+          npm run build
+
+      - name: Move the checkouts out of the workspace
+        run: |
+          mv "$GITHUB_WORKSPACE/.adminium-product" "$RUNNER_TEMP/adminium-product"
+          mv "$GITHUB_WORKSPACE/.add-ons" "$RUNNER_TEMP/add-ons"
+
+      - name: The contract on ${{ matrix.engine }}${{ matrix.files == '' && ', and the rest of the suite' || '' }}
+        env:
+          ADMINIUM_REPO: ${{ runner.temp }}/adminium-product
+          ADD_ONS_REPO: ${{ runner.temp }}/add-ons
+          ADMINIUM_REQUIRE_CONTRACT: "1"
+          ADMINIUM_REQUIRE_VALIDATOR: "true"
+          # Only this job's database: the others' legs are left out, not skipped quietly.
+          CONTRACT_ENGINES: ${{ matrix.engine }}
+          TEST_POSTGRES_URL: ${{ matrix.postgres }}
+          TEST_MYSQL_URL: ${{ matrix.mysql }}
+        # One file at a time: each boots a server.
+        run: npx vitest run --no-file-parallelism ${{ matrix.files }}
+
+  builds:
+    name: the builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Types
+        run: npx tsc -b
+
+      - name: Both hosted sides, and the website's demo
+        run: |
+          npm run build:surface
+          npm run build:demo

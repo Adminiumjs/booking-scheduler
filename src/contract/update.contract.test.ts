@@ -389,7 +389,8 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         expect([200, 201], JSON.stringify(staged.body).slice(0, 600)).toContain(staged.status);
         const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId: stand.connectionId })).plan;
         expect(plan.installable, JSON.stringify(plan).slice(0, 2000)).toBe(true);
-        const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true }));
+        // 0.2.2 shows the customer's own rows a little more (the tick, leisure, their last pack): the operator allows it.
+        const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true }));
         expect([updated.from, updated.to, updated.app.version]).toEqual(["0.2.0", app.version, app.version]);
         expect(JSON.stringify(updated.app.rules?.skipped ?? [])).toBe("[]");
 
@@ -405,6 +406,81 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         const settings = (await stand.rows("settings"))[0]!;
         expect("phone" in settings && settings["phone"] === null).toBe(true);
         expect((await stand.rows("messages")).every((m) => "text_reason" in m)).toBe(true);
+      }, 600_000);
+    });
+  });
+
+  /*
+   * Plan 84: the released 0.2.1, sample and a desk booking in, takes this release in place: only additions, no rule
+   * skipped, every row kept. Old rows keep their behaviour: no service is leisure, no booking asks for or holds the
+   * early-start tick, nothing is "likely owed back", the legal texts are empty (the app's own privacy and terms stay
+   * readable, U23), and "Cancel a contract" opens with nothing in it. A guest's booking after it asks for the tick.
+   */
+  ENGINES.forEach(([engine, available], index) => {
+    describe.skipIf(!available)(`an installed 0.2.1 on ${engine}`, () => {
+      let stand: Stand;
+      afterAll(async () => {
+        await stand?.server.stop();
+      });
+
+      it(`updates in place to ${JSON.parse(MANIFEST_TEXT).version as string}, and every old row keeps its behaviour`, async () => {
+        const released = execFileSync("git", ["-C", REPO, "show", "0f7966c:manifest.json"], { encoding: "utf8", maxBuffer: 16_000_000 });
+        expect(JSON.parse(released).version).toBe("0.2.1");
+        stand = await standUp(engine, PORT_BASE + 19 + index * PORTS_PER_ENGINE, "update022", { manifest: released });
+        const service = (await stand.rows("services")).find((s) => s["name"] === "Gel Manicure")!;
+        const ivy = (await stand.rows("team")).find((t) => String(t["name"]).startsWith("Ivy"))!;
+        let before: Row | null = null;
+        for (const time of ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"]) {
+          try {
+            before = await stand.create("bookings", { service_id: service["id"], team_id: ivy["id"], starts_at: pdt("2026-09-22", time), name: "Old Booking", email: `old21.${engine}@lumen-guests.dev`, language: "en-US", channel: "desk" });
+            break;
+          } catch (error) {
+            if (!String(error).includes("BOOKING_TAKEN")) throw error;
+          }
+        }
+        if (before === null) throw new Error("no free hour with Ivy on 22 September");
+        const counts = { bookings: (await stand.rows("bookings")).length, services: (await stand.rows("services")).length };
+
+        const app = appBundle({ manifest: MANIFEST_TEXT });
+        const staged = await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
+        expect([200, 201], JSON.stringify(staged.body).slice(0, 600)).toContain(staged.status);
+        const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId: stand.connectionId })).plan;
+        expect(plan.installable, JSON.stringify(plan).slice(0, 2000)).toBe(true);
+        // Adminium asks first: 0.2.2 shows the customer's own rows a little more, and nothing of anyone else's.
+        const asked = await stand.staff.post("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true });
+        expect([asked.status, asked.details["reason"]]).toEqual([422, "PUBLIC_WIDER"]);
+        const wider = (asked.details["publicWider"] ?? []) as { ref: string; columns: string[] }[];
+        // What a visitor newly sees: the studio's legal texts and services' leisure, and their own rows' tick and last pack.
+        expect(wider.length).toBeGreaterThan(0);
+        const NEW = ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at", "legal_notice", "privacy", "terms", "withdrawal_info"];
+        expect(wider.flatMap((w) => w.columns).filter((c) => !NEW.includes(c))).toEqual([]);
+        const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true }));
+        expect([updated.from, updated.to, updated.app.version]).toEqual(["0.2.1", app.version, app.version]);
+        expect(JSON.stringify(updated.app.rules?.skipped ?? [])).toBe("[]");
+
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
+        expect((await stand.rows("bookings")).length).toBe(counts.bookings);
+        expect((await stand.rows("services")).length).toBe(counts.services);
+        // No service became leisure: every one still carries the right, as it did.
+        expect((await stand.rows("services")).filter((s) => [true, 1, "1"].includes(s["leisure"] as never))).toEqual([]);
+        // The old booking: no tick asked or held, nothing owed back, and a desk write still goes through.
+        const after = await stand.row("bookings", before["id"]);
+        expect([after["name"], after["early_start"] ?? null, after["early_start_at"] ?? null, Number(after["early_start_needed"] ?? 0), Number(after["owed_back"] ?? 0)]).toEqual(["Old Booking", null, null, 0, 0]);
+        await stand.patch("bookings", before["id"], { staff_note: "Still writable after the update." });
+        // The legal texts start empty: the owner writes them; nothing was invented.
+        const settings = (await stand.rows("settings"))[0]!;
+        expect([settings["legal_notice"], settings["privacy"], settings["terms"], settings["withdrawal_info"]]).toEqual([null, null, null, null]);
+        expect(await stand.rows("withdrawals")).toEqual([]);
+
+        // A guest's booking now asks for the tick less than 14 days ahead, and takes it.
+        const door = Object.keys(stand.refs).filter((r) => r.startsWith("bookings_bookings") && JSON.stringify(stand.refs[r]?.["actions"] ?? []) === '["create"]').sort()[0]!;
+        const guest = stand.guest("studio");
+        const base = { service_id: service["id"], starts_at: pdt("2026-09-23", "10:00"), name: "New Guest", email: `new21.${engine}@lumen-guests.dev`, language: "en-US", channel: "page" };
+        const refused = await guest.create(door, { values: { ...base, client_key: retryKey("u21a") } });
+        expect(refused.status, JSON.stringify(refused.body).slice(0, 400)).toBeGreaterThanOrEqual(400);
+        expect(JSON.stringify(refused.body)).toContain("early_start");
+        const made = await guest.create(door, { values: { ...base, early_start: true, client_key: retryKey("u21b") } });
+        expect(made.status, JSON.stringify(made.body).slice(0, 400)).toBe(201);
       }, 600_000);
     });
   });

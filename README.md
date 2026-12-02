@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.3.76** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.3.83** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -103,6 +103,13 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.2
+
+0.2.2 needs Adminium 0.3.83. It brings the legal duties of selling online to consumers in the EU: the
+locked order buttons, the early-start tick, a legal band and "Cancel a contract" on every page, the studio's own
+legal pages, a per-service "leisure on a set date" switch and the legal parts of the confirmations. After updating,
+mark your leisure services honestly and write your legal pages: [`CHANGELOG.md`](CHANGELOG.md) says what to do.
 
 ## Updating to 0.2.1
 

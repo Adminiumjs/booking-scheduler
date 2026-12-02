@@ -88,6 +88,8 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
         email: `${name.split(" ")[0]!.toLowerCase()}.${engine}@lumen-guests.dev`,
         language: "en-US",
         channel: "page" as const,
+        // Plan 84 (Q17): the guest ticks the early-start box; the door sends it only where the install takes it (V9).
+        early: true,
         ...more,
       });
       const signIn = async (door: LumenDoor, email: string) => {

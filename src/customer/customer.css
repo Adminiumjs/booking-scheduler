@@ -1571,3 +1571,192 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
 .lm-texts-line + .lm-texts-line {
   margin-top: 2px;
 }
+
+/* ── Plan 84, the legal duties: the band, the locked lines, the tick, the text pages, "Cancel a contract" ── */
+
+/* The legal band: after the footer on every page, never a slot (CD3, CD37). */
+.lm-band {
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.lm-band-in {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px clamp(16px, 4cqi, 32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.lm-root .lm-band-link,
+.lm-root .lm-band-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--fg-muted);
+}
+.lm-root .lm-band-cancel {
+  margin-inline-start: auto;
+  color: var(--fg);
+  font-weight: 700;
+}
+.lm-root .lm-band-link[aria-current="page"],
+.lm-root .lm-band-cancel[aria-current="page"] {
+  color: var(--fg);
+  text-decoration: underline;
+}
+.lm-frame-legal {
+  padding-top: 6px;
+  font-size: 11.5px;
+}
+
+/* A locked line: the law's words, the same in every look. */
+.lm-locked {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.lm-accept {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.lm-root .lm-legal-inline {
+  color: var(--fg);
+  text-decoration: underline;
+  font-weight: 600;
+}
+.lm-contract {
+  font-size: 15.5px;
+}
+.lm-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-weight: 700;
+}
+
+/* The early-start tick (Q17): required, its error tied to it. */
+.lm-tick .lm-check[data-invalid] {
+  border-color: var(--danger);
+}
+.lm-tick .lm-check span[data-locked] {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lm-tick-req {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--fg-subtle);
+}
+.lm-tick .lm-err {
+  margin-top: 6px;
+}
+
+/* The text pages and "Cancel a contract". */
+.lm-legal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lm-owner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.lm-owner-text p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.lm-model-form {
+  margin-top: 24px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lm-model-form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lm-model-form h2 {
+  font-size: 16px;
+  font-weight: 800;
+}
+.lm-model-to {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.lm-model-line {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 13.5px;
+}
+.lm-model-rule {
+  display: block;
+  border-bottom: 1px solid var(--border-strong);
+}
+.lm-legal-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-subtle);
+}
+.lm-legal-card {
+  padding: 20px;
+  gap: 16px;
+}
+.lm-legal-scope {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lm-legal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.lm-legal-done {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Print: only the page, or only its model form. */
+@media print {
+  [data-noprint],
+  .lm-header,
+  .lm-footer,
+  .lm-band {
+    display: none !important;
+  }
+  body[data-print="form"] .lm-root main > :not([data-model-form]) {
+    display: none !important;
+  }
+}

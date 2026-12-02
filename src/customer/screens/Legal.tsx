@@ -1,0 +1,350 @@
+/**
+ * The studio's legal pages (plan 84, W0): the legal notice, the withdrawal information with the EU's model form after
+ * it, and "Cancel a contract" in its two steps and its one done page.
+ *
+ * Rules screens: the app draws them, never a skin (CD5). The texts are the studio's own, from its settings; an empty
+ * one says the studio has not written it yet (CD4). The model form is the statutory one (`../../legal/texts.ts`).
+ *
+ * "Cancel a contract" looks nothing up (D9). Step 1 asks for the name, the booking or order number as typed, the whole
+ * or a part of it (as typed) and an e-mail; step 2 repeats it with "Confirm the cancellation"; the server stamps when it
+ * was received. Every case gets the same done page, whatever was typed. The human check is invisible (the engine's proof
+ * of work, solved before the write is sent); its caps per address and per IP answer "Too many tries" on step 2 (CD11).
+ * A field Adminium refuses is said on that field (Maker's review fix).
+ *
+ * Product research, not legal advice (`workplan/84-research/F-law-per-app.md`).
+ */
+import { PublicApiError } from "@adminiumjs/public-client";
+import { useEffect, useRef, useState } from "react";
+
+import { NAME_MAX } from "../../limits.ts";
+import { useApp } from "../app.tsx";
+import type { WithdrawalReceipt } from "../door.ts";
+import { dayOf, fmtDayYear, fmtTime, minutesOf } from "../format.ts";
+import { ModelForm, OwnerText, PrintButton, useLegal } from "../legal.tsx";
+import { Err, Icon, Rows } from "../parts.tsx";
+import { looksLikeEmail } from "../rules.ts";
+
+function TextPage({ title, text, children }: { title: string; text: string | null; children?: React.ReactNode }) {
+  const { l } = useLegal();
+  return (
+    <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 720, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+      <div className="lm-legal-head">
+        <h1 className="lm-title">{title}</h1>
+        <PrintButton label={l("print")} />
+      </div>
+      {text === null ? <p className="lm-note info">{l("notWritten")}</p> : <OwnerText text={text} />}
+      {children}
+    </main>
+  );
+}
+
+export function LegalNoticePage() {
+  const { studio } = useApp();
+  const { l } = useLegal();
+  return <TextPage title={l("legalNotice")} text={studio.legal.legalNotice} />;
+}
+
+export function WithdrawalPage() {
+  const { studio } = useApp();
+  const { l } = useLegal();
+  return (
+    <TextPage title={l("withdrawal")} text={studio.legal.withdrawalInfo}>
+      <ModelForm />
+    </TextPage>
+  );
+}
+
+// ── "Cancel a contract" ───────────────────────────────────────────────────
+
+type Scope = "all" | "some";
+interface Typed {
+  name: string;
+  ref: string;
+  scope: Scope;
+  which: string;
+  email: string;
+}
+type FieldName = "name" | "ref" | "which" | "email";
+type Errors = Partial<Record<FieldName, string>>;
+
+/** The `withdrawals` columns' lengths. */
+const MAX = { name: NAME_MAX, ref: 40, which: 200, email: 254 } as const;
+const FIELD_ID: Record<FieldName, string> = { name: "lm-wd-name", ref: "lm-wd-ref", which: "lm-wd-which", email: "lm-wd-email" };
+/** The column Adminium names in a refusal, as the form's field. */
+const FIELD_OF: Record<string, FieldName | undefined> = { name: "name", order_ref: "ref", which: "which", email: "email" };
+/**
+ * What Adminium's plain-text rule refuses in what is typed (`plainText` on the columns): no `/ # @ < > = %`, no web
+ * address, and no more digits than the column takes (so a receipt to any address never carries a phone number). Said on
+ * the field before step 2, rather than as a refusal after it.
+ */
+const NOT_PLAIN = /[/#@<>=%]|:\/\/|www\./i;
+const DIGITS = { name: 0, ref: 8, which: 6 } as const;
+const digitsIn = (s: string) => (s.match(/\p{Nd}/gu) ?? []).length;
+/** One line, as the column keeps it: a new line typed in the box is a space. */
+const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+
+export function errorsOf(v: Typed, l: ReturnType<typeof useLegal>["l"]): Errors {
+  const plain = (value: string, field: "name" | "ref" | "which"): string | undefined => {
+    if (NOT_PLAIN.test(value)) return l("wdErrPlain");
+    if (digitsIn(value) > DIGITS[field]) return l("wdErrDigits");
+    return undefined;
+  };
+  const e: Errors = {};
+  if (v.name.trim() === "") e.name = l("wdErrName");
+  else if (plain(v.name, "name") !== undefined) e.name = plain(v.name, "name");
+  if (v.ref.trim() === "") e.ref = l("wdErrRef");
+  else if (plain(v.ref, "ref") !== undefined) e.ref = plain(v.ref, "ref");
+  if (v.scope === "some" && v.which.trim() === "") e.which = l("wdErrWhich");
+  else if (v.scope === "some" && plain(v.which, "which") !== undefined) e.which = plain(v.which, "which");
+  if (!looksLikeEmail(v.email)) e.email = l("wdErrEmail");
+  return e;
+}
+
+/** A refusal's column, wherever the client keeps it. */
+function refusedColumn(error: unknown): string | null {
+  if (!(error instanceof PublicApiError)) return null;
+  const p = error.params as Record<string, unknown>;
+  const column = p["column"] ?? (p["fields"] !== null && typeof p["fields"] === "object" ? Object.keys(p["fields"] as object)[0] : undefined);
+  return typeof column === "string" ? column : null;
+}
+
+function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string | undefined; children: React.ReactNode }) {
+  return (
+    <div className="lm-field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {hint !== undefined ? (
+        <div id={`${id}-hint`} className="lm-hint">
+          {hint}
+        </div>
+      ) : null}
+      {error !== undefined ? <Err id={`${id}-err`}>{error}</Err> : null}
+    </div>
+  );
+}
+
+const describedBy = (id: string, hint: boolean, error: string | undefined) => [hint ? `${id}-hint` : null, error === undefined ? null : `${id}-err`].filter(Boolean).join(" ") || undefined;
+
+export function WithdrawPage() {
+  const { door, me, clock, studio, locale, announce } = useApp();
+  const { l, locked } = useLegal();
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [v, setV] = useState<Typed>({ name: String(me?.["name"] ?? ""), ref: "", scope: "all", which: "", email: String(me?.["email"] ?? "") });
+  const [errors, setErrors] = useState<Errors>({});
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<"tooMany" | "failed" | null>(null);
+  const [receipt, setReceipt] = useState<WithdrawalReceipt | null>(null);
+  const key = useRef<string | null>(null);
+  const focusNext = useRef<string | null>(null);
+
+  useEffect(() => {
+    let on = true;
+    void door.canWithdraw().then((yes) => {
+      if (on) setOpen(yes);
+    });
+    return () => {
+      on = false;
+    };
+  }, [door]);
+
+  // Each step starts at its heading, and a wrong field takes the focus.
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+
+  const received = receipt?.receivedAt ? `${fmtDayYear(clock, dayOf(clock, receipt.receivedAt))} · ${fmtTime(clock, minutesOf(clock, receipt.receivedAt))}` : "";
+
+  /** A change is a new attempt: the next send gets a new retry key. */
+  const edit = (field: FieldName | "scope", next: Partial<Typed>) => {
+    setV({ ...v, ...next });
+    key.current = null;
+    if (field !== "scope" && errors[field] !== undefined) setErrors({ ...errors, [field]: undefined });
+  };
+
+  const next = () => {
+    const found = errorsOf(v, l);
+    setErrors(found);
+    const first = (["name", "ref", "which", "email"] as const).find((k) => found[k] !== undefined);
+    if (first !== undefined) {
+      focusNext.current = FIELD_ID[first];
+      announce(found[first]!);
+      return;
+    }
+    setRefusal(null);
+    setStep(2);
+    focusNext.current = "lm-wd-h";
+  };
+
+  const confirm = async () => {
+    if (busy) return;
+    key.current ??= door.newKey();
+    setBusy(true);
+    setRefusal(null);
+    try {
+      const made = await door.withdraw(
+        {
+          name: v.name.trim(),
+          order_ref: v.ref.trim(),
+          scope: v.scope,
+          ...(v.scope === "some" ? { which: oneLine(v.which) } : {}),
+          email: v.email.trim(),
+          language: locale,
+        },
+        key.current,
+      );
+      key.current = null;
+      setReceipt(made);
+      setStep(3);
+      focusNext.current = "lm-wd-h";
+      announce(l("wdDone"));
+    } catch (error) {
+      // The rate limit, or the caps per address and per IP: both are "too many tries".
+      const tooMany = error instanceof PublicApiError && (error.status === 429 || error.code === "PUBLIC_LIMIT_REACHED" || error.code === "PUBLIC_RATE_LIMITED");
+      // A field Adminium refused (its plain-text rule, a malformed address): back to step 1, said on that field.
+      const field = tooMany ? undefined : FIELD_OF[refusedColumn(error) ?? ""];
+      if (field !== undefined) {
+        const said = field === "email" ? l("wdErrEmail") : l("wdErrPlain");
+        setErrors({ [field]: said });
+        setStep(1);
+        focusNext.current = FIELD_ID[field];
+        announce(said);
+        return;
+      }
+      setRefusal(tooMany ? "tooMany" : "failed");
+      announce(l(tooMany ? "wdTooMany" : "wdFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const declared = (extra: { label: string; value: string; mono?: 5 }[] = []) => (
+    <Rows
+      rows={[
+        ...extra,
+        { label: l("wdKName"), value: v.name.trim() },
+        { label: l("wdKRef"), value: v.ref.trim(), mono: 5 },
+        { label: l("wdKCancelling"), value: v.scope === "some" ? l("wdSomeOf", { which: oneLine(v.which) }) : l("wdAll") },
+        { label: l("wdKReceipt"), value: v.email.trim() },
+      ]}
+    />
+  );
+
+  if (open === false) {
+    return (
+      <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+        <h1 className="lm-title">{locked.cancelContract}</h1>
+        <p className="lm-note info">{l("wdUnavailable", { email: studio.email })}</p>
+      </main>
+    );
+  }
+
+  if (step === 3 && receipt !== null) {
+    return (
+      <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+        <section className="lm-card lm-legal-done" role="status" aria-labelledby="lm-wd-h">
+          <span className="lm-badge" aria-hidden="true">
+            <Icon name="check" size={26} />
+          </span>
+          <h1 id="lm-wd-h" className="lm-title" tabIndex={-1}>
+            {l("wdDone")}
+          </h1>
+          <p>{l("wdDoneBody", { when: received, email: v.email.trim() })}</p>
+          {declared([
+            { label: l("wdKReference"), value: receipt.number ?? "", mono: 5 },
+            { label: l("wdKReceived"), value: received, mono: 5 },
+          ])}
+          <div className="lm-legal-actions" data-noprint="">
+            <PrintButton label={l("wdPrint")} />
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (step === 2) {
+    return (
+      <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+        <p className="lm-eyebrow lm-mono">{l("wdStep2")}</p>
+        <h1 id="lm-wd-h" className="lm-title" tabIndex={-1}>
+          {l("wdCheck")}
+        </h1>
+        <p className="lm-sub">{l("wdCheckLead")}</p>
+        <section className="lm-card lm-legal-card" aria-labelledby="lm-wd-h">
+          {declared()}
+          {refusal !== null ? (
+            <div role="alert">
+              <Err id="lm-wd-err">{l(refusal === "tooMany" ? "wdTooMany" : "wdFailed")}</Err>
+            </div>
+          ) : null}
+          <div className="lm-legal-actions">
+            <button type="button" className="lm-btn primary large" aria-busy={busy} disabled={busy} onClick={() => void confirm()}>
+              {busy ? <Icon name="loader-circle" size={17} className="lm-spin" /> : null}
+              {l("wdConfirm")}
+            </button>
+            <button
+              type="button"
+              className="lm-btn large"
+              onClick={() => {
+                setRefusal(null);
+                setStep(1);
+                focusNext.current = "lm-wd-h";
+              }}
+            >
+              <Icon name="arrow-left" size={15} />
+              {l("wdBack")}
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+      <p className="lm-eyebrow lm-mono">{l("wdStep1")}</p>
+      <h1 id="lm-wd-h" className="lm-title" tabIndex={-1}>
+        {locked.cancelContract}
+      </h1>
+      <p className="lm-sub">{l("wdLead")}</p>
+      <form
+        noValidate
+        className="lm-card lm-legal-card lm-col"
+        aria-labelledby="lm-wd-h"
+        onSubmit={(e) => {
+          e.preventDefault();
+          next();
+        }}
+      >
+        <Field id={FIELD_ID.name} label={l("wdName")} error={errors.name}>
+          <input id={FIELD_ID.name} className="lm-input" dir="auto" autoComplete="name" maxLength={MAX.name} value={v.name} aria-invalid={errors.name !== undefined} aria-describedby={describedBy(FIELD_ID.name, false, errors.name)} onChange={(e) => edit("name", { name: e.target.value })} />
+        </Field>
+        <Field id={FIELD_ID.ref} label={l("wdRef")} hint={l("wdRefHint")} error={errors.ref}>
+          <input id={FIELD_ID.ref} className="lm-input lm-mono" dir="ltr" autoComplete="off" spellCheck={false} maxLength={MAX.ref} value={v.ref} aria-invalid={errors.ref !== undefined} aria-describedby={describedBy(FIELD_ID.ref, true, errors.ref)} onChange={(e) => edit("ref", { ref: e.target.value })} />
+        </Field>
+        <fieldset className="lm-legal-scope">
+          <legend className="lm-label">{l("wdWhat")}</legend>
+          {(["all", "some"] as const).map((scope) => (
+            <label key={scope} className="lm-check">
+              <input type="radio" name="lm-wd-scope" value={scope} checked={v.scope === scope} onChange={() => edit("scope", { scope })} />
+              <span>{l(scope === "all" ? "wdAll" : "wdSome")}</span>
+            </label>
+          ))}
+          {v.scope === "some" ? (
+            <Field id={FIELD_ID.which} label={l("wdWhich")} hint={l("wdWhichHint")} error={errors.which}>
+              <textarea id={FIELD_ID.which} className="lm-input" dir="auto" rows={2} maxLength={MAX.which} value={v.which} aria-invalid={errors.which !== undefined} aria-describedby={describedBy(FIELD_ID.which, true, errors.which)} onChange={(e) => edit("which", { which: e.target.value })} />
+            </Field>
+          ) : null}
+        </fieldset>
+        <Field id={FIELD_ID.email} label={l("wdEmail")} error={errors.email}>
+          <input id={FIELD_ID.email} className="lm-input" type="email" dir="ltr" inputMode="email" autoComplete="email" maxLength={MAX.email} value={v.email} aria-invalid={errors.email !== undefined} aria-describedby={describedBy(FIELD_ID.email, false, errors.email)} onChange={(e) => edit("email", { email: e.target.value })} />
+        </Field>
+        <button type="submit" className="lm-btn primary large" disabled={open === null}>
+          {l("wdNext")}
+        </button>
+      </form>
+    </main>
+  );
+}

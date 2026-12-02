@@ -978,6 +978,7 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
     bookable: service?.["bookable_online"] !== false,
     bring: text(service?.["bring"]) ?? "",
     anyone: String(service?.["anyone_pick"] ?? "even"),
+    leisure: service?.["leisure"] === true,
   });
   const [who, setWho] = useState<string[]>(() => links.map((l) => String(l["team_id"])));
   const [errs, setErrs] = useState<Record<string, boolean>>({});
@@ -1002,6 +1003,7 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
       bookable_online: form.bookable,
       bring: form.bring.trim() === "" ? null : form.bring.trim(),
       anyone_pick: form.anyone,
+      leisure: form.leisure,
     };
     void run(async (d) => {
       const row = service === undefined ? await d.createService(values) : await d.saveService(service, values);
@@ -1072,6 +1074,16 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
       <div className="lm-switch-row">
         <strong id="lm-se-bookable">{t("service.bookable")}</strong>
         <Switch on={form.bookable} labelledBy="lm-se-bookable" onChange={(on) => set({ bookable: on })} />
+      </div>
+      {/* Plan 84 (Q9, V11): off by default, and its help says plainly what turning it on does and that it must be true. */}
+      <div className="lm-switch-row">
+        <span>
+          <strong id="lm-se-leisure">{t("service.leisure")}</strong>
+          <small id="lm-se-leisure-help" className="lm-hint">
+            {t("service.leisureHelp")}
+          </small>
+        </span>
+        <Switch on={form.leisure} labelledBy="lm-se-leisure" describedBy="lm-se-leisure-help" onChange={(on) => set({ leisure: on })} />
       </div>
       <div className="lm-field">
         <label htmlFor="lm-se-bring">{t("service.bring")}</label>

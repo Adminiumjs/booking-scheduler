@@ -64,6 +64,8 @@ export const NOT_TYPED_ON_A_BOOKING = [
   "revision",
   "reviewed_at",
   "google_pressed",
+  // The customer's own tick (plan 84 Q17): staff never give it for them.
+  "early_start",
 ];
 
 /** What a specialist may never read of a booking: money, and how to reach the customer (§7). */
@@ -105,6 +107,8 @@ export const NOT_THE_SPECIALISTS = [
   "link_token",
   "link_expires",
   "link_stopped",
+  // Plan 84: money, and what the customer bought.
+  "owed_back",
 ];
 export const SPECIALIST_BOOKING_READS = allBut("bookings", ...NOT_THE_SPECIALISTS);
 
@@ -141,6 +145,12 @@ const DESK_BOOKING_MAKES = typed("bookings", ...NOT_TYPED_ON_A_BOOKING);
  */
 const DESK_BOOKING_WRITES = DESK_BOOKING_MAKES.filter((c) => !["service_id", "customer_id", "ask_online", "deposit_link", "waitlist_id", "channel"].includes(c));
 
+/**
+ * "Cancel a contract" (plan 84): made only by the customer's own door, kept by law, never deleted. Staff link it to what it
+ * is about and mark it checked; nothing the customer typed is ever written.
+ */
+const WITHDRAWAL_LIMITS = { writable: ["booking_id", "purchase_id", "checked", "staff_note"] };
+
 /** Records of money and of what was sent: nobody deletes them. */
 const NO_DELETE = ["messages", "payments", "bookings", "purchases", "purchase_lines", "purchase_refunds", "calendar_busy"];
 /** A table no role opens: the desk reads busy blocks through the sync's own route (T08). */
@@ -154,9 +164,9 @@ export const ROLES = [
       "app:@:staff",
       ...TABLE_REFS.filter((table) => !CLOSED.includes(table)).flatMap((table) =>
         // Adminium alone writes a sale's refund, from the owner's cancel: a row by hand would refund with no recall of the pack.
-        table === "purchase_refunds" ? grant(table, "read") : NO_DELETE.includes(table) ? grant(table, "read", "create", "update") : grant(table, "read", "create", "update", "delete"),
+        table === "purchase_refunds" ? grant(table, "read") : table === "withdrawals" ? grant(table, "read", "update") : NO_DELETE.includes(table) ? grant(table, "read", "create", "update") : grant(table, "read", "create", "update", "delete"),
       ),
-      ...["bookings", "customers", "waitlist", "purchases", "purchase_lines", "messages", "team"].flatMap((table) => [pii(table), ...grant(table, "export")]),
+      ...["bookings", "customers", "waitlist", "purchases", "purchase_lines", "messages", "team", "withdrawals"].flatMap((table) => [pii(table), ...grant(table, "export")]),
       ...PAGE_REFS.flatMap((page) => [view(page), `page:@${page}:edit`]),
       "privacy:@:people",
       "payments:@:refund",
@@ -183,6 +193,7 @@ export const ROLES = [
         creatableValues: { method: ["cash", "card"] },
       },
       booking_codes: { readable: BOOKING_CODE_READS },
+      withdrawals: WITHDRAWAL_LIMITS,
     },
     tables: [...REVIEWS_MODERATE, ...OFFERS_READ],
   },
@@ -192,13 +203,15 @@ export const ROLES = [
     screensOnly: true,
     permissions: [
       "app:@:staff",
-      ...["bookings", "customers", "waitlist", "messages", "team"].flatMap(pii),
+      ...["bookings", "customers", "waitlist", "messages", "team", "withdrawals"].flatMap(pii),
       ...["settings", "opening_hours", "closures", "categories", "services", "team", "team_services", "team_hours", "time_off", "bookings", "booking_codes", "customers", "waitlist", "payments", "purchases", "purchase_lines", "gift_amounts", "pack_products", "messages"].flatMap((table) =>
         grant(table, "read"),
       ),
       ...grant("bookings", "create", "update"),
       ...grant("customers", "create", "update"),
       ...grant("waitlist", "update"),
+      // "Cancellations to check" on Today (plan 84): read, link and mark checked.
+      ...grant("withdrawals", "read", "update"),
       // Sends a connect link to the address on the row; never copies one, never disconnects (cQ12).
       "accounts:@:send-link",
     ],
@@ -215,6 +228,7 @@ export const ROLES = [
       team: { readable: allBut("team", "email") },
       payments: { readable: PAYMENT_READS },
       booking_codes: { readable: BOOKING_CODE_READS },
+      withdrawals: WITHDRAWAL_LIMITS,
     },
     tables: [...REVIEWS_READ, ...OFFERS_READ],
   },

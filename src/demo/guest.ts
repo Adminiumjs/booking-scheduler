@@ -105,6 +105,24 @@ export class DemoGuest implements CustomerDoor {
     return this.rows();
   }
 
+  async essentials(): Promise<StudioRows> {
+    return this.rows();
+  }
+
+  // ── the legal duties (plan 84): the demo takes the tick and "Cancel a contract", and sends nothing ──
+
+  takesTick: CustomerDoor["takesTick"] = () => Promise.resolve(true);
+
+  canWithdraw: CustomerDoor["canWithdraw"] = () => Promise.resolve(true);
+
+  private withdrawn = 1000;
+
+  withdraw: CustomerDoor["withdraw"] = () =>
+    run(() => {
+      this.withdrawn += 1;
+      return { number: `WD-${String(this.withdrawn)}`, receivedAt: new Date(this.world.now).toISOString() };
+    });
+
   days: CustomerDoor["days"] = (kind, who, from, days, exclude) => run(() => this.world.strip(kind, who, from, days, { guest: true, exclude }));
 
   times: CustomerDoor["times"] = (kind, who, date, exclude) =>
@@ -327,6 +345,8 @@ export class DemoGuest implements CustomerDoor {
       this.world.changed();
     });
   }
+
+  takesOfferTick: CustomerDoor["takesOfferTick"] = () => Promise.resolve(true);
 
   takeOffer(id: unknown, paying: boolean): Promise<Row> {
     return run(() => {

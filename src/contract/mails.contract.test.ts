@@ -71,6 +71,8 @@ describe.skipIf(why !== null)(`the e-mails${why === null ? "" : ` — skipped: $
         email: address(who),
         language: "en-US",
         channel: "page" as const,
+        // Plan 84 (Q17): the guest ticks the early-start box; the door sends it only where the install takes it (V9).
+        early: true,
         ...more,
       });
       /** A time this service is free on a day, as the page shows it, at or after `from`. */

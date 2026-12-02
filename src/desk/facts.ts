@@ -254,7 +254,33 @@ export type Need =
   | { kind: "limit"; minutes: number }
   | { kind: "waiting"; count: number }
   | { kind: "reviews"; count: number }
-  | { kind: "firstRun"; missing: ("hours" | "service" | "person")[] };
+  | { kind: "firstRun"; missing: ("hours" | "service" | "person")[] }
+  // Plan 84: an empty legal page the studio needs, a "Cancel a contract" to check, a deposit likely owed back.
+  | { kind: "legal"; gap: LegalGap }
+  | { kind: "withdrawal"; row: Row; booking: Row | undefined; sale: boolean; receiptFailed: boolean }
+  | { kind: "owedBack"; booking: Row };
+
+/** The legal pages every studio needs (plan 84): the legal notice, and the withdrawal information (gift cards, packs and most services carry the right). */
+export type LegalGap = "legalNotice" | "withdrawal";
+
+export function legalGaps(settings: Row | null): LegalGap[] {
+  if (settings === null) return [];
+  const empty = (column: string) => (text(settings[column]) ?? "").trim() === "";
+  return [...(empty("legal_notice") ? ["legalNotice" as const] : []), ...(empty("withdrawal_info") ? ["withdrawal" as const] : [])];
+}
+
+/** A typed number, as a code is compared: upper case, no spaces. */
+const asCode = (value: unknown) => (text(value) ?? "").toUpperCase().replace(/\s+/g, "");
+/** A sale's code: gift cards and packs are numbered LPO-… (`tables.ts`). */
+const SALE_CODE = /^LPO-?\d+$/;
+
+/** What a "Cancel a contract" seems to be about, from what was typed: a booking of the same code, or a sale. A hint, never a lookup the customer sees. */
+export function withdrawalMatch(data: DeskData, row: Row): { booking: Row | undefined; sale: boolean } {
+  const linked = row["booking_id"] === null || row["booking_id"] === undefined ? undefined : byId(data.bookings, row["booking_id"]);
+  if (linked !== undefined) return { booking: linked, sale: false };
+  const typed = asCode(row["order_ref"]);
+  return { booking: typed === "" ? undefined : data.bookings.find((b) => asCode(b["code"]) === typed), sale: SALE_CODE.test(typed) || (row["purchase_id"] !== null && row["purchase_id"] !== undefined) };
+}
 
 /** The holds the clock let go in the last hour (MON-7). A hold lapsed at its `pay_until`, else its `link_until`. */
 export function holdsLetGo(bookings: readonly Row[], now: number): number {
@@ -312,6 +338,22 @@ export function needsOf(data: DeskData, who: Person, now: number, zone: string, 
   }
   const toRead = data.reviews?.reviews.filter((review) => review["state"] === "waiting").length ?? 0;
   if (toRead > 0) out.push({ kind: "reviews", count: toRead });
+  // Plan 84: never a pause. Whoever writes the settings is told what the booking page still needs.
+  if (who.can("settings", "update")) for (const gap of legalGaps(data.settings)) out.push({ kind: "legal", gap });
+  // "Cancellations to check": every one not checked yet, for whoever may check it.
+  if (who.can("withdrawals", "update")) {
+    for (const row of data.withdrawals) {
+      if (row["checked"] === true) continue;
+      const receiptFailed = data.messages.some((m) => same(m["withdrawal_id"], row.id) && m["status"] === "failed");
+      out.push({ kind: "withdrawal", row, ...withdrawalMatch(data, row), receiptFailed });
+    }
+  }
+  // A deposit kept for a late cancel inside the 14 days, not leisure (Q17): likely owed back, for whoever may refund it.
+  if (who.can("settings", "update")) {
+    for (const booking of data.bookings) {
+      if (num(booking["owed_back"]) === 1) out.push({ kind: "owedBack", booking });
+    }
+  }
   return out;
 }
 

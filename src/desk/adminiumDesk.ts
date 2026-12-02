@@ -51,9 +51,10 @@ export const MOMENTS: Readonly<Partial<Record<string, readonly string[]>>> = {
   time_off: ["starts_at", "ends_at"],
   customers: ["forgotten_at", "created_at"],
   waitlist: ["created_at"],
-  bookings: ["made_at", "starts_at", "free_until", "link_until", "pay_until", "offer_until", "arrived_at", "done_at", "cancelled_at", "link_expires", "reviewed_at", "google_pressed_at"],
+  bookings: ["made_at", "starts_at", "free_until", "link_until", "pay_until", "offer_until", "arrived_at", "done_at", "cancelled_at", "link_expires", "reviewed_at", "google_pressed_at", "early_start_at"],
   payments: ["paid_at"],
   messages: ["due_at", "created_at", "sent_at"],
+  withdrawals: ["received_at", "checked_at"],
   reviews: ["submitted_at", "replied_at"],
 };
 
@@ -62,10 +63,11 @@ export const YES_NO: Readonly<Partial<Record<string, readonly string[]>>> = {
   settings: ["online_booking", "reviews_on"],
   opening_hours: ["open"],
   closures: ["active"],
-  services: ["bookable_online", "active"],
+  services: ["bookable_online", "active", "leisure"],
   team: ["active", "bookable_online"],
   customers: ["review_requests"],
-  bookings: ["picked_by_anyone", "customer_proved", "ask_online", "deposit_link", "pay_started", "late_cancel", "link_stopped", "google_pressed"],
+  bookings: ["picked_by_anyone", "customer_proved", "ask_online", "deposit_link", "pay_started", "late_cancel", "link_stopped", "google_pressed", "leisure", "early_start"],
+  withdrawals: ["checked"],
 };
 
 const yesNo = (value: unknown): unknown => (value === null || value === undefined || typeof value === "boolean" ? value : value === 1 || value === "1" || value === "true");
@@ -270,7 +272,7 @@ export class AdminiumDesk implements DeskDoor {
     return this.run(async () => {
       // The session's write token comes with the first read.
       await this.t.port.config();
-      const [settings, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages] = await Promise.all([
+      const [settings, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals] = await Promise.all([
         this.list("settings"),
         this.list("opening_hours"),
         this.list("closures", "from_date.asc"),
@@ -285,9 +287,14 @@ export class AdminiumDesk implements DeskDoor {
         this.list("bookings", "starts_at.asc,id.asc"),
         this.list("payments", "id.asc"),
         this.list("messages", "id.asc"),
+        // Plan 84: an install from before it has no such table, and its permission is never held: nothing to read.
+        this.list("withdrawals", "received_at.desc,id.desc").catch((error: unknown) => {
+          if (absent(error)) return [];
+          throw error;
+        }),
       ]);
       const [reviews, offers, calendars, clashes, capReached] = await Promise.all([this.keep("reviews", () => this.reviews()), this.keep("offers", () => this.offers(customers)), this.keep("calendars", () => this.calendars(team)), this.clashes(), this.capReached()]);
-      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, reviews, offers, calendars, clashes, capReached };
+      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached };
     });
   }
 
@@ -537,6 +544,9 @@ export class AdminiumDesk implements DeskDoor {
   }
   saveSettings(settings: Row, values: Record<string, unknown>): Promise<Row> {
     return this.run(() => this.change("settings", settings.id, values));
+  }
+  saveWithdrawal(row: Row, values: { booking_id?: Id | null; checked?: boolean; staff_note?: string | null }): Promise<Row> {
+    return this.run(() => this.change("withdrawals", row.id, values));
   }
   addClosure(values: { from_date: string; to_date: string; name: string }): Promise<Row> {
     return this.run(() => this.create("closures", { ...values, active: true }));

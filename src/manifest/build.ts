@@ -15,11 +15,14 @@ import { PUBLIC_ACCESS, PUBLIC_KEYS } from "./public.ts";
 import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
-/** The first release of the rework. The manifest alone carries an app's version (`package.json`'s is never read). */
-export const VERSION = "0.2.1";
+/** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
+export const VERSION = "0.2.2";
 
-/** The engine release that first sends texts: text templates and kinds, the box for texts, replies (plan 80). */
-export const MIN_ADMINIUM = "0.3.76";
+/**
+ * The engine release that first opens a public entry on every customer surface (`everySurface`): the legal pages and
+ * "Cancel a contract" need no sign-in on a closed or members' surface (plan 84 Q16). It also sends texts (0.3.76).
+ */
+export const MIN_ADMINIUM = "0.3.83";
 
 /** 0.1.x kept its tables unprefixed and in another shape: it cannot be updated in place (MOD-14). */
 export const UPDATES_FROM = ">=0.2.0";
@@ -48,6 +51,10 @@ export const CUSTOMER_ROUTES = {
   privacy: "/privacy",
   terms: "/terms",
   review: "/review",
+  // Plan 84: the legal notice, the withdrawal information, and "Cancel a contract". Never in `EMBED.paths` (S21).
+  legalNotice: "/legal-notice",
+  withdrawal: "/withdrawal",
+  withdraw: "/withdraw",
 };
 
 /**

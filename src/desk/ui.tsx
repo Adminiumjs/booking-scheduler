@@ -27,9 +27,9 @@ export function Latin({ children }: { children: ReactNode }) {
   return <bdi dir="auto">{children}</bdi>;
 }
 
-export function Switch({ on, label, onChange, disabled = false, labelledBy }: { on: boolean; label?: string; onChange: (on: boolean) => void; disabled?: boolean; labelledBy?: string }) {
+export function Switch({ on, label, onChange, disabled = false, labelledBy, describedBy }: { on: boolean; label?: string; onChange: (on: boolean) => void; disabled?: boolean; labelledBy?: string; describedBy?: string }) {
   return (
-    <button type="button" role="switch" className="lm-switch" aria-checked={on} aria-label={label} aria-labelledby={labelledBy} disabled={disabled} onClick={() => onChange(!on)}>
+    <button type="button" role="switch" className="lm-switch" aria-checked={on} aria-label={label} aria-labelledby={labelledBy} aria-describedby={describedBy} disabled={disabled} onClick={() => onChange(!on)}>
       <span aria-hidden="true" />
     </button>
   );

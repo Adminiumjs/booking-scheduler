@@ -10,7 +10,7 @@ import { createRoot } from "react-dom/client";
 import { I18nProvider } from "../i18n/index.tsx";
 import "./customer.css";
 import { LumenDoor, type Served, type StudioRows } from "./door.ts";
-import { FRAMED_SCREENS, mountOf } from "./route.ts";
+import { FRAMED_SCREENS, LEGAL_SCREENS, mountOf, routeOf } from "./route.ts";
 import { frameEvents, Root } from "./Root.tsx";
 
 /** Where this page was served from, and with which keys. */
@@ -73,14 +73,22 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
     return;
   }
   const door = new LumenDoor(served, { framed: framed !== null });
+  const base = mountOf(window.location.pathname);
   let rows: StudioRows;
   try {
     rows = await door.studio();
   } catch {
-    notConnected(mount);
-    return;
+    // A surface closed, or for invited customers only, still opens the legal pages and "Cancel a contract", with no
+    // sign-in (plan 84 Q16): the settings are open on every surface, and those pages need nothing else.
+    const screen = routeOf(window.location.pathname, "", base).screen;
+    try {
+      if (!LEGAL_SCREENS.includes(screen)) throw new Error("not a legal page");
+      rows = await door.essentials();
+    } catch {
+      notConnected(mount);
+      return;
+    }
   }
-  const base = mountOf(window.location.pathname);
   const frame = framed === null ? null : startFrame({
           origins: served.frameOrigins ?? [],
           screens: FRAMED_SCREENS,

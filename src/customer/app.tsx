@@ -24,6 +24,8 @@ export interface Service {
   online: PayMode;
   deposit: number | null;
   bring: string | null;
+  /** The owner's word: leisure on a set date, no right of withdrawal (plan 84 Q9). */
+  leisure: boolean;
 }
 
 export interface Person {
@@ -56,7 +58,14 @@ export interface Studio {
   team: Person[];
   /** Who does what: service id → team ids. */
   doers: Map<string, string[]>;
+  /** The studio's own legal pages (plan 84), each null until written. */
+  legal: { legalNotice: string | null; privacy: string | null; terms: string | null; withdrawalInfo: string | null };
+  /** One line of the studio's address, for the model withdrawal form. */
+  address: string;
 }
+
+/** A text the studio wrote, or null while it is empty. */
+const written = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 
 const num = (v: unknown, or = 0) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? or : Number(v));
 export const yes = (v: unknown) => v === true || v === 1 || v === "1" || v === "true";
@@ -94,9 +103,12 @@ export function studioOf(rows: StudioRows): Studio {
       online: v["online"] === "deposit" || v["online"] === "full" ? v["online"] : "none",
       deposit: v["deposit"] === null || v["deposit"] === undefined ? null : num(v["deposit"]),
       bring: typeof v["bring"] === "string" && v["bring"] !== "" ? v["bring"] : null,
+      leisure: yes(v["leisure"]),
     })),
     team,
     doers,
+    legal: { legalNotice: written(s["legal_notice"]), privacy: written(s["privacy"]), terms: written(s["terms"]), withdrawalInfo: written(s["withdrawal_info"]) },
+    address: [s["address_line1"], [s["zip"], s["city"]].filter((p) => typeof p === "string" && p !== "").join(" ")].filter((p) => typeof p === "string" && p !== "").join(", "),
   };
 }
 

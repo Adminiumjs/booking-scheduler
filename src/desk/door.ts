@@ -24,7 +24,8 @@ export type Table =
   | "waitlist"
   | "bookings"
   | "payments"
-  | "messages";
+  | "messages"
+  | "withdrawals";
 
 export type Action = "read" | "create" | "update" | "delete";
 
@@ -147,6 +148,8 @@ export interface DeskData {
   /** Empty for a role that reads none. */
   payments: Row[];
   messages: Row[];
+  /** "Cancel a contract" (plan 84), newest first. Empty for a role that reads none, and on an install from before it. */
+  withdrawals: Row[];
   reviews: ReviewRows | null;
   /** Packs and gift cards by customer id, as the role reads Offers' tables; null without Offers or without the grant. */
   offers: Record<string, OfferLine[]> | null;
@@ -258,6 +261,8 @@ export interface DeskDoor {
   closeWaiting(entry: Row): Promise<Row>;
   saveReview(review: Row, values: Record<string, unknown>): Promise<Row>;
   saveSettings(settings: Row, values: Record<string, unknown>): Promise<Row>;
+  /** A "Cancel a contract" linked to what it is about, or marked checked. What the customer typed is never written. */
+  saveWithdrawal(row: Row, values: { booking_id?: Id | null; checked?: boolean; staff_note?: string | null }): Promise<Row>;
   addClosure(values: { from_date: string; to_date: string; name: string }): Promise<Row>;
 
   keepClash(clash: Clash): Promise<void>;
