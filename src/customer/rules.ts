@@ -53,7 +53,7 @@ export type Refusal =
   | "off" // online booking is off
   | "rate" // too many tries
   | "network"
-  | "early-start" // the early-start tick was needed and not given (plan 84 Q17)
+  | "early-start" // the early-start tick was needed and not given
   | "unknown";
 
 export function refusalOf(error: unknown, signedIn: boolean): Refusal {

@@ -1,13 +1,13 @@
 /**
- * The e-mails' words for the legal duties (plan 84, W0), in the eight languages: the receipt "Cancel a contract" sends,
- * the confirmations of a pack and of a gift card bought, and what a booking's confirmation carries below the booking
- * (CD49): the terms, the line that the legal right of withdrawal stays, the withdrawal information with the EU's model
+ * The e-mails' words for the legal duties, in the eight languages: the receipt "Cancel a contract" sends,
+ * the confirmations of a pack and of a gift card bought, and what a booking's confirmation carries below the booking:
+ * the terms, the line that the legal right of withdrawal stays, the withdrawal information with the EU's model
  * form or the "no right of withdrawal" line (one or the other, never both), and the record of an early start asked for.
  * Their own file, so the e-mails' other words stay as they were; the layout (`emails.ts`) reads them beside those.
  *
  * Every legal text is the studio's own, read from its settings (`{{practice.terms}}`, `{{practice.withdrawal_info}}`);
  * the locked lines and the model form are `../legal/texts.ts`. An empty withdrawal text prints the placeholder line
- * (`notWritten`) so the owner sees what to fill; empty terms print the app's own short terms (U23).
+ * (`notWritten`) so the owner sees what to fill; empty terms print the app's own short terms.
  *
  * The confirmations are the app's own templates, which an owner may edit in Adminium; the legal blocks are part of
  * them, so an edited template that drops them no longer carries them (the CHANGELOG says so; V17's engine `mustCarry`

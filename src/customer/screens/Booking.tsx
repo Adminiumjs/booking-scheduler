@@ -431,7 +431,7 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {actions.includes("pay") ? (
-            // Plan 84: paying for a held time makes the contract; the amount is in the rows above, never on the button.
+            // Paying for a held time makes the contract; the amount is in the rows above, never on the button.
             <ContractButton kind="bookPay" size="mid" style={{ flex: "1 1 160px" }} busy={paying} disabled={paying} onClick={() => void startPay()} />
           ) : null}
           {actions.includes("move") ? (
@@ -479,8 +479,8 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
   const until = row["offer_until"] ? new Date(String(row["offer_until"])).getTime() : 0;
   const open = !gone && until > now();
   const name = firstName(row["name"]);
-  // Plan 84 (Q17): taking it may ask for the early-start tick, as Adminium decides (`early_start_needed`), through an
-  // entry that takes it (V9). A leisure service says it carries no right of withdrawal.
+  // Taking it may ask for the early-start tick, as Adminium decides (`early_start_needed`), through an
+  // entry that takes it. A leisure service says it carries no right of withdrawal.
   const legal = useLegal();
   const [takesTick, setTakesTick] = useState(false);
   const [early, setEarly] = useState(false);

@@ -15,19 +15,19 @@
  *   review_request    10 AM the morning after a visit (cT7);
  *   review_reminder   once more, some days later, only while it is unanswered.
  *
- * And two texts (plan 80), each its own kind, sent only through the studio's own
+ * And two texts, each its own kind, sent only through the studio's own
  * text provider, and only to a guest who agreed and has not said STOP:
  *
  *   reminder_text     beside the reminder, for a booking whose box was ticked;
  *                     a reminder the sending hours would push past the visit is
- *                     skipped, never sent late (Q9);
+ *                     skipped, never sent late;
  *   offer_text        beside the offer. It carries no link (a text never does),
  *                     so it sends the guest to the offer's e-mail or the phone.
  *
- * And the legal duties' (plan 84), each to the address the person typed:
+ * And the legal duties', each to the address the person typed:
  *
  *   withdrawal_receipt  "Cancel a contract": what they sent, as they typed it, and
- *                       when it was received. Nothing was looked up (D9);
+ *                       when it was received. Nothing was looked up;
  *   pack_bought         a pack paid for: its reference, the terms, the
  *                       cancellation policy and the withdrawal information;
  *   card_bought         a gift card paid for: the same, to the buyer. The card's
@@ -61,7 +61,7 @@ export const KINDS = [
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
-/** The kinds sent as texts. One kind has one channel, so a text is a kind of its own (plan 80, §4.2). */
+/** The kinds sent as texts. One kind has one channel, so a text is a kind of its own. */
 export const TEXT_KINDS = ["reminder_text", "offer_text"] as const;
 export type TextKind = (typeof TEXT_KINDS)[number];
 /** How the desk and the console name them. */
@@ -120,13 +120,13 @@ export const OUTBOX = {
     language: { column: "language" },
     // The person's number, for a text whose booking holds none (a desk's offer from the waiting list).
     phone: "phone",
-    // A text goes first to the number typed on its booking: the box's yes was given for that number (plan 80, §4.4), and a
+    // A text goes first to the number typed on its booking: the box's yes was given for that number, and a
     // returning guest's typed number never changes their customer row (ACC-6).
     textPhone: { via: "booking_id", column: "phone" },
     // A guest has no customer row yet: the booking carries their details.
     fallback: { via: "booking_id", email: "email", name: "name", language: "language", phone: "phone" },
   },
-  // The studio's phone, else its e-mail: what a text that cannot take a STOP reply gives for stopping (N1).
+  // The studio's phone, else its e-mail: what a text that cannot take a STOP reply gives for stopping.
   settings: { table: "settings", name: "studio_name", replyTo: "email", phone: "phone" },
   pages: { manage: "/b", booking: "/book" },
   kinds: Object.fromEntries([...KINDS, ...TEXT_KINDS].map((kind) => [kind, templateKey(kind)])),
@@ -203,9 +203,9 @@ export const OUTBOX = {
       holdSeconds: 5,
       dropWhen: [{ column: "state", in: ["paying", "booked", "lapsed", "cancelled"], reason: "no-longer-needed" }],
     },
-    // Plan 84: the receipt of "Cancel a contract", at once, to the address typed, in the language it was sent in.
+    // The receipt of "Cancel a contract", at once, to the address typed, in the language it was sent in.
     { kind: "withdrawal_receipt", link: "withdrawal_id", onCreate: { table: "withdrawals" }, recipient: { column: "email", name: "name", language: "language" } },
-    // A sale paid: its confirmation, to the buyer, with the legal texts (CD49). A pack's and a gift card's words differ.
+    // A sale paid: its confirmation, to the buyer, with the legal texts. A pack's and a gift card's words differ.
     { kind: "pack_bought", link: "purchase_id", onChange: { table: "purchases", column: "state", to: "paid", where: { column: "pack_paid", eq: 1 } }, recipient: { column: "buyer_email", name: "buyer_name", language: "language" } },
     { kind: "card_bought", link: "purchase_id", onChange: { table: "purchases", column: "state", to: "paid", where: { column: "pack_paid", eq: 0 } }, recipient: { column: "buyer_email", name: "buyer_name", language: "language" } },
     reviewMail("review_request", "starts_at", 1),

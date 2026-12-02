@@ -1,5 +1,5 @@
 /**
- * The studio's texts (plan 80, T19): the two templates, the box on the booking
+ * The studio's texts: the two templates, the box on the booking
  * form, and whether staff read the guests' replies.
  *
  * A text is sent only through the studio's own Twilio or Telnyx account, and
@@ -125,7 +125,7 @@ export const textBoxWording = (tag: Tag): string => {
   return [box.label + (tag.startsWith("zh") ? "。" : "."), box.sub, box.optional].join(gap);
 };
 
-/** The booking form's box for texts: a yes to service texts for the number typed, never a condition of booking (Q7). */
+/** The booking form's box for texts: a yes to service texts for the number typed, never a condition of booking. */
 export const TEXT_CONSENT = {
   column: "texts_ok",
   phone: "phone",

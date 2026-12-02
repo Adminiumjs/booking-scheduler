@@ -234,7 +234,7 @@ function NeedRow({ need }: { need: Need }) {
       open = () => go("settings", { settingsTab: "legal" });
       break;
     case "withdrawal": {
-      // Plan 84: a "Cancel a contract", as the customer typed it. Nothing was looked up; the match is a hint for the staff.
+      // A "Cancel a contract", as the customer typed it. Nothing was looked up; the match is a hint for the staff.
       const { row, booking, sale } = need;
       const received = row["received_at"] === null || row["received_at"] === undefined ? "" : `${fmt.day(row["received_at"])}, ${fmt.time(row["received_at"])}`;
       words = t("needs.withdrawn", { ref: text(row["number"]) ?? "", name: text(row["name"]) ?? "", when: received, typed: text(row["order_ref"]) ?? "" });
@@ -274,7 +274,7 @@ function NeedRow({ need }: { need: Need }) {
       const { booking } = need;
       words = t("needs.owedBack", { cust: text(booking["name"]) ?? t("common.noName"), code: text(booking["code"]) ?? "", amt: fmt.money(booking["paid"]) });
       open = () => openBooking(booking.id);
-      // The studio's existing refund, which asks first (CD59): never a refund by itself.
+      // The studio's existing refund, which asks first: never a refund by itself.
       acts =
         door.payments()?.refund === true ? (
           <button type="button" className="lm-btn lm-btn--ink" onClick={() => openSheet({ kind: "refund", bookingId: booking.id })}>

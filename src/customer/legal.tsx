@@ -1,14 +1,14 @@
 /**
- * The customer pages' legal parts (plan 84, W0): the contract button, the line above it, the legal band on every page
+ * The customer pages' legal parts: the contract button, the line above it, the legal band on every page
  * and its links in a frame's foot, and the studio's own texts as written.
  *
- *   - THE CONTRACT BUTTON is one locked component (CD32, N7): its words are `../legal/texts.ts`'s, the same in every
+ *   - THE CONTRACT BUTTON is one locked component: its words are `../legal/texts.ts`'s, the same in every
  *     look, never the amount (the total sits above it in mono). Every press that creates a duty to pay is one: a booking
  *     ("Book and pay", pay at the studio too), a gift card or a pack ("Buy and pay"); a visit paid from a pack creates
- *     none, and says "Book" (O3).
+ *     none, and says "Book".
  *   - THE LEGAL BAND is the studio's own and is drawn after the footer on every page, never a slot: the legal notice,
- *     terms, privacy, the withdrawal information and "Cancel a contract", which Bookings shows always (CD37), with no
- *     sign-in. In a frame the same links sit in the frame's own foot and open in a new tab (N4, U22).
+ *     terms, privacy, the withdrawal information and "Cancel a contract", which Bookings shows always, with no
+ *     sign-in. In a frame the same links sit in the frame's own foot and open in a new tab.
  *
  * Product research, not legal advice (`workplan/84-research/F-law-per-app.md`).
  */
@@ -89,7 +89,7 @@ const LINKS: { to: string; screen: string; word: LegalWord }[] = [
   { to: "/withdrawal", screen: "withdrawal", word: "withdrawal" },
 ];
 
-/** On every page after the footer, outside every slot: the legal pages and "Cancel a contract", always (CD37). */
+/** On every page after the footer, outside every slot: the legal pages and "Cancel a contract", always. */
 export function LegalBand() {
   const { l, locked } = useLegal();
   const { route } = useApp();
@@ -111,7 +111,7 @@ export function LegalBand() {
   );
 }
 
-/** The same links in a frame's small foot (N4, U22): none of them is framed, so each opens in a new tab. */
+/** The same links in a frame's small foot: none of them is framed, so each opens in a new tab. */
 export function FrameLegal() {
   const { l, locked } = useLegal();
   return (

@@ -50,7 +50,7 @@ export const NOT_TYPED_ON_A_BOOKING = [
   "made_proved",
   "card_paid",
   "no_review_request",
-  // The guest's own yes to texts: staff never tick it for them (plan 80, Q7).
+  // The guest's own yes to texts: staff never tick it for them.
   "texts_ok",
   "picked_by_anyone",
   "door",
@@ -64,7 +64,7 @@ export const NOT_TYPED_ON_A_BOOKING = [
   "revision",
   "reviewed_at",
   "google_pressed",
-  // The customer's own tick (plan 84 Q17): staff never give it for them.
+  // The customer's own tick: staff never give it for them.
   "early_start",
 ];
 
@@ -107,7 +107,7 @@ export const NOT_THE_SPECIALISTS = [
   "link_token",
   "link_expires",
   "link_stopped",
-  // Plan 84: money, and what the customer bought.
+  // Money, and what the customer bought.
   "owed_back",
 ];
 export const SPECIALIST_BOOKING_READS = allBut("bookings", ...NOT_THE_SPECIALISTS);
@@ -146,7 +146,7 @@ const DESK_BOOKING_MAKES = typed("bookings", ...NOT_TYPED_ON_A_BOOKING);
 const DESK_BOOKING_WRITES = DESK_BOOKING_MAKES.filter((c) => !["service_id", "customer_id", "ask_online", "deposit_link", "waitlist_id", "channel"].includes(c));
 
 /**
- * "Cancel a contract" (plan 84): made only by the customer's own door, kept by law, never deleted. Staff link it to what it
+ * "Cancel a contract": made only by the customer's own door, kept by law, never deleted. Staff link it to what it
  * is about and mark it checked; nothing the customer typed is ever written.
  */
 const WITHDRAWAL_LIMITS = { writable: ["booking_id", "purchase_id", "checked", "staff_note"] };
@@ -175,7 +175,7 @@ export const ROLES = [
       "accounts:@:connect",
       "accounts:@:send-link",
       "accounts:@:disconnect",
-      // A guest's reply to a reminder ("running ten minutes late"), read and answered on Adminium's Texts page (plan 80, Q2).
+      // A guest's reply to a reminder ("running ten minutes late"), read and answered on Adminium's Texts page.
       "texts:@:read",
       "texts:@:reply",
     ],
@@ -210,7 +210,7 @@ export const ROLES = [
       ...grant("bookings", "create", "update"),
       ...grant("customers", "create", "update"),
       ...grant("waitlist", "update"),
-      // "Cancellations to check" on Today (plan 84): read, link and mark checked.
+      // "Cancellations to check" on Today: read, link and mark checked.
       ...grant("withdrawals", "read", "update"),
       // Sends a connect link to the address on the row; never copies one, never disconnects (cQ12).
       "accounts:@:send-link",

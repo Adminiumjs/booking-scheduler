@@ -593,7 +593,7 @@ export const en = {
   "err.moved": "This changed since you opened it. Here is how it stands now.",
   "err.notAllowed": "Your role can't do this.",
   "err.refused": "That didn't go through: {why}",
-  // Plan 84: the legal duties.
+  // The legal duties.
   "settings.legal": "Legal pages",
   "legal.lead": "Your own texts, shown on your booking page as you write them. Adminium writes no legal text for you and gives no legal advice.",
   "legal.notice": "Legal notice",

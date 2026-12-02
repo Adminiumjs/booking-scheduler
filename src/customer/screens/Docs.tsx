@@ -24,7 +24,7 @@ export default function Docs({ page }: { page: Extract<Screen, "help" | "policy"
     hasDeposits: takes.length > 0,
     currency: clock.currency,
   });
-  // Plan 84 (U23): the studio's own privacy notice and terms take the place of the app's words once it writes them.
+  // The studio's own privacy notice and terms take the place of the app's words once it writes them.
   const own = page === "privacy" ? studio.legal.privacy : page === "terms" ? studio.legal.terms : null;
   if (own !== null) {
     return (
@@ -37,7 +37,7 @@ export default function Docs({ page }: { page: Extract<Screen, "help" | "policy"
       </main>
     );
   }
-  // The cancellation policy's locked line (Q17): the legal right of withdrawal stays. And the services the studio marked
+  // The cancellation policy's locked line: the legal right of withdrawal stays. And the services the studio marked
   // leisure on a set date, which carry none.
   const leisure = studio.services.filter((s) => s.leisure).map((s) => s.name);
   return (

@@ -1,5 +1,5 @@
 /**
- * The customer pages' words for the legal duties (plan 84, W0), in the eight languages: the legal band and its pages,
+ * The customer pages' words for the legal duties, in the eight languages: the legal band and its pages,
  * the lines above a contract button, "Cancel a contract" in its two steps, and a pack's done screen. Their own area, so
  * the pages' other words stay as they were. The locked lines (the contract buttons, the tick, the "no right of
  * withdrawal" line, the policy's line, the band's "Cancel a contract") are not here: they are `../../legal/texts.ts`.

@@ -85,7 +85,7 @@ export interface NewVisit {
   channel: "page" | "embed" | "desk";
   door: DoorWord;
   noReview?: boolean;
-  /** The box for texts, ticked (plan 80). */
+  /** The box for texts, ticked. */
   texts?: boolean;
   depositLink?: boolean;
   customerId?: Id | null;

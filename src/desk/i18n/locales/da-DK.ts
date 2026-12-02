@@ -592,7 +592,7 @@ export const da: Partial<Record<keyof typeof en, string>> = {
   "err.moved": "Dette er ændret, siden du åbnede det. Sådan ser det ud nu.",
   "err.notAllowed": "Din rolle kan ikke gøre dette.",
   "err.refused": "Det lykkedes ikke: {why}",
-  // Plan 84: the legal duties.
+  // The legal duties.
   "settings.legal": "Juridiske sider",
   "legal.lead": "Dine egne tekster, vist på din bookingside, som du skriver dem. Adminium skriver ingen juridiske tekster for dig og giver ingen juridisk rådgivning.",
   "legal.notice": "Virksomhedsoplysninger",

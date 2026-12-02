@@ -287,7 +287,7 @@ export class AdminiumDesk implements DeskDoor {
         this.list("bookings", "starts_at.asc,id.asc"),
         this.list("payments", "id.asc"),
         this.list("messages", "id.asc"),
-        // Plan 84: an install from before it has no such table, and its permission is never held: nothing to read.
+        // An install from before it has no such table, and its permission is never held: nothing to read.
         this.list("withdrawals", "received_at.desc,id.desc").catch((error: unknown) => {
           if (absent(error)) return [];
           throw error;

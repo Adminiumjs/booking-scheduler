@@ -592,7 +592,7 @@ export const zhTW: Partial<Record<keyof typeof en, string>> = {
   "err.moved": "自您開啟以來內容已有變動。以下是目前的狀況。",
   "err.notAllowed": "您的角色無權執行此操作。",
   "err.refused": "操作未成功：{why}",
-  // Plan 84: the legal duties.
+  // The legal duties.
   "settings.legal": "法律頁面",
   "legal.lead": "您自己的文字，依您所寫的原樣顯示在預約頁上。Adminium 不會替您撰寫法律文字，也不提供法律建議。",
   "legal.notice": "法律聲明",

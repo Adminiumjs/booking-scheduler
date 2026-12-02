@@ -79,7 +79,7 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
     rows = await door.studio();
   } catch {
     // A surface closed, or for invited customers only, still opens the legal pages and "Cancel a contract", with no
-    // sign-in (plan 84 Q16): the settings are open on every surface, and those pages need nothing else.
+    // sign-in: the settings are open on every surface, and those pages need nothing else.
     const screen = routeOf(window.location.pathname, "", base).screen;
     try {
       if (!LEGAL_SCREENS.includes(screen)) throw new Error("not a legal page");

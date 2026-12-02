@@ -239,7 +239,7 @@ function FrameFoot() {
         <A to="/find">{t("frameFind")}</A>
         <A to="/policy">{t("framePolicy")}</A>
       </div>
-      {/* Plan 84 (N4, U22): the legal band's links in the frame's own small foot, each opening in a new tab. */}
+      {/* The legal band's links in the frame's own small foot, each opening in a new tab. */}
       <FrameLegal />
       <div className="lm-frame-line">{studio.name}</div>
     </>

@@ -109,7 +109,7 @@ export class DemoGuest implements CustomerDoor {
     return this.rows();
   }
 
-  // ── the legal duties (plan 84): the demo takes the tick and "Cancel a contract", and sends nothing ──
+  // ── the legal duties: the demo takes the tick and "Cancel a contract", and sends nothing ──
 
   takesTick: CustomerDoor["takesTick"] = () => Promise.resolve(true);
 

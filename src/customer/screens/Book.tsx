@@ -20,7 +20,7 @@ import { lookAtPhone, textsPossible } from "../phone.ts";
 import { keepBooking } from "../session.ts";
 import type { Word } from "../words/index.ts";
 
-/** The withdrawal period: a visit less than this after the booking asks for the early-start tick (plan 84 Q17). */
+/** The withdrawal period: a visit less than this after the booking asks for the early-start tick. */
 const WITHDRAWAL_MS = 14 * 24 * 3_600_000;
 
 const STRIP = 14;
@@ -109,12 +109,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
   const [saving, setSaving] = useState(false);
   const [held, setHeld] = useState<Held | null>(null);
   const [heldFailed, setHeldFailed] = useState(false);
-  // The box for texts is drawn only when the studio can send them (plan 80): unknown until asked, and hidden on any doubt.
+  // The box for texts is drawn only when the studio can send them: unknown until asked, and hidden on any doubt.
   const [textsReady, setTextsReady] = useState(false);
   const [packs, setPacks] = useState<Row[]>([]);
   const [replayed, setReplayed] = useState(false);
   const [usePack, setUsePack] = useState(route.query.get("pack"));
-  // Plan 84 (Q17): the early-start tick, whether this install's door takes it (V9), and whether Adminium asked for it.
+  // The early-start tick, whether this install's door takes it, and whether Adminium asked for it.
   const [early, setEarly] = useState(false);
   const [tickErr, setTickErr] = useState(false);
   const [takesTick, setTakesTick] = useState(false);
@@ -1024,13 +1024,13 @@ export default function Book({ move }: { move?: MoveTarget }) {
             ) : null}
             {step === 4 && frameWait === null ? (
               <div className="lm-col" style={{ padding: "0 20px 20px", gap: 10 }}>
-                {/* Plan 84: a leisure booking on a set date says it carries no right of withdrawal (§ 312g(2) no. 9). */}
+                {/* A leisure booking on a set date says it carries no right of withdrawal (§ 312g(2) no. 9). */}
                 {service.leisure && !coveredByPack && !askTick ? (
                   <p className="lm-locked" data-locked="noWithdrawal">
                     {legal.locked.noWithdrawal}
                   </p>
                 ) : null}
-                {/* The early-start tick (Q17): required where Adminium asks for it, its words locked. */}
+                {/* The early-start tick: required where Adminium asks for it, its words locked. */}
                 {askTick ? (
                   <div className="lm-tick">
                     <label className="lm-check" data-invalid={tickErr ? "" : undefined}>

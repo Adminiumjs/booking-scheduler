@@ -255,12 +255,12 @@ export type Need =
   | { kind: "waiting"; count: number }
   | { kind: "reviews"; count: number }
   | { kind: "firstRun"; missing: ("hours" | "service" | "person")[] }
-  // Plan 84: an empty legal page the studio needs, a "Cancel a contract" to check, a deposit likely owed back.
+  // An empty legal page the studio needs, a "Cancel a contract" to check, a deposit likely owed back.
   | { kind: "legal"; gap: LegalGap }
   | { kind: "withdrawal"; row: Row; booking: Row | undefined; sale: boolean; receiptFailed: boolean }
   | { kind: "owedBack"; booking: Row };
 
-/** The legal pages every studio needs (plan 84): the legal notice, and the withdrawal information (gift cards, packs and most services carry the right). */
+/** The legal pages every studio needs: the legal notice, and the withdrawal information (gift cards, packs and most services carry the right). */
 export type LegalGap = "legalNotice" | "withdrawal";
 
 export function legalGaps(settings: Row | null): LegalGap[] {
@@ -338,7 +338,7 @@ export function needsOf(data: DeskData, who: Person, now: number, zone: string, 
   }
   const toRead = data.reviews?.reviews.filter((review) => review["state"] === "waiting").length ?? 0;
   if (toRead > 0) out.push({ kind: "reviews", count: toRead });
-  // Plan 84: never a pause. Whoever writes the settings is told what the booking page still needs.
+  // Never a pause. Whoever writes the settings is told what the booking page still needs.
   if (who.can("settings", "update")) for (const gap of legalGaps(data.settings)) out.push({ kind: "legal", gap });
   // "Cancellations to check": every one not checked yet, for whoever may check it.
   if (who.can("withdrawals", "update")) {
@@ -348,7 +348,7 @@ export function needsOf(data: DeskData, who: Person, now: number, zone: string, 
       out.push({ kind: "withdrawal", row, ...withdrawalMatch(data, row), receiptFailed });
     }
   }
-  // A deposit kept for a late cancel inside the 14 days, not leisure (Q17): likely owed back, for whoever may refund it.
+  // A deposit kept for a late cancel inside the 14 days, not leisure: likely owed back, for whoever may refund it.
   if (who.can("settings", "update")) {
     for (const booking of data.bookings) {
       if (num(booking["owed_back"]) === 1) out.push({ kind: "owedBack", booking });

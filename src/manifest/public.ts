@@ -72,7 +72,7 @@ export const BOOKING_SELECT = [
   "reviewed_at",
   "customer_proved",
   "made_proved",
-  // Plan 84: the service's word, the early-start tick and Adminium's answer whether it was needed, and when it was given.
+  // The service's word, the early-start tick and Adminium's answer whether it was needed, and when it was given.
   "leisure",
   "early_start",
   "early_start_at",
@@ -105,7 +105,7 @@ export const SETTINGS_SELECT = [
   "online_payments",
   "reviews_on",
   "google_review_link",
-  // Plan 84: the studio's own legal pages. Empty until it writes them; privacy and terms fall back to the app's own words.
+  // The studio's own legal pages. Empty until it writes them; privacy and terms fall back to the app's own words.
   "legal_notice",
   "privacy",
   "terms",
@@ -122,7 +122,7 @@ const IS_ON = [{ column: "active", op: "eq", value: true }];
 
 const PUBLIC_FACE = [
   // On every customer surface (Adminium 0.3.83), a closed one or a members' one too: it carries the studio's legal pages,
-  // its name and its address, which the legal pages and "Cancel a contract" are drawn with (plan 84 Q16).
+  // its name and its address, which the legal pages and "Cancel a contract" are drawn with.
   { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, everySurface: true },
   { table: "categories", methods: ["GET"], select: ["id", "name", "icon", "position"] },
   // BOOK-12: a service switched off for online booking is gone from here, and refused at every door.
@@ -157,7 +157,7 @@ const PUBLIC_FACE = [
 
 /**
  * What every door takes from the guest. `channel` is their word, a statistic only (MOD-16). `early_start` is the tick that
- * asks the studio to start inside the withdrawal period (plan 84 Q17): only ever `true`, and required where Adminium says.
+ * asks the studio to start inside the withdrawal period: only ever `true`, and required where Adminium says.
  */
 const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start"];
 
@@ -196,7 +196,7 @@ const WHO = {
   clientKey: "client_key",
   dryRun: true,
   consent: NO_REVIEWS,
-  // Its own unticked box beside it: a yes to texts about this booking, for the number typed (plan 80, A5).
+  // Its own unticked box beside it: a yes to texts about this booking, for the number typed.
   textConsent: TEXT_CONSENT,
   // Signed in: at most three visits ahead (cQ4).
   maxOpen: { column: "state", values: ["booked", "paying"], n: 3, upcoming: "starts_at" },
@@ -318,7 +318,7 @@ const OWN_GOOGLE = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["goo
 const LET_OFFER_GO = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "lapsed_by"], writableValues: { state: ["lapsed"], lapsed_by: ["guest"] }, writableWhen: { state: ["offered"] } };
 
 /** Taking an offer while it is open: as it is, or through paying when the service asks for money (MOD-8). */
-// With the early-start tick, where Adminium asks for it (plan 84 Q17): only ever `true`.
+// With the early-start tick, where Adminium asks for it: only ever `true`.
 const TAKE_OFFER = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "early_start"], writableValues: { state: ["booked"], early_start: [true] }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
 const TAKE_OFFER_PAYING = { methods: ["PATCH"], select: CHANGED_SELECT, writable: ["state", "early_start"], writableValues: { state: ["paying"], early_start: [true] }, defaults: { pay_started: true }, writableWhen: { state: ["offered"], offer_until: "from-now" } };
 
@@ -332,9 +332,9 @@ const OWN_LINK_CLAIM = {
 const OWN_LINK = { key: LINK_KEY, level: "verified", claimedBy: { table: "bookings", column: "id" } };
 
 /**
- * "Cancel a contract" (§ 356a BGB): no lookup (D9). It answers only the reference, the scope and the moment Adminium
+ * "Cancel a contract" (§ 356a BGB): no lookup. It answers only the reference, the scope and the moment Adminium
  * received it, so the answer is the same whether a booking or a purchase of that number exists or not. Behind the human
- * check, with caps per address and per IP; open on every customer surface, a closed one too, with no sign-in (plan 84 Q16).
+ * check, with caps per address and per IP; open on every customer surface, a closed one too, with no sign-in.
  */
 const WITHDRAW = {
   table: "withdrawals",
@@ -386,7 +386,7 @@ export const PUBLIC_ACCESS = [
   BUY_CARD,
   BUY_PACK,
 
-  // ── "Cancel a contract" (plan 84) ─────────────────────────────────────────────
+  // ── "Cancel a contract" ─────────────────────────────────────────────
   WITHDRAW,
 
   // ── one booking, by its own link ─────────────────────────────────────────────

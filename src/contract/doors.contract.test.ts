@@ -88,7 +88,7 @@ describe.skipIf(why !== null)(`Lumen's doors${why === null ? "" : ` — skipped:
         await stand.server.setClock(clock);
       };
       const guest = () => stand.guest("studio");
-      // Plan 84 (Q17): a guest ticks the early-start box, which a visit less than 14 days away asks for.
+      // A guest ticks the early-start box, which a visit less than 14 days away asks for.
       const book = (who: Guest, door: string, values: Row) => who.create(door, { values: { language: "en-US", channel: "page", client_key: retryKey("door"), early_start: true, ...values } });
       const person = (name: string) => ({ name, email: mail(name.split(" ")[0]!.toLowerCase()) });
       const setSetting = async (values: Row) => {

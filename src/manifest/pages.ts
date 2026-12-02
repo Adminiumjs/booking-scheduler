@@ -199,7 +199,7 @@ const SPECS: PageSpec[] = [
       [f("code_prefix"), f("grid_min", { control: "stepper" }), f("notice_min", { control: "stepper" }), f("window_days", { control: "stepper" }), f("cancel_hours", { control: "stepper" })],
       [f("hold_min", { control: "stepper" }), f("link_hold_hours", { control: "stepper" }), f("offer_hours", { control: "stepper" }), toggle("online_booking"), toggle("online_payments")],
       [toggle("reviews_on"), f("review_reminder_days", { control: "stepper" }), f("google_review_link"), f("event_detail")],
-      // Plan 84: the studio's own legal pages.
+      // The studio's own legal pages.
       [wide("legal_notice"), wide("privacy"), wide("terms"), wide("withdrawal_info")],
     ),
   },
