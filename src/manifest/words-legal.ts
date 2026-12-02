@@ -6,6 +6,7 @@
 import type { Translation } from "./labels.ts";
 
 export const LEGAL_WORDS: Record<string, Translation> = {
+  "Pack sale, in order": { "de-DE": "Paketverkauf, in Reihenfolge", "fr-FR": "Vente de forfait, dans l’ordre", "da-DK": "Salg af klippekort, i rækkefølge", "cs-CZ": "Prodej balíčku, v pořadí", "ar-EG": "بيع الباقة، بالترتيب", "zh-CN": "套餐销售顺序", "zh-TW": "套餐銷售順序" },
   "Visit time when booked": { "de-DE": "Terminzeit bei der Buchung", "fr-FR": "Heure de la visite à la réservation", "da-DK": "Besøgets tid ved bookingen", "cs-CZ": "Čas návštěvy při rezervaci", "ar-EG": "وقت الزيارة عند الحجز", "zh-CN": "预约时的到访时间", "zh-TW": "預約時的到訪時間" },
   "From the waiting list": { "de-DE": "Von der Warteliste", "fr-FR": "Depuis la liste d’attente", "da-DK": "Fra ventelisten", "cs-CZ": "Z čekací listiny", "ar-EG": "من قائمة الانتظار", "zh-CN": "来自候补名单", "zh-TW": "來自候補名單" },
   "A pack, paid": { "de-DE": "Ein Paket, bezahlt", "fr-FR": "Un forfait, payé", "da-DK": "Et klippekort, betalt", "cs-CZ": "Balíček, zaplacený", "ar-EG": "باقة مدفوعة", "zh-CN": "套餐（已付）", "zh-TW": "套餐（已付）" },

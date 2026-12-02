@@ -6,8 +6,8 @@ Bookings 0.2.2 brings the legal duties of selling bookings, gift cards and packs
 the app. It needs **Adminium 0.3.83 or later**: that release opens the legal pages and "Cancel a contract" on every
 customer page, a closed or members-only one too, with no sign-in. Update Adminium first. If one server holds several
 copies of Bookings, update every copy back to back. When you update, Adminium asks you to allow the booking page to
-show your customers a little more of their own bookings (whether the early-start tick was asked for and given, and
-whether a service is leisure) and the moment of their last pack: allow it, or the update stops. Every booking, client
+show visitors a little more: your legal pages, which services are leisure, and on a customer's own bookings whether
+the early-start tick was asked for and given, and when they last bought a pack. Allow it, or the update stops. Every booking, client
 and sale is kept as it was. This is not
 legal advice: have the wording read by someone who knows your country's law.
 

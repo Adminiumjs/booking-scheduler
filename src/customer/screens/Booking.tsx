@@ -486,7 +486,11 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
   const [early, setEarly] = useState(false);
   const [tickErr, setTickErr] = useState(false);
   const [serverAsked, setServerAsked] = useState(false);
-  const askTick = serverAsked || (takesTick && row["early_start_needed"] === 1);
+  // As Adminium decides it when the offer is taken: not leisure, and the visit less than 14 days after the offer's last
+  // moment to take it (so never too few are asked).
+  const lastTake = row["offer_until"] ? new Date(String(row["offer_until"])).getTime() : Number.NaN;
+  const needsTick = service !== undefined && !service.leisure && !Number.isNaN(lastTake) && new Date(String(row["starts_at"])).getTime() - lastTake < 14 * 24 * 3_600_000;
+  const askTick = serverAsked || (takesTick && needsTick);
   const leisure = service?.leisure === true;
   useEffect(() => {
     let on = true;
@@ -521,7 +525,8 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
     } catch (error) {
       // Only a real refusal means the time has gone: a failed request can be pressed again.
       const why = refusalOf(error, signedIn);
-      if (why === "early-start") {
+      // The engine names no column on a refused change: unticked where the tick may be asked, that is the reason.
+      if (why === "early-start" || (why === "unknown" && error instanceof PublicApiError && error.code === "PUBLIC_WRITE_REFUSED" && takesTick && !early)) {
         setServerAsked(true);
         setTickErr(true);
         requestAnimationFrame(() => document.getElementById("lm-offer-early")?.focus());

@@ -265,8 +265,9 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           const door = tab();
           expect(await door.openLink(await linkCodeOf(engine as Engine, stand.server.base, offer["id"]))).toBe("opened");
           expect(await door.takesOfferTick(false)).toBe(true);
-          const refused = await door.takeOffer(offer["id"], false, false).catch((e: unknown) => e);
-          expect(said(refused)).toMatch(/^early-start /);
+          // Refused without the tick (the engine names no column on a change, so the page asks for the tick by its own sum).
+          const refused = await door.takeOffer(offer["id"], false, false).catch((e: unknown) => e as { code?: string });
+          expect((refused as { code?: string }).code).toBe("PUBLIC_WRITE_REFUSED");
           expect((await stand.row("bookings", offer["id"]))["state"]).toBe("offered");
           await door.takeOffer(offer["id"], false, false, true);
           const taken = await stand.row("bookings", offer["id"]);

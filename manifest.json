@@ -2646,11 +2646,7 @@
                 "via": "customer_id",
                 "latest": {
                   "of": "paid_at",
-                  "by": "paid_at"
-                },
-                "where": {
-                  "column": "pack_paid",
-                  "eq": 1
+                  "by": "pack_order"
                 }
               }
             }
@@ -7461,6 +7457,40 @@
                   },
                   1,
                   0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "pack_order",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Pack sale, in order",
+              "de-DE": "Paketverkauf, in Reihenfolge",
+              "fr-FR": "Vente de forfait, dans l’ordre",
+              "da-DK": "Salg af klippekort, i rækkefølge",
+              "cs-CZ": "Prodej balíčku, v pořadí",
+              "ar-EG": "بيع الباقة، بالترتيب",
+              "zh-CN": "套餐销售顺序",
+              "zh-TW": "套餐銷售順序"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "pack_paid",
+                      1
+                    ]
+                  },
+                  "number",
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  }
                 ]
               }
             }

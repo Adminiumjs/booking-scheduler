@@ -651,7 +651,7 @@ export const TABLES: Table[] = [
       at("created_at", "Added", { ...opt, role: "created_at", rules: stamp("now", "create") }),
       // When they last bought a pack, paid (plan 84 Q17): a visit from a pack bought less than 14 days before it asks for the
       // early-start tick. The latest of their paid packs, so it never says "older" than the pack a visit is paid from.
-      at("pack_bought_at", "Last pack bought", { ...opt, rules: { rollup: { from: "purchases", via: "customer_id", latest: { of: "paid_at", by: "paid_at" }, where: { column: "pack_paid", eq: 1 } } } }),
+      at("pack_bought_at", "Last pack bought", { ...opt, rules: { rollup: { from: "purchases", via: "customer_id", latest: { of: "paid_at", by: "pack_order" } } } }),
     ],
   },
   {
@@ -1042,6 +1042,8 @@ export const TABLES: Table[] = [
       // Plan 84: whether it sold a pack, and once paid, when (what a pack visit's withdrawal window counts from).
       int("pack_lines", "Packs in it", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", count: true, where: { column: "kind", eq: "pack" } } } }),
       { ref: "pack_paid", type: "int", default: 0, label: l("A pack, paid"), rules: { formula: { if: [{ and: [{ eq: ["state", "paid"] }, { gt: [c0("pack_lines"), 0] }] }, 1, 0] } } },
+      // Its running number while it is a pack paid for, else empty: what a customer's "last pack" is told apart by.
+      { ref: "pack_order", type: "int", nullable: true, label: l("Pack sale, in order"), rules: { formula: { if: [{ eq: ["pack_paid", 1] }, "number", NOTHING] } } },
       // For the confirmation e-mail: the pack's name and its visits (a purchase holds one line).
       text("pack_name", 80, "Pack", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", latest: { of: "pack_name", by: "id" } } } }),
       int("pack_uses", "Visits", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", latest: { of: "pack_uses", by: "id" } } } }),

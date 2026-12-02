@@ -450,9 +450,10 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         const asked = await stand.staff.post("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true });
         expect([asked.status, asked.details["reason"]]).toEqual([422, "PUBLIC_WIDER"]);
         const wider = (asked.details["publicWider"] ?? []) as { ref: string; columns: string[] }[];
-        // What a visitor newly sees is their own rows' tick, leisure and last pack: no other column, of no one else.
+        // What a visitor newly sees: the studio's legal texts and services' leisure, and their own rows' tick and last pack.
         expect(wider.length).toBeGreaterThan(0);
-        expect(wider.flatMap((w) => w.columns).every((c) => ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at"].includes(c))).toBe(true);
+        const NEW = ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at", "legal_notice", "privacy", "terms", "withdrawal_info"];
+        expect(wider.flatMap((w) => w.columns).filter((c) => !NEW.includes(c))).toEqual([]);
         const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true }));
         expect([updated.from, updated.to, updated.app.version]).toEqual(["0.2.1", app.version, app.version]);
         expect(JSON.stringify(updated.app.rules?.skipped ?? [])).toBe("[]");
