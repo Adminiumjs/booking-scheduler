@@ -472,6 +472,8 @@ export const TABLES: Table[] = [
       // Empty until the studio names itself: a sample's row fills only what is empty (MOD-5).
       text("studio_name", 80, "Studio name", { ...opt, rules: { personal: false } }),
       text("tagline", 120, "A line about the studio", { ...opt, rules: { personal: false } }),
+      // The built-in skin the guest pages wear (`src/customer/skins/`): Studio, Bookings' own look, when empty.
+      choice("skin", "Skin", { studio: "Studio", soft: "Soft", editorial: "Editorial", arch: "Arch" }, opt),
       // The studio's own look on the guest pages: its logo in the header, the footer and the browser tab, and its
       // accent in each theme, held to AA on the page whatever is typed (`src/customer/brand.ts`). Empty, Studio's own.
       { ref: "logo", type: "text", maxLength: 64, nullable: true, semantic: "image", label: l("Logo"), rules: { file: { accept: ["png", "jpeg", "webp"], maxBytes: 5242880 } } },

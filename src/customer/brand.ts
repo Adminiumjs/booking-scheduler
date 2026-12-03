@@ -56,6 +56,8 @@ export const STUDIO_LOOK: HoldLook = {
 
 /** What the studio's settings say of its look; each null where Studio's own stands. */
 export interface Brand {
+  /** The built-in skin it chose (`skins/`: soft, editorial, arch); null or anything else is Studio. */
+  skin: string | null;
   /** The logo's address, as the public API serves it. */
   logo: string | null;
   accent: string | null;
@@ -66,18 +68,19 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !
 
 /** The look's part of the settings row. */
 export function brandOf(settings: Record<string, unknown>, logo: string | null): Brand {
-  return { logo, accent: text(settings["accent"]), accentDark: text(settings["accent_dark"]) };
+  return { skin: text(settings["skin"]), logo, accent: text(settings["accent"]), accentDark: text(settings["accent_dark"]) };
 }
 
 const rule = (selector: string, vars: Record<string, string>) => `${selector} { ${Object.entries(vars).map(([name, value]) => `${name}: ${value};`).join(" ")} }`;
 
 /**
- * The studio's accent as rules on the page's root, or null while it keeps Studio's. The pair sits on `:root:root`,
- * doubled so it outweighs `tokens.css`'s own `:root`; the accent's words per theme on the theme the page says it is
- * in, and on the device's preference while it says neither.
+ * The studio's accent as rules on the page's root, or null while it keeps the skin's. The pair sits on `:root:root`,
+ * doubled so it outweighs `tokens.css`'s own `:root` and a built-in skin's `:root[data-skin]` (the sheet is adopted
+ * after every other); the accent's words per theme on the theme the page says it is in, and on the device's
+ * preference while it says neither. It is held to the worn skin's colours (`look`, Studio's by default).
  */
-export function brandCss(brand: Brand): string | null {
-  const held = holdOwnerTheme(STUDIO_LOOK, { accent: brand.accent, accentDark: brand.accentDark });
+export function brandCss(brand: Pick<Brand, "accent" | "accentDark">, look: HoldLook = STUDIO_LOOK): string | null {
+  const held = holdOwnerTheme(look, { accent: brand.accent, accentDark: brand.accentDark });
   if (held.accentPair === null) return null;
   const rules = [rule(":root:root", { "--accent-light": held.accentPair.light, "--accent-dark": held.accentPair.dark })];
   for (const theme of ["light", "dark"] as const) {
@@ -115,9 +118,9 @@ function putCss(css: string): () => void {
  * Put the studio's look on the page: its accent, and, when the page has the tab to itself (not in a frame), its
  * logo as the tab's icon. Gives back what puts the page as it was.
  */
-export function applyBrand(brand: Brand, options: { tab: boolean }): () => void {
+export function applyBrand(brand: Pick<Brand, "logo" | "accent" | "accentDark">, options: { tab: boolean; look?: HoldLook }): () => void {
   if (typeof document === "undefined") return () => {};
-  const css = brandCss(brand);
+  const css = brandCss(brand, options.look);
   const take = css === null ? () => {} : putCss(css);
   const icon = options.tab && brand.logo !== null ? document.querySelector<HTMLLinkElement>('link[rel~="icon"]') : null;
   const was = icon === null ? null : { href: icon.getAttribute("href"), type: icon.getAttribute("type") };

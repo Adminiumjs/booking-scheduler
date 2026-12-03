@@ -1693,6 +1693,13 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
  * kit's `--app-contract-radius`, which a skin's guard pins, so each size sets its own here; its colours are the
  * `--app-contract-*` tokens (`tokens.css`). Busy, a spinner beside the words (they are only words, never a child).
  */
+/*
+ * The contract button's face is the app's own, whatever face the page around it wears (CD32): a built-in skin sets
+ * its own text face on the page, and `.lm-root button` (inherit) would outweigh the kit's own `.kit-contract`.
+ */
+.lm-root .kit-contract {
+  font-family: var(--app-font-text);
+}
 .lm-contract {
   --app-contract-radius: var(--radius-control);
   font-size: calc(var(--text-base) + 0.5px);

@@ -27,7 +27,8 @@ describe("the studio's accent", () => {
   });
 
   it("reads the look's part of the settings row", () => {
-    expect(brandOf({ accent: " #ff6600 ", accent_dark: "", logo: "x" }, "https://studio.example/p/1")).toEqual({ logo: "https://studio.example/p/1", accent: "#ff6600", accentDark: null });
+    expect(brandOf({ accent: " #ff6600 ", accent_dark: "", logo: "x" }, "https://studio.example/p/1")).toEqual({ skin: null, logo: "https://studio.example/p/1", accent: "#ff6600", accentDark: null });
+    expect(brandOf({ skin: "arch" }, null).skin).toBe("arch");
   });
 
   for (const typed of ["#ff6600", "#ffe14d", "#0d9488", "#000000", "#ffffff", "#7c3aed"]) {

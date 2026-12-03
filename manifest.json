@@ -351,6 +351,73 @@
             }
           },
           {
+            "ref": "skin",
+            "type": "enum",
+            "enum": [
+              "studio",
+              "soft",
+              "editorial",
+              "arch"
+            ],
+            "label": {
+              "en-US": "Skin",
+              "de-DE": "Skin",
+              "fr-FR": "Skin",
+              "da-DK": "Skin",
+              "cs-CZ": "Vzhled",
+              "ar-EG": "المظهر",
+              "zh-CN": "外观",
+              "zh-TW": "外觀"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "studio": {
+                    "en-US": "Studio",
+                    "de-DE": "Studio",
+                    "fr-FR": "Studio",
+                    "da-DK": "Studio",
+                    "cs-CZ": "Studio",
+                    "ar-EG": "ستوديو",
+                    "zh-CN": "工作室",
+                    "zh-TW": "工作室"
+                  },
+                  "soft": {
+                    "en-US": "Soft",
+                    "de-DE": "Sanft",
+                    "fr-FR": "Doux",
+                    "da-DK": "Blød",
+                    "cs-CZ": "Jemný",
+                    "ar-EG": "ناعم",
+                    "zh-CN": "柔和",
+                    "zh-TW": "柔和"
+                  },
+                  "editorial": {
+                    "en-US": "Editorial",
+                    "de-DE": "Magazin",
+                    "fr-FR": "Éditorial",
+                    "da-DK": "Redaktionel",
+                    "cs-CZ": "Redakční",
+                    "ar-EG": "تحريري",
+                    "zh-CN": "杂志",
+                    "zh-TW": "雜誌"
+                  },
+                  "arch": {
+                    "en-US": "Arch",
+                    "de-DE": "Bogen",
+                    "fr-FR": "Arche",
+                    "da-DK": "Bue",
+                    "cs-CZ": "Oblouk",
+                    "ar-EG": "قوس",
+                    "zh-CN": "拱门",
+                    "zh-TW": "拱門"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "logo",
             "type": "text",
             "maxLength": 64,
@@ -15402,6 +15469,7 @@
         "id",
         "studio_name",
         "tagline",
+        "skin",
         "logo",
         "accent",
         "accent_dark",

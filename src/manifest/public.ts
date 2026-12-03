@@ -92,6 +92,7 @@ export const SETTINGS_SELECT = [
   "id",
   "studio_name",
   "tagline",
+  "skin",
   "logo",
   "accent",
   "accent_dark",

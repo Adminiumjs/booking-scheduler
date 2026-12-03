@@ -22,13 +22,22 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const SHEETS = readdirSync(join(ROOT, "src/customer"))
-  .filter((f) => f.endsWith(".css") && f !== "tokens.css")
-  .map((f) => `src/customer/${f}`);
+/** Each built-in skin's folder (`src/customer/skins/<id>/`): its sheet is scanned; its `tokens.css` is where its values live. */
+const SKIN_DIRS = readdirSync(join(ROOT, "src/customer/skins"), { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => `src/customer/skins/${d.name}`);
+const SHEETS = [
+  ...readdirSync(join(ROOT, "src/customer"))
+    .filter((f) => f.endsWith(".css") && f !== "tokens.css")
+    .map((f) => `src/customer/${f}`),
+  ...SKIN_DIRS.flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".css") && f !== "tokens.css").map((f) => `${dir}/${f}`)),
+];
 const SCREENS = [
   ...readdirSync(join(ROOT, "src/customer")).filter((f) => f.endsWith(".tsx")).map((f) => `src/customer/${f}`),
   ...readdirSync(join(ROOT, "src/customer/screens")).filter((f) => f.endsWith(".tsx")).map((f) => `src/customer/screens/${f}`),
   ...readdirSync(join(ROOT, "src/customer/skin")).filter((f) => f.endsWith(".tsx")).map((f) => `src/customer/skin/${f}`),
+  ...readdirSync(join(ROOT, "src/customer/skins")).filter((f) => f.endsWith(".tsx")).map((f) => `src/customer/skins/${f}`),
+  ...SKIN_DIRS.flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".tsx")).map((f) => `${dir}/${f}`)),
 ];
 
 interface Allowed {
@@ -39,7 +48,14 @@ interface Allowed {
 }
 
 /** Every literal the sheets may keep, each with why. Never widen one to let a new value through. */
-const ALLOWED: Allowed[] = [];
+const ALLOWED: Allowed[] = [
+  {
+    file: "src/customer/skins/editorial/editorial.css",
+    prop: "font-size",
+    value: "clamp(calc(var(--text-4xl) * 1.5), 8cqi, calc(var(--text-4xl) * 3.2))",
+    why: "Editorial's colophon: the studio's name across the footer, which the comp draws at 108 px wide and 52 px on a phone, a magazine's masthead beyond the scale's last step; written on that step so a scale still moves it (Maker Shop's Editorial keeps the same)",
+  },
+];
 
 const STEP = {
   radius: "--radius-(?:card|control|chip|pill)",
@@ -160,7 +176,7 @@ const list = (ds: Declaration[]) =>
 
 describe("the customer sheet", () => {
   it("is scanned", () => {
-    expect(SHEETS).toEqual(expect.arrayContaining(["src/customer/customer.css"]));
+    expect(SHEETS).toEqual(expect.arrayContaining(["src/customer/customer.css", "src/customer/skins/soft/soft.css", "src/customer/skins/editorial/editorial.css", "src/customer/skins/arch/arch.css"]));
   });
   for (const file of SHEETS) {
     it(`${file} reads every radius, size, weight, face and colour from a token`, () => {
@@ -171,7 +187,7 @@ describe("the customer sheet", () => {
 
 describe("the customer screens' inline styles", () => {
   it("are scanned", () => {
-    expect(SCREENS).toEqual(expect.arrayContaining(["src/customer/Shell.tsx", "src/customer/screens/Book.tsx", "src/customer/skin/studio.tsx", "src/customer/skin/hosts.tsx"]));
+    expect(SCREENS).toEqual(expect.arrayContaining(["src/customer/Shell.tsx", "src/customer/screens/Book.tsx", "src/customer/skin/studio.tsx", "src/customer/skin/hosts.tsx", "src/customer/skins/arch/index.tsx"]));
     expect(SCREENS.flatMap(inline).length).toBeGreaterThan(100);
   });
   for (const file of SCREENS) {

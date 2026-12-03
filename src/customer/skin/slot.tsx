@@ -5,8 +5,9 @@
  * The page gives a slot its props (`props.ts`, built in `points.tsx`) and the
  * slot's own words in the guest's language (`t`, from the page's words), and
  * the look draws it: a skin package the install wears, through the skin kit's
- * slot (`makeSlot`), with Studio as the fallback; Studio otherwise
- * (`studio.tsx`). The kit's wrapper is `display: contents` (`.lm-skin-slot`), so it
+ * slot (`makeSlot`), with the chosen built-in skin as the fallback
+ * (`../skins/`: Soft, Editorial, Arch), and that skin otherwise; a slot the
+ * built-in skin does not draw is Studio's (`studio.tsx`). The kit's wrapper is `display: contents` (`.lm-skin-slot`), so it
  * draws no box and the page lays out as it always did; it marks where a slot's
  * DOM begins and ends (`data-slot`).
  *
@@ -19,6 +20,7 @@ import { makeSlot } from "@adminiumjs/skin-kit/react";
 import type { ComponentType, ReactNode } from "react";
 
 import { useApp } from "../app.tsx";
+import { skinFor, skinOf } from "../skins/index.ts";
 import type { T } from "../words/index.ts";
 import type { SlotId, SlotProps } from "./props.ts";
 import { STUDIO } from "./studio.tsx";
@@ -38,7 +40,11 @@ export const WORDS: { [K in SlotId]: (t: T) => SlotProps[K]["t"] } = {
 };
 
 const useT = (): T => useApp().t;
-const useDrawing = <K extends SlotId>(id: K) => STUDIO[id] as unknown as ComponentType<SlotProps[K]>;
+/** The worn built-in skin's drawing of a slot (`../skins/`), or Studio's where it draws none. */
+function useDrawing<K extends SlotId>(id: K): ComponentType<SlotProps[K]> {
+  const { studio } = useApp();
+  return (skinFor(skinOf(studio.brand.skin)).drawings[id] ?? STUDIO[id]) as unknown as ComponentType<SlotProps[K]>;
+}
 
 const KitSlot = makeSlot<SlotProps, T>({ className: "lm-skin-slot", words: WORDS, useT, useDrawing });
 

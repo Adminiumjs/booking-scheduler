@@ -457,7 +457,7 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         // What a visitor newly sees: the studio's legal texts, its logo and accent, and services' leisure, and their own
         // rows' tick and last pack.
         expect(wider.length).toBeGreaterThan(0);
-        const NEW = ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at", "legal_notice", "privacy", "terms", "withdrawal_info", "logo", "accent", "accent_dark"];
+        const NEW = ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at", "legal_notice", "privacy", "terms", "withdrawal_info", "logo", "accent", "accent_dark", "skin"];
         expect(wider.flatMap((w) => w.columns).filter((c) => !NEW.includes(c))).toEqual([]);
         const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true }));
         expect([updated.from, updated.to, updated.app.version]).toEqual(["0.2.1", app.version, app.version]);

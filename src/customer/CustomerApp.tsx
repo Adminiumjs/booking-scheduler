@@ -15,6 +15,7 @@ import { servedLegalOf } from "./legal-texts.ts";
 import { FRAMED_SCREENS, LEGAL_SCREENS, mountOf, routeOf } from "./route.ts";
 import { frameEvents, Root } from "./Root.tsx";
 import { bootSkin } from "./skin/kit.tsx";
+import { skinOf, wearSkin } from "./skins/index.ts";
 
 /** Where this page was served from, and with which keys. */
 export async function resolveServed(framed: boolean): Promise<Served | null> {
@@ -97,6 +98,8 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
       return;
     }
   }
+  // The built-in skin the studio chose, its sheet in before the first paint (a frame takes its tokens only).
+  await wearSkin(skinOf(rows.settings["skin"]));
   // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
   // An open tab asks the config again when it is shown: a skin taken away drops at once. Never in a frame.
   if (framed === null && served.skin !== undefined) await bootSkin(served.skin, async () => (await resolveServed(false))?.skin ?? null);

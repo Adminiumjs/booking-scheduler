@@ -218,7 +218,7 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         const next = await settingsOf("next");
         const last = await settingsOf("last");
         const columnsOf = (refs: Record<string, { columns?: string[]; readable?: string[] }>) => JSON.stringify(refs["bookings_settings"] ?? {});
-        for (const column of ["logo", "accent", "accent_dark"]) {
+        for (const column of ["logo", "accent", "accent_dark", "skin"]) {
           expect(columnsOf(next.refs), column).toContain(`"${column}"`);
           expect(columnsOf(last.refs), column).not.toContain(`"${column}"`);
         }
@@ -231,7 +231,7 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         // This build's page reads the studio a release behind as Studio's own look, with nothing missing.
         const rows = await (await doorOn("last")).studio();
         expect(rows.settings["studio_name"]).toBe("Lumen Studio");
-        expect([rows.settings["logo"], rows.settings["accent"], rows.settings["accent_dark"]]).toEqual([undefined, undefined, undefined]);
+        expect([rows.settings["logo"], rows.settings["accent"], rows.settings["accent_dark"], rows.settings["skin"]]).toEqual([undefined, undefined, undefined, undefined]);
         expect(rows.services.length).toBe(12);
         const fresh = await (await doorOn("next")).studio();
         expect(fresh.services.length).toBe(12);
