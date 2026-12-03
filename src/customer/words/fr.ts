@@ -416,6 +416,16 @@ export const WORDS: Words = {
   exTitle: "Ce lien a expiré — retrouvez votre réservation",
   exSub: "Votre réservation est toujours là. Retrouvez-la avec votre code de réservation et votre e-mail.",
 
+  // the announcement, and the skin's preview
+  annLabel: "Annonce",
+  previewBadge: "Aperçu : pas en ligne",
+  previewLine: "Votre skin non enregistré, dans cet onglet seulement. Les clients voient toujours celui en ligne.",
+  previewLive: "Mettre en ligne",
+  previewSaving: "Mise en ligne…",
+  previewSaved: "C’est en ligne. Les clients le voient maintenant.",
+  previewFailed: "La mise en ligne a échoué. Réessayez depuis l’accueil du studio.",
+  previewClose: "Fermer l’aperçu",
+
   // in a frame
   frameSignIn: "Se connecter",
   frameFind: "Retrouver votre réservation",

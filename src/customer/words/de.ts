@@ -416,6 +416,16 @@ export const WORDS: Words = {
   exTitle: "Dieser Link ist abgelaufen – Buchung finden",
   exSub: "Ihre Buchung ist weiterhin vorhanden. Finden Sie sie mit Buchungscode und E-Mail-Adresse.",
 
+  // the announcement, and the skin's preview
+  annLabel: "Hinweis",
+  previewBadge: "Vorschau: nicht live",
+  previewLine: "Ihr ungespeicherter Skin, nur in diesem Tab. Gäste sehen weiter den aktuellen.",
+  previewLive: "Live schalten",
+  previewSaving: "Wird live geschaltet…",
+  previewSaved: "Er ist live. Gäste sehen ihn jetzt.",
+  previewFailed: "Er konnte nicht live geschaltet werden. Versuchen Sie es im Desk erneut.",
+  previewClose: "Vorschau schließen",
+
   // in a frame
   frameSignIn: "Anmelden",
   frameFind: "Buchung finden",

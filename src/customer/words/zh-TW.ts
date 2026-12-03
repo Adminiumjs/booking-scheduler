@@ -416,6 +416,16 @@ export const WORDS: Words = {
   exTitle: "此連結已過期——請查詢您的預約",
   exSub: "您的預約仍然有效。請用預約代碼與電子郵件查詢。",
 
+  // the announcement, and the skin's preview
+  annLabel: "公告",
+  previewBadge: "預覽：未上線",
+  previewLine: "未儲存的外觀，只在這個分頁中顯示。客人看到的仍是線上的外觀。",
+  previewLive: "上線",
+  previewSaving: "正在上線…",
+  previewSaved: "已上線，客人現在就看得到。",
+  previewFailed: "無法上線。請到櫃台再試一次。",
+  previewClose: "關閉預覽",
+
   // in a frame
   frameSignIn: "登入",
   frameFind: "查詢您的預約",

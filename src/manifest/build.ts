@@ -32,7 +32,7 @@ export const MIN_ADMINIUM = "0.3.86";
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
  * own skin package written for it is served to this install's pages. Adminium reads it from 0.3.82.
  */
-export const SKIN_CONTRACT = "1.0";
+export const SKIN_CONTRACT = "1.1";
 
 /**
  * The studio's legal texts, kept by Adminium for each install from 0.3.86 (Studio › Legal texts), numbered as versions.

@@ -416,6 +416,16 @@ export const WORDS: Words = {
   exTitle: "انتهت صلاحية هذا الرابط — ابحث عن حجزك",
   exSub: "حجزك ما زال موجودًا. ابحث عنه برمز الحجز وبريدك الإلكتروني.",
 
+  // the announcement, and the skin's preview
+  annLabel: "إعلان",
+  previewBadge: "معاينة: غير منشورة",
+  previewLine: "مظهرك غير المحفوظ، في هذه النافذة فقط. يرى الضيوف المظهر المنشور.",
+  previewLive: "انشره الآن",
+  previewSaving: "جارٍ النشر…",
+  previewSaved: "تم النشر. يراه الضيوف الآن.",
+  previewFailed: "تعذّر النشر. حاول مرة أخرى من مكتب الاستقبال.",
+  previewClose: "إغلاق المعاينة",
+
   // in a frame
   frameSignIn: "تسجيل الدخول",
   frameFind: "البحث عن حجزك",

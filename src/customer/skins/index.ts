@@ -33,6 +33,8 @@ export { isSkinId, SKIN_IDS, type SkinId };
 export interface BuiltInSkin {
   /** Its own drawing of a slot, where its layout is not Studio's. */
   drawings: { [K in SlotId]?: ComponentType<SlotProps[K]> };
+  /** Where it draws the studio's announcement: above the header (the default), or below it (Arch). */
+  announcement?: "above" | "below";
   /** Its stylesheet (tokens, faces, rules), loaded while it is worn. Studio's is the page's own sheet. */
   sheet?: () => Promise<unknown>;
   /** Its colours and faces as the owner's theme is held to them (`looks.ts`, `brand.ts`): its `tokens.test.ts` holds them to its `tokens.css`. */
@@ -43,7 +45,7 @@ const SKINS: Record<SkinId, BuiltInSkin> = {
   studio: { drawings: {}, look: LOOKS.studio },
   soft: { drawings: SOFT, sheet: () => import("./soft/soft.css"), look: LOOKS.soft },
   editorial: { drawings: EDITORIAL, sheet: () => import("./editorial/editorial.css"), look: LOOKS.editorial },
-  arch: { drawings: ARCH, sheet: () => import("./arch/arch.css"), look: LOOKS.arch },
+  arch: { drawings: ARCH, sheet: () => import("./arch/arch.css"), look: LOOKS.arch, announcement: "below" },
 };
 
 /** The address as the page opened: the demo's start rewrites it to `/`, and its `?skin=` must outlive that. */

@@ -416,6 +416,16 @@ export const WORDS: Words = {
   exTitle: "Platnost odkazu vypršela – najděte svou rezervaci",
   exSub: "Vaše rezervace tu pořád je. Najděte ji pomocí kódu rezervace a e-mailu.",
 
+  // the announcement, and the skin's preview
+  annLabel: "Oznámení",
+  previewBadge: "Náhled: není zveřejněno",
+  previewLine: "Váš neuložený vzhled, jen v této kartě. Hosté dál vidí ten zveřejněný.",
+  previewLive: "Zveřejnit",
+  previewSaving: "Zveřejňuje se…",
+  previewSaved: "Je zveřejněno. Hosté ho teď vidí.",
+  previewFailed: "Zveřejnit se nepodařilo. Zkuste to znovu z recepce.",
+  previewClose: "Zavřít náhled",
+
   // in a frame
   frameSignIn: "Přihlásit se",
   frameFind: "Najít rezervaci",

@@ -27,7 +27,7 @@ import { Host } from "../../skin/hosts.tsx";
 import type { ReviewItem, SlotId, SlotProps } from "../../skin/props.ts";
 import { Slot } from "../../skin/slot.tsx";
 import { averageOf, RatingBars } from "../../skin/studio.tsx";
-import { Lines, Logo, pathOf, SeeServices, To } from "../parts.tsx";
+import { Lines, Logo, OwnLines, pathOf, SeeServices, To } from "../parts.tsx";
 
 export { SOFT_LOOK } from "../looks.ts";
 
@@ -53,7 +53,7 @@ function Header({ brand }: SlotProps["header"]) {
   );
 }
 
-function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps["footer"]) {
+function Footer({ brand, address, hours, email, emailText, links, contact, social, t }: SlotProps["footer"]) {
   return (
     <footer className="lm-footer sf-footer">
       <div className="sf-footer-in">
@@ -71,6 +71,7 @@ function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps
               {emailText}
             </a>
           )}
+          <OwnLines contact={contact} social={social} textClass="sf-foot-text" linkClass="sf-foot-mail" />
         </div>
         <div className="sf-foot-col">
           <h2 className="sf-foot-h">{t.hours}</h2>

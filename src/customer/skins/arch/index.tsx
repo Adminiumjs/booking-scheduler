@@ -28,7 +28,7 @@ import { Icon } from "../../parts.tsx";
 import { Host } from "../../skin/hosts.tsx";
 import type { SlotId, SlotProps } from "../../skin/props.ts";
 import { Slot } from "../../skin/slot.tsx";
-import { Lines, Logo, minutesOf, pathOf, SeeServices, StarRow, To } from "../parts.tsx";
+import { Lines, Logo, minutesOf, OwnLines, pathOf, SeeServices, StarRow, Target, To } from "../parts.tsx";
 
 export { ARCH_LOOK } from "../looks.ts";
 
@@ -55,7 +55,23 @@ function Header({ brand }: SlotProps["header"]) {
   );
 }
 
-function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps["footer"]) {
+/** The studio's one line, below the header, in the terracotta's words on the page's ground: no `data-on`, the focus ring is the page's own. */
+function Announcement({ text, link, t }: SlotProps["announcement"]) {
+  return (
+    <div className="lm-ann ar-ann" role="region" aria-label={t.label}>
+      <p className="lm-ann-in">
+        <span>{text}</span>
+        {link === null ? null : (
+          <Target to={link.to} className="lm-ann-link ar-ann-link">
+            {link.label}
+          </Target>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function Footer({ brand, address, hours, email, emailText, links, contact, social, t }: SlotProps["footer"]) {
   return (
     <footer className="lm-footer ar-footer">
       <div className="ar-footer-in">
@@ -73,6 +89,7 @@ function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps
               {emailText}
             </a>
           )}
+          <OwnLines contact={contact} social={social} textClass="ar-foot-text" linkClass="ar-foot-mail" />
         </div>
         <div className="ar-foot-col">
           <h2 className="ar-foot-h">{t.hours}</h2>
@@ -348,6 +365,7 @@ function ReviewCard({ item }: SlotProps["review.card"]) {
 
 /** Arch's drawing of each slot it draws; the rest are Studio's. */
 export const ARCH: { [K in SlotId]?: ComponentType<SlotProps[K]> } = {
+  announcement: Announcement,
   header: Header,
   footer: Footer,
   "home.hero": Hero,

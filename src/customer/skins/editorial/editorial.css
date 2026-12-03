@@ -642,3 +642,16 @@
   color: var(--fg-muted);
   font-size: var(--text-md);
 }
+
+/* The studio's one line: on the page's own ground under a rule, its link in the accent (comp `[data-skin=editorial] .lm-ann`). */
+:root[data-skin="editorial"] .lm-root:not([data-embed]) .ed-ann {
+  background: var(--bg);
+  color: var(--fg);
+  border-block-end: 1px solid var(--border-strong);
+}
+:root[data-skin="editorial"] .lm-root:not([data-embed]) .ed-ann .lm-ann-in {
+  font-weight: var(--weight-medium);
+}
+:root[data-skin="editorial"] .lm-root:not([data-embed]) a.ed-ann-link {
+  color: var(--accent);
+}

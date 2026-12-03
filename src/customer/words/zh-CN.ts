@@ -416,6 +416,16 @@ export const WORDS: Words = {
   exTitle: "此链接已过期——请查找您的预约",
   exSub: "您的预约仍然有效。请用预约代码和电子邮件查找。",
 
+  // the announcement, and the skin's preview
+  annLabel: "公告",
+  previewBadge: "预览：未上线",
+  previewLine: "未保存的外观，仅在此标签页中显示。客人看到的仍是线上的外观。",
+  previewLive: "上线",
+  previewSaving: "正在上线…",
+  previewSaved: "已上线，客人现在就能看到。",
+  previewFailed: "无法上线。请在前台重试。",
+  previewClose: "关闭预览",
+
   // in a frame
   frameSignIn: "登录",
   frameFind: "查找您的预约",

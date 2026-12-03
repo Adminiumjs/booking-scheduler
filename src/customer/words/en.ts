@@ -419,6 +419,16 @@ export const EN = {
   exTitle: "This link has expired — find your booking",
   exSub: "Your booking is still there. Find it with your booking code and e-mail.",
 
+  // the announcement, and the skin's preview
+  annLabel: "Announcement",
+  previewBadge: "Preview: not live",
+  previewLine: "Your unsaved skin, in this tab only. Guests still see the live one.",
+  previewLive: "Make it live",
+  previewSaving: "Making it live…",
+  previewSaved: "It is live. Guests see it now.",
+  previewFailed: "It could not be made live. Try again from the desk.",
+  previewClose: "Close preview",
+
   // in a frame
   frameSignIn: "Sign in",
   frameFind: "Find your booking",

@@ -20,6 +20,56 @@ export function To({ link, className, children, label, style }: { link: Link; cl
   );
 }
 
+/**
+ * A link the page checked (`theme.ts`): one of the studio's pages by its route id, through the page's own `A`, or an
+ * `https:` or `mailto:` address as it is. A route id the page doesn't know draws its words with no link.
+ */
+export function Target({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
+  const named = className === undefined ? {} : { className };
+  if (/^(https|mailto):/i.test(to)) {
+    return (
+      <a href={to} {...named} {...(to.startsWith("https:") ? { rel: "noopener noreferrer" } : {})}>
+        {children}
+      </a>
+    );
+  }
+  const path = pathOfRoute(to);
+  return path === null ? (
+    <span {...named}>{children}</span>
+  ) : (
+    <A to={path} {...named}>
+      {children}
+    </A>
+  );
+}
+
+/**
+ * The studio's own footer lines (Settings › Skin): its contact lines, then its pages elsewhere, each skin in its own
+ * classes. Nothing at all while it has set none, so a footer draws as it always did.
+ */
+export function OwnLines({ contact, social, textClass, linkClass }: { contact: readonly string[]; social: readonly { label: string; to: string }[]; textClass: string; linkClass: string }) {
+  return (
+    <>
+      {contact.length === 0 ? null : (
+        <p className={`${textClass} lm-own-lines`}>
+          <Lines lines={contact} />
+        </p>
+      )}
+      {social.length === 0 ? null : (
+        <ul className="lm-social">
+          {social.map((link) => (
+            <li key={`${link.label} ${link.to}`}>
+              <Target to={link.to} className={linkClass}>
+                {link.label}
+              </Target>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 /** A route id (`book:<service>`) as the page's address. */
 export const pathOf = (to: string, or = "/"): string => pathOfRoute(to) ?? or;
 

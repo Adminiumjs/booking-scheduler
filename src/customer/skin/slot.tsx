@@ -27,6 +27,7 @@ import { STUDIO } from "./studio.tsx";
 
 /** Each slot's own words, from the page's words. */
 export const WORDS: { [K in SlotId]: (t: T) => SlotProps[K]["t"] } = {
+  announcement: (t) => ({ label: t("annLabel") }),
   header: () => ({}),
   footer: (t) => ({ hours: t("fHours"), contact: t("fContact"), closed: t("closedDay"), nav: t("footerNav") }),
   "home.hero": (t) => ({ book: t("bookNow"), services: t("seeServices") }),

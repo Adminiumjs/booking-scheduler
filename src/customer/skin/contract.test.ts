@@ -46,7 +46,7 @@ describe("the guest pages' skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.0", "1.1"]);
+    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.1", "1.1"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -129,7 +129,19 @@ describe("the guest pages' skin contract", () => {
     expect(contract.guards).toEqual(["[data-kit-band]", "main#lm-main"]);
     expect(Object.keys(contract.slots)).not.toContain("legal");
     expect(Object.keys(contract.hosts)).not.toContain("legal");
-    expect(Object.keys(contract.slots)).not.toContain("announcement");
+  });
+
+  it("adds the announcement and the footer's own lines in 1.1, and draws neither on a rules screen nor in a frame from a skin", () => {
+    // One line of the studio's words and its checked link; a package's drawing of it never on a rules screen.
+    expect(contract.slots["announcement"]?.props).toEqual({ text: { kind: "text" }, link: { kind: "object", props: { label: { kind: "text" }, to: { kind: "target" } }, optional: true } });
+    expect(contract.slots["announcement"]?.words).toEqual(["label"]);
+    expect(contract.rulesSlots).toEqual(["header", "footer"]);
+    expect(contract.slots["footer"]!.props["contact"]).toEqual({ kind: "list", of: { kind: "text" }, optional: true });
+    expect(contract.slots["footer"]!.props["social"]!.of!.props!["to"]).toEqual({ kind: "target" });
+    // 1.0, as released, has neither: a package written for it keeps working (the kit's additive check, below).
+    const released = read("skin-contracts/1.0.json") as SkinContract;
+    expect(Object.keys(released.slots)).not.toContain("announcement");
+    expect(Object.keys(released.slots["footer"]!.props)).not.toContain("contact");
   });
 
   it("shows pages at /pages/, as kit 1.1 reads it", () => {
@@ -170,6 +182,16 @@ describe("the guest pages' skin contract", () => {
     }
   });
 
+  it("lets a skin for 1.1 draw the announcement and the footer's own lines, which 1.0 never offered", () => {
+    const files = (read("skins/fernlight/manifest.json") as { addOn: { skin: { assets: string[] } } }).addOn.skin.assets;
+    const skin = structuredClone(read("skins/fernlight/skin.json")) as { of: { app: string; contract: string }; slots: Record<string, unknown> };
+    skin.of = { app: "bookings", contract: "1.1" };
+    skin.slots["announcement"] = { t: "stack", cls: "ann", c: [{ t: "text", inline: true, text: "{text}" }, { t: "link", when: "link", to: "{link.to}", text: "{link.label}" }] };
+    (skin.slots["footer"] as { c: unknown[] }).c.push({ t: "stack", tag: "ul", each: "social", item: { t: "stack", tag: "li", c: [{ t: "link", to: "{item.to}", text: "{item.label}" }] } });
+    expect(checkSkin(contract, skin, files).problems).toEqual([]);
+    expect(checkSkin(read("skin-contracts/1.0.json") as SkinContract, skin, files).ok).toBe(false);
+  });
+
   it("is released as it is, and only adds within a major", () => {
     expect(read(`skin-contracts/${contract.contract}.json`)).toEqual(contract);
     for (const file of readdirSync(join(root, "skin-contracts"))) {
@@ -183,6 +205,6 @@ describe("the guest pages' skin contract", () => {
     expect(SKIN_CONTRACT).toBe(contract.contract);
     expect(manifest.frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: contract.contract });
     expect(manifest.frontends.find((f) => f.side === "staff")?.skin).toBeUndefined();
-    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.0" });
+    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.1" });
   });
 });

@@ -25,7 +25,7 @@ import { Icon } from "../../parts.tsx";
 import { Host } from "../../skin/hosts.tsx";
 import type { ReviewItem, SlotId, SlotProps } from "../../skin/props.ts";
 import { Slot } from "../../skin/slot.tsx";
-import { Lines, Logo, pathOf, SeeServices, StarRow, To } from "../parts.tsx";
+import { Lines, Logo, OwnLines, pathOf, SeeServices, StarRow, Target, To } from "../parts.tsx";
 
 export { EDITORIAL_LOOK } from "../looks.ts";
 
@@ -52,7 +52,23 @@ function Header({ brand }: SlotProps["header"]) {
   );
 }
 
-function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps["footer"]) {
+/** The studio's one line, on the page's own ground, under a rule: no `data-on`, the focus ring is the page's own. */
+function Announcement({ text, link, t }: SlotProps["announcement"]) {
+  return (
+    <div className="lm-ann ed-ann" role="region" aria-label={t.label}>
+      <p className="lm-ann-in">
+        <span>{text}</span>
+        {link === null ? null : (
+          <Target to={link.to} className="lm-ann-link ed-ann-link">
+            {link.label}
+          </Target>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function Footer({ brand, address, hours, email, emailText, links, contact, social, t }: SlotProps["footer"]) {
   return (
     <footer className="lm-footer ed-footer">
       <div className="ed-footer-in">
@@ -70,6 +86,7 @@ function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps
               {emailText}
             </a>
           )}
+          <OwnLines contact={contact} social={social} textClass="ed-foot-address" linkClass="ed-foot-mail" />
         </div>
         <div className="ed-foot-col">
           <h2 className="ed-foot-h">{t.hours}</h2>
@@ -325,6 +342,7 @@ function ReviewCard({ item }: SlotProps["review.card"]) {
 
 /** Editorial's drawing of each slot it draws; the rest are Studio's. */
 export const EDITORIAL: { [K in SlotId]?: ComponentType<SlotProps[K]> } = {
+  announcement: Announcement,
   header: Header,
   footer: Footer,
   "home.hero": Hero,

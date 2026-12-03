@@ -12,9 +12,9 @@ import { applyBrand } from "./brand.ts";
 import { FrameLegal, LegalBand } from "./legal.tsx";
 import { ConfirmSheet, Icon } from "./parts.tsx";
 import { isRulesScreen, LumenSkin } from "./skin/kit.tsx";
-import { useWornSkin } from "./skins/index.ts";
+import { skinFor, useWornSkin } from "./skins/index.ts";
 import { useWornLook } from "./worn.ts";
-import { FooterPoint, HeaderPoint } from "./skin/points.tsx";
+import { AnnouncementPoint, FooterPoint, HeaderPoint } from "./skin/points.tsx";
 
 /** A frame's own small foot, a landmark of its own: the frame draws no footer, and the legal links must be found. */
 function FrameFoot() {
@@ -75,7 +75,10 @@ export function Shell({ children }: { children: ReactNode }) {
               {t("skipToContent")}
             </a>
           ) : null}
+          {/* The studio's announcement, above the header or, in a skin that sets it there, below; never in a frame. */}
+          {frame === null && skinFor(worn.skin).announcement !== "below" ? <AnnouncementPoint /> : null}
           {frame === null ? <HeaderPoint /> : null}
+          {frame === null && skinFor(worn.skin).announcement === "below" ? <AnnouncementPoint /> : null}
           {main}
           {frame === null ? (
             <>

@@ -416,6 +416,16 @@ export const WORDS: Words = {
   exTitle: "Dette link er udløbet – find din booking",
   exSub: "Din booking er der stadig. Find den med din bookingkode og e-mail.",
 
+  // the announcement, and the skin's preview
+  annLabel: "Meddelelse",
+  previewBadge: "Forhåndsvisning: ikke live",
+  previewLine: "Dit ikke-gemte skin, kun i denne fane. Gæsterne ser stadig det aktuelle.",
+  previewLive: "Gør det live",
+  previewSaving: "Gør det live…",
+  previewSaved: "Det er live. Gæsterne ser det nu.",
+  previewFailed: "Det kunne ikke gøres live. Prøv igen fra skranken.",
+  previewClose: "Luk forhåndsvisning",
+
   // in a frame
   frameSignIn: "Log ind",
   frameFind: "Find din booking",

@@ -21,8 +21,10 @@
  *     header and footer, so a frame draws the page's own structure, with no slot,
  *     in the tokens only (`slot.tsx`).
  *
- * Not yet a slot: the announcement. Bookings has no announcement to show
- * today; the slot comes with the owner's setting for it (the theme layer).
+ * The announcement (contract 1.1): one line of the owner's plain words and an
+ * optional link the page checked, set in the desk's Settings › Skin, drawn by
+ * the page on every screen but in a frame. On a rules screen a skin package's
+ * drawing of it is not used: the page draws its own there.
  *
  * Prop kinds, as the kit names them (`@adminiumjs/skin-kit`'s `Picture`,
  * `Figure`, `Link`, `Rich`):
@@ -99,6 +101,13 @@ export interface ReviewItem {
 }
 
 export interface SlotProps {
+  /** One line of the studio's own words, and its link: a page of the studio's (a route id), or an `https:` or `mailto:` address. */
+  announcement: {
+    text: string;
+    /** The link's words and its target, checked by the page (`theme.ts`); null when it has none. */
+    link: { label: string; to: string } | null;
+    t: Words<"label">;
+  };
   header: {
     brand: { name: string; logo: Image; tagline: string | null };
     t: Words<never>;
@@ -117,6 +126,10 @@ export interface SlotProps {
     links: Link[];
     /** The legal band's links, read-only: a footer may repeat them; the band is drawn after it all the same. */
     legal: Link[];
+    /** The studio's own lines (Settings › Skin), plain words, at most four (1.1). */
+    contact: string[];
+    /** The studio's pages elsewhere (Settings › Skin): a network's name and its `https:` address, at most six (1.1). */
+    social: { label: string; to: string }[];
     t: Words<"hours" | "contact" | "closed" | "nav">;
   };
   "home.hero": {
@@ -203,7 +216,7 @@ export interface SlotProps {
 
 export type SlotId = keyof SlotProps;
 
-export const SLOT_IDS = ["header", "footer", "home.hero", "home.services", "service.card", "home.team", "home.visit", "home.reviews", "review.card", "page.text"] as const satisfies readonly SlotId[];
+export const SLOT_IDS = ["announcement", "header", "footer", "home.hero", "home.services", "service.card", "home.team", "home.visit", "home.reviews", "review.card", "page.text"] as const satisfies readonly SlotId[];
 
 /** Slots a list in another slot may draw for each element (`@service.card`, `@review.card`). */
 export const REUSABLE: readonly SlotId[] = ["service.card", "review.card"];
@@ -241,8 +254,9 @@ export const FREE_SCREENS = ["home", "reviews", "help"] as const satisfies reado
  * `tint` is Studio's alone (no kit kind holds a colour).
  */
 export const SLOT_PROPS = {
+  announcement: ["text", "link"],
   header: ["brand"],
-  footer: ["brand", "address", "hours", "email", "emailText", "links", "legal"],
+  footer: ["brand", "address", "hours", "email", "emailText", "links", "legal", "contact", "social"],
   "home.hero": ["name", "lead", "emphasis", "tagline", "address", "today"],
   "home.services": ["groups", "packs"],
   "service.card": ["item"],

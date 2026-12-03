@@ -688,3 +688,14 @@
   font-size: var(--text-md);
   color: var(--fg-muted);
 }
+
+/* The studio's one line, below the header: the terracotta's words on the page's own ground (comp `[data-skin=arch] .lm-ann`). */
+:root[data-skin="arch"] .lm-root:not([data-embed]) .ar-ann {
+  background: transparent;
+  color: var(--warn);
+  padding-block: 9px;
+  border-block-end: 1px solid var(--border);
+}
+:root[data-skin="arch"] .lm-root:not([data-embed]) a.ar-ann-link {
+  color: var(--warn);
+}

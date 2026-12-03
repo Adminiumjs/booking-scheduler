@@ -68,10 +68,15 @@ describe("what each skin draws", () => {
   for (const id of ["soft", "editorial", "arch"] as const) {
     it(`${id} draws every slot of the home page and the chrome, never the help page's text`, () => {
       const drawn = Object.keys(skinFor(id).drawings).sort();
-      expect(drawn).toEqual(SLOT_IDS.filter((s) => s !== "page.text").sort());
+      // Soft draws the announcement as Studio does, on the second accent; Editorial and Arch on the page's ground.
+      expect(drawn).toEqual(SLOT_IDS.filter((s) => s !== "page.text" && (s !== "announcement" || id !== "soft")).sort());
       expect(skinFor(id).sheet).toBeTypeOf("function");
     });
   }
+
+  it("draws the announcement above the header, but for Arch, below it (its comp)", () => {
+    expect(SKIN_IDS.map((id) => skinFor(id).announcement ?? "above")).toEqual(["above", "above", "above", "below"]);
+  });
 });
 
 describe("the skins' sheets", () => {

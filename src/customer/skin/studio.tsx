@@ -16,6 +16,7 @@ import { Host } from "./hosts.tsx";
 import type { Image, Link, ReviewItem, SlotId, SlotProps } from "./props.ts";
 import { pathOfRoute } from "./routes.ts";
 import { Slot } from "./slot.tsx";
+import { OwnLines, Target } from "../skins/parts.tsx";
 
 /** A route id's link, as the page's own `A`. */
 function To({ link, className, style }: { link: Link; className?: string; style?: CSSProperties }) {
@@ -57,7 +58,7 @@ function Header({ brand }: SlotProps["header"]) {
   );
 }
 
-function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps["footer"]) {
+function Footer({ brand, address, hours, email, emailText, links, contact, social, t }: SlotProps["footer"]) {
   return (
     <footer className="lm-footer">
       <div className="lm-footer-in">
@@ -93,6 +94,7 @@ function Footer({ brand, address, hours, email, emailText, links, t }: SlotProps
               {emailText}
             </a>
           )}
+          <OwnLines contact={contact} social={social} textClass="lm-muted lm-foot-text" linkClass="lm-foot-link" />
         </div>
         <nav aria-label={t.nav} className="lm-foot-col" style={{ gap: 2 }}>
           {links.map((link) => (
@@ -435,8 +437,25 @@ function PageText({ title, intro, body, email, emailText, t }: SlotProps["page.t
   );
 }
 
+/** The studio's one line, on the second accent, above the header (`data-on`: the ground it is drawn on, for the focus ring). */
+function Announcement({ text, link, t }: SlotProps["announcement"]) {
+  return (
+    <div className="lm-ann" role="region" aria-label={t.label} data-on="accent-2">
+      <p className="lm-ann-in">
+        <span>{text}</span>
+        {link === null ? null : (
+          <Target to={link.to} className="lm-ann-link">
+            {link.label}
+          </Target>
+        )}
+      </p>
+    </div>
+  );
+}
+
 /** Studio's drawing of each slot. */
 export const STUDIO: { [K in SlotId]: ComponentType<SlotProps[K]> } = {
+  announcement: Announcement,
   header: Header,
   footer: Footer,
   "home.hero": Hero,

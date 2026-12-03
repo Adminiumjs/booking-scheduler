@@ -18,6 +18,7 @@ import { iconName } from "../parts.tsx";
 import type { Image, Link, ReviewItem, ServiceItem, SlotProps, StarCount } from "./props.ts";
 import { bookRoute, FIXED_ROUTES } from "./routes.ts";
 import { Slot } from "./slot.tsx";
+import { announcementOf, contactLinesOf, footerLinksOf } from "../theme.ts";
 import { useTint } from "../worn.ts";
 
 const WEEK: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -94,9 +95,18 @@ export function FooterPoint() {
         emailText: studio.email,
         links,
         legal,
+        contact: contactLinesOf(s["footer_contact"]),
+        social: footerLinksOf(s["footer_links"]).map((link) => ({ label: link.network, to: link.to })),
       }}
     />
   );
+}
+
+/** The studio's one line and its link (Settings › Skin), or nothing while it has none or it is switched off. */
+export function AnnouncementPoint() {
+  const { studio } = useApp();
+  const announcement = announcementOf(studio.rows.settings);
+  return announcement === null ? null : <Slot id="announcement" props={announcement} />;
 }
 
 /** The studio's name split for a look that sets its last word apart: "Lumen" and "Studio". */
