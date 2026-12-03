@@ -82,8 +82,8 @@ function Thumb({ skin, draft, name, onPick }: { skin: SkinId; draft: SkinDraft; 
   const checked = draft.skin === skin;
   return (
     <label className="lm-skin-thumb" data-checked={checked || undefined}>
-      <input type="radio" name="lm-skin-pick" className="lm-skin-radio" checked={checked} onChange={onPick} />
-      <svg className="lm-skin-pic" viewBox="0 0 160 96" aria-hidden="true" focusable="false">
+      {/* A picture laid out left to right in any language: its words sit where its boxes are. */}
+      <svg className="lm-skin-pic" viewBox="0 0 160 96" direction="ltr" aria-hidden="true" focusable="false">
         <rect width="160" height="96" fill={tk["--bg"]} />
         <rect width="160" height="8" fill={tk["--accent-2"]} />
         <text x="8" y="22" fill={tk["--fg"]} fontFamily={heading} fontSize="10">
@@ -98,7 +98,10 @@ function Thumb({ skin, draft, name, onPick }: { skin: SkinId; draft: SkinDraft; 
         <rect x="83.5" y="64.5" width="68" height="24" rx={radius} fill={tk["--surface"]} stroke={line} />
         <rect x="16" y="72" width="30" height="8" rx={Math.min(radius, 4)} fill={tk["--accent"]} />
       </svg>
-      <span className="lm-skin-thumb-name">{t(NAME[skin])}</span>
+      <span className="lm-skin-thumb-head">
+        <input type="radio" name="lm-skin-pick" className="lm-skin-radio" checked={checked} onChange={onPick} />
+        <span className="lm-skin-thumb-name">{t(NAME[skin])}</span>
+      </span>
       <span className="lm-skin-thumb-note">{t(NOTE[skin])}</span>
     </label>
   );

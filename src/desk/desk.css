@@ -2485,7 +2485,6 @@ span.lm-chip {
   gap: 12px;
 }
 .lm-skin-thumb {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2503,11 +2502,14 @@ span.lm-chip {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* The radio itself stays in the page for the keyboard and the screen reader; the card is what shows it. */
+.lm-skin-thumb-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 4px;
+}
 .lm-skin-radio {
-  position: absolute;
-  inset-block-start: 14px;
-  inset-inline-end: 14px;
+  flex-shrink: 0;
   width: 18px;
   height: 18px;
   margin: 0;
@@ -2637,9 +2639,6 @@ span.lm-chip {
 .lm-skin-corner:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-.lm-skin-corner .lm-skin-radio {
-  position: static;
 }
 .lm-skin-corner-mark {
   width: 28px;
