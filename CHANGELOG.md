@@ -69,6 +69,26 @@ advice: have the wording read by someone who knows your country's law.
 - A skin package written for Bookings may now draw the announcement and the footer's own lines (skin contract 1.1);
   one written for 1.0 keeps working.
 
+**Your Landing pages on the booking page**
+
+- With the **Landing pages** add-on attached to Bookings and switched on (**Studio → Add-ons**), every live page you
+  made there shows on your booking page at `/pages/<its address>`, inside your header and footer and in your skin. The
+  menu and the footer name each one. A draft, or a page you switched off, is not shown: its address is the booking
+  page's own "this page isn't here". Forms and the page's own footer and cookie banner are left out there.
+- A skin package's own pages show the same way; where one of your Landing pages has the same address, yours wins.
+- Without the add-on nothing changes.
+
+**Several customer pages (customer surfaces)**
+
+- If you add customer surfaces to Bookings in Studio (a page for signed-in customers, one for the customers you invite,
+  or one you switch off), the booking page now says so to the visitor instead of "not connected": **"Sign in to
+  book"** with the sign-in, **"Ask the studio to invite you"** with your e-mail and a way to sign in with another
+  address, or **"These booking pages are closed"**. Your legal pages and **Cancel a contract** stay open on every one,
+  with no sign-in.
+- A sign-in link or code meant for another of your surfaces, used on this one, is refused without being used up and
+  takes the customer to the right one, where the same link works.
+- The link in Adminium's sign-in e-mail now opens the booking page's sign-in.
+
 ## 0.2.2
 
 Bookings 0.2.2 brings the legal duties of selling bookings, gift cards and packs online to consumers in the EU into
