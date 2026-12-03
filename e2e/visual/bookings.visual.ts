@@ -210,6 +210,55 @@ async function withdrawFilled(page: Page): Promise<void> {
   await expect(page.locator("#lm-wd-h")).toBeVisible();
 }
 
+// ── what the owner does in Settings › Skin (`src/desk/screens/Skin.tsx`) ────
+
+/** The desk's Settings › Skin, as the owner opens it: the card's "settings", then the tab (second, in any language). */
+async function skinPane(page: Page): Promise<void> {
+  await go(page, "settings");
+  await page.locator('[role="tab"]').nth(1).click();
+  await expect(page.locator(".lm-skin-bar")).toBeVisible();
+}
+
+/** "Make it live", and the pane says everything is live. */
+async function makeLive(page: Page): Promise<void> {
+  await page.locator(".lm-skin-bar .lm-btn--primary").click();
+  await expect(page.locator('.lm-skin-bar[data-tone="pos"]')).toBeVisible();
+}
+
+/** The studio's announcement, linked to its gift cards, made live; then the guest's home page. */
+async function announced(page: Page): Promise<void> {
+  await skinPane(page);
+  await page.locator("#lm-skin-ann-text").fill("Gift cards for any service, sent by e-mail the same day.");
+  await page.locator("#lm-skin-ann-link").selectOption("gift-cards");
+  await page.locator("#lm-skin-ann-label").fill("Gift cards");
+  await makeLive(page);
+  await go(page, "page");
+}
+
+/** The owner's own theme over the skin, typed as the owner types it, made live; then the guest's home page. */
+async function ownerTheme(page: Page): Promise<void> {
+  await skinPane(page);
+  // Colours: a raspberry accent, a cream page (a dark brown one at night), and one too light to read under the text.
+  await page.locator("#lm-skin-c-accent-light").fill("#b4235a");
+  await page.locator("#lm-skin-c-bg-light").fill("#fbf3e8");
+  await page.locator("#lm-skin-c-surface-light").fill("#fffaf3");
+  await page.locator("#lm-skin-c-bg-dark").fill("#1a1410");
+  await page.locator("#lm-skin-c-accent2-light").fill("#ffe14d");
+  // Serif headings, round corners.
+  await page.locator("#lm-skin-face-heading").selectOption("serif");
+  await page.locator(".lm-skin-corner input").nth(3).check();
+  // "Visit us" first, the team hidden.
+  for (let i = 0; i < 3; i += 1) await page.locator("#lm-skin-sec-visit-up").click();
+  await page.locator('[aria-labelledby="lm-skin-sec-team-name"]').click();
+  // The footer's own line and a link elsewhere.
+  await page.locator(".lm-skin-add").first().click();
+  await page.locator('.lm-skin-rowfield input[dir="auto"]').first().fill("Ring the bell at the blue door");
+  await page.locator(".lm-skin-add").nth(1).click();
+  await page.locator('.lm-skin-rowfield input[placeholder="https://"]').first().fill("https://instagram.com/lumenstudio");
+  await makeLive(page);
+  await go(page, "page");
+}
+
 // ── the states ──────────────────────────────────────────────────────────────
 
 interface State {
@@ -384,6 +433,22 @@ const STATES: State[] = [
     more: [PHONE],
   },
 
+  // The owner's theme over the skin (Settings › Skin, made live): the announcement, and colours, faces, corners,
+  // the home page's sections and the footer's own lines; and the pane's Preview, the guest pages under it.
+  { id: "announcement", drive: announced, proof: '[data-slot="announcement"] a', more: [PHONE_DARK, PHONE_AR] },
+  { id: "owner-theme", drive: ownerTheme, proof: '[data-slot="home.visit"]', more: [DARK, PHONE] },
+  {
+    id: "preview",
+    drive: async (p) => {
+      await skinPane(p);
+      await p.locator('input[name="lm-skin-pick"]').nth(3).check();
+      await p.locator("#lm-skin-ann-text").fill("Open late every Thursday until nine.");
+      await p.locator(".lm-skin-bar .lm-btn").first().click();
+    },
+    proof: ".lm-preview",
+    more: [PHONE_AR],
+  },
+
   // What no page is.
   { id: "not-found", drive: (p) => go(p, "404"), proof: "#lm-main" },
   { id: "expired", drive: (p) => nav(p, "/expired"), proof: "#lm-main" },
@@ -415,7 +480,7 @@ const STATES: State[] = [
 ];
 
 /** The states on a free screen, where a skin may draw in the page itself: the home page, the reviews, help. */
-const FREE_SCREENS = new Set(["home", "legal-band", "menu", "reviews", "help"]);
+const FREE_SCREENS = new Set(["home", "legal-band", "menu", "reviews", "help", "announcement", "owner-theme", "preview"]);
 
 /**
  * EACH BUILT-IN SKIN'S REDUCED TABLE (plan 84 §7.3, Q13; V24), the same for Soft, Editorial and Arch, about 34 shots
@@ -445,6 +510,50 @@ const SKIN_TABLE: { id: string; looks: Look[] }[] = [
   { id: "packs-buy", looks: [BASE, PHONE_DARK] },
   { id: "withdraw", looks: [BASE, PHONE_DARK] },
   { id: "terms", looks: [BASE, PHONE_DARK] },
+  // A4: the skin's own drawing of the announcement (Arch's below the header), and the owner's theme held over it.
+  { id: "announcement", looks: [BASE] },
+  { id: "owner-theme", looks: [BASE] },
+];
+
+/**
+ * THE DESK'S SETTINGS › SKIN (A4, comp P7 C): the owner's skin pane, untouched, with changes, and with fields that
+ * can't be saved (the bar names them, "Make it live" off). Shot as the viewport shows it; axe sweeps the pane itself
+ * (the tab's panel), with the same two rules on.
+ */
+interface DeskState {
+  id: string;
+  drive: (page: Page) => Promise<void>;
+  proof: string;
+  looks: Look[];
+  at?: string;
+}
+
+const DESK_STATES: DeskState[] = [
+  { id: "skin-pane", drive: skinPane, proof: ".lm-skin-thumbs", looks: [BASE, DARK, PHONE, PHONE_AR] },
+  {
+    id: "skin-pane-changed",
+    drive: async (p) => {
+      await skinPane(p);
+      await p.locator('input[name="lm-skin-pick"]').nth(2).check();
+      // A dark grey page under Editorial's dark words: "Shown as …" a nearby colour that reads.
+      await p.locator("#lm-skin-c-bg-light").fill("#444444");
+      await p.locator("#lm-skin-c-accent-light").fill("#ffd60a");
+    },
+    proof: "#lm-skin-c-bg-light-msg",
+    at: ".lm-skin-crow",
+    looks: [BASE, DARK],
+  },
+  {
+    id: "skin-pane-problems",
+    drive: async (p) => {
+      await skinPane(p);
+      await p.locator("#lm-skin-c-accent-dark").fill("teal");
+      await p.locator(".lm-skin-add").nth(1).click();
+      await p.locator('.lm-skin-rowfield input[placeholder="https://"]').first().fill("instagram.com/lumen");
+    },
+    proof: '.lm-skin-bar[data-tone="danger"]',
+    looks: [BASE, PHONE],
+  },
 ];
 
 // ── axe ─────────────────────────────────────────────────────────────────────
@@ -567,5 +676,47 @@ for (const skin of SKINS) {
       if (state === undefined) throw new Error(`no state ${row.id}`);
       for (const l of row.looks) shoot(state, l, skin);
     }
+  });
+}
+
+/** One of the desk's states in one look: shot, its pane swept by axe. */
+function shootDesk(state: DeskState, l: Look): void {
+  const name = `${state.id}--${l.theme}-${String(l.width)}-${l.lang}`;
+  test(name, async ({ page }, info) => {
+    const outside: string[] = [];
+    page.on("request", (r) => {
+      const url = new URL(r.url());
+      if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
+    });
+    await open(page, l);
+    await state.drive(page);
+    await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(async (at) => {
+      await document.fonts.ready;
+      (document.activeElement as HTMLElement | null)?.blur();
+      if (at === null) document.querySelector(".lm-main, main")?.scrollTo(0, 0);
+      else document.querySelector(at)?.scrollIntoView({ block: "center" });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, state.at ?? null);
+    await expect(page).toHaveScreenshot(`${name}.png`);
+
+    const result = await new AxeBuilder({ page })
+      .include('[role="tabpanel"]')
+      .withTags(TAGS)
+      .options({ rules: { "color-contrast": { enabled: true }, "target-size": { enabled: true } } })
+      .analyze();
+    const found = result.violations.flatMap((v) => v.nodes.map((n) => `${v.id} (${v.impact ?? "?"}): ${n.target.join(" ")}`));
+    await info.attach("axe.json", { body: JSON.stringify(result.violations, null, 2), contentType: "application/json" });
+    const looked = new Set([...result.passes, ...result.violations, ...result.incomplete].map((r) => r.id));
+    for (const rule of MUST_RUN) expect(looked.has(rule), `${rule} never ran`).toBe(true);
+    expect(found, `${name}: axe found violations in the skin pane`).toEqual([]);
+    expect(outside, "the page reached outside the static server").toEqual([]);
+  });
+}
+
+for (const state of DESK_STATES) {
+  test.describe(state.id, () => {
+    for (const l of state.looks) shootDesk(state, l);
   });
 }
