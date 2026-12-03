@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 
 import { A, useApp } from "../app.tsx";
 import { Icon, useTrap } from "../parts.tsx";
+import { shownSections, type HomeSection } from "../theme.ts";
 import type { Word } from "../words/index.ts";
 import { keyOf } from "../../browser-keys.ts";
 import type { HostId } from "./props.ts";
@@ -26,6 +27,21 @@ const NAV: { word: Word; to: string }[] = [
 
 /** The home page's slot each of the nav's parts is. */
 const PART_SLOTS: Readonly<Record<string, string>> = { services: "home.services", team: "home.team", find: "home.visit" };
+/** The home page's section each of the nav's parts is (`theme.ts`). */
+const PART_SECTIONS: Readonly<Record<string, HomeSection>> = { services: "services", team: "team", find: "visit" };
+
+/**
+ * The nav's links, but for a part of the home page the studio hides (Settings › Skin): a link to a section that isn't
+ * drawn would lead nowhere. A frame draws every section (`Home.tsx`), so its nav (it has none) is not asked.
+ */
+function useNav(): typeof NAV {
+  const { studio } = useApp();
+  const shown = shownSections(studio.rows.settings["home_sections"]);
+  return NAV.filter((n) => {
+    const section = PART_SECTIONS[n.to.split("#")[1] ?? ""];
+    return section === undefined || shown.includes(section);
+  });
+}
 
 /**
  * A part of the home page by its name (`team`): Studio's section, or, while a skin draws that slot, the skin's own
@@ -47,10 +63,11 @@ function goToPart(to: string, go: (path: string) => void, onHome: boolean) {
 
 function NavHost() {
   const { t, route, go } = useApp();
+  const nav = useNav();
   const screenOf: Record<string, string> = { "/reviews": "reviews", "/gift-cards": "giftCards" };
   return (
     <nav aria-label={t("mainNav")} className="lm-nav">
-      {NAV.map((n) => (
+      {nav.map((n) => (
         <A
           key={n.word}
           to={n.to.split("#")[0]!}
@@ -138,6 +155,7 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
   const { t, go, route } = useApp();
   const account = useAccount();
   const box = useTrap(onClose);
+  const nav = useNav();
   const ICON: Partial<Record<Word, string>> = { navServices: "sparkles", navTeam: "users", navReviews: "star", navGifts: "gift", navFind: "map-pin" };
   return (
     <div className="lm-scrim" onClick={onClose}>
@@ -149,7 +167,7 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <nav>
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <A
               key={n.word}
               to={n.to.split("#")[0]!}
