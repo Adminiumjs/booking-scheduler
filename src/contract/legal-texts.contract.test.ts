@@ -251,9 +251,8 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           }
           const before = (await stand.rows("purchases")).length;
           const error = await buyCard(stale, "Three").catch((e: unknown) => e as { code?: string; status?: number });
-          // Adminium says LEGAL_VERSION_MOVED; the public client of 0.3.86 hands an unknown code on as an upstream
-          // failure, with the status and the newest number kept, which the page reads as the moved version.
-          expect([(error as { status?: number }).status, (error as { params?: Record<string, unknown> }).params?.["latest"]]).toEqual([409, 3]);
+          // Adminium says LEGAL_VERSION_MOVED, and the public client names it with the newest number (0.3.87).
+          expect([(error as { code?: string }).code, (error as { status?: number }).status, (error as { legalVersionMoved?: unknown }).legalVersionMoved]).toEqual(["LEGAL_VERSION_MOVED", 409, { latest: 3 }]);
           expect(refusalOf(error, false)).toBe("terms-moved");
           expect((await stand.rows("purchases")).length).toBe(before);
           expect((await stale.rereadLegal())?.version).toBe(3);

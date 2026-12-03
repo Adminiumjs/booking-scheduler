@@ -523,7 +523,7 @@ export class LumenDoor {
    */
   legalTexts(fresh = false): Promise<LegalTexts | null> {
     if (fresh || this.legal$ === null) {
-      this.legal$ = this.raw<unknown>(this.client, this.served.publishableKey, "/api/v1/public/legal").then(legalTextsOf, () => null);
+      this.legal$ = this.client.legal().then((data) => legalTextsOf({ data }), () => null);
     }
     return this.legal$;
   }
@@ -534,15 +534,12 @@ export class LumenDoor {
     return this.legalTexts(true);
   }
 
-  /** The key's `/public/config` as Adminium wrote it: the client keeps only the config's words it knows, and not `legal`. */
-  private rawConfig$: Promise<Record<string, string> | null> | null = null;
+  /** Where the key's `/public/config` says a create sends the version, by ref (the client's typed `legal`, 0.3.87). */
   private legalByRef(): Promise<Record<string, string> | null> {
-    type Said = { legal?: { legalVersion?: Record<string, string> } };
-    this.rawConfig$ ??= this.raw<{ data?: Said } & Said>(this.client, this.served.publishableKey, "/api/v1/public/config").then(
-      (config) => (config.data ?? config).legal?.legalVersion ?? null,
+    return this.client.config().then(
+      (config) => config.legal?.legalVersion ?? null,
       () => null,
     );
-    return this.rawConfig$;
   }
 
   /**

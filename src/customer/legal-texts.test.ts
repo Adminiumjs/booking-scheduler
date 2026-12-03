@@ -87,10 +87,11 @@ describe("the version a create sends", () => {
       if (url.endsWith("/api/v1/public/legal")) return answer(ANSWER);
       return answer({});
     };
-    const make = (extra: Partial<Served>) => {
+    const make = (extra: Partial<Served>, byRef?: Record<string, string>) => {
       const door = new LumenDoor({ baseUrl: "http://127.0.0.1:1", publishableKey: "adm_pub_test", ...extra }, { fetch: fetcher });
       vi.spyOn(door, "refs").mockResolvedValue({ doors: { studio: "bookings_bookings", money: "bookings_bookings_2", off: "bookings_bookings_3" } } as never);
-      vi.spyOn(door.client, "config").mockResolvedValue({ refs: { bookings_bookings: { writable: ["name", "legal_version"], actions: ["create"] } } } as never);
+      const legal = byRef === undefined ? {} : { legal: { scope: "inst_1", version: 3, legalVersion: byRef } };
+      vi.spyOn(door.client, "config").mockResolvedValue({ refs: { bookings_bookings: { writable: ["name", "legal_version"], actions: ["create"] } }, ...legal } as never);
       const sent: Record<string, unknown>[] = [];
       vi.spyOn(door.client, "createTree").mockImplementation(async (_ref, body) => {
         sent.push((body as { values: Record<string, unknown> }).values);
@@ -101,22 +102,26 @@ describe("the version a create sends", () => {
     const updated = make({ legal: served });
     await updated.door.book("studio", { name: "Ana", email: "ana@example.com" } as never, "key-1");
     expect(updated.sent[0]?.["legal_version"]).toBe("3");
+    // A build with its own keys: the key's config names the column by the door's ref.
+    const byRef = make({}, { bookings_bookings: "legal_version" });
+    await byRef.door.book("studio", { name: "Ana", email: "ana@example.com" } as never, "key-2");
+    expect(byRef.sent[0]?.["legal_version"]).toBe("3");
     // The config said nothing of it: an install a release behind, handed this build's page. Nothing sent.
     calls.length = 0;
     const behind = make({});
-    vi.spyOn(behind.door, "raw").mockImplementation(async (_c, _k, path) => (path === "/api/v1/public/legal" ? ANSWER : { data: {} }) as never);
-    await behind.door.book("studio", { name: "Ana", email: "ana@example.com" } as never, "key-2");
+    await behind.door.book("studio", { name: "Ana", email: "ana@example.com" } as never, "key-3");
     expect(behind.sent[0]).not.toHaveProperty("legal_version");
+    expect(calls).toContain("/api/v1/public/legal");
   });
 });
 
 describe("a version that moved on", () => {
   it("is its own refusal: read the texts again and press again", () => {
-    const moved = new PublicApiError("LEGAL_VERSION_MOVED" as never, 409, "moved", undefined, { latest: 4 });
+    const moved = new PublicApiError("LEGAL_VERSION_MOVED", 409, "moved", undefined, { latest: 4 });
+    expect(moved.legalVersionMoved).toEqual({ latest: 4 });
     expect(refusalOf(moved, false)).toBe("terms-moved");
-    // As the public client of 0.3.86 hands it on: an unknown code becomes an upstream failure, its status and params kept.
-    const asClientSaysIt = new PublicApiError("PUBLIC_UPSTREAM_UNAVAILABLE", 409, "The legal texts changed while the page was open.", undefined, { latest: 4 });
-    expect(refusalOf(asClientSaysIt, false)).toBe("terms-moved");
+    // Any other 409 is not it, whatever it carries; an outage is an outage.
+    expect(refusalOf(new PublicApiError("PUBLIC_UPSTREAM_UNAVAILABLE", 409, "?", undefined, { latest: 4 }), false)).toBe("network");
     expect(refusalOf(new PublicApiError("PUBLIC_UPSTREAM_UNAVAILABLE", 502, "down", undefined, {}), false)).toBe("network");
   });
 });
