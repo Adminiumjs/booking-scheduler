@@ -525,6 +525,12 @@ html[data-lm-closed] #root {
   font-size: calc(var(--text-xs) + 0.5px);
   font-weight: var(--weight-semibold);
 }
+/* Each small link is a target 24px high at least (WCAG 2.5.8). */
+.lm-frame-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
 .lm-toast-wrap {
   position: fixed;
   inset-inline: 0;
@@ -1067,15 +1073,29 @@ textarea.lm-input {
   background: var(--accent);
   color: var(--accent-fg);
 }
+/* Narrow, only the current step's words show; the others' stay as the button's name (out of the flow, clipped). */
 .lm-step-label {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .lm-step button[aria-current="step"] .lm-step-label {
-  display: inline;
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
 }
 @container (min-width: 720px) {
   .lm-step-label {
-    display: inline;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
   }
 }
 .lm-step-bar {

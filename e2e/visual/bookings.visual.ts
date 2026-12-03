@@ -155,6 +155,8 @@ async function details(page: Page): Promise<void> {
 /** Gel Manicure, Anyone, Thursday 10 AM (the card's "gel"), at step 4 with Ava's details in: paid at the studio. */
 async function checkoutStudio(page: Page): Promise<void> {
   await shortcut(page, "gel");
+  // The card presses Thursday's 10 AM itself: wait for it, so the run never presses another time first.
+  await expect(page.locator('button.lm-slot[aria-pressed="true"]')).toHaveCount(1, { timeout: 10_000 });
   await timeThenOn(page);
   await details(page);
 }
@@ -425,12 +427,6 @@ interface Allowed {
  * through.
  */
 const ALLOWED: Allowed[] = [
-  // The step list below 720px shows only the current step's label: a done step is a check mark with no name.
-  { rule: "button-name", target: /^\.done(:nth-child\(\d\))? > button$/, states: ["book-who", "book-time", "book-full-day", "book-waitlist-form", "book-taken", "book-pay-studio", "book-tick-error", "book-pay-deposit", "book-pack-visit"], why: "at 390 a done step of the four is a numbered/checked button whose label is hidden (`.lm-step-label` display:none)" },
-  // The framed page: its foot (the frame's links, the legal links, the studio's name) sits in no landmark, and its
-  // small links are 15–17px high at 390.
-  { rule: "region", target: /^\.lm-frame-(links:nth-child\(2\)|legal|line)$/, states: ["frame-inline", "frame-inline-foot"], why: "the frame's foot is outside any landmark (FrameFoot in Shell.tsx)" },
-  { rule: "target-size", target: /^(\.lm-frame-links:nth-child\(2\) > a:nth-child\(\d\)|\.lm-frame-legal > a:nth-child\(\d\)|a:nth-child\(4\)|a\[data-band-cancel=""\])$/, states: ["frame-inline", "frame-inline-foot"], why: "the frame's foot links are text links 15–17px high, closer than 24px to each other at 390" },
   // The demo's stand-in for the studio's own website (src/demo/website.tsx, demo build only): not the app's page.
   { rule: "region", target: /^section$/, states: ["frame-inline", "frame-inline-foot", "frame-button", "frame-button-open", "frame-floating", "frame-floating-open"], why: "the stand-in website's hero is outside a landmark (demo only)" },
   { rule: "landmark-one-main", target: /^html$/, states: ["frame-button", "frame-floating"], why: "the stand-in website with its sheet closed has no main (demo only)" },

@@ -85,3 +85,22 @@ and the scrim dims and blurs the whole page as it was meant to. The state's
 `blind` mark is gone, so axe's contrast and target-size rules run on it.
 
 **States moved:** menu (390, 390-ar, dark-390): 3 shots.
+
+## 5. Names and landmarks the table found
+
+- **A finished step has a name at 390.** Below 720px only the current step's
+  words show; the others were `display: none`, so a finished step was a check
+  mark with no name. They are clipped out of the flow instead and stay the
+  button's name. No pixel moved.
+- **A frame's foot is a landmark, and its links are targets.** The frame's
+  links, its legal links and the studio's name sit in a `<footer>` of their own
+  (`FrameFoot`), and each small link is at least 24px high.
+
+Their three `ALLOWED` entries (`button-name`, `region` and `target-size` on the
+frame's foot) are deleted; the two left are the demo's stand-in website's.
+
+**States moved:** frame-inline-foot (1280, 390-ar): 2 shots.
+
+The run also waits for the card's own press of Thursday's 10 AM before step 4
+(`checkoutStudio`), where it could press the first time itself and draw another
+visit (seen once in book-tick-error 390-ar).

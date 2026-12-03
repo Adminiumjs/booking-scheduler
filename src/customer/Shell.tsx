@@ -236,10 +236,11 @@ function Footer() {
 
 export const addressLine2 = (s: Record<string, unknown>) => `${String(s["city"] ?? "")}${s["region"] ? `, ${String(s["region"])}` : ""} ${String(s["zip"] ?? "")}`.trim();
 
+/** A frame's own small foot, a landmark of its own: the frame draws no footer, and the legal links must be found. */
 function FrameFoot() {
   const { t, studio } = useApp();
   return (
-    <>
+    <footer className="lm-frame-foot">
       <div className="lm-frame-links">
         <A to="/sign-in">{t("frameSignIn")}</A>
         <A to="/find">{t("frameFind")}</A>
@@ -248,7 +249,7 @@ function FrameFoot() {
       {/* The legal band's links in the frame's own small foot, each opening in a new tab. */}
       <FrameLegal />
       <div className="lm-frame-line">{studio.name}</div>
-    </>
+    </footer>
   );
 }
 
