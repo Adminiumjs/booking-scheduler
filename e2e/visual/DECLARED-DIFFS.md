@@ -202,7 +202,7 @@ the footer's own lines; and the pane's Preview, the guest pages under it with
 "Preview: not live". The states are driven through the pane itself, as the owner
 uses it (the demo's Preview shows its own guest side, `src/demo/desk.ts`).
 
-**New: 30 shots**, made in the Playwright image on the PC:
+**New: 22 shots**, made in the Playwright image on the PC:
 
 - `announcement` (the line and its link above the header): 1280 light, 390 dark,
   390 Arabic; and each built-in skin's own drawing at 1280 light (Arch's below
