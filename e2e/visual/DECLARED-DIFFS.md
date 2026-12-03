@@ -153,3 +153,22 @@ baselines: 68 of 100 shots moved, exactly the union of §1, §3, §4 and §5 (th
 Mac's §1 and §3 lists, plus the menu and the frame's foot). Those 68 were made
 again (`--update-snapshots=all --grep` on their names); the other 32 are A0's.
 Then two compare runs with the committed tolerance: 100 and 100 passed.
+
+## 9. Legal wiring on Adminium's legal texts (LW, Adminium 0.3.86)
+
+- **The band links only pages the studio has written** (comp map CD37, V16): the
+  legal notice goes once it has text. The demo studio has written none, so the
+  band and a frame's foot lose "Legal notice"; Terms, Privacy (the app's own
+  words stand in), Withdrawal information and "Cancel a contract" stay. The
+  legal notice page itself still opens at its address.
+- **The early-start request is legal-kit's** (`EARLY_START_REQUEST`, § 356(5),
+  § 357a(2) BGB): the same sense, other words in German, French, Danish, Czech,
+  Arabic and Chinese, so the tick's box is a line longer or shorter there.
+
+**States moved** (measured on the PC against the committed baselines):
+legal-band (390 light en-US and ar-EG, 390 dark),
+legal-notice (390), frame-inline-foot (390 ar-EG), book-pay-studio (390 ar-EG,
+390 de-DE), book-tick-error (390 ar-EG): 8 shots, made again in the Playwright
+image (`--update-snapshots=all --grep` on their names). The home page at 1280
+(full page) shows the band too and stayed inside the committed tolerance.
+Then a compare run in the image with the committed tolerance: 100 passed (53 s).
