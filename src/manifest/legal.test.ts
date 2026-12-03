@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { boxesFor } from "../customer/door.ts";
 import { LEGAL as CUSTOMER_LEGAL } from "../customer/words/legal.ts";
+import { BUTTON_WORDS, EARLY_START_REQUEST, MODEL_FORM as KIT_FORM, NO_WITHDRAWAL, WITHDRAWAL_BUTTONS } from "@adminiumjs/legal-kit";
+
 import { LOCKED, MODEL_FORM } from "../legal/texts.ts";
 import { buildManifest, CUSTOMER_ROUTES } from "./build.ts";
 import { emailTemplates } from "./emails.ts";
@@ -39,7 +41,18 @@ describe("the contract buttons' words (§ 312j(3) BGB)", () => {
 
   it("carry § 356(5) and § 357a(2) in the tick: start early, the right lapses once fully done, and what was done is paid for", () => {
     expect(LOCKED["en-US"].earlyStart).toBe("I ask you to start before my 14-day withdrawal period ends. I know that my right of withdrawal ends once the service is fully done, and that if I withdraw earlier I pay for what was already done.");
-    expect(LOCKED["de-DE"].earlyStart).toContain("Widerrufsrecht erlischt");
+    expect(LOCKED["de-DE"].earlyStart).toContain("Widerrufsrecht mit der vollständigen Erbringung der Leistung erlischt");
+  });
+
+  it("are legal-kit's, word for word, and only the tick's hint and the policy's line are the app's own", () => {
+    for (const tag of LOCALES) {
+      const set = LOCKED[tag];
+      expect([set.bookPay, set.buyPay, set.book], tag).toEqual([BUTTON_WORDS[tag].book, BUTTON_WORDS[tag].buy, BUTTON_WORDS[tag].bookPrepaid]);
+      expect([set.cancelContract, set.confirmCancel], tag).toEqual([WITHDRAWAL_BUTTONS[tag].start, WITHDRAWAL_BUTTONS[tag].confirm]);
+      expect([set.earlyStart, set.noWithdrawal], tag).toEqual([EARLY_START_REQUEST[tag], NO_WITHDRAWAL[tag].leisureSetDate]);
+      expect(MODEL_FORM[tag], tag).toBe(KIT_FORM[tag]);
+    }
+    expect(Object.keys(LOCKED["en-US"]).sort()).toEqual(["book", "bookPay", "buyPay", "cancelContract", "confirmCancel", "earlyRequired", "earlyStart", "noWithdrawal", "rightStays"]);
   });
 
   it("has the statutory model form in each EU language it ships, and says a translation is one", () => {

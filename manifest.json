@@ -18221,7 +18221,7 @@
               "data": {
                 "paras": [
                   "Am {{booking.early_start_at.date}}, {{booking.early_start_at.time}} haben Sie uns gebeten:",
-                  "“Ich bitte Sie, vor Ablauf meiner 14-tägigen Widerrufsfrist zu beginnen. Mir ist bekannt, dass mein Widerrufsrecht erlischt, sobald die Leistung vollständig erbracht ist, und dass ich bei einem früheren Widerruf für die bereits erbrachte Leistung zahle.”"
+                  "“Ich verlange ausdrücklich, dass Sie vor Ablauf der 14-tägigen Widerrufsfrist mit der Leistung beginnen. Mir ist bekannt, dass mein Widerrufsrecht mit der vollständigen Erbringung der Leistung erlischt und dass ich bei einem früheren Widerruf für das bereits Geleistete Wertersatz zahle.”"
                 ]
               },
               "showWhen": {
@@ -18411,7 +18411,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "Pas de droit de rétractation : une réservation pour une date fixe"
+                  "Pas de droit de rétractation : une réservation à une date fixée"
                 ]
               },
               "showWhen": {
@@ -18489,7 +18489,7 @@
               "data": {
                 "paras": [
                   "Le {{booking.early_start_at.date}}, {{booking.early_start_at.time}}, vous nous avez demandé :",
-                  "“Je vous demande de commencer avant la fin de mon délai de rétractation de 14 jours. Je sais que mon droit de rétractation prend fin une fois la prestation entièrement exécutée, et que si je me rétracte plus tôt, je paie ce qui a déjà été fait.”"
+                  "“Je demande expressément que vous commenciez avant la fin de mon délai de rétractation de 14 jours. Je sais que mon droit de rétractation prend fin une fois le service entièrement exécuté et que, si je me rétracte avant, je paie ce qui a déjà été fourni.”"
                 ]
               },
               "showWhen": {
@@ -18679,7 +18679,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "Ingen fortrydelsesret: en booking til en fast dato"
+                  "Ingen fortrydelsesret: en booking på en fast dato"
                 ]
               },
               "showWhen": {
@@ -18757,7 +18757,7 @@
               "data": {
                 "paras": [
                   "Den {{booking.early_start_at.date}}, {{booking.early_start_at.time}} bad du os om:",
-                  "“Jeg beder jer om at begynde, før min fortrydelsesfrist på 14 dage udløber. Jeg ved, at min fortrydelsesret ophører, når ydelsen er fuldt udført, og at jeg betaler for det, der allerede er udført, hvis jeg fortryder før.”"
+                  "“Jeg anmoder udtrykkeligt om, at I begynder, før min fortrydelsesfrist på 14 dage udløber. Jeg ved, at min fortrydelsesret ophører, når ydelsen er fuldt leveret, og at jeg betaler for det, der allerede er leveret, hvis jeg fortryder før.”"
                 ]
               },
               "showWhen": {
@@ -18947,7 +18947,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "Bez práva na odstoupení od smlouvy: rezervace na pevný termín"
+                  "Od smlouvy nelze odstoupit: rezervace na pevně daný termín"
                 ]
               },
               "showWhen": {
@@ -19025,7 +19025,7 @@
               "data": {
                 "paras": [
                   "Dne {{booking.early_start_at.date}}, {{booking.early_start_at.time}} jste nás požádali:",
-                  "“Žádám vás, abyste začali před uplynutím mé čtrnáctidenní lhůty pro odstoupení od smlouvy. Beru na vědomí, že mé právo na odstoupení zaniká úplným poskytnutím služby a že při dřívějším odstoupení zaplatím za to, co již bylo poskytnuto.”"
+                  "“Výslovně žádám, abyste začali před uplynutím mé čtrnáctidenní lhůty pro odstoupení od smlouvy. Vím, že mé právo odstoupit zaniká úplným poskytnutím služby a že při dřívějším odstoupení zaplatím za to, co již bylo poskytnuto.”"
                 ]
               },
               "showWhen": {
@@ -19293,7 +19293,7 @@
               "data": {
                 "paras": [
                   "في {{booking.early_start_at.date}}, {{booking.early_start_at.time}} طلبت منا:",
-                  "“أطلب منكم البدء قبل انتهاء مهلة الانسحاب البالغة 14 يومًا. أعلم أن حقي في الانسحاب ينتهي بمجرد تقديم الخدمة كاملةً، وأنني إذا انسحبت قبل ذلك أدفع مقابل ما قُدِّم بالفعل.”"
+                  "“أطلب صراحةً أن تبدأوا قبل انتهاء مهلة الانسحاب البالغة 14 يومًا. وأعلم أن حقي في الانسحاب ينتهي بعد تقديم الخدمة كاملةً، وأنني إذا انسحبت قبل ذلك أدفع مقابل ما قُدِّم بالفعل.”"
                 ]
               },
               "showWhen": {
@@ -19483,7 +19483,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "无撤销权：固定日期的预约"
+                  "不享有撤销权：指定日期的预订"
                 ]
               },
               "showWhen": {
@@ -19561,7 +19561,7 @@
               "data": {
                 "paras": [
                   "您于 {{booking.early_start_at.date}}, {{booking.early_start_at.time}} 向我们请求：",
-                  "“我请求你们在我的14天撤销期结束前开始提供服务。我知道服务全部完成后我的撤销权即告终止，且如果我在此之前撤销，需为已提供的部分付费。”"
+                  "“我明确要求在14天撤销期结束前开始提供服务。我知道服务全部完成后我的撤销权即告终止；若我在此之前撤销，需为已提供的部分付费。”"
                 ]
               },
               "showWhen": {
@@ -19751,7 +19751,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "無撤銷權：固定日期的預約"
+                  "不享有撤銷權：指定日期的預訂"
                 ]
               },
               "showWhen": {
@@ -19829,7 +19829,7 @@
               "data": {
                 "paras": [
                   "您於 {{booking.early_start_at.date}}, {{booking.early_start_at.time}} 向我們請求：",
-                  "“我請求你們在我的14天撤銷期結束前開始提供服務。我知道服務全部完成後我的撤銷權即告終止，且如果我在此之前撤銷，需為已提供的部分付費。”"
+                  "“我明確要求在14天撤銷期結束前開始提供服務。我知道服務全部完成後我的撤銷權即告終止；若我在此之前撤銷，需為已提供的部分付費。”"
                 ]
               },
               "showWhen": {
@@ -20511,7 +20511,7 @@
               "data": {
                 "paras": [
                   "Am {{booking.early_start_at.date}}, {{booking.early_start_at.time}} haben Sie uns gebeten:",
-                  "“Ich bitte Sie, vor Ablauf meiner 14-tägigen Widerrufsfrist zu beginnen. Mir ist bekannt, dass mein Widerrufsrecht erlischt, sobald die Leistung vollständig erbracht ist, und dass ich bei einem früheren Widerruf für die bereits erbrachte Leistung zahle.”"
+                  "“Ich verlange ausdrücklich, dass Sie vor Ablauf der 14-tägigen Widerrufsfrist mit der Leistung beginnen. Mir ist bekannt, dass mein Widerrufsrecht mit der vollständigen Erbringung der Leistung erlischt und dass ich bei einem früheren Widerruf für das bereits Geleistete Wertersatz zahle.”"
                 ]
               },
               "showWhen": {
@@ -20747,7 +20747,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "Pas de droit de rétractation : une réservation pour une date fixe"
+                  "Pas de droit de rétractation : une réservation à une date fixée"
                 ]
               },
               "showWhen": {
@@ -20825,7 +20825,7 @@
               "data": {
                 "paras": [
                   "Le {{booking.early_start_at.date}}, {{booking.early_start_at.time}}, vous nous avez demandé :",
-                  "“Je vous demande de commencer avant la fin de mon délai de rétractation de 14 jours. Je sais que mon droit de rétractation prend fin une fois la prestation entièrement exécutée, et que si je me rétracte plus tôt, je paie ce qui a déjà été fait.”"
+                  "“Je demande expressément que vous commenciez avant la fin de mon délai de rétractation de 14 jours. Je sais que mon droit de rétractation prend fin une fois le service entièrement exécuté et que, si je me rétracte avant, je paie ce qui a déjà été fourni.”"
                 ]
               },
               "showWhen": {
@@ -21061,7 +21061,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "Ingen fortrydelsesret: en booking til en fast dato"
+                  "Ingen fortrydelsesret: en booking på en fast dato"
                 ]
               },
               "showWhen": {
@@ -21139,7 +21139,7 @@
               "data": {
                 "paras": [
                   "Den {{booking.early_start_at.date}}, {{booking.early_start_at.time}} bad du os om:",
-                  "“Jeg beder jer om at begynde, før min fortrydelsesfrist på 14 dage udløber. Jeg ved, at min fortrydelsesret ophører, når ydelsen er fuldt udført, og at jeg betaler for det, der allerede er udført, hvis jeg fortryder før.”"
+                  "“Jeg anmoder udtrykkeligt om, at I begynder, før min fortrydelsesfrist på 14 dage udløber. Jeg ved, at min fortrydelsesret ophører, når ydelsen er fuldt leveret, og at jeg betaler for det, der allerede er leveret, hvis jeg fortryder før.”"
                 ]
               },
               "showWhen": {
@@ -21375,7 +21375,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "Bez práva na odstoupení od smlouvy: rezervace na pevný termín"
+                  "Od smlouvy nelze odstoupit: rezervace na pevně daný termín"
                 ]
               },
               "showWhen": {
@@ -21453,7 +21453,7 @@
               "data": {
                 "paras": [
                   "Dne {{booking.early_start_at.date}}, {{booking.early_start_at.time}} jste nás požádali:",
-                  "“Žádám vás, abyste začali před uplynutím mé čtrnáctidenní lhůty pro odstoupení od smlouvy. Beru na vědomí, že mé právo na odstoupení zaniká úplným poskytnutím služby a že při dřívějším odstoupení zaplatím za to, co již bylo poskytnuto.”"
+                  "“Výslovně žádám, abyste začali před uplynutím mé čtrnáctidenní lhůty pro odstoupení od smlouvy. Vím, že mé právo odstoupit zaniká úplným poskytnutím služby a že při dřívějším odstoupení zaplatím za to, co již bylo poskytnuto.”"
                 ]
               },
               "showWhen": {
@@ -21767,7 +21767,7 @@
               "data": {
                 "paras": [
                   "في {{booking.early_start_at.date}}, {{booking.early_start_at.time}} طلبت منا:",
-                  "“أطلب منكم البدء قبل انتهاء مهلة الانسحاب البالغة 14 يومًا. أعلم أن حقي في الانسحاب ينتهي بمجرد تقديم الخدمة كاملةً، وأنني إذا انسحبت قبل ذلك أدفع مقابل ما قُدِّم بالفعل.”"
+                  "“أطلب صراحةً أن تبدأوا قبل انتهاء مهلة الانسحاب البالغة 14 يومًا. وأعلم أن حقي في الانسحاب ينتهي بعد تقديم الخدمة كاملةً، وأنني إذا انسحبت قبل ذلك أدفع مقابل ما قُدِّم بالفعل.”"
                 ]
               },
               "showWhen": {
@@ -22003,7 +22003,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "无撤销权：固定日期的预约"
+                  "不享有撤销权：指定日期的预订"
                 ]
               },
               "showWhen": {
@@ -22081,7 +22081,7 @@
               "data": {
                 "paras": [
                   "您于 {{booking.early_start_at.date}}, {{booking.early_start_at.time}} 向我们请求：",
-                  "“我请求你们在我的14天撤销期结束前开始提供服务。我知道服务全部完成后我的撤销权即告终止，且如果我在此之前撤销，需为已提供的部分付费。”"
+                  "“我明确要求在14天撤销期结束前开始提供服务。我知道服务全部完成后我的撤销权即告终止；若我在此之前撤销，需为已提供的部分付费。”"
                 ]
               },
               "showWhen": {
@@ -22317,7 +22317,7 @@
               "id": "no-withdrawal",
               "data": {
                 "paras": [
-                  "無撤銷權：固定日期的預約"
+                  "不享有撤銷權：指定日期的預訂"
                 ]
               },
               "showWhen": {
@@ -22395,7 +22395,7 @@
               "data": {
                 "paras": [
                   "您於 {{booking.early_start_at.date}}, {{booking.early_start_at.time}} 向我們請求：",
-                  "“我請求你們在我的14天撤銷期結束前開始提供服務。我知道服務全部完成後我的撤銷權即告終止，且如果我在此之前撤銷，需為已提供的部分付費。”"
+                  "“我明確要求在14天撤銷期結束前開始提供服務。我知道服務全部完成後我的撤銷權即告終止；若我在此之前撤銷，需為已提供的部分付費。”"
                 ]
               },
               "showWhen": {

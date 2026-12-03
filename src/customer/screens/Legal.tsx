@@ -282,7 +282,7 @@ export function WithdrawPage() {
           <div className="lm-legal-actions">
             <button type="button" className="lm-btn primary large" aria-busy={busy} disabled={busy} onClick={() => void confirm()}>
               {busy ? <Icon name="loader-circle" size={17} className="lm-spin" /> : null}
-              {l("wdConfirm")}
+              {locked.confirmCancel}
             </button>
             <button
               type="button"
