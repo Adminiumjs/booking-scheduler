@@ -28,6 +28,7 @@ import { frameStore } from "@adminiumjs/public-client/frame";
 
 import type { DoorName } from "./rules.ts";
 import { forgetPurchase } from "./session.ts";
+import { keyOf, sessionKeyOf } from "../browser-keys.ts";
 
 export type { Row };
 
@@ -217,8 +218,8 @@ function tabStore(): Store {
   };
 }
 
-const slot = (purpose: string) => `lumen.session.${purpose}`;
-const PROVED_SLOT = "lumen.proved-at";
+const slot = (purpose: string) => sessionKeyOf(purpose);
+const PROVED_SLOT = () => keyOf("provedAt");
 const FORGET_WITHIN_MS = 9 * 60_000;
 
 function readSession(store: Store, purpose: string): HeldSession | undefined {
@@ -582,14 +583,14 @@ export class LumenDoor {
    * anything is cancelled, so a refused delete has changed nothing. A minute short, for the time the cancels take.
    */
   mayForget(): boolean {
-    const at = this.provedAt ?? Number(this.store.get(PROVED_SLOT) ?? 0);
+    const at = this.provedAt ?? Number(this.store.get(PROVED_SLOT()) ?? 0);
     return at > 0 && Date.now() - at < FORGET_WITHIN_MS;
   }
 
   /** Held in memory too: a browser may refuse the tab's storage, and that must not bar someone from deleting their details. */
   private markProved(): void {
     this.provedAt = Date.now();
-    this.store.set(PROVED_SLOT, String(this.provedAt));
+    this.store.set(PROVED_SLOT(), String(this.provedAt));
   }
 
   signedIn(): boolean {
@@ -599,7 +600,7 @@ export class LumenDoor {
   /** Ends every session this tab holds: the person's, and any booking's or sale's own link, so the next person at this screen has none. */
   async signOut(): Promise<void> {
     this.provedAt = null;
-    this.store.remove(PROVED_SLOT);
+    this.store.remove(PROVED_SLOT());
     forgetPurchase();
     await Promise.allSettled([this.client.signOut(), this.linkClient?.signOut(), this.saleClient?.signOut()]);
   }

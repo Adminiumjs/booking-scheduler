@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { A, useApp } from "../app.tsx";
 import { Icon, useTrap } from "../parts.tsx";
 import type { Word } from "../words/index.ts";
+import { keyOf } from "../../browser-keys.ts";
 import type { HostId } from "./props.ts";
 
 const NAV: { word: Word; to: string }[] = [
@@ -61,7 +62,7 @@ function ThemeHost() {
       const next = !d;
       document.documentElement.dataset["theme"] = next ? "dark" : "light";
       try {
-        localStorage.setItem("lumen-theme", next ? "dark" : "light");
+        localStorage.setItem(keyOf("theme"), next ? "dark" : "light");
       } catch {
         // kept for this page only
       }

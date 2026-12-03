@@ -15,9 +15,10 @@ import {
   type ReactNode,
 } from 'react';
 
+import { keyOf } from '../browser-keys';
 import { LOCALES, dirFor, isLocaleTag, resolveLocale, type LocaleTag } from './locales';
 
-const STORAGE_KEY = 'bookings-locale';
+const STORAGE_KEY = () => keyOf('locale');
 
 interface I18nValue {
   locale: LocaleTag;
@@ -29,7 +30,7 @@ const I18nContext = createContext<I18nValue | null>(null);
 
 function initialLocale(): LocaleTag {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(STORAGE_KEY());
     if (isLocaleTag(stored)) return stored;
   } catch {
     // Private mode / storage disabled — fall through to the browser's list.
@@ -52,7 +53,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const setLocale = useCallback((next: LocaleTag) => {
     setLocaleState(next);
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(STORAGE_KEY(), next);
     } catch {
       // Not being able to remember the choice is not a reason to refuse it.
     }

@@ -16,14 +16,14 @@ describe("a gift order kept in the tab", () => {
   beforeEach(() => {
     held.clear();
     vi.stubGlobal("sessionStorage", fakeStorage);
-    held.set(PURCHASE_SLOT, JSON.stringify({ kind: "card", id: "7", to: "Rita Gift", toEmail: "rita@lumen-guests.dev" }));
+    held.set(PURCHASE_SLOT(), JSON.stringify({ kind: "card", id: "7", to: "Rita Gift", toEmail: "rita@lumen-guests.dev" }));
   });
   afterEach(() => vi.unstubAllGlobals());
 
   it("is gone after signing out", async () => {
     const door = new LumenDoor({ baseUrl: "http://127.0.0.1:1", publishableKey: "adm_pub_test" }, { fetch: silent });
     await door.signOut();
-    expect(held.has(PURCHASE_SLOT)).toBe(false);
+    expect(held.has(PURCHASE_SLOT())).toBe(false);
   });
 
   it("is gone after deleting my details", async () => {
@@ -32,6 +32,6 @@ describe("a gift order kept in the tab", () => {
     vi.spyOn(door, "myWaitlist").mockResolvedValue([]);
     vi.spyOn(door.client, "forgetMe").mockResolvedValue(undefined as never);
     await door.forgetMe([]);
-    expect(held.has(PURCHASE_SLOT)).toBe(false);
+    expect(held.has(PURCHASE_SLOT())).toBe(false);
   });
 });

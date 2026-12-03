@@ -14,14 +14,15 @@ import { demoAdminium, useDemo } from "./demo/adminium.ts";
 import { clockLine } from "./demo/card.ts";
 import { currentScreen, goScreen, moveClock, resetWorld, runShortcut, SCREEN_IDS, setPersona, SHORTCUT_IDS } from "./demo/shortcuts.ts";
 import { useDesk } from "./desk/store.ts";
+import { KEYS } from "./browser-keys.ts";
 
 export { SCREEN_IDS, SHORTCUT_IDS };
 
 const APP_KEY = "bookings";
 
 /** What the app keeps for the tab: a new demo page starts without the last one's booking, sale or sign-in. */
-const TAB_SLOTS = ["lumen.booking", "lumen.purchase", "lumen.proved-at"];
-const TAB_PREFIX = "lumen.session.";
+const TAB_SLOTS = [KEYS.booking, KEYS.purchase, KEYS.provedAt];
+const TAB_PREFIX = KEYS.sessionPrefix;
 
 const locale = (): string => document.documentElement.lang || "en-US";
 

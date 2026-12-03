@@ -31,14 +31,14 @@ interface KeptPurchase {
 
 const keep = (p: KeptPurchase) => {
   try {
-    sessionStorage.setItem(KEPT, JSON.stringify(p));
+    sessionStorage.setItem(KEPT(), JSON.stringify(p));
   } catch {
     // the way back then says a plain thank you
   }
 };
 const kept = (): KeptPurchase | null => {
   try {
-    const raw = sessionStorage.getItem(KEPT);
+    const raw = sessionStorage.getItem(KEPT());
     return raw === null ? null : (JSON.parse(raw) as KeptPurchase);
   } catch {
     return null;

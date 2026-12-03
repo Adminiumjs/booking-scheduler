@@ -7,6 +7,7 @@ import { readFrame, startFrame } from "@adminiumjs/public-client/frame";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { keyOf } from "../browser-keys.ts";
 import { I18nProvider } from "../i18n/index.tsx";
 import "./customer.css";
 import { LumenDoor, type Served, type StudioRows } from "./door.ts";
@@ -61,7 +62,7 @@ function notConnected(mount: HTMLElement): void {
 export async function bootCustomer(mount: HTMLElement): Promise<void> {
   const framed = readFrame();
   try {
-    const stored = localStorage.getItem("lumen-theme");
+    const stored = localStorage.getItem(keyOf("theme"));
     if (framed !== null) document.documentElement.dataset["theme"] = framed.theme;
     else if (stored === "light" || stored === "dark") document.documentElement.dataset["theme"] = stored;
   } catch {
