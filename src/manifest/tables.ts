@@ -458,6 +458,51 @@ const WITHDRAWALS: Table = (() => {
   return { ...kit, label: l("Cancellation"), labelPlural: l("Cancellations"), columns };
 })();
 
+/** Every face a skin may offer, by the theme layer's id (`src/customer/skins/looks.ts`): which a skin allows is the page's to check. */
+const FACE_CHOICES: Record<string, string> = {
+  manrope: "Manrope",
+  system: "The device's own",
+  serif: "Serif",
+  rounded: "Rounded",
+  nunito: "Nunito",
+  pacifico: "Pacifico",
+  fraunces: "Fraunces",
+  "libre-franklin": "Libre Franklin",
+  "instrument-serif": "Instrument Serif",
+  figtree: "Figtree",
+};
+
+/**
+ * The owner's theme over the chosen skin (the desk's Settings › Skin; `src/customer/theme.ts` reads them), each empty
+ * until set, so the skin decides and nothing a guest sees changes on an update. The colours are `#rrggbb`, a light
+ * value and an optional dark one, each held to AA by the page against the worn skin's own text before it is drawn; a
+ * value that is no colour is no colour. The faces come from the worn skin's own list only, never a script face as
+ * text; the corners are square, soft or round. The home page's five sections in the owner's order, a hidden one
+ * marked with a `-` (`hero,services,-team,visit,reviews`). The announcement: one line of plain text above the header
+ * on every page (never in a frame), shown while written unless switched off, with an optional link (one of the
+ * studio's pages by name, `gift-cards`, or an `https:` or `mailto:` address, checked before it is drawn) and the
+ * link's words. The footer's own contact lines, one a line, and its links to the studio's pages elsewhere, one a line
+ * (`Instagram https://…`, `https:` only).
+ */
+const THEME_SETTINGS: Column[] = [
+  text("accent_2", 7, "Second accent", opt),
+  text("accent_2_dark", 7, "Second accent, dark theme", opt),
+  text("page_bg", 7, "Page background", opt),
+  text("page_bg_dark", 7, "Page background, dark theme", opt),
+  text("surface_bg", 7, "Surface colour", opt),
+  text("surface_bg_dark", 7, "Surface colour, dark theme", opt),
+  choice("heading_face", "Heading face", FACE_CHOICES, opt),
+  choice("text_face", "Text face", FACE_CHOICES, opt),
+  choice("shape", "Corners", { square: "Square", soft: "Slightly rounded", round: "Round" }, opt),
+  text("home_sections", 120, "Home page sections", opt),
+  { ref: "announcement_on", type: "bool", nullable: true, label: l("Announcement shown") },
+  text("announcement_text", 160, "Announcement", { ...opt, rules: { personal: false } }),
+  text("announcement_link", 300, "Announcement link", { ...opt, rules: { personal: false } }),
+  text("announcement_link_label", 40, "Announcement link label", { ...opt, rules: { personal: false } }),
+  text("footer_contact", 400, "Footer contact lines", { ...opt, rules: { personal: false } }),
+  text("footer_links", 1000, "Footer links", { ...opt, rules: { personal: false } }),
+];
+
 // ── the tables ──────────────────────────────────────────────────────────────
 
 export const TABLES: Table[] = [
@@ -479,6 +524,7 @@ export const TABLES: Table[] = [
       { ref: "logo", type: "text", maxLength: 64, nullable: true, semantic: "image", label: l("Logo"), rules: { file: { accept: ["png", "jpeg", "webp"], maxBytes: 5242880 } } },
       text("accent", 7, "Accent colour", opt),
       text("accent_dark", 7, "Accent colour, dark theme", opt),
+      ...THEME_SETTINGS,
       text("address_line1", 120, "Address", { ...opt, rules: { personal: false } }),
       text("city", 80, "City", { ...opt, rules: { personal: false } }),
       text("region", 40, "State", { ...opt, rules: { personal: false } }),

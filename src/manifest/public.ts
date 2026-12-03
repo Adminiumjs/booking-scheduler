@@ -27,6 +27,7 @@
  */
 import { withdrawEntry } from "@adminiumjs/legal-kit/manifest";
 
+import { NEW_THEME_COLUMNS } from "../customer/theme.ts";
 import { GIFT_MESSAGE_DIGITS, GIFT_MESSAGE_MAX } from "../limits.ts";
 import { setting } from "./tables.ts";
 import { TEXT_CONSENT } from "./texts.ts";
@@ -96,6 +97,9 @@ export const SETTINGS_SELECT = [
   "logo",
   "accent",
   "accent_dark",
+  // The owner's theme over the skin (`src/customer/theme.ts`): an install a release behind serves none of them, and
+  // the page reads a missing column as empty (V9).
+  ...NEW_THEME_COLUMNS,
   "address_line1",
   "city",
   "region",

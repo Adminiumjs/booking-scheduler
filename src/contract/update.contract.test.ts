@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { NEW_THEME_COLUMNS } from "../customer/theme.ts";
 import { ADMINIUM_REPO, addOnBundle, addSample, appBundle, boot, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine, type Server } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
 import { ADD_ONS, ADMIN, CLOCK, dbName, Guest, retryKey, standUp, type Row, type Stand } from "./stand.ts";
@@ -454,10 +455,10 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         const asked = await stand.staff.post("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, roleGrants: true });
         expect([asked.status, asked.details["reason"]]).toEqual([422, "PUBLIC_WIDER"]);
         const wider = (asked.details["publicWider"] ?? []) as { ref: string; columns: string[] }[];
-        // What a visitor newly sees: the studio's legal texts, its logo and accent, and services' leisure, and their own
-        // rows' tick and last pack.
+        // What a visitor newly sees: the studio's legal texts, its logo, skin and theme over it, and services' leisure,
+        // and their own rows' tick and last pack.
         expect(wider.length).toBeGreaterThan(0);
-        const NEW = ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at", "legal_notice", "privacy", "terms", "withdrawal_info", "logo", "accent", "accent_dark", "skin"];
+        const NEW = ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at", "legal_notice", "privacy", "terms", "withdrawal_info", "logo", "accent", "accent_dark", "skin", ...NEW_THEME_COLUMNS];
         expect(wider.flatMap((w) => w.columns).filter((c) => !NEW.includes(c))).toEqual([]);
         const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true }));
         expect([updated.from, updated.to, updated.app.version]).toEqual(["0.2.1", app.version, app.version]);
