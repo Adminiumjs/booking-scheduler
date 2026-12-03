@@ -75,12 +75,13 @@ html[data-adminium-frame="inline"] .lm-shell {
 :where(.lm-root) :where(ul, ol) {
   list-style: none;
 }
+/* Figures (prices, totals, times, dates, codes, counts) are always in the app's own mono face, whatever a skin sets (CD33). */
 .lm-mono {
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
   font-weight: var(--weight-medium);
 }
 .lm-mono6 {
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
   font-weight: var(--weight-semibold);
 }
 [dir="rtl"] .lm-flip {
@@ -769,7 +770,7 @@ textarea.lm-input {
   margin-top: 7px;
 }
 .lm-otp {
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
   font-weight: var(--weight-semibold);
   font-size: var(--text-2xl);
   letter-spacing: 0.3em;
@@ -1069,7 +1070,7 @@ textarea.lm-input {
   justify-content: center;
   background: var(--surface-3);
   color: var(--fg-muted);
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
   font-weight: var(--weight-semibold);
   font-size: calc(var(--text-xs) + 0.5px);
   flex-shrink: 0;
@@ -1248,7 +1249,7 @@ textarea.lm-input {
   letter-spacing: 0;
 }
 .lm-day-num {
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
   font-size: calc(var(--text-xl) + 1px);
   font-weight: var(--weight-semibold);
   line-height: 1;
@@ -1286,7 +1287,7 @@ textarea.lm-input {
   border: 1.5px solid var(--border-control);
   background: var(--surface);
   color: var(--fg);
-  font-family: var(--font-mono);
+  font-family: var(--app-font-mono);
   font-weight: var(--weight-medium);
   font-size: calc(var(--text-sm) + 0.5px);
 }
