@@ -153,7 +153,7 @@ function PayCard({ row, view, stopped, signedIn }: { row: Row | null; view: PayV
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 4 }}>
           {view === "failed" ? (
             <>
-              <ContractButton kind="bookPay" size="" busy={busy} disabled={busy} onClick={() => void again()} />
+              <ContractButton kind="bookPay" size="" busy={busy} onClick={() => void again()} />
               <button type="button" className="lm-btn" onClick={() => go(`/book?service=${String(row?.["service_id"] ?? "")}`)}>
                 {t("chooseOther")}
               </button>

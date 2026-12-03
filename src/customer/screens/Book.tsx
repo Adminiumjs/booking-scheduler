@@ -1065,9 +1065,9 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   </div>
                 ) : null}
                 <AcceptLine leisure={service.leisure && !coveredByPack && !askTick} />
-                <ContractButton kind={coveredByPack ? "book" : "bookPay"} busy={saving} disabled={saving || paused} onClick={() => void confirm()} />
+                <ContractButton kind={coveredByPack ? "book" : "bookPay"} busy={saving} disabled={paused} {...(paused ? { reason: "lm-paused" } : {})} onClick={() => void confirm()} />
                 {paused ? (
-                  <div className="lm-note warn">
+                  <div id="lm-paused" className="lm-note warn">
                     <Icon name="info" size={16} />
                     {t("paused")}
                   </div>

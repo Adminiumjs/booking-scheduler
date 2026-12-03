@@ -58,7 +58,8 @@ html[data-adminium-frame="inline"] .lm-shell {
   white-space: nowrap;
   cursor: pointer;
 }
-.lm-root button:disabled {
+/* The kit's contract button is never natively disabled: it says so (`aria-disabled`) and keeps its focus. */
+.lm-root button:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
 }
 .lm-root :focus-visible {
@@ -221,10 +222,10 @@ html[data-lm-closed] #root {
 .lm-root a.lm-btn.primary {
   color: var(--accent-fg);
 }
-.lm-btn.primary:hover:not(:disabled) {
+.lm-btn.primary:hover:not(:disabled, [aria-disabled="true"]) {
   filter: brightness(1.08);
 }
-.lm-btn:not(.primary):not(.danger):hover:not(:disabled) {
+.lm-btn:not(.primary):not(.danger):hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--surface-2);
 }
 .lm-btn.danger {
@@ -247,7 +248,7 @@ html[data-lm-closed] #root {
 .lm-btn.wide {
   width: 100%;
 }
-.lm-btn:disabled {
+.lm-btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.55;
 }
 .lm-link {

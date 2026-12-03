@@ -432,7 +432,7 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {actions.includes("pay") ? (
             // Paying for a held time makes the contract; the amount is in the rows above, never on the button.
-            <ContractButton kind="bookPay" size="mid" place="grow" busy={paying} disabled={paying} onClick={() => void startPay()} />
+            <ContractButton kind="bookPay" size="mid" place="grow" busy={paying} onClick={() => void startPay()} />
           ) : null}
           {actions.includes("move") ? (
             <button type="button" className="lm-btn mid" style={{ flex: "1 1 140px" }} onClick={onMove}>
@@ -624,7 +624,7 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
           </div>
         ) : null}
         <AcceptLine leisure={leisure && !askTick} />
-        <ContractButton kind="bookPay" busy={busy} disabled={busy} onClick={() => void take()} />
+        <ContractButton kind="bookPay" busy={busy} onClick={() => void take()} />
       </div>
     </main>
   );

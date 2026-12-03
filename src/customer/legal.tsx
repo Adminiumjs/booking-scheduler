@@ -46,8 +46,10 @@ export type ContractPlace = "end" | "grow";
  *     in the app's own text face and colours (`--app-contract-*`, `tokens.css`);
  *   - "Book", a visit paid from a pack, creates none (comp map O3): the app's own primary button, the same look.
  *
- * `busy` disables it and draws the spinner beside the words (`aria-busy`); `about` names what it buys for a screen
- * reader, read after the words (`aria-describedby`, the id of the element that names it).
+ * `busy` draws the spinner beside the words (`aria-busy`); `about` names what it buys for a screen reader, read after
+ * the words (`aria-describedby`, the id of the element that names it). The kit's button is never natively disabled
+ * (Adminium 0.3.87): busy or `disabled`, it keeps focus and its place in the tab order, says so (`aria-disabled`) and
+ * swallows the press, and `reason` (the id of the page's own words saying why it can't be pressed) is read with it.
  */
 export function ContractButton({
   kind,
@@ -55,6 +57,7 @@ export function ContractButton({
   size = "large",
   place,
   about,
+  reason,
   type = "button",
   disabled = false,
   onClick,
@@ -64,6 +67,7 @@ export function ContractButton({
   size?: "large" | "mid" | "";
   place?: ContractPlace;
   about?: string;
+  reason?: string;
   type?: "button" | "submit";
   disabled?: boolean;
   onClick?: () => void;
@@ -78,7 +82,7 @@ export function ContractButton({
     );
   }
   return (
-    <KitContractButton type={type} className={className} disabled={disabled} busy={busy} {...(about === undefined ? {} : { "aria-describedby": about })} {...(onClick === undefined ? {} : { onClick })}>
+    <KitContractButton type={type} className={className} unavailable={disabled} busy={busy} {...(reason === undefined ? {} : { reasonId: reason })} {...(about === undefined ? {} : { "aria-describedby": about })} {...(onClick === undefined ? {} : { onClick })}>
       {locked[kind]}
     </KitContractButton>
   );

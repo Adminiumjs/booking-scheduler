@@ -279,7 +279,7 @@ export function GiftCards() {
             <span className="lm-mono6">{fmtMoney(clock, amount?.["amount"])}</span>
           </div>
           <AcceptLine buying />
-          <ContractButton kind="buyPay" type="submit" busy={busy} disabled={busy || amount === undefined} />
+          <ContractButton kind="buyPay" type="submit" busy={busy} disabled={amount === undefined} />
           <div style={{ fontSize: "var(--text-xs)", color: "var(--fg-subtle)", lineHeight: 1.5 }}>{t("gPayVia")}</div>
         </form>
       )}
@@ -335,7 +335,7 @@ export function Packs() {
       <p className="lm-sub">{t("packsIntro")}</p>
       {me !== null ? <AcceptLine buying /> : null}
       {!canPay ? (
-        <div className="lm-note warn" style={{ marginBottom: 16 }}>
+        <div id="lm-packs-off" className="lm-note warn" style={{ marginBottom: 16 }}>
           <Icon name="info" size={16} />
           {t("packsOff")}
         </div>
@@ -377,7 +377,7 @@ export function Packs() {
                     {t("buySignIn")}
                   </button>
                 ) : (
-                  <ContractButton kind="buyPay" size="" place="end" about={`lm-pack-${String(p["id"])}`} busy={busy === String(p["id"])} disabled={!canPay || busy !== null} onClick={() => void buy(p)} />
+                  <ContractButton kind="buyPay" size="" place="end" about={`lm-pack-${String(p["id"])}`} busy={busy === String(p["id"])} disabled={!canPay || busy !== null} {...(canPay ? {} : { reason: "lm-packs-off" })} onClick={() => void buy(p)} />
                 )}
               </div>
             </div>
