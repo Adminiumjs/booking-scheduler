@@ -106,11 +106,11 @@ export const isRulesScreen = (screen: Screen | (string & {})): boolean => SKIN.i
 
 /** Give every slot below the loaded skin, for this screen. In a frame no slot asks (`slot.tsx`). */
 export function LumenSkin({ children }: { children: ReactNode }): ReactNode {
-  const { t, locale, route, frame } = useApp();
+  const { t, locale, drawn, frame } = useApp();
   const words = useCallback((slot: string) => (WORDS as Record<string, ((tt: typeof t) => Record<string, string>) | undefined>)[slot]?.(t) ?? {}, [t]);
   if (frame !== null) return children;
   return (
-    <SKIN.Provider view={route.screen} language={locale} words={words}>
+    <SKIN.Provider view={drawn} language={locale} words={words}>
       <SkinPages>{children}</SkinPages>
     </SKIN.Provider>
   );

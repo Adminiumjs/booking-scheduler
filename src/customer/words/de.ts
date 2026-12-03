@@ -426,6 +426,17 @@ export const WORDS: Words = {
   previewFailed: "Er konnte nicht live geschaltet werden. Versuchen Sie es im Desk erneut.",
   previewClose: "Vorschau schließen",
 
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "Diese Buchungsseiten sind geschlossen",
+  gateClosedSub: "Das Studio hat sie vorerst abgeschaltet. Die rechtlichen Seiten bleiben geöffnet, und Sie können weiterhin einen Vertrag widerrufen.",
+  gateClosedAloneSub: "Das Studio hat sie vorerst abgeschaltet. Bitte versuchen Sie es später noch einmal, oder schreiben Sie dem Studio eine E-Mail.",
+  gateSignInTitle: "Zum Buchen anmelden",
+  gateSignInSub: "Diese Buchungsseiten sind für angemeldete Kundinnen und Kunden des Studios. Melden Sie sich mit Ihrer E-Mail-Adresse an, um fortzufahren.",
+  gateMemberTitle: "Bitten Sie das Studio um eine Einladung",
+  gateMemberSub: "Diese Buchungsseiten sind für die Kundinnen und Kunden offen, die das Studio eingeladen hat, und die Adresse, mit der Sie sich angemeldet haben, gehört noch nicht dazu.",
+  gateWrite: "Dem Studio schreiben",
+  gateOther: "Mit einer anderen Adresse anmelden",
+
   // in a frame
   frameSignIn: "Anmelden",
   frameFind: "Buchung finden",

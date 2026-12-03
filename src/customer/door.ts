@@ -27,6 +27,7 @@ import {
 } from "@adminiumjs/public-client";
 import { frameStore } from "@adminiumjs/public-client/frame";
 
+import { listenForSurface, type Gate, type ServedSurface } from "./gate.ts";
 import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "./legal-texts.ts";
 import type { DoorName } from "./rules.ts";
 import { PAGE_ADDRESS } from "./route.ts";
@@ -49,6 +50,8 @@ export interface Served {
   legal?: ServedLegal;
   /** Where this install's live Landing pages are read (`_pages/`), while Adminium serves any to it (the config's `pages`). */
   pages?: { base: string; list: string };
+  /** The customer surface the page was served for (Adminium 0.3.83, the config's `surface`); absent: one, open to all. */
+  surface?: ServedSurface;
 }
 
 /** One of the studio's live Landing pages, as the list of them names it. */
@@ -398,13 +401,29 @@ export class LumenDoor {
   private linkRefsCache: Promise<LinkRefs> | null = null;
   private provedAt: number | null = null;
 
+  /** The last refusal heard for the surface's own reason (`gate.ts`), and who is told of each. */
+  private gate: Gate | null = null;
+  private onGate: ((gate: Gate) => void) | null = null;
+  /** Where the last sign-in link or code said it opens, when that is another surface's address; taken once. */
+  private elsewhere: string | null = null;
+
   constructor(served: Served, options: DoorOptions = {}) {
     this.served = served;
-    this.fetchImpl = options.fetch ?? ((...args) => globalThis.fetch(...args));
+    // Every answer is listened to for what it says of the customer surface, before the client reads it.
+    this.fetchImpl = listenForSurface(options.fetch, {
+      refused: (gate) => {
+        // A closed surface stays closed.
+        if (this.gate !== "closed") this.gate = gate;
+        this.onGate?.(this.gate);
+      },
+      elsewhere: (home) => {
+        this.elsewhere = home;
+      },
+    });
     this.store = options.framed === true ? frameStore() : tabStore();
     const common = {
       baseUrl: served.baseUrl,
-      ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+      fetch: this.fetchImpl,
       ...(options.humanCheck === undefined ? {} : { humanCheck: options.humanCheck }),
       ...(options.framed === true ? { framed: true } : {}),
       ...(served.rehearsalToken === undefined ? {} : { csrfToken: served.rehearsalToken }),
@@ -443,6 +462,33 @@ export class LumenDoor {
 
   addOn(key: string): boolean {
     return this.served.addOns?.[key]?.present === true;
+  }
+
+  // ── the customer surface (Adminium 0.3.83) ────────────────────────────────
+
+  /** The surface the page was served for; null where the config names none (one surface, open to all). */
+  surface(): ServedSurface | null {
+    return this.served.surface ?? null;
+  }
+
+  /** Why Adminium last refused this page for the surface's own reason; null while it never has. */
+  heardGate(): Gate | null {
+    return this.gate;
+  }
+
+  /** Told whenever Adminium refuses a request for the surface's own reason; null stops telling. */
+  onSurfaceRefused(listener: ((gate: Gate) => void) | null): void {
+    this.onGate = listener;
+  }
+
+  /**
+   * Where the last sign-in link or code said it opens, when that is another customer surface's address (Adminium
+   * refused it here with `SURFACE_ELSEWHERE`, having spent nothing); taken once. Null: nothing said.
+   */
+  linkElsewhere(): string | null {
+    const home = this.elsewhere;
+    this.elsewhere = null;
+    return home;
   }
 
   /** A call the client has no word for, with the session and key of the client it goes through. */
@@ -1083,9 +1129,10 @@ export class LumenDoor {
 
 /**
  * What the customer pages use of a door: the real one above, or anything else that answers the same. A door that keeps
- * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`.
+ * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`;
+ * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`.
  */
-export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages">> & Pick<
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

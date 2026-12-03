@@ -426,6 +426,17 @@ export const WORDS: Words = {
   previewFailed: "تعذّر النشر. حاول مرة أخرى من مكتب الاستقبال.",
   previewClose: "إغلاق المعاينة",
 
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "صفحات الحجز هذه مغلقة",
+  gateClosedSub: "أوقفها الاستوديو مؤقتًا. تبقى صفحاته القانونية مفتوحة، ولا يزال بإمكانك إلغاء عقد.",
+  gateClosedAloneSub: "أوقفها الاستوديو مؤقتًا. يُرجى المحاولة لاحقًا، أو مراسلة الاستوديو بالبريد الإلكتروني.",
+  gateSignInTitle: "سجّل الدخول للحجز",
+  gateSignInSub: "صفحات الحجز هذه مخصّصة لعملاء الاستوديو المسجّلين. سجّل الدخول ببريدك الإلكتروني للمتابعة.",
+  gateMemberTitle: "اطلب من الاستوديو أن يدعوك",
+  gateMemberSub: "صفحات الحجز هذه مفتوحة للعملاء الذين دعاهم الاستوديو، والعنوان الذي سجّلت الدخول به ليس منهم بعد.",
+  gateWrite: "راسل الاستوديو",
+  gateOther: "سجّل الدخول بعنوان آخر",
+
   // in a frame
   frameSignIn: "تسجيل الدخول",
   frameFind: "البحث عن حجزك",

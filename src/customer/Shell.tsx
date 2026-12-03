@@ -35,7 +35,7 @@ function FrameFoot() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, frame, toastText, liveText, studio, route } = useApp();
+  const { t, frame, toastText, liveText, studio, drawn } = useApp();
   useEffect(() => {
     document.title = studio.name;
   }, [studio.name]);
@@ -48,7 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useWornSkin(worn.skin);
   useEffect(() => applyBrand({ logo, theme: JSON.parse(themeKey) as typeof studio.brand.theme }, { tab: frame === null, look: worn.look, packageWorn: worn.packageWorn }), [logo, themeKey, frame, worn]);
   // A rules screen's main content keeps the page's own faces whatever a skin sets: the kit holds them under this mark.
-  const main = isRulesScreen(route.screen) ? (
+  const main = isRulesScreen(drawn) ? (
     <div className="lm-rules-main" data-kit-rules-main="">
       {children}
     </div>

@@ -10,6 +10,7 @@ import { useI18n } from "../i18n/index.tsx";
 import type { LocaleTag } from "../i18n/locales.ts";
 import type { CustomerDoor, PageEntry, Row, StudioRows } from "./door.ts";
 import type { Clock } from "./format.ts";
+import { drawnScreen, type Gate } from "./gate.ts";
 import { FRAMED_SCREENS, routeOf, type Route, type Screen } from "./route.ts";
 import type { PayMode } from "./rules.ts";
 import { EN, loadWords, say, type Params, type T, type Word, type Words } from "./words/index.ts";
@@ -166,6 +167,10 @@ export interface AppValue {
   rereadLegal: () => Promise<void>;
   /** The studio's live Landing pages, by address (the nav and the footer name them): none where Adminium serves none. */
   landingPages: readonly PageEntry[];
+  /** Why Adminium keeps the guest pages from this visitor, while it does (`gate.ts`): null on an open surface. */
+  gate: Gate | null;
+  /** The screen drawn: the one the address names, or the gate in its place (`drawnScreen`). */
+  drawn: Screen;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -178,10 +183,17 @@ export function useApp(): AppValue {
 
 const screenOfPath = (path: string, base: string): Screen => routeOf(path.split("?")[0]!.split("#")[0]!, "", base).screen;
 
-export function AppProvider({ door, rows, base, frame, clockNow, children }: { door: CustomerDoor; rows: StudioRows; base: string; frame: FrameLink | null; clockNow?: () => number; children: ReactNode }) {
+export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate = null, children }: { door: CustomerDoor; rows: StudioRows; base: string; frame: FrameLink | null; clockNow?: () => number; gate?: Gate | null; children: ReactNode }) {
   const { locale } = useI18n();
   const [words, setWords] = useState<Words>(EN);
   const [route, setRoute] = useState<Route>(() => routeOf(window.location.pathname, window.location.search, base));
+  // The surface's gate: as the start found it, and whenever Adminium refuses a request for the surface's own reason
+  // later (a session that ended on a members' surface). A closed surface stays closed.
+  const [gate, setGate] = useState<Gate | null>(startGate);
+  useEffect(() => {
+    door.onSurfaceRefused?.((heard) => setGate((now) => (now === "closed" ? now : heard)));
+    return () => door.onSurfaceRefused?.(null);
+  }, [door]);
   const [me, setMe] = useState<Row | null>(null);
   const [sheet, setSheet] = useState<SheetSpec | null>(null);
   const [toastText, setToast] = useState<string | null>(null);
@@ -229,11 +241,14 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
   }, [door, refreshMe]);
 
   // The studio's live Landing pages: read at the start, and again when the tab is shown again (a page switched off
-  // drops out of the nav). A frame shows none.
+  // drops out of the nav). A frame shows none, nor a page the surface's gate keeps from the visitor.
   const [landingPages, setLandingPages] = useState<readonly PageEntry[]>([]);
   useEffect(() => {
-    const pages = frame === null ? (door.pages?.() ?? null) : null;
-    if (pages === null) return;
+    const pages = frame === null && gate === null ? (door.pages?.() ?? null) : null;
+    if (pages === null) {
+      setLandingPages([]);
+      return;
+    }
     let on = true;
     const read = () => void pages.list().then((list) => on && setLandingPages(list));
     read();
@@ -242,7 +257,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
       on = false;
       stop();
     };
-  }, [door, frame]);
+  }, [door, frame, gate]);
 
   const go = useCallback(
     (path: string, options: { replace?: boolean } = {}) => {
@@ -296,8 +311,10 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
       liveText,
       rereadLegal,
       landingPages,
+      gate,
+      drawn: drawnScreen(route.screen, gate),
     };
-  }, [door, rows, preview, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages]);
+  }, [door, rows, preview, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

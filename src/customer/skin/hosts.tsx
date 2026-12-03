@@ -6,6 +6,11 @@
  * page's, with their behaviour, their words and their accessibility, and a slot
  * only says where each one goes (`<Host id="nav" />`). Studio places them where
  * they always were.
+ *
+ * While the customer surface's gate is up (`gate.ts`: closed, sign in, not
+ * invited) the nav, Book now and the phone menu draw nothing: there is nothing
+ * behind them to open. The theme switch stays, and sign-in too where the
+ * visitor may still sign in.
  */
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -67,10 +72,11 @@ function goToPart(to: string, go: (path: string) => void, onHome: boolean) {
 const showing = (route: { screen: string; address?: string }, address: string) => route.screen === "page" && route.address === address;
 
 function NavHost() {
-  const { t, route, go } = useApp();
+  const { t, route, go, gate } = useApp();
   const nav = useNav();
   const pages = useOwnerPages();
   const screenOf: Record<string, string> = { "/reviews": "reviews", "/gift-cards": "giftCards" };
+  if (gate !== null) return null;
   return (
     <nav aria-label={t("mainNav")} className="lm-nav">
       {nav.map((n) => (
@@ -125,6 +131,8 @@ function useAccount(): { label: string; to: string; signedIn: boolean } {
 
 function AccountHost() {
   const account = useAccount();
+  const { gate } = useApp();
+  if (gate === "closed") return null;
   return (
     <A to={account.to} className="lm-account lm-wide">
       <Icon name={account.signedIn ? "user" : "log-in"} size={16} />
@@ -134,7 +142,8 @@ function AccountHost() {
 }
 
 function BookHost() {
-  const { t } = useApp();
+  const { t, gate } = useApp();
+  if (gate !== null) return null;
   return (
     <A to="/book" className="lm-btn primary lm-book-now lm-wide">
       <Icon name="calendar-plus" size={16} />
@@ -145,10 +154,11 @@ function BookHost() {
 
 /** The phone's menu button, and the menu it opens. */
 function MenuHost() {
-  const { t } = useApp();
+  const { t, gate } = useApp();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const button = useRef<HTMLButtonElement | null>(null);
+  if (gate !== null) return null;
   return (
     <>
       <button ref={button} type="button" className="lm-icon-btn lm-narrow" aria-label={t("menu")} aria-expanded={open} onClick={() => setOpen(true)}>

@@ -17,7 +17,8 @@ import type { T } from "../words/index.ts";
 import { iconName } from "../parts.tsx";
 import type { Image, Link, ReviewItem, ServiceItem, SlotProps, StarCount } from "./props.ts";
 import { useOwnerPages } from "./pages.ts";
-import { bookRoute, FIXED_ROUTES, pageRoute } from "./routes.ts";
+import { OPEN_PAST_GATE, type Gate } from "../gate.ts";
+import { bookRoute, FIXED, FIXED_ROUTES, pageRoute } from "./routes.ts";
 import { Slot } from "./slot.tsx";
 import { announcementOf, contactLinesOf, footerLinksOf } from "../theme.ts";
 import { useTint } from "../worn.ts";
@@ -70,12 +71,20 @@ export function HeaderPoint() {
   return <Slot id="header" props={{ brand: { name: studio.name, logo: logoOf(studio), tagline: typeof tagline === "string" && tagline !== "" ? tagline : null } }} />;
 }
 
+/** Whether a route id opens a screen the surface's gate leaves open. */
+const openPastGate = (gate: Gate, to: string): boolean => {
+  const screen = Object.hasOwn(FIXED, to) ? FIXED[to] : undefined;
+  return screen !== undefined && OPEN_PAST_GATE[gate].includes(screen);
+};
+
 export function FooterPoint() {
-  const { t, studio } = useApp();
+  const { t, studio, gate } = useApp();
   const { l, locked } = useLegal();
   // The legal band's links, read-only: the band's own, in its order, "Cancel a contract" last (`LegalBand`).
   const legal: Link[] = [...bandLinks(studio).map((link) => ({ label: l(link.word), to: link.route })), { label: locked.cancelContract, to: "withdraw" }];
-  const hours = grouped(useHours());
+  // Behind the surface's gate the hours were never read: no column of them, rather than a week of "Closed".
+  const week = grouped(useHours());
+  const hours = gate === null ? week : [];
   const s = studio.rows.settings;
   // The studio's pages first (`pages.ts`), then the page's own.
   const pages = useOwnerPages();
@@ -87,7 +96,7 @@ export function FooterPoint() {
     { label: t("fTerms"), to: "terms" },
     { label: t("fFind"), to: "find" },
     { label: t("navPacks"), to: "packs" },
-  ];
+  ].filter((link) => gate === null || openPastGate(gate, link.to));
   return (
     <Slot
       id="footer"
@@ -108,9 +117,10 @@ export function FooterPoint() {
 
 /** The studio's one line and its link (Settings › Skin), or nothing while it has none or it is switched off. */
 export function AnnouncementPoint() {
-  const { studio } = useApp();
+  const { studio, gate } = useApp();
   const announcement = announcementOf(studio.rows.settings);
-  return announcement === null ? null : <Slot id="announcement" props={announcement} />;
+  // Behind the surface's gate its link would lead past it: none.
+  return announcement === null || gate !== null ? null : <Slot id="announcement" props={announcement} />;
 }
 
 /** The studio's name split for a look that sets its last word apart: "Lumen" and "Studio". */

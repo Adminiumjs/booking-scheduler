@@ -88,15 +88,18 @@ function Footer({ brand, address, hours, email, emailText, links, contact, socia
           )}
           <OwnLines contact={contact} social={social} textClass="ed-foot-address" linkClass="ed-foot-mail" />
         </div>
-        <div className="ed-foot-col">
-          <h2 className="ed-foot-h">{t.hours}</h2>
-          {hours.map((h) => (
-            <div key={h.day} className="ed-foot-row">
-              <span>{h.day}</span>
-              <span className="lm-mono">{h.time ?? t.closed}</span>
-            </div>
-          ))}
-        </div>
+        {/* No hours column where none were read (behind the customer surface's gate). */}
+        {hours.length === 0 ? null : (
+          <div className="ed-foot-col">
+            <h2 className="ed-foot-h">{t.hours}</h2>
+            {hours.map((h) => (
+              <div key={h.day} className="ed-foot-row">
+                <span>{h.day}</span>
+                <span className="lm-mono">{h.time ?? t.closed}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <nav aria-label={t.nav} className="ed-foot-col ed-foot-links">
           {links.map((link) => (
             <To key={link.to} link={link} className="ed-foot-link" />

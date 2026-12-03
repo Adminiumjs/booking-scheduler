@@ -8,14 +8,19 @@ import { linkFromFragment } from "@adminiumjs/public-client";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { A, useApp } from "../app.tsx";
+import { leaveForHome, leaving } from "../gate.ts";
 import { Icon } from "../parts.tsx";
 import { looksLikeCode, looksLikeEmail } from "../rules.ts";
 import type { Word } from "../words/index.ts";
 
 const CODE_MINUTES = 10;
 
-export default function SignIn({ find = false }: { find?: boolean }) {
-  const { t, door, go, locale, refreshMe, studio } = useApp();
+/**
+ * `gate`: drawn as the customer surface's gate (a surface for signed-in or invited customers): its own words of why,
+ * and, signed in, the page read again from the start, as the visitor it now is.
+ */
+export default function SignIn({ find = false, gate = false }: { find?: boolean; gate?: boolean }) {
+  const { t, door, go, locale, refreshMe, studio, base, gate: gated } = useApp();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [booking, setBooking] = useState("");
@@ -28,6 +33,11 @@ export default function SignIn({ find = false }: { find?: boolean }) {
 
   /** Signed in: to that visit if the code on Find is theirs, else to all of them. */
   const land = async () => {
+    // Behind the surface's gate, nothing of the studio was read: the page starts again, signed in, at their visits.
+    if (gated !== null) {
+      leaving.to(`${base}/account`);
+      return;
+    }
     await refreshMe();
     if (find && booking.trim() !== "") {
       const wanted = booking.trim().toUpperCase();
@@ -57,6 +67,8 @@ export default function SignIn({ find = false }: { find?: boolean }) {
         }
       })
       .catch(() => {
+        // A link for another customer surface: refused here having spent nothing; the same link opens there.
+        if (leaveForHome(door.linkElsewhere?.() ?? null, `c#${link.token}`)) return;
         setOpening(false);
         setErr(t("somethingWrong"));
       });
@@ -105,6 +117,8 @@ export default function SignIn({ find = false }: { find?: boolean }) {
       setErr(result.triesLeft > 0 ? t("errOtpWrong", { n: result.triesLeft }) : t("errOtpLocked"));
       if (result.triesLeft <= 0) setLocked(true);
     } catch (error) {
+      // A code for another customer surface: refused here having used nothing; it is typed there.
+      if (leaveForHome(door.linkElsewhere?.() ?? null, "sign-in")) return;
       if (error instanceof PublicApiError && (error.code === "PUBLIC_CLAIM_LOCKED" || error.code === "PUBLIC_CODE_LOCKED")) setLocked(true);
       setErr(wordFor(error, t));
     } finally {
@@ -136,9 +150,9 @@ export default function SignIn({ find = false }: { find?: boolean }) {
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: find ? 520 : 480 }}>
       <h1 className="lm-title" style={{ fontSize: "clamp(var(--text-3xl), 4cqi, calc(var(--text-3xl) + 6px))" }}>
-        {find ? t("findTitle2") : t("signInTitle")}
+        {gate ? t("gateSignInTitle") : find ? t("findTitle2") : t("signInTitle")}
       </h1>
-      <p className="lm-sub">{find ? t("findIntro") : t("signInIntro")}</p>
+      <p className="lm-sub">{gate ? t("gateSignInSub") : find ? t("findIntro") : t("signInIntro")}</p>
       <form noValidate onSubmit={(e) => void submit(e)} className="lm-card lm-col" style={{ padding: "clamp(20px,3cqi,26px)", gap: 16 }}>
         {step === "email" ? (
           <>

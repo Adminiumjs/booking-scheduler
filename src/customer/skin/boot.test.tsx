@@ -182,7 +182,9 @@ describe("where the start-up is wired", () => {
   it("boots the config's skin before the first paint on the hosted pages, never in a frame", () => {
     const start = source("customer/CustomerApp.tsx");
     expect(start).toMatch(/if \(framed === null && served\.skin !== undefined\) await bootSkin\(served\.skin,/);
-    expect(start.indexOf("await bootSkin(")).toBeLessThan(start.indexOf("createRoot(mount).render("));
+    // Before the page is drawn; a surface Adminium closed with nothing to read draws its "closed" alone, with no skin.
+    expect(start.indexOf("await bootSkin(")).toBeLessThan(start.lastIndexOf("createRoot(mount).render("));
+    expect(start.indexOf("<ClosedAlone />")).toBeLessThan(start.indexOf("await bootSkin("));
     // The config's entry is read for it, and never handed to a frame.
     expect(start).toMatch(/framed \|\| doc\["skin"\] === undefined \|\| doc\["skin"\] === null \? \{\} : \{ skin: doc\["skin"\] \}/);
   });

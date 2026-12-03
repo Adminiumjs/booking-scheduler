@@ -426,6 +426,17 @@ export const WORDS: Words = {
   previewFailed: "無法上線。請到櫃台再試一次。",
   previewClose: "關閉預覽",
 
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "這些預約頁面已關閉",
+  gateClosedSub: "工作室暫時關閉了這些頁面。法律頁面仍然開放，您仍可撤銷合約。",
+  gateClosedAloneSub: "工作室暫時關閉了這些頁面。請稍後再試，或寄電子郵件給工作室。",
+  gateSignInTitle: "登入後預約",
+  gateSignInSub: "這些預約頁面僅供工作室已登入的客戶使用。請用您的電子郵件登入以繼續。",
+  gateMemberTitle: "請工作室邀請您",
+  gateMemberSub: "這些預約頁面只對工作室邀請的客戶開放，您登入所用的地址暫不在其中。",
+  gateWrite: "寫信給工作室",
+  gateOther: "用其他地址登入",
+
   // in a frame
   frameSignIn: "登入",
   frameFind: "查詢您的預約",

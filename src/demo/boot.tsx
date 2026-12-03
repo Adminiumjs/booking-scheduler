@@ -26,6 +26,7 @@ import { resolveLocale } from "../i18n/locales.ts";
 import { BASE, demoAdminium, useDemo } from "./adminium.ts";
 import { PAY_MARK } from "./guest.ts";
 import { payHandOff } from "./shortcuts.ts";
+import { demoGate } from "./surface.ts";
 import { Website } from "./website.tsx";
 
 /** The card's language, once it has said one. */
@@ -77,7 +78,7 @@ function GuestSide() {
   const rows = useMemo(() => demo.guest.rows(), [demo, page]);
   const clockNow = useMemo(() => () => demo.world.now, [demo]);
   if (view === "web") return <Website key={`w${String(page)}`} door={demo.guest} rows={rows} clockNow={clockNow} />;
-  return <Root key={`${String(generation)}:${String(page)}`} door={demo.guest} rows={rows} base={BASE} frame={null} clockNow={clockNow} />;
+  return <Root key={`${String(generation)}:${String(page)}`} door={demo.guest} rows={rows} base={BASE} frame={null} clockNow={clockNow} gate={demoGate()} />;
 }
 
 function DeskSide() {

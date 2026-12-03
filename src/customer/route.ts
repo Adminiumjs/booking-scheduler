@@ -25,6 +25,7 @@ export type Screen =
   | "withdraw"
   | "expired"
   | "page"
+  | "gate"
   | "notFound";
 
 export interface Route {
@@ -50,6 +51,8 @@ const PATHS: Record<string, Screen> = {
   "/paid": "paid",
   "/find": "find",
   "/sign-in": "signIn",
+  // Adminium's sign-in link (`<surface>/c#<token>`): the sign-in, which opens the link from the fragment.
+  "/c": "signIn",
   "/account": "account",
   "/reviews": "reviews",
   "/review": "review",
@@ -67,11 +70,11 @@ const PATHS: Record<string, Screen> = {
 };
 
 /**
- * Every screen the page's router draws (`Root.tsx`): each path's, a page of the studio's (`/pages/<address>`), then the
- * one no path names. The skin contract's screens are held to this list (`skin/contract.test.ts`), not to the
+ * Every screen the page's router draws (`Root.tsx`): each path's, a page of the studio's (`/pages/<address>`), the
+ * customer surface's gate in place of a screen the visitor may not see (`gate.ts`), then the one no path names. The skin contract's screens are held to this list (`skin/contract.test.ts`), not to the
  * manifest's routes.
  */
-export const SCREENS: readonly Screen[] = [...new Set(Object.values(PATHS)), "page", "notFound"];
+export const SCREENS: readonly Screen[] = [...new Set(Object.values(PATHS)), "page", "gate", "notFound"];
 
 export const pathOf = (screen: Screen): string => Object.entries(PATHS).find(([, s]) => s === screen)?.[0] ?? "/";
 

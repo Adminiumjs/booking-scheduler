@@ -426,6 +426,17 @@ export const WORDS: Words = {
   previewFailed: "Det kunne ikke gøres live. Prøv igen fra skranken.",
   previewClose: "Luk forhåndsvisning",
 
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "Disse bookingsider er lukket",
+  gateClosedSub: "Studiet har slået dem fra indtil videre. De juridiske sider er stadig åbne, og du kan stadig fortryde en aftale.",
+  gateClosedAloneSub: "Studiet har slået dem fra indtil videre. Prøv igen senere, eller skriv til studiet.",
+  gateSignInTitle: "Log ind for at booke",
+  gateSignInSub: "Disse bookingsider er for studiets kunder, der er logget ind. Log ind med din e-mail for at fortsætte.",
+  gateMemberTitle: "Bed studiet om at invitere dig",
+  gateMemberSub: "Disse bookingsider er åbne for de kunder, studiet har inviteret, og den adresse, du loggede ind med, er ikke en af dem endnu.",
+  gateWrite: "Skriv til studiet",
+  gateOther: "Log ind med en anden adresse",
+
   // in a frame
   frameSignIn: "Log ind",
   frameFind: "Find din booking",

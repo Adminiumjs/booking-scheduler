@@ -429,6 +429,17 @@ export const EN = {
   previewFailed: "It could not be made live. Try again from the desk.",
   previewClose: "Close preview",
 
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "These booking pages are closed",
+  gateClosedSub: "The studio has switched them off for now. Its legal pages stay open, and you can still cancel a contract.",
+  gateClosedAloneSub: "The studio has switched them off for now. Please try again later, or e-mail the studio.",
+  gateSignInTitle: "Sign in to book",
+  gateSignInSub: "These booking pages are for the studio's signed-in customers. Sign in with your e-mail to go on.",
+  gateMemberTitle: "Ask the studio to invite you",
+  gateMemberSub: "These booking pages are open to the customers the studio invited, and the address you signed in with isn't one of them yet.",
+  gateWrite: "Write to the studio",
+  gateOther: "Sign in with another address",
+
   // in a frame
   frameSignIn: "Sign in",
   frameFind: "Find your booking",

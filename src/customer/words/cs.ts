@@ -426,6 +426,17 @@ export const WORDS: Words = {
   previewFailed: "Zveřejnit se nepodařilo. Zkuste to znovu z recepce.",
   previewClose: "Zavřít náhled",
 
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "Tyto rezervační stránky jsou zavřené",
+  gateClosedSub: "Studio je prozatím vypnulo. Právní stránky zůstávají otevřené a smlouvu můžete stále zrušit.",
+  gateClosedAloneSub: "Studio je prozatím vypnulo. Zkuste to prosím později, nebo studiu napište e-mail.",
+  gateSignInTitle: "Pro rezervaci se přihlaste",
+  gateSignInSub: "Tyto rezervační stránky jsou pro přihlášené zákazníky studia. Pokračujte přihlášením e-mailem.",
+  gateMemberTitle: "Požádejte studio o pozvání",
+  gateMemberSub: "Tyto rezervační stránky jsou otevřené zákazníkům, které studio pozvalo, a adresa, se kterou jste se přihlásili, mezi ně zatím nepatří.",
+  gateWrite: "Napsat studiu",
+  gateOther: "Přihlásit se jinou adresou",
+
   // in a frame
   frameSignIn: "Přihlásit se",
   frameFind: "Najít rezervaci",

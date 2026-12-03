@@ -76,17 +76,20 @@ function Footer({ brand, address, hours, email, emailText, links, contact, socia
             ))}
           </div>
         </div>
-        <div className="lm-foot-col">
-          <div className="lm-foot-h">{t.hours}</div>
-          {hours.map((h) => (
-            <div key={h.day} className="lm-foot-row">
-              <span>{h.day}</span>
-              <span className="lm-mono" style={{ whiteSpace: "nowrap" }}>
-                {h.time ?? t.closed}
-              </span>
-            </div>
-          ))}
-        </div>
+        {/* No hours column where none were read (behind the customer surface's gate). */}
+        {hours.length === 0 ? null : (
+          <div className="lm-foot-col">
+            <div className="lm-foot-h">{t.hours}</div>
+            {hours.map((h) => (
+              <div key={h.day} className="lm-foot-row">
+                <span>{h.day}</span>
+                <span className="lm-mono" style={{ whiteSpace: "nowrap" }}>
+                  {h.time ?? t.closed}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="lm-foot-col">
           <div className="lm-foot-h">{t.contact}</div>
           {email === null ? null : (

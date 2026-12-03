@@ -426,6 +426,17 @@ export const WORDS: Words = {
   previewFailed: "无法上线。请在前台重试。",
   previewClose: "关闭预览",
 
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "这些预约页面已关闭",
+  gateClosedSub: "工作室暂时关闭了这些页面。法律页面仍然开放，您仍可撤销合同。",
+  gateClosedAloneSub: "工作室暂时关闭了这些页面。请稍后再试，或发邮件给工作室。",
+  gateSignInTitle: "登录后预约",
+  gateSignInSub: "这些预约页面仅供工作室已登录的客户使用。请用您的电子邮箱登录以继续。",
+  gateMemberTitle: "请工作室邀请您",
+  gateMemberSub: "这些预约页面只对工作室邀请的客户开放，您登录所用的地址暂不在其中。",
+  gateWrite: "写信给工作室",
+  gateOther: "用其他地址登录",
+
   // in a frame
   frameSignIn: "登录",
   frameFind: "查找您的预约",

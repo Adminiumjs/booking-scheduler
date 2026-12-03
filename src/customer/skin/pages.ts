@@ -28,9 +28,9 @@ export function ownerPages(landing: readonly PageEntry[], skin: readonly NamedPa
   return [...landing.map(({ address, title }) => ({ address, title })), ...skin.filter((p) => !made.has(p.address))];
 }
 
-/** The pages the nav, the phone menu and the footer name, on this page. */
+/** The pages the nav, the phone menu and the footer name, on this page: none behind the surface's gate. */
 export function useOwnerPages(): NamedPage[] {
-  const { landingPages } = useApp();
+  const { landingPages, gate } = useApp();
   const skin = useContext(SkinPagesContext);
-  return useMemo(() => ownerPages(landingPages, skin), [landingPages, skin]);
+  return useMemo(() => (gate === null ? ownerPages(landingPages, skin) : []), [landingPages, skin, gate]);
 }
