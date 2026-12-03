@@ -286,9 +286,14 @@ html[data-lm-closed] #root {
   flex: 1;
   width: 100%;
 }
-/* A rules screen's mark (`Shell.tsx`): no box of its own, so its main content lays out as every other. */
+/*
+ * A rules screen's mark (`Shell.tsx`): no box of its own, so its main content lays out as every other. It sets the
+ * face again: the page's own face is resolved on `.lm-root` and inherited as resolved, so without this a worn skin's
+ * face would reach the main content although the kit holds `--font-text` to the app's here.
+ */
 .lm-rules-main {
   display: contents;
+  font-family: var(--font-text);
 }
 .lm-header {
   position: sticky;
