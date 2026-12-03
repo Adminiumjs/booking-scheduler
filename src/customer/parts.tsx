@@ -25,6 +25,7 @@ import {
   CloudOff,
   Coffee,
   ExternalLink,
+  FileText,
   FileX,
   Flower2,
   Gift,
@@ -83,6 +84,7 @@ const ICONS: Record<string, LucideIcon> = {
   "cloud-off": CloudOff,
   coffee: Coffee,
   "external-link": ExternalLink,
+  "file-text": FileText,
   "file-x": FileX,
   "flower-2": Flower2,
   gift: Gift,
@@ -252,15 +254,17 @@ function SheetBody({ onClose }: { onClose: () => void }) {
 }
 
 /** A centred message with one way on: the expired link, a lost page, a page that needs something else. */
-export function Blank({ icon, title, sub, children }: { icon: string; title: string; sub?: string; children?: ReactNode }) {
+/** A screen with nothing but a word: its own main landmark, or (`bare`) the same inside a main the screen already drew. */
+export function Blank({ icon, title, sub, children, bare = false }: { icon: string; title: string; sub?: string; children?: ReactNode; bare?: boolean }) {
+  const Box = bare ? "div" : "main";
   return (
-    <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 520, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, paddingBlock: "clamp(48px,8cqi,96px)" }}>
+    <Box {...(bare ? {} : { id: "lm-main" })} className="lm-narrow-page" style={{ maxWidth: 520, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, paddingBlock: "clamp(48px,8cqi,96px)" }}>
       <div className="lm-badge mute" style={{ width: 72, height: 72, borderRadius: "calc(var(--radius-card) + 4px)" }}>
         <Icon name={icon} size={32} />
       </div>
       <h1 style={{ fontSize: "clamp(calc(var(--text-2xl) + 2px), 4cqi, calc(var(--text-3xl) + 4px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em", textWrap: "balance" }}>{title}</h1>
       {sub === undefined ? null : <p style={{ fontSize: "calc(var(--text-md) + 0.5px)", color: "var(--fg-muted)", lineHeight: 1.55 }}>{sub}</p>}
       {children}
-    </main>
+    </Box>
   );
 }

@@ -27,7 +27,7 @@ import { makeDemo } from "../../demo/adminium.ts";
 import { buildManifest, SKIN_CONTRACT } from "../../manifest/build.ts";
 import { studioOf } from "../app.tsx";
 import { ICON_NAMES, iconName } from "../parts.tsx";
-import { SCREENS } from "../route.ts";
+import { routeOf, SCREENS } from "../route.ts";
 import { EN, say, type T } from "../words/index.ts";
 import { FREE_SCREENS, HOST_IDS, REQUIRED_HOSTS, REUSABLE, RULES_SLOTS, SLOT_HOSTS, SLOT_IDS, SLOT_PROPS } from "./props.ts";
 import { FIXED_ROUTES, pathOfRoute } from "./routes.ts";
@@ -69,7 +69,7 @@ describe("the guest pages' skin contract", () => {
     expect(Object.keys(contract.slots).filter((id) => contract.slots[id]?.reusable === true)).toEqual([...REUSABLE]);
   });
 
-  it("takes its screens from the page's router, and calls every screen but home, reviews and help a rules screen", () => {
+  it("takes its screens from the page's router, and calls every screen but home, reviews, help and the pages a rules screen", () => {
     // The router's screens, not the manifest's routes: the manifest names `giftCard` twice and never the 404.
     expect(SCREENS).toContain("notFound");
     expect(SCREENS).toContain("expired");
@@ -144,8 +144,14 @@ describe("the guest pages' skin contract", () => {
     expect(Object.keys(released.slots["footer"]!.props)).not.toContain("contact");
   });
 
-  it("shows pages at /pages/, as kit 1.1 reads it", () => {
+  it("shows pages at /pages/, as kit 1.1 reads it, and resolves a page's route id to its own address", () => {
     expect(parseContract(contract).pages).toEqual({ prefix: "/pages/" });
+    expect(contract.kit).toBe("1.1");
+    // A page is a free screen of the router's: `/pages/<address>`, its address read from the path; a bad one is no page.
+    expect(routeOf("/apps/bookings/customer/pages/our-story", "", "/apps/bookings/customer")).toMatchObject({ screen: "page", address: "our-story" });
+    for (const bad of ["/pages/Our-Story", "/pages/-a", "/pages/a/b", "/pages/", `/pages/${"a".repeat(81)}`, "/pages/a%2Fb"]) expect(routeOf(bad, "", "").screen, bad).toBe("notFound");
+    expect(pathOfRoute("page:our-story")).toBe("/pages/our-story");
+    for (const bad of ["page:", "page:Our-Story", "page:a/b", "page:-a", `page:${"a".repeat(81)}`]) expect(pathOfRoute(bad), bad).toBeNull();
     // The prefix is no screen of the page's: a page's address never shadows one.
     expect(SCREENS.map((s) => kebab(s))).not.toContain("pages");
   });

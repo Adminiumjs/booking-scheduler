@@ -10,7 +10,7 @@ import { createRoot } from "react-dom/client";
 import { keyOf } from "../browser-keys.ts";
 import { I18nProvider } from "../i18n/index.tsx";
 import "./customer.css";
-import { LumenDoor, type Served, type StudioRows } from "./door.ts";
+import { LumenDoor, pagesOf, type Served, type StudioRows } from "./door.ts";
 import { servedLegalOf } from "./legal-texts.ts";
 import { FRAMED_SCREENS, LEGAL_SCREENS, mountOf, routeOf } from "./route.ts";
 import { startSkinPreview } from "./preview.tsx";
@@ -36,6 +36,9 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
     if (doc === null || typeof doc["publishableKey"] !== "string" || doc["publishableKey"] === "") return null;
     const rehearsal = doc["rehearsal"] as { csrfToken?: unknown } | null | undefined;
     const legal = servedLegalOf(doc["legal"]);
+    // Where this install's live Landing pages are read (Adminium 0.3.83, the Landing pages add-on attached). A frame
+    // shows no page: it lives inside the studio's own website.
+    const pages = framed ? null : pagesOf(doc["pages"]);
     return {
       baseUrl: typeof doc["baseUrl"] === "string" && doc["baseUrl"] !== "" ? doc["baseUrl"] : window.location.origin,
       publishableKey: doc["publishableKey"],
@@ -48,6 +51,7 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
       ...(framed || doc["skin"] === undefined || doc["skin"] === null ? {} : { skin: doc["skin"] }),
       // What this install takes of its legal texts (Adminium 0.3.86): absent for an install not updated yet.
       ...(legal === null ? {} : { legal }),
+      ...(pages === null ? {} : { pages }),
     };
   } catch {
     return null;

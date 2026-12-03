@@ -24,12 +24,24 @@ export type Screen =
   | "withdrawal"
   | "withdraw"
   | "expired"
+  | "page"
   | "notFound";
 
 export interface Route {
   screen: Screen;
   query: URLSearchParams;
+  /** One of the studio's pages (`/pages/<address>`): its address. */
+  address?: string;
 }
+
+/** A page's address after `/pages/`: the Landing pages' slug rule, lower-case letters, digits and dashes. */
+export const PAGE_ADDRESS = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
+
+/** The skin contract's page prefix (`pages.prefix`), without its slashes. */
+const PAGES = "pages";
+
+/** One of the studio's pages, by its address. */
+export const pagePath = (address: string): string => `/${PAGES}/${encodeURIComponent(address)}`;
 
 const PATHS: Record<string, Screen> = {
   "/": "home",
@@ -55,10 +67,11 @@ const PATHS: Record<string, Screen> = {
 };
 
 /**
- * Every screen the page's router draws (`Root.tsx`): each path's, then the one no path names. The skin contract's
- * screens are held to this list (`skin/contract.test.ts`), not to the manifest's routes.
+ * Every screen the page's router draws (`Root.tsx`): each path's, a page of the studio's (`/pages/<address>`), then the
+ * one no path names. The skin contract's screens are held to this list (`skin/contract.test.ts`), not to the
+ * manifest's routes.
  */
-export const SCREENS: readonly Screen[] = [...new Set(Object.values(PATHS)), "notFound"];
+export const SCREENS: readonly Screen[] = [...new Set(Object.values(PATHS)), "page", "notFound"];
 
 export const pathOf = (screen: Screen): string => Object.entries(PATHS).find(([, s]) => s === screen)?.[0] ?? "/";
 
@@ -81,7 +94,20 @@ export function mountOf(pathname: string): string {
 export function routeOf(pathname: string, search: string, base: string): Route {
   const inner = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
   const clean = inner.replace(/\/+$/, "") || "/";
-  return { screen: PATHS[clean] ?? "notFound", query: new URLSearchParams(search) };
+  const query = new URLSearchParams(search);
+  // `/pages/<address>`: one of the studio's pages (a Landing page, or the worn skin's own). The router reads the
+  // address from the path itself; a bad address is no page.
+  const page = new RegExp(`^/${PAGES}/([^/]+)$`).exec(clean);
+  if (page !== null) {
+    let address = "";
+    try {
+      address = decodeURIComponent(page[1]!);
+    } catch {
+      // not an address
+    }
+    return PAGE_ADDRESS.test(address) ? { screen: "page", query, address } : { screen: "notFound", query };
+  }
+  return { screen: PATHS[clean] ?? "notFound", query };
 }
 
 /** A link's code from the fragment: letters, digits, `-` and `_`, and nothing after it but known words. */

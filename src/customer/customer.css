@@ -956,6 +956,10 @@ textarea.lm-input {
   margin: 0 auto;
   padding: clamp(24px, 5cqi, 52px) clamp(16px, 4cqi, 32px);
 }
+/* One of the studio's pages (`/pages/<address>`): the kit's page renderer (`page.css`), as wide as the home's sections. */
+.lm-owner-page {
+  max-width: 1040px;
+}
 .lm-title {
   font-size: clamp(var(--text-3xl), 4cqi, var(--text-4xl));
   font-weight: var(--weight-heavy);

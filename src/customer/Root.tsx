@@ -17,6 +17,7 @@ import Book from "./screens/Book.tsx";
 import Booking from "./screens/Booking.tsx";
 import Docs from "./screens/Docs.tsx";
 import Home from "./screens/Home.tsx";
+import Page from "./screens/Page.tsx";
 import { LegalNoticePage, WithdrawalPage, WithdrawPage } from "./screens/Legal.tsx";
 import Paid from "./screens/Paid.tsx";
 import { ReviewLinkPage } from "./screens/ReviewForm.tsx";
@@ -79,15 +80,23 @@ function Screen() {
           </button>
         </Blank>
       );
+    case "page":
+      return <Page key={route.address} />;
     case "notFound":
-      return (
-        <Blank icon="coffee" title={t("nfTitle")} sub={t("nfSub")}>
-          <button type="button" className="lm-btn primary mid" onClick={() => go("/")}>
-            {t("nfCta")}
-          </button>
-        </Blank>
-      );
+      return <NotFound />;
   }
+}
+
+/** "That page isn't here": an address the router doesn't know, a page that isn't live (`bare`: inside a main already drawn). */
+export function NotFound({ bare = false }: { bare?: boolean }) {
+  const { t, go } = useApp();
+  return (
+    <Blank icon="coffee" title={t("nfTitle")} sub={t("nfSub")} bare={bare}>
+      <button type="button" className="lm-btn primary mid" onClick={() => go("/")}>
+        {t("nfCta")}
+      </button>
+    </Blank>
+  );
 }
 
 /** What the loader says to a button or floating frame: the site's own label, and the sheet opening or closing. */

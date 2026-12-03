@@ -169,8 +169,8 @@ describe("the skin start-up", () => {
     expect(document.documentElement.hasAttribute("data-kit-skin")).toBe(false);
   });
 
-  it("calls every screen but home, the reviews and help a rules screen, and one nobody names too", () => {
-    expect(SCREENS.filter((s) => !isRulesScreen(s))).toEqual(["home", "reviews", "help"]);
+  it("calls every screen but home, the reviews, help and the studio's pages a rules screen, and one nobody names too", () => {
+    expect(SCREENS.filter((s) => !isRulesScreen(s))).toEqual(["home", "reviews", "help", "page"]);
     expect(isRulesScreen("somethingNew")).toBe(true);
     expect(["giftCards", "signIn", "legalNotice", "withdraw", "withdrawal", "notFound"].every((s) => isRulesScreen(s))).toBe(true);
   });

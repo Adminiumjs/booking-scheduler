@@ -12,11 +12,12 @@
  */
 import { newClientKey, PublicApiError, type ForgetMeResult, type VerifyCodeResult } from "@adminiumjs/public-client";
 
-import type { Booked, BookingValues, CustomerDoor, Held, ReviewLink, ReviewPage, Row, Served, StudioRows } from "../customer/door.ts";
+import type { Booked, BookingValues, CustomerDoor, Held, ReviewLink, ReviewPage, Row, Served, StudioPages, StudioRows } from "../customer/door.ts";
 import { usesLeft, type DoorName } from "../customer/rules.ts";
 import { same, type Id } from "../desk/wire.ts";
 import { DEMO_LOCALES } from "../demo-types.ts";
 import { googleNote } from "./card.ts";
+import { demoPages } from "./pages.ts";
 import { DemoRefusal, type LumenWorld } from "./world.ts";
 
 /** The address a "pay page" is: a mark in the fragment, so nothing leaves the page. */
@@ -72,6 +73,11 @@ export class DemoGuest implements CustomerDoor {
 
   addOn(key: string): boolean {
     return this.world.addOns.has(key);
+  }
+
+  /** Lumen's live Landing page, "Our story", while the demo is opened with `?pages=on` (`pages.ts`). */
+  pages(): StudioPages | null {
+    return demoPages();
   }
 
   newKey(): string {

@@ -3,11 +3,12 @@
  * clock, the words, where we are, and whether someone is signed in.
  */
 import type { FrameLink } from "@adminiumjs/public-client/frame";
+import { onVisibleAgain } from "@adminiumjs/skin-kit/loader";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 import { useI18n } from "../i18n/index.tsx";
 import type { LocaleTag } from "../i18n/locales.ts";
-import type { CustomerDoor, Row, StudioRows } from "./door.ts";
+import type { CustomerDoor, PageEntry, Row, StudioRows } from "./door.ts";
 import type { Clock } from "./format.ts";
 import { FRAMED_SCREENS, routeOf, type Route, type Screen } from "./route.ts";
 import type { PayMode } from "./rules.ts";
@@ -163,6 +164,8 @@ export interface AppValue {
    * pages show them, and the next press sends their version.
    */
   rereadLegal: () => Promise<void>;
+  /** The studio's live Landing pages, by address (the nav and the footer name them): none where Adminium serves none. */
+  landingPages: readonly PageEntry[];
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -225,6 +228,22 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
     if (door.signedIn()) void refreshMe();
   }, [door, refreshMe]);
 
+  // The studio's live Landing pages: read at the start, and again when the tab is shown again (a page switched off
+  // drops out of the nav). A frame shows none.
+  const [landingPages, setLandingPages] = useState<readonly PageEntry[]>([]);
+  useEffect(() => {
+    const pages = frame === null ? (door.pages?.() ?? null) : null;
+    if (pages === null) return;
+    let on = true;
+    const read = () => void pages.list().then((list) => on && setLandingPages(list));
+    read();
+    const stop = onVisibleAgain(read);
+    return () => {
+      on = false;
+      stop();
+    };
+  }, [door, frame]);
+
   const go = useCallback(
     (path: string, options: { replace?: boolean } = {}) => {
       const screen = screenOfPath(path, "");
@@ -276,8 +295,9 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
       toastText,
       liveText,
       rereadLegal,
+      landingPages,
     };
-  }, [door, rows, preview, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal]);
+  }, [door, rows, preview, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

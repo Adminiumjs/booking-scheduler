@@ -7,7 +7,7 @@
  * router (and a frame's rules) like every other link. The legal pages are
  * routes too, for the footer's read-only copy of the band.
  */
-import { pathOf, type Screen } from "../route.ts";
+import { PAGE_ADDRESS, pagePath, pathOf, type Screen } from "../route.ts";
 
 /** Each fixed route id and the screen it opens. */
 export const FIXED: Readonly<Record<string, Screen>> = {
@@ -31,16 +31,21 @@ export const FIXED: Readonly<Record<string, Screen>> = {
 export const FIXED_ROUTES = Object.keys(FIXED) as readonly string[];
 
 export type FixedRoute = keyof typeof FIXED;
-/** A fixed route, or one service's booking (`book:<service id>`). */
-export type RouteId = FixedRoute | `book:${string}`;
+/** A fixed route, one service's booking (`book:<service id>`), or one of the studio's pages (`page:<address>`). */
+export type RouteId = FixedRoute | `book:${string}` | `page:${string}`;
 
 /** A service's booking route. */
 export const bookRoute = (service: string): RouteId => `book:${service}`;
 
-/** The page's own path for a route id (`/book?service=cut`), or null for one it doesn't know. */
+/** One of the studio's pages' route id (the kit's `page:<address>`): a Landing page, or the worn skin's own. */
+export const pageRoute = (address: string): RouteId => `page:${address}`;
+
+/** The page's own path for a route id (`/book?service=cut`, `/pages/our-story`), or null for one it doesn't know. */
 export function pathOfRoute(to: string): string | null {
   const fixed = FIXED[to];
   if (fixed !== undefined) return pathOf(fixed);
+  const page = /^page:(.+)$/.exec(to)?.[1];
+  if (page !== undefined) return PAGE_ADDRESS.test(page) ? pagePath(page) : null;
   const service = /^book:([A-Za-z0-9_-]{1,64})$/.exec(to)?.[1];
   return service === undefined ? null : `/book?service=${encodeURIComponent(service)}`;
 }

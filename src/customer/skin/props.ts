@@ -122,7 +122,10 @@ export interface SlotProps {
     email: string | null;
     /** What the e-mail link says (the address itself). */
     emailText: string;
-    /** The page's own links: help, the cancellation policy, privacy, terms, find a visit, packs. */
+    /**
+     * The page's own links: the studio's pages first (`page:<address>`: its live Landing pages, then the worn skin's
+     * own), then help, the cancellation policy, privacy, terms, find a visit, packs.
+     */
     links: Link[];
     /** The legal band's links, read-only: a footer may repeat them; the band is drawn after it all the same. */
     legal: Link[];
@@ -243,10 +246,11 @@ export const REQUIRED_HOSTS: readonly (readonly HostId[])[] = [["nav", "menu"], 
 export const RULES_SLOTS = ["header", "footer"] as const satisfies readonly SlotId[];
 
 /**
- * The screens a skin may dress: the home page, the reviews and help. Every other screen is a rules screen (only the
- * header and the footer draw there), and so is any screen added later until it is named here: the kit fails closed.
+ * The screens a skin may dress: the home page, the reviews, help and the studio's pages (`/pages/<address>`, kit 1.1).
+ * Every other screen is a rules screen (only the header and the footer draw there), and so is any screen added later
+ * until it is named here: the kit fails closed.
  */
-export const FREE_SCREENS = ["home", "reviews", "help"] as const satisfies readonly Screen[];
+export const FREE_SCREENS = ["home", "reviews", "help", "page"] as const satisfies readonly Screen[];
 
 /**
  * Each slot's props as the skin contract names them (its `t` aside): `contract.test.ts` holds the contract to this

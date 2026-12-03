@@ -16,7 +16,8 @@ import { doorFor } from "../rules.ts";
 import type { T } from "../words/index.ts";
 import { iconName } from "../parts.tsx";
 import type { Image, Link, ReviewItem, ServiceItem, SlotProps, StarCount } from "./props.ts";
-import { bookRoute, FIXED_ROUTES } from "./routes.ts";
+import { useOwnerPages } from "./pages.ts";
+import { bookRoute, FIXED_ROUTES, pageRoute } from "./routes.ts";
 import { Slot } from "./slot.tsx";
 import { announcementOf, contactLinesOf, footerLinksOf } from "../theme.ts";
 import { useTint } from "../worn.ts";
@@ -76,7 +77,10 @@ export function FooterPoint() {
   const legal: Link[] = [...bandLinks(studio).map((link) => ({ label: l(link.word), to: link.route })), { label: locked.cancelContract, to: "withdraw" }];
   const hours = grouped(useHours());
   const s = studio.rows.settings;
+  // The studio's pages first (`pages.ts`), then the page's own.
+  const pages = useOwnerPages();
   const links: Link[] = [
+    ...pages.map((page) => ({ label: page.title, to: pageRoute(page.address) })),
     { label: t("fHelp"), to: "help" },
     { label: t("fPolicy"), to: "policy" },
     { label: t("fPrivacy"), to: "privacy" },

@@ -29,6 +29,7 @@ import { frameStore } from "@adminiumjs/public-client/frame";
 
 import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "./legal-texts.ts";
 import type { DoorName } from "./rules.ts";
+import { PAGE_ADDRESS } from "./route.ts";
 import { forgetPurchase } from "./session.ts";
 import { keyOf, sessionKeyOf } from "../browser-keys.ts";
 
@@ -46,6 +47,66 @@ export interface Served {
   skin?: unknown;
   /** What this install takes of its legal texts (Adminium 0.3.86, the config's `legal`); absent: it takes no version. */
   legal?: ServedLegal;
+  /** Where this install's live Landing pages are read (`_pages/`), while Adminium serves any to it (the config's `pages`). */
+  pages?: { base: string; list: string };
+}
+
+/** One of the studio's live Landing pages, as the list of them names it. */
+export interface PageEntry {
+  address: string;
+  title: string;
+  language: string;
+}
+
+/**
+ * A live Landing page as the page's own read serves it: exactly the skin kit's served page document (`{ v: 1, title,
+ * description, language?, picture?, blocks }`), each picture's `file` its address on this site and each link to
+ * another page that page's address. The kit checks it again before drawing.
+ */
+export interface ServedPage {
+  v: 1;
+  title: string;
+  description: string;
+  /** The language the page is written in (a BCP 47 tag), and so its direction. */
+  language?: string;
+  picture?: unknown;
+  blocks: unknown[];
+}
+
+/** The studio's Landing pages the guest pages may show; null where Adminium serves none to this install. */
+export interface StudioPages {
+  /** The live pages, in Adminium's order. Never throws: no answer is none. */
+  list(): Promise<PageEntry[]>;
+  /** One live page, or null for any page that isn't (a draft, switched off, never made: one same answer). */
+  page(address: string): Promise<ServedPage | null>;
+}
+
+/** A path on this site (`/…`, never `//…`): the only place the page reads its Landing pages from. */
+const SITE_PATH = /^\/(?!\/)[^\s?#]*$/;
+
+/** The config's `pages` entry (Adminium 0.3.83): where this install's live Landing pages are read, when it serves any. */
+export function pagesOf(value: unknown): { base: string; list: string } | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const { base, list } = value as Record<string, unknown>;
+  if (typeof base !== "string" || typeof list !== "string" || !SITE_PATH.test(base) || !base.endsWith("/") || !SITE_PATH.test(list)) return null;
+  return { base, list };
+}
+
+/** One entry of the pages list, or nothing for one that isn't. */
+function pageEntry(value: unknown): PageEntry[] {
+  if (value === null || typeof value !== "object") return [];
+  const { address, title, language } = value as Record<string, unknown>;
+  if (typeof address !== "string" || !PAGE_ADDRESS.test(address) || typeof title !== "string" || title.trim() === "") return [];
+  return [{ address, title, language: typeof language === "string" ? language : "" }];
+}
+
+/** A served page as the guest pages read it: the kit's document shape, or null for anything else. The kit checks the rest. */
+export function servedPage(value: unknown): ServedPage | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const doc = value as Record<string, unknown>;
+  if (doc["v"] !== 1 || typeof doc["title"] !== "string" || typeof doc["description"] !== "string" || !Array.isArray(doc["blocks"])) return null;
+  if (doc["language"] !== undefined && typeof doc["language"] !== "string") return null;
+  return doc as unknown as ServedPage;
 }
 
 export interface DoorOptions {
@@ -562,6 +623,37 @@ export class LumenDoor {
     };
   }
 
+  // ── the studio's Landing pages (Adminium 0.3.83, the Landing pages add-on) ──
+
+  /** The studio's live Landing pages, read beside the page (`_pages/`) as plain data with the page's own cookies only. */
+  pages(): StudioPages | null {
+    const where = this.served.pages;
+    if (where === undefined) return null;
+    const get = (url: string) => this.fetchImpl(url, { credentials: "same-origin", cache: "no-store" });
+    return {
+      list: async () => {
+        try {
+          const res = await get(where.list);
+          if (!res.ok) return [];
+          const doc = (await res.json()) as { pages?: unknown };
+          return Array.isArray(doc.pages) ? doc.pages.flatMap(pageEntry) : [];
+        } catch {
+          return [];
+        }
+      },
+      page: async (address) => {
+        if (!PAGE_ADDRESS.test(address)) return null;
+        try {
+          const res = await get(`${where.base}${encodeURIComponent(address)}`);
+          if (!res.ok) return null;
+          return servedPage(await res.json());
+        } catch {
+          return null;
+        }
+      },
+    };
+  }
+
   // ── the studio ────────────────────────────────────────────────────────────
 
   async studio(): Promise<StudioRows> {
@@ -991,9 +1083,9 @@ export class LumenDoor {
 
 /**
  * What the customer pages use of a door: the real one above, or anything else that answers the same. A door that keeps
- * no legal texts of Adminium's (the demo) has no `rereadLegal`.
+ * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`.
  */
-export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal">> & Pick<
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

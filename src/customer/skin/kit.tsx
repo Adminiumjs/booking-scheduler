@@ -37,6 +37,7 @@ import type { Screen } from "../route.ts";
 import { Host } from "./hosts.tsx";
 import { FREE_SCREENS, HOST_IDS } from "./props.ts";
 import { pathOfRoute } from "./routes.ts";
+import { SkinPagesContext } from "./pages.ts";
 import { WORDS } from "./slot.tsx";
 
 /** The contract this build speaks: the same file is served beside `index.html`, where Adminium reads it. */
@@ -56,7 +57,7 @@ export function renderIcon(name: string, className: string | undefined): ReactNo
  * frame's rules); an address the page checked (`mailto:`, `https:`) or a part of the page (`#sk-…`) is drawn as it
  * is; a route id the page doesn't know draws its words with no link.
  */
-function SkinLink({ to, external, className, label, children }: SkinLinkProps): ReactNode {
+export function SkinLink({ to, external, className, label, children }: SkinLinkProps): ReactNode {
   const named = { ...(className === undefined ? {} : { className }), ...(label === undefined ? {} : { "aria-label": label }) };
   if (external || to.startsWith("#")) {
     return (
@@ -110,7 +111,13 @@ export function LumenSkin({ children }: { children: ReactNode }): ReactNode {
   if (frame !== null) return children;
   return (
     <SKIN.Provider view={route.screen} language={locale} words={words}>
-      {children}
+      <SkinPages>{children}</SkinPages>
     </SKIN.Provider>
   );
+}
+
+/** The worn skin's own pages, for the nav and the footer (`pages.ts`): read below the kit's provider. */
+function SkinPages({ children }: { children: ReactNode }): ReactNode {
+  const pages = SKIN.usePages();
+  return <SkinPagesContext.Provider value={pages}>{children}</SkinPagesContext.Provider>;
 }

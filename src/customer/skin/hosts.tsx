@@ -15,6 +15,8 @@ import { Icon, useTrap } from "../parts.tsx";
 import { shownSections, type HomeSection } from "../theme.ts";
 import type { Word } from "../words/index.ts";
 import { keyOf } from "../../browser-keys.ts";
+import { pagePath } from "../route.ts";
+import { useOwnerPages } from "./pages.ts";
 import type { HostId } from "./props.ts";
 
 const NAV: { word: Word; to: string }[] = [
@@ -61,9 +63,13 @@ function goToPart(to: string, go: (path: string) => void, onHome: boolean) {
   return true;
 }
 
+/** Whether a page of the studio's is the one showing. */
+const showing = (route: { screen: string; address?: string }, address: string) => route.screen === "page" && route.address === address;
+
 function NavHost() {
   const { t, route, go } = useApp();
   const nav = useNav();
+  const pages = useOwnerPages();
   const screenOf: Record<string, string> = { "/reviews": "reviews", "/gift-cards": "giftCards" };
   return (
     <nav aria-label={t("mainNav")} className="lm-nav">
@@ -77,6 +83,12 @@ function NavHost() {
           }}
         >
           {t(n.word)}
+        </A>
+      ))}
+      {/* The studio's pages after the page's own places (`pages.ts`). */}
+      {pages.map((page) => (
+        <A key={`page:${page.address}`} to={pagePath(page.address)} {...(showing(route, page.address) ? { "aria-current": "page" as const } : {})}>
+          {page.title}
         </A>
       ))}
     </nav>
@@ -156,6 +168,7 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
   const account = useAccount();
   const box = useTrap(onClose);
   const nav = useNav();
+  const pages = useOwnerPages();
   const ICON: Partial<Record<Word, string>> = { navServices: "sparkles", navTeam: "users", navReviews: "star", navGifts: "gift", navFind: "map-pin" };
   return (
     <div className="lm-scrim" onClick={onClose}>
@@ -179,6 +192,12 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
             >
               <Icon name={ICON[n.word] ?? "sparkles"} size={18} />
               {t(n.word)}
+            </A>
+          ))}
+          {pages.map((page) => (
+            <A key={`page:${page.address}`} to={pagePath(page.address)} className="lm-menu-link" {...(showing(route, page.address) ? { "aria-current": "page" as const } : {})} onClick={onClose}>
+              <Icon name="file-text" size={18} />
+              {page.title}
             </A>
           ))}
           <A to={account.to} className="lm-menu-link" onClick={onClose}>
