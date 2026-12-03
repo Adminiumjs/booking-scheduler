@@ -31,8 +31,8 @@ describe("manifest.json", () => {
   });
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that opens the legal pages on every surface.
-  it("is Lumen 0.2.2, on the engine that opens legal pages everywhere, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.2", "0.3.83", ">=0.2.0"]);
+  it("is Lumen 0.2.3, on the engine that opens legal pages everywhere, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.3", "0.3.83", ">=0.2.0"]);
   });
 });
 
