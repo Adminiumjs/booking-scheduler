@@ -1,0 +1,592 @@
+/*
+ * SOFT: THE SKIN'S FACES AND RULES, loaded only while the page wears it.
+ *
+ * Every rule is scoped to `:root[data-skin="soft"]`, so Studio never sees
+ * one. A rule on the page's own blocks (an `lm-` class: CD43, a built-in skin
+ * may style the app's blocks) is written for `.lm-root:not([data-embed])`, so
+ * no rule here reaches an embedded frame, which takes Soft's tokens and
+ * nothing else (CD48; `skins.test.ts` holds this). The slots Soft draws itself
+ * (`index.tsx`) are styled by their `sf-` classes. Logical properties only;
+ * every colour, radius, size, weight and face from a token
+ * (`src/customer/sheets.test.ts` scans this file too). Never a rule on the
+ * contract button, the legal band, "Cancel a contract" or the model form.
+ */
+@import "./tokens.css";
+
+/* ── faces (SIL OFL 1.1, the licence texts beside them in /fonts/soft/) ──── */
+
+/* ── faces (SIL OFL 1.1, the licence texts beside them in /fonts/soft/) ──── */
+
+@font-face {
+  font-family: "Pacifico";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/soft/pacifico-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Pacifico";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/soft/pacifico-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/fonts/soft/nunito-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/fonts/soft/nunito-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* The Arabic companion: fetched only when a page has Arabic letters on it. */
+@font-face {
+  font-family: "Baloo Bhaijaan 2";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url("/fonts/soft/baloo-bhaijaan-2-arabic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
+    U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF,
+    U+FE70-FE74, U+FE76-FEFC;
+}
+
+/* ── the page's own blocks (CD43): one line a pill, a box of several lines the card's corner ── */
+
+:root[data-skin="soft"] .lm-root:not([data-embed]) :is(.lm-note, .lm-locked, .lm-use, .lm-check, textarea.lm-input) {
+  border-radius: calc(var(--radius-card) - 4px);
+}
+:root[data-skin="soft"] .lm-root:not([data-embed]) :is(.lm-card, .lm-summary, .lm-pick) {
+  border-color: transparent;
+  box-shadow: var(--shadow-md);
+}
+:root[data-skin="soft"] .lm-root:not([data-embed]) .lm-input {
+  border-width: 1.5px;
+}
+:root[data-skin="soft"] .lm-root:not([data-embed]) :is(.lm-title, .lm-h2) {
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.01em;
+}
+:root[data-skin="soft"] .lm-root:not([data-embed]) .lm-icon-btn {
+  border-radius: 50%;
+}
+:root[data-skin="soft"] .lm-root:not([data-embed]) .lm-day {
+  border-radius: calc(var(--radius-card) - 2px);
+}
+
+/* ── the header: the name centred, the nav at the start, the actions at the end ── */
+
+:root[data-skin="soft"] .sf-header-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: 76px;
+}
+:root[data-skin="soft"] .sf-header-start,
+:root[data-skin="soft"] .sf-header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+:root[data-skin="soft"] .sf-header-end {
+  justify-content: flex-end;
+}
+:root[data-skin="soft"] .sf-header-start .lm-nav {
+  margin-inline-start: 0;
+  gap: 4px;
+}
+:root[data-skin="soft"] .sf-header .lm-nav a {
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--fg);
+  padding-inline: 14px;
+}
+:root[data-skin="soft"] .sf-header .lm-nav a[aria-current="page"] {
+  background: var(--accent-2);
+  color: var(--accent-2-fg);
+  border-color: transparent;
+}
+:root[data-skin="soft"] .sf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-inline: 4px;
+  color: var(--fg);
+}
+:root[data-skin="soft"] .lm-root a.sf-brand:hover {
+  text-decoration: none;
+}
+:root[data-skin="soft"] .sf-brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+/* The studio's name in the script face, at 32 px and never under it (CD44): never made bold. */
+:root[data-skin="soft"] .sf-brand-name {
+  font-family: var(--font-display);
+  font-size: calc(var(--text-4xl) - 2px);
+  font-weight: var(--weight-normal);
+  font-synthesis: none;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* ── the footer: a rounded panel of three columns ── */
+
+:root[data-skin="soft"] .sf-footer {
+  margin-top: 40px;
+  border-top: 0;
+  background: var(--surface-3);
+  border-radius: calc(var(--radius-card) + 8px) calc(var(--radius-card) + 8px) 0 0;
+}
+:root[data-skin="soft"] .sf-footer-in {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(28px, 4cqi, 44px) clamp(16px, 4cqi, 32px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 28px;
+}
+:root[data-skin="soft"] .sf-foot-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+:root[data-skin="soft"] .sf-foot-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.01em;
+}
+:root[data-skin="soft"] .sf-foot-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+:root[data-skin="soft"] .sf-foot-text {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+:root[data-skin="soft"] .sf-foot-h {
+  font-family: var(--font-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+:root[data-skin="soft"] .sf-foot-mail {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+:root[data-skin="soft"] .sf-foot-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 260px;
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+:root[data-skin="soft"] .sf-foot-row .lm-mono {
+  color: var(--fg);
+  white-space: nowrap;
+}
+:root[data-skin="soft"] .sf-foot-links {
+  gap: 0;
+}
+:root[data-skin="soft"] .lm-root a.sf-foot-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* ── the home page ── */
+
+:root[data-skin="soft"] .sf-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: clamp(22px, 4cqi, 48px);
+  align-items: center;
+}
+:root[data-skin="soft"] .sf-hero-words {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* The studio's name in the script face, at 44 px and over, never bold (CD44). */
+:root[data-skin="soft"] .sf-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(var(--lm-hero-min), 6.4cqi, var(--lm-hero-max));
+  font-weight: var(--weight-normal);
+  font-synthesis: none;
+  line-height: 1.2;
+  letter-spacing: normal;
+}
+:root[data-skin="soft"] .sf-hero-line {
+  font-size: clamp(var(--text-lg), 1.9cqi, var(--text-xl));
+  color: var(--fg-muted);
+  line-height: 1.55;
+  max-width: 470px;
+}
+:root[data-skin="soft"] .sf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+:root[data-skin="soft"] .sf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+:root[data-skin="soft"] .lm-root .sf-pill {
+  border-radius: var(--radius-pill);
+  padding-inline: 22px;
+}
+:root[data-skin="soft"] .sf-hero-tile {
+  height: clamp(200px, 32cqi, 340px);
+  border-radius: var(--radius-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-2);
+  color: var(--accent-2-fg);
+  box-shadow: var(--shadow-md);
+}
+:root[data-skin="soft"] .sf-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+:root[data-skin="soft"] .sf-h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(var(--text-2xl), 3cqi, calc(var(--text-3xl) + 4px));
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.01em;
+}
+:root[data-skin="soft"] .sf-h2-own {
+  margin-bottom: 22px;
+}
+:root[data-skin="soft"] .sf-h3 {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+  margin-bottom: 10px;
+}
+:root[data-skin="soft"] .sf-sub,
+:root[data-skin="soft"] .sf-muted {
+  color: var(--fg-muted);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+:root[data-skin="soft"] .sf-sub {
+  margin-top: 6px;
+}
+:root[data-skin="soft"] .sf-small {
+  font-size: var(--text-xs);
+  margin-top: 4px;
+}
+:root[data-skin="soft"] .sf-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+:root[data-skin="soft"] .sf-cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+}
+:root[data-skin="soft"] .sf-cat-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-2);
+  color: var(--accent-2-fg);
+}
+/* A service: a card with its tile on top, its words, and Book as a pill. */
+:root[data-skin="soft"] .sf-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+}
+:root[data-skin="soft"] .sf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 12px 16px;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+:root[data-skin="soft"] .sf-card-tile {
+  height: 120px;
+  border-radius: calc(var(--radius-card) - 8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3);
+  color: var(--accent);
+}
+:root[data-skin="soft"] .sf-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-inline: 6px;
+  flex: 1;
+}
+:root[data-skin="soft"] .sf-card-name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+}
+:root[data-skin="soft"] .sf-card-blurb {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+:root[data-skin="soft"] .sf-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 2px;
+}
+:root[data-skin="soft"] .sf-card-dur {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+:root[data-skin="soft"] .sf-card-price {
+  font-size: var(--text-md);
+}
+:root[data-skin="soft"] .lm-root .sf-card-book {
+  align-self: flex-start;
+  margin-inline: 6px;
+}
+/* The team: round portraits, the initials on the person's own tint. */
+:root[data-skin="soft"] .sf-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 24px 16px;
+}
+@container (max-width: 520px) {
+  :root[data-skin="soft"] .sf-team {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+:root[data-skin="soft"] .sf-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+:root[data-skin="soft"] .lm-root .sf-portrait {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 8px;
+  border: 4px solid var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-3xl);
+}
+:root[data-skin="soft"] .sf-person-name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+}
+:root[data-skin="soft"] .sf-person-role {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+:root[data-skin="soft"] .sf-person-does {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+/* Find us: the hours, the map, and "Good to know" on the sage. */
+:root[data-skin="soft"] .sf-visit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 16px;
+}
+:root[data-skin="soft"] .sf-panel {
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+:root[data-skin="soft"] .sf-hours-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+}
+:root[data-skin="soft"] .sf-hours-row.today {
+  background: var(--accent-soft);
+}
+:root[data-skin="soft"] .sf-hours-day {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+:root[data-skin="soft"] .sf-hours-time {
+  margin-inline-start: auto;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+:root[data-skin="soft"] .sf-map-card {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+:root[data-skin="soft"] .sf-map {
+  height: 140px;
+  border-radius: calc(var(--radius-card) - 8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3);
+  color: var(--accent);
+}
+:root[data-skin="soft"] .sf-map-words {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 10px 6px;
+}
+:root[data-skin="soft"] .sf-strong-link {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+:root[data-skin="soft"] .sf-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:root[data-skin="soft"] .sf-good {
+  background: var(--accent-2);
+  color: var(--accent-2-fg);
+  box-shadow: none;
+}
+:root[data-skin="soft"] .sf-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+:root[data-skin="soft"] .sf-notes li {
+  display: flex;
+  gap: 10px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+/* On the sage, its link in the sage's own words, underlined: never the accent on the second accent. */
+:root[data-skin="soft"] .lm-root a.sf-good-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--accent-2-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+}
+:root[data-skin="soft"] .lm-root .sf-good :focus-visible {
+  outline-color: var(--accent-2-fg);
+}
+/* Reviews: the average beside rounded cards on the cream. */
+:root[data-skin="soft"] .sf-reviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 16px;
+}
+:root[data-skin="soft"] .sf-average-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+:root[data-skin="soft"] .sf-average-n {
+  font-size: var(--text-4xl);
+  line-height: 1;
+}
+:root[data-skin="soft"] .sf-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+:root[data-skin="soft"] .sf-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:root[data-skin="soft"] .sf-review-name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-heavy);
+}
+:root[data-skin="soft"] .sf-review-body {
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+:root[data-skin="soft"] .sf-review-foot {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: var(--text-xs);
+  color: var(--fg-subtle);
+}
+:root[data-skin="soft"] .sf-reply {
+  padding: 12px 16px;
+  border-radius: calc(var(--radius-card) - 8px);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
