@@ -16,10 +16,11 @@
  *   - this build's page books a guest on both, the early-start tick sent
  *     because each install's door takes it, and only the columns each door
  *     takes;
- *   - the legal texts (Adminium 0.3.86): only the updated install's config
- *     says where a sale sends the version of the texts it showed (a booking
- *     keeps none yet); this build's page sends it there and nowhere else, and
- *     both studios still take a booking, a gift card and a pack through it;
+ *   - the legal texts (Adminium 0.3.86; a booking's from 0.3.87): only the
+ *     updated install's config says where a booking or a sale sends the
+ *     version of the texts it showed; this build's page sends it there and
+ *     nowhere else, and both studios still take a booking, a gift card and a
+ *     pack through it;
  *   - the theme layer (the owner's skin pane): the update adds its columns
  *     empty, so the updated studio's page draws as it did; what the pane saves
  *     reaches the page, held and checked; the studio a release behind has none
@@ -258,14 +259,15 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
 
         // The legal texts: only the updated install's config says where a create sends the version it showed, and only
         // its doors write it. The studio a release behind keeps no texts with Adminium: the page reads its settings.
-        expect(servedLegalOf(next.doc["legal"])?.legalVersion).toEqual({ purchases: "legal_version" });
+        expect(servedLegalOf(next.doc["legal"])?.legalVersion).toEqual({ bookings: "legal_version", purchases: "legal_version" });
         expect(next.doc["legal"]).toMatchObject({ version: 1 });
         expect(last.doc["legal"] ?? null).toBeNull();
         const creates = (refs: typeof next.refs, table: string) => Object.entries(refs).filter(([ref, e]) => new RegExp(`^bookings_${table}(_(claimed|verified|\\d).*)?$`).test(ref) && e.actions.includes("create"));
         for (const { refs } of [next, last]) expect([creates(refs, "bookings").length, creates(refs, "purchases").length]).toEqual([3, 2]);
-        expect(creates(next.refs, "purchases").every(([, e]) => e.writable.includes("legal_version"))).toBe(true);
-        expect(creates(last.refs, "purchases").some(([, e]) => e.writable.includes("legal_version"))).toBe(false);
-        for (const { refs } of [next, last]) expect(creates(refs, "bookings").some(([, e]) => e.writable.includes("legal_version"))).toBe(false);
+        for (const table of ["bookings", "purchases"]) {
+          expect(creates(next.refs, table).every(([, e]) => e.writable.includes("legal_version")), table).toBe(true);
+          expect(creates(last.refs, table).some(([, e]) => e.writable.includes("legal_version")), table).toBe(false);
+        }
         expect(fresh.legal).toMatchObject({ version: 1, texts: TEXTS });
         // The studio a release behind keeps no texts with Adminium: nothing published, and the page reads its settings.
         expect(rows.legal).toEqual({ version: null, texts: {}, identity: null });
@@ -340,12 +342,18 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
           expect(made.row["state"], which).toBe("booked");
           const row = ok(await staff.get<{ data: Row }>(`${data(which, "bookings")}/${String(made.row["id"])}`)).data;
           expect([row["name"], [true, 1, "1"].includes(row["early_start"] as never)], which).toEqual([`Two ${which}`, true]);
-          // No version goes with a booking on either: neither install's config names the table (a booking keeps none
-          // yet), and the studio a release behind would refuse a column it does not know.
+          // The version the page showed goes with the booking only where the install's config names the table: the
+          // updated studio keeps it; the studio a release behind would refuse a column it does not know, and gets none.
           const asked = sent.filter((one) => one.values["name"] === `Two ${which}`);
           expect(asked.length, which).toBeGreaterThan(0);
-          for (const one of asked) expect(one.values, which).not.toHaveProperty("legal_version");
-          expect(row, which).not.toHaveProperty("legal_version");
+          if (which === "next") {
+            expect(asked.at(-1)!.values["legal_version"], which).toBe("1");
+            expect(String(row["legal_version"]), which).toMatch(/^lgv_/);
+            expect(Date.parse(String(row["terms_accepted_at"])), which).not.toBeNaN();
+          } else {
+            for (const one of asked) expect(one.values, which).not.toHaveProperty("legal_version");
+            expect(row, which).not.toHaveProperty("legal_version");
+          }
         }
         // Each studio's booking is in its own database only.
         const names = async (which: "next" | "last") => ok(await staff.get<{ data: Row[] }>(`${data(which, "bookings")}?limit=200`)).data.map((b) => b["name"]);

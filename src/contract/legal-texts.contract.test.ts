@@ -1,23 +1,28 @@
 /**
- * THE STUDIO'S LEGAL TEXTS, KEPT BY ADMINIUM PER INSTALL (0.3.86), ON A BUILT ADMINIUM.
+ * THE STUDIO'S LEGAL TEXTS, KEPT BY ADMINIUM PER INSTALL (0.3.86; ON A BOOKING 0.3.87), ON A BUILT ADMINIUM.
  *
  * On each engine, driven through `LumenDoor`, the code the pages call:
  *
  *   A. A studio on this build, with its sample, at Tuesday 15 September 2026, 10:40:
  *      - before anything is published: the public read answers no version and the studio's business from its
  *        settings; Adminium's needs read lists the four texts; a sale sends no version and is taken;
- *      - the owner publishes version 1 in Studio: the page shows it; a booking's confirmation prints those texts and
- *        which version, and names the studio on the model form (a booking keeps no version yet: on 0.3.86 the check
- *        that keeps one drops the state the desk says it saw, which a booking's undo moves need);
+ *      - the owner publishes version 1 in Studio: the page shows it; a booking made then keeps it, with the moment
+ *        it was accepted, and its confirmation prints those texts, which version and when, and names the studio on
+ *        the model form;
+ *      - the desk moves that booking with the version on (Adminium 0.3.87 keeps the state the desk saw through the
+ *        rule's check): arrived, then back to booked (an undo move), and a move named from a state the booking has
+ *        moved on from is refused; the version stays;
  *      - a gift card bought (payments rehearsed) sends "1": Adminium keeps its id, the moment it was accepted and no
  *        "assumed" mark, and the confirmation prints that version's texts and when they were accepted;
  *      - a sale sent with no version (an old tab) takes the newest, marked assumed; one the owner makes takes it with
  *        no acceptance; nobody changes it afterwards;
  *      - versions 2 and 3 published while a tab still shows 1: its press is refused (`LEGAL_VERSION_MOVED`), the page
- *        reads the texts again and the next press buys under 3; the first sale keeps 1.
+ *        reads the texts again and the next press buys under 3; the first sale keeps 1; a tab that showed 2 still
+ *        books under 2 (the version 3 replaced, within two hours), and that booking's confirmation prints 2's texts,
+ *        not 3's.
  *   B. A studio on the last release (0.2.2) with its texts written in its settings, updated in place to this build:
  *      the four texts are its version 1, the public read answers them with the studio's business, the needs read
- *      lists nothing, and the next booking is made under version 1.
+ *      lists nothing, and the next booking is made under version 1 and keeps it.
  *
  * It runs with `CONTRACT=1` where a built Adminium is. Product research, not legal advice.
  */
@@ -27,12 +32,15 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LumenDoor, type Row, type Served } from "../customer/door.ts";
+import { AdminiumDesk } from "../desk/adminiumDesk.ts";
+import { createSessionTransport } from "../desk/transport/sessionSource.ts";
+import { loadStaffConfig } from "../desk/transport/staffConnection.ts";
 import { servedLegalOf } from "../customer/legal-texts.ts";
 import { refusalOf } from "../customer/rules.ts";
 import { MODEL_FORM } from "../legal/texts.ts";
 import { appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
-import { ADD_ONS, inbox, num, retryKey, standUp, yes, type Mail, type Stand } from "./stand.ts";
+import { ADD_ONS, ADMIN, inbox, num, retryKey, standUp, yes, type Mail, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the legal texts contract must run here, and cannot: ${why}`);
@@ -121,6 +129,24 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
         const time = (await door.times(id, null, day)).find((t) => t.state === "free")!.time;
         return pdt(day, time);
       };
+      /** The desk, as the studio's owner opens it on the server's own address. */
+      const deskOf = async (stand: Stand): Promise<AdminiumDesk> => {
+        const caller = new Caller(stand.server.base, { origin: stand.server.base });
+        await caller.signInToScreens(ADMIN.email, ADMIN.password, "bookings");
+        const cfg = await loadStaffConfig({ hostedStaff: true, base: "/apps/bookings/staff/", fetchImpl: caller.fetchAs() });
+        if (cfg === null) throw new Error("no staff config");
+        const transport = createSessionTransport({
+          tableOfRef: cfg.tables,
+          connectionId: cfg.connectionId ?? undefined,
+          installId: cfg.installId,
+          staff: { csrfToken: cfg.csrfToken, timezone: cfg.timezone, timezoneSource: cfg.timezoneSource, serverTimezone: cfg.serverTimezone, currency: cfg.currency },
+          fetchImpl: caller.fetchAs(),
+        });
+        const said = cfg.now === undefined || cfg.now === null ? Number.NaN : Date.parse(cfg.now);
+        const desk = new AdminiumDesk(transport, cfg, { skew: Number.isNaN(said) ? 0 : said - Date.now() });
+        await desk.load();
+        return desk;
+      };
       const mailTo = async (stand: Stand, address: string, subject: RegExp): Promise<Mail> =>
         until(async () => (await inbox(stand.server)).filter((m) => m.to.includes(address) && subject.test(m.subject)).at(-1), `the mail "${subject.source}" to ${address}`, 60_000);
 
@@ -157,8 +183,8 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           await stand?.server.stop();
         });
 
-        it("says where a sale sends the version, by table, in the install's own config; a booking keeps none yet", () => {
-          expect(served.legal?.legalVersion).toEqual({ purchases: "legal_version" });
+        it("says where a booking and a sale send the version, by table, in the install's own config", () => {
+          expect(served.legal?.legalVersion).toEqual({ bookings: "legal_version", purchases: "legal_version" });
         });
 
         it("before anything is published: no version, the studio's business from its settings, the four texts needed", async () => {
@@ -177,7 +203,7 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           expect([sale["legal_version"] ?? null, sale["terms_accepted_at"] ?? null]).toEqual([null, null]);
         });
 
-        it("version 1 published: the page shows it, and a booking's confirmation prints it, which version, the studio on the form", async () => {
+        it("version 1 published: the page shows it; a booking keeps it, and its confirmation prints it, which version, the studio on the form", async () => {
           for (const kind of KINDS) await studio(stand).draft(kind, V1[kind]);
           expect(await studio(stand).publish(1)).toBe(1);
           const read = await publicLegal(stand);
@@ -189,15 +215,45 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           const door = tab();
           expect((await door.studio()).legal?.version).toBe(1);
           const made = await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "One"), retryKey("v1"));
-          expect(await stand.row("bookings", made.row["id"])).not.toHaveProperty("legal_version");
+          const booking = await stand.row("bookings", made.row["id"]);
+          expect(String(booking["legal_version"])).toMatch(/^lgv_/);
+          expect(Date.parse(String(booking["terms_accepted_at"])) - clock).toBeGreaterThanOrEqual(0);
+          expect(Date.parse(String(booking["terms_accepted_at"])) - clock).toBeLessThan(5 * 60_000);
+          expect(yes(booking["legal_assumed"])).toBe(false);
           const mail = await mailTo(stand, `one.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
           expect(mail.text).toContain(V1.terms);
           expect(mail.text).toContain(V1.withdrawal_info);
           expect(mail.text).toContain("The legal texts that apply are version 1.");
-          expect(mail.text).not.toMatch(/You accepted them on/);
+          expect(mail.text).toMatch(/You accepted them on .+\./);
           expect(mail.text).toContain(MODEL_FORM["en-US"].title);
           expect(mail.text).toContain("Lumen Studio, 148 Alder Lane, Suite 2");
           expect(mail.text).toContain("hello@lumenstudio.example");
+        });
+
+        it("the desk moves a booking that keeps a version: arrived and back (an undo), a move from a state it left refused", async () => {
+          // A visit today, booked through the page under version 1: the desk marks a visit on its own day.
+          const door = tab();
+          const today = new Date(clock - 7 * 3_600_000).toISOString().slice(0, 10);
+          const starts = await free(door, services, "Cut & Style", today);
+          expect(new Date(Date.parse(starts) - 7 * 3_600_000).toISOString().slice(0, 10)).toBe(today);
+          const made = await door.book("studio", values(services, "Cut & Style", starts, "Desk"), retryKey("desk"));
+          const desk = await deskOf(stand);
+          const held = await stand.row("bookings", made.row["id"]);
+          const version = held["legal_version"];
+          expect(String(version)).toMatch(/^lgv_/);
+          const arrived = await desk.moveBooking(held as never, "arrived");
+          expect(arrived["state"]).toBe("arrived");
+          // The undo move names the state the desk saw (`arrived`): Adminium keeps it through the version's check.
+          const back = await desk.moveBooking(arrived, "booked");
+          expect(back["state"]).toBe("booked");
+          // A desk still showing it arrived: the booking moved on since, so the move is refused, never made from booked.
+          const stale = await desk.moveBooking(arrived, "booked").then(
+            () => null,
+            (e: unknown) => e as { status?: number; code?: string; params?: Record<string, unknown> },
+          );
+          expect([stale?.status, stale?.code, stale?.params?.["named"]]).toEqual([409, "STATE_MOVE_REFUSED", "arrived"]);
+          const now = await stand.row("bookings", held["id"]);
+          expect([now["state"], now["legal_version"], now["terms_accepted_at"]]).toEqual(["booked", version, held["terms_accepted_at"]]);
         });
 
         it("a gift card bought under version 1 keeps it, with the moment it was accepted, and its confirmation prints it", async () => {
@@ -242,13 +298,13 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           const stale = await buyerTab();
           expect((await stale.studio()).legal?.version).toBe(1);
           const first = (await stand.rows("purchases")).find((p) => p["buyer_name"] === "One Giver")!;
-          for (const [terms, n] of [
-            [TERMS_2, 2],
-            [TERMS_3, 3],
-          ] as const) {
-            await studio(stand).draft("terms", terms);
-            expect(await studio(stand).publish(n)).toBe(n);
-          }
+          await studio(stand).draft("terms", TERMS_2);
+          expect(await studio(stand).publish(2)).toBe(2);
+          // A tab opened while 2 was the newest.
+          const atTwo = tab();
+          expect((await atTwo.studio()).legal?.version).toBe(2);
+          await studio(stand).draft("terms", TERMS_3);
+          expect(await studio(stand).publish(3)).toBe(3);
           const before = (await stand.rows("purchases")).length;
           const error = await buyCard(stale, "Three").catch((e: unknown) => e as { code?: string; status?: number });
           // Adminium says LEGAL_VERSION_MOVED, and the public client names it with the newest number (0.3.87).
@@ -266,12 +322,23 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           expect(mail.text).not.toContain(V1.terms);
           // The first sale keeps the version it was made under, whatever was published since.
           expect((await stand.row("purchases", first["id"]))["legal_version"]).toBe(first["legal_version"]);
-          // A booking's confirmation prints the texts as published when it is sent.
+          // A booking from a fresh tab is made under 3.
           const door = tab();
-          await door.book("studio", values(services, "Cut & Style", await free(door, services, "Cut & Style", "2026-09-30"), "Late"), retryKey("late"));
+          const late = await door.book("studio", values(services, "Cut & Style", await free(door, services, "Cut & Style", "2026-09-30"), "Late"), retryKey("late"));
           const booked = await mailTo(stand, `late.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
           expect(booked.text).toContain(TERMS_3);
           expect(booked.text).toContain("The legal texts that apply are version 3.");
+          // The tab that showed 2 books under 2, the version 3 replaced a moment ago, and its confirmation prints its
+          // own version's texts, not the newest.
+          const two = await atTwo.book("studio", values(services, "Cut & Style", await free(atTwo, services, "Cut & Style", "2026-10-01"), "Two"), retryKey("two"));
+          const rows = [await stand.row("bookings", two.row["id"]), await stand.row("bookings", late.row["id"])];
+          expect(rows.map((r) => String(r["legal_version"]))).toEqual([expect.stringMatching(/^lgv_/), expect.stringMatching(/^lgv_/)]);
+          expect(rows[1]!["legal_version"]).toBe(sale["legal_version"]);
+          expect(rows[0]!["legal_version"]).not.toBe(rows[1]!["legal_version"]);
+          const atTwoMail = await mailTo(stand, `two.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
+          expect(atTwoMail.text).toContain(TERMS_2);
+          expect(atTwoMail.text).toContain("The legal texts that apply are version 2.");
+          expect(atTwoMail.text).not.toContain(TERMS_3);
         });
       });
 
@@ -315,12 +382,14 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           expect(await held.needs()).toEqual([]);
         });
 
-        it("takes a sale's version from now on, and the next booking's confirmation prints version 1's texts", async () => {
+        it("takes a booking's and a sale's version from now on: the next booking keeps 1, and its confirmation prints 1's texts", async () => {
           const served = await servedOf(stand);
-          expect(served.legal?.legalVersion).toEqual({ purchases: "legal_version" });
+          expect(served.legal?.legalVersion).toEqual({ bookings: "legal_version", purchases: "legal_version" });
           const door = tabOn(stand, served);
           const services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
-          await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "Upd"), retryKey("u1"));
+          const made = await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "Upd"), retryKey("u1"));
+          const booking = await stand.row("bookings", made.row["id"]);
+          expect([String(booking["legal_version"]), yes(booking["legal_assumed"])]).toEqual([expect.stringMatching(/^lgv_/), false]);
           const mail = await mailTo(stand, `upd.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
           expect(mail.text).toContain(SETTINGS_TEXTS.terms);
           expect(mail.text).toContain(SETTINGS_TEXTS.withdrawal_info);
