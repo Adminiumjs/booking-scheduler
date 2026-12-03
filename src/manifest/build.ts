@@ -19,10 +19,14 @@ import { TABLES } from "./tables.ts";
 export const VERSION = "0.2.2";
 
 /**
- * The engine release that first opens a public entry on every customer surface (`everySurface`): the legal pages and
- * "Cancel a contract" need no sign-in on a closed or members' surface. It also sends texts (0.3.76).
+ * The engine release that keeps the studio's legal texts per install (`legal`, Studio › Legal texts), stamps the
+ * version a new booking or purchase was made under (`legalVersion`), prints it in the confirmations
+ * (`{{booking.legal.*}}`), keeps the legal lines in an edited e-mail (`mustCarry`) and holds a cancellation's receipt
+ * past its daily cap (`dailyCap`). Earlier floors: 0.3.83 opens a public entry on every customer surface
+ * (`everySurface`), so the legal pages and "Cancel a contract" need no sign-in on a closed or members' surface; 0.3.76
+ * sends texts.
  */
-export const MIN_ADMINIUM = "0.3.83";
+export const MIN_ADMINIUM = "0.3.86";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
