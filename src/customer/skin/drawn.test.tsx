@@ -24,6 +24,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { makeDemo } from "../../demo/adminium.ts";
 import { I18nProvider } from "../../i18n/index.tsx";
 import { Root } from "../Root.tsx";
+import { partOf } from "./hosts.tsx";
 import { SKIN } from "./kit.tsx";
 import { at, likeABrowser, SMALL_BASE, smallEntry, smallSkin } from "./testing.ts";
 
@@ -111,6 +112,10 @@ describe("the guest pages with a skin on", () => {
     const hero = document.querySelector('[data-kit-slot="home.hero"]')!;
     expect(hero.querySelector("h1")?.textContent).toBe("Lumen Studio");
     expect(hero.querySelector("a")?.getAttribute("href")).toBe("/apps/bookings/customer/book");
+    // The nav's parts still find their sections: Studio's own, or the skin's frame where it draws the slot.
+    expect(partOf("services")?.id).toBe("lm-services");
+    expect(partOf("team")?.getAttribute("data-kit-slot")).toBe("home.team");
+    expect(partOf("nowhere")).toBeNull();
     // The home page is free: no rules mark, and nothing a skin may not reach.
     expect(document.querySelector("[data-kit-rules-main]")).toBeNull();
     expect(unreached()).toEqual([]);

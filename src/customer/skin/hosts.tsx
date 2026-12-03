@@ -24,12 +24,24 @@ const NAV: { word: Word; to: string }[] = [
   { word: "navFind", to: "/#find" },
 ];
 
+/** The home page's slot each of the nav's parts is. */
+const PART_SLOTS: Readonly<Record<string, string>> = { services: "home.services", team: "home.team", find: "home.visit" };
+
+/**
+ * A part of the home page by its name (`team`): Studio's section, or, while a skin draws that slot, the skin's own
+ * frame of it (the slot's wrapper draws no box to scroll to). Null when the page has none.
+ */
+export function partOf(part: string): Element | null {
+  const slot = PART_SLOTS[part];
+  return document.getElementById(`lm-${part}`) ?? (slot === undefined ? null : document.querySelector(`[data-slot="${slot}"] > [data-kit-slot]`));
+}
+
 /** A part of the home page (`/#team`): scrolled to, from the home page or after going there. */
 function goToPart(to: string, go: (path: string) => void, onHome: boolean) {
   const part = to.split("#")[1];
   if (part === undefined) return false;
   if (!onHome) go("/");
-  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`lm-${part}`)?.scrollIntoView({ behavior: "smooth", block: "start" })));
+  requestAnimationFrame(() => requestAnimationFrame(() => partOf(part)?.scrollIntoView({ behavior: "smooth", block: "start" })));
   return true;
 }
 

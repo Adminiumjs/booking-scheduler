@@ -8,6 +8,7 @@ import { useApp } from "../app.tsx";
 import type { ReviewPage } from "../door.ts";
 import { dayOf, weekdayOf } from "../format.ts";
 import { Icon } from "../parts.tsx";
+import { partOf } from "../skin/hosts.tsx";
 import { HeroPoint, ReviewsPoint, ServicesPoint, TeamPoint, VisitPoint } from "../skin/points.tsx";
 
 export default function Home() {
@@ -28,7 +29,7 @@ export default function Home() {
   // A guest arriving at "/#team" lands on that part.
   useEffect(() => {
     const part = window.location.hash.replace(/^#/, "");
-    if (["services", "team", "find"].includes(part)) document.getElementById(`lm-${part}`)?.scrollIntoView({ block: "start" });
+    if (["services", "team", "find"].includes(part)) partOf(part)?.scrollIntoView({ block: "start" });
   }, []);
 
   return (

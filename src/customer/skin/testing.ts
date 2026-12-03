@@ -3,7 +3,7 @@
  * contract, the page's address on the studio's server, and what happy-dom lacks of a browser that wears a skin.
  */
 
-/** A small skin for this contract: Fernlight's colours, a hero and a review's card, no CSS. */
+/** A small skin for this contract: Fernlight's colours, a hero, the team and a review's card, no CSS. */
 export function smallSkin(change: (skin: Record<string, unknown>) => void = () => undefined): Record<string, unknown> {
   const skin: Record<string, unknown> = {
     kit: "1.1",
@@ -15,6 +15,7 @@ export function smallSkin(change: (skin: Record<string, unknown>) => void = () =
     },
     slots: {
       "home.hero": { t: "stack", tag: "section", cls: "hero", c: [{ t: "heading", level: 1, parts: [{ text: "{lead} " }, { text: "{emphasis}" }] }, { t: "link", to: "book", cls: "go", text: "{t.book}" }] },
+      "home.team": { t: "stack", tag: "section", cls: "team", c: [{ t: "heading", level: 2, text: "{t.title}" }, { t: "stack", tag: "ul", each: "people", item: { t: "stack", tag: "li", c: [{ t: "text", inline: true, text: "{item.name}" }] } }] },
       "review.card": { t: "stack", tag: "article", cls: "rv", c: [{ t: "text", cls: "who", text: "{item.name}" }, { t: "text", when: "item.stars=5", cls: "five", text: "{item.starsLabel}" }] },
     },
   };
