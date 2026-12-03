@@ -104,6 +104,11 @@ tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
 
+## Updating to 0.2.3
+
+0.2.3 needs Adminium 0.3.83, as 0.2.2 does. It fixes the menu on a phone, which opened but could not be used, and
+nothing else changes for an install: there is nothing to do after updating. [`CHANGELOG.md`](CHANGELOG.md) has both fixes.
+
 ## Updating to 0.2.2
 
 0.2.2 needs Adminium 0.3.83. It brings the legal duties of selling online to consumers in the EU: the

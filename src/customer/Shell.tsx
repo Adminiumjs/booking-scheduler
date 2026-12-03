@@ -3,7 +3,8 @@
  * 836–856). In a frame there is none of it: a small row of links to what opens
  * outside the frame, and the studio's name (L1b-F15).
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { A, useApp } from "./app.tsx";
 import { FrameLegal, LegalBand } from "./legal.tsx";
@@ -81,11 +82,12 @@ function Header() {
   const { dark, toggle } = useTheme();
   const [menu, setMenu] = useState(false);
   const close = useCallback(() => setMenu(false), []);
+  const header = useRef<HTMLElement | null>(null);
   const account = me === null ? t("signIn") : String(me["name"] ?? t("signIn"));
   const accountTo = me === null ? "/sign-in" : "/account";
   const screenOf: Record<string, string> = { "/reviews": "reviews", "/gift-cards": "giftCards" };
   return (
-    <header className="lm-header">
+    <header ref={header} className="lm-header">
       <div className="lm-header-in">
         <A to="/" className="lm-logo" aria-label={studio.name}>
           <span className="lm-logo-mark">
@@ -124,7 +126,11 @@ function Header() {
           </button>
         </div>
       </div>
-      {menu ? <PhoneMenu onClose={close} account={account} accountTo={accountTo} /> : null}
+      {/*
+        The menu is drawn beside the page, not in it: the trap marks `.lm-shell` inert while it is open, and the header's
+        own blur would hold its scrim to the header's box.
+      */}
+      {menu ? createPortal(<PhoneMenu onClose={close} account={account} accountTo={accountTo} />, header.current?.closest(".lm-root") ?? document.body) : null}
     </header>
   );
 }

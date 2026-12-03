@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3
+
+Two fixes to the booking page. It needs **Adminium 0.3.83 or later**, as 0.2.2 did, and asks nothing more of it. Every
+booking, client and sale is kept as it was, and there is nothing to do after updating.
+
+- **The menu on a phone works again.** It opened, but nothing in it could be pressed or reached with the keyboard,
+  so on a narrow screen a guest could not get to the menu's pages from it. Now its links and its close button work,
+  the focus moves into it as it opens, and its dimmed backdrop covers the whole page.
+- **The website's demo ticks the early-start box** when it shows another guest taking your time, so it shows the
+  answer that the time has gone, and not the note asking for the tick.
+
 ## 0.2.2
 
 Bookings 0.2.2 brings the legal duties of selling bookings, gift cards and packs online to consumers in the EU into

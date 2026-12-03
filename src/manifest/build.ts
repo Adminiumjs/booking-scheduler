@@ -16,7 +16,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.2";
+export const VERSION = "0.2.3";
 
 /**
  * The engine release that first opens a public entry on every customer surface (`everySurface`): the legal pages and

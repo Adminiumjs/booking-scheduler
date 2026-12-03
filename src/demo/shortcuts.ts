@@ -140,8 +140,9 @@ async function openFullDay(): Promise<void> {
 }
 
 /**
- * "Someone takes your time": the guest has the time and their details in, and
- * another guest books it first. Pressing Confirm gets the page's own refusal.
+ * "Someone takes your time": the guest has the time and their details in, ticks
+ * the early-start box as a guest must (the visit is two days away), and another
+ * guest books the time first. Pressing the button gets the page's own refusal.
  */
 async function takeTheTime(): Promise<void> {
   await pickGel();
@@ -151,6 +152,13 @@ async function takeTheTime(): Promise<void> {
   await until(() => one("#lm-name") !== null);
   typeInto(one<HTMLInputElement>("#lm-name"), SAMPLE_PICKS.avaName);
   typeInto(one<HTMLInputElement>("#lm-email"), SAMPLE_PICKS.avaEmail);
+  // The tick is drawn once the page has heard that the door takes it: wait for it, then tick it as a guest does.
+  await until(() => one("#lm-early") !== null);
+  const tick = one<HTMLInputElement>("#lm-early");
+  if (tick !== null && !tick.checked) {
+    tick.click();
+    await until(() => one<HTMLInputElement>("#lm-early")?.checked === true);
+  }
   await new Promise((resolve) => setTimeout(resolve, 0));
   const w = world();
   const { service, day, minute } = SAMPLE_PICKS.gel;
