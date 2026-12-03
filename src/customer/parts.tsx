@@ -114,6 +114,12 @@ const ICONS: Record<string, LucideIcon> = {
   x: X,
 };
 
+/** Every icon the page draws, by name: the names a skin may draw too (the skin contract's `icons`). */
+export const ICON_NAMES: readonly string[] = Object.keys(ICONS);
+
+/** An icon name the page draws, or the sparkles it draws for any other (a category's icon is the studio's own word). */
+export const iconName = (name: string | null | undefined): string => (typeof name === "string" && Object.hasOwn(ICONS, name) ? name : "sparkles");
+
 /** Arrows and the like point the other way in a right-to-left page. */
 const MIRRORED = new Set(["arrow-left", "arrow-right", "chevron-left", "chevron-right", "log-out", "log-in", "external-link"]);
 

@@ -14,7 +14,8 @@ import { dayOf, fmtDay, fmtMoney, fmtTime, hhmm, initials, type Clock, type Week
 import { BAND_LINKS, useLegal } from "../legal.tsx";
 import { doorFor } from "../rules.ts";
 import type { T } from "../words/index.ts";
-import type { Image, Link, ReviewItem, ServiceItem, SlotProps } from "./props.ts";
+import { iconName } from "../parts.tsx";
+import type { Image, Link, ReviewItem, ServiceItem, SlotProps, StarCount } from "./props.ts";
 import { bookRoute, FIXED_ROUTES } from "./routes.ts";
 import { Slot } from "./slot.tsx";
 
@@ -149,7 +150,7 @@ export function ServicesPoint() {
   const groups = studio.categories
     .map((c) => ({ c, list: studio.services.filter((v) => v.categoryId === c.id) }))
     .filter((g) => g.list.length > 0)
-    .map(({ c, list }) => ({ name: c.name, icon: c.icon, items: list.map((v) => serviceItem(v, iconOf.get(v.categoryId) ?? "sparkles", { studio, clock, t })) }));
+    .map(({ c, list }) => ({ name: c.name, icon: iconName(c.icon), items: list.map((v) => serviceItem(v, iconName(iconOf.get(v.categoryId)), { studio, clock, t })) }));
   return <Slot id="home.services" props={{ groups, packs: studio.rows.packs.length > 0 ? { label: t("packsLink"), to: "packs" } : null }} />;
 }
 
@@ -190,27 +191,31 @@ export function VisitPoint({ todayKey }: { todayKey: Weekday }) {
   );
 }
 
-/** One review as its card shows it. */
-export function reviewItem(row: Row, from: { clock: Clock; t: T; studio: Studio }): ReviewItem {
+/** A count of stars as its digit, held to 0–5. */
+export const starCount = (n: number): StarCount => String(Math.min(5, Math.max(0, Math.round(n)))) as StarCount;
+
+/** One review as its card shows it, on the home page or in the reviews page's list. */
+export function reviewItem(row: Row, from: { clock: Clock; t: T; studio: Studio }, where: ReviewItem["where"]): ReviewItem {
   const stars = Number(row["stars"] ?? 0);
   const about = String(row["about_name"] ?? row["about"] ?? "");
   const detail = String(row["about_detail"] ?? row["detail"] ?? "");
   const who = detail.trim().split(/\s+/)[0] ?? "";
   return {
     name: String(row["shown_name"] ?? "") || from.t("aCustomer"),
-    stars,
+    stars: starCount(stars),
     starsLabel: from.t("starsOf", { n: stars }),
     body: row["body"] ? String(row["body"]) : null,
     what: who === "" ? about : from.t("withWho", { svc: about, who }),
     when: row["submitted_at"] ? fmtDay(from.clock, dayOf(from.clock, String(row["submitted_at"]))) : "",
     reply: row["reply"] ? { from: from.t("replyFrom", { studio: from.studio.name }), text: String(row["reply"]) } : null,
+    where,
   };
 }
 
-/** The bars of a page of reviews: five stars first. */
+/** The bars of a page of reviews: five stars first, each count's share of the largest as a whole percentage. */
 export function barsOf(page: ReviewPage): SlotProps["home.reviews"]["bars"] {
   const max = Math.max(...page.bars, 1);
-  return page.bars.map((count, i) => ({ stars: 5 - i, count: String(count), share: count / max }));
+  return page.bars.map((count, i) => ({ stars: starCount(5 - i), count: String(count), share: `${String(Math.round((count / max) * 100))}%` }));
 }
 
 export function ReviewsPoint({ page }: { page: ReviewPage }) {
@@ -221,11 +226,11 @@ export function ReviewsPoint({ page }: { page: ReviewPage }) {
       id="home.reviews"
       props={{
         average,
-        rating: page.average,
+        rating: starCount(page.average),
         ratingLabel: t("starsOf", { n: average }),
         count: t("fromReviews", { n: page.count }),
         bars: barsOf(page),
-        items: page.list.slice(0, 3).map((r) => reviewItem(r, { clock, t, studio })),
+        items: page.list.slice(0, 3).map((r) => reviewItem(r, { clock, t, studio }, "home")),
         all: { label: t("readAll"), to: "reviews" },
       }}
     />
@@ -234,7 +239,7 @@ export function ReviewsPoint({ page }: { page: ReviewPage }) {
 
 export function ReviewCardPoint({ row }: { row: Row }) {
   const { t, clock, studio } = useApp();
-  return <Slot id="review.card" props={{ item: reviewItem(row, { clock, t, studio }), where: "list" }} />;
+  return <Slot id="review.card" props={{ item: reviewItem(row, { clock, t, studio }, "list") }} />;
 }
 
 /** The help page's text as rich text: each part's heading, then its paragraph as written. */

@@ -296,8 +296,16 @@ function Visit({ name, address, hours, email, emailText, directions, notes, poli
   );
 }
 
+/** The average a set of bars gives (each bar's stars times its count, over the count): Studio's stars' exact fill. */
+export function averageOf(bars: SlotProps["home.reviews"]["bars"]): number {
+  const count = bars.reduce((sum, b) => sum + Number(b.count), 0);
+  return count === 0 ? 0 : bars.reduce((sum, b) => sum + Number(b.stars) * Number(b.count), 0) / count;
+}
+
 /** How many reviews gave each number of stars, as bars (the home page and the reviews page). */
 export function RatingBars({ bars }: { bars: SlotProps["home.reviews"]["bars"] }) {
+  // Each bar's exact share of the largest count: the share given (a whole percentage) is for a skin's words.
+  const max = Math.max(...bars.map((b) => Number(b.count)), 1);
   return (
     <div className="lm-col" style={{ gap: 7 }}>
       {bars.map((b) => (
@@ -306,7 +314,7 @@ export function RatingBars({ bars }: { bars: SlotProps["home.reviews"]["bars"] }
             {b.stars}
           </span>
           <span className="lm-bar">
-            <span style={{ width: `${String(b.share * 100)}%` }} />
+            <span style={{ width: `${String((Number(b.count) / max) * 100)}%` }} />
           </span>
           <span className="lm-mono lm-muted" style={{ width: 34, textAlign: "end", fontSize: "var(--text-xs)" }}>
             {b.count}
@@ -317,7 +325,7 @@ export function RatingBars({ bars }: { bars: SlotProps["home.reviews"]["bars"] }
   );
 }
 
-function Reviews({ average, rating, ratingLabel, count, bars, items, all, t }: SlotProps["home.reviews"]) {
+function Reviews({ average, ratingLabel, count, bars, items, all, t }: SlotProps["home.reviews"]) {
   return (
     <section aria-labelledby="lm-h-reviews" className="lm-sec">
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16, marginBottom: 20 }}>
@@ -336,7 +344,7 @@ function Reviews({ average, rating, ratingLabel, count, bars, items, all, t }: S
               {average}
             </span>
             <div>
-              <Stars value={rating} label={ratingLabel} />
+              <Stars value={averageOf(bars)} label={ratingLabel} />
               <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 4 }}>
                 {count}
               </div>
@@ -345,7 +353,7 @@ function Reviews({ average, rating, ratingLabel, count, bars, items, all, t }: S
           <RatingBars bars={bars} />
         </div>
         {items.map((item, i) => (
-          <Slot key={i} id="review.card" props={{ item, where: "home" }} />
+          <Slot key={i} id="review.card" props={{ item }} />
         ))}
       </div>
     </section>
@@ -358,7 +366,7 @@ function ReviewBody({ item }: { item: ReviewItem }) {
     <>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <span style={{ fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{item.name}</span>
-        <Stars value={item.stars} label={item.starsLabel} />
+        <Stars value={Number(item.stars)} label={item.starsLabel} />
       </div>
       {item.body === null ? null : <p style={{ fontSize: "var(--text-md)", lineHeight: 1.55, textWrap: "pretty" }}>{item.body}</p>}
       <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: "4px 10px", fontSize: "var(--text-xs)", color: "var(--fg-subtle)" }}>
@@ -369,8 +377,8 @@ function ReviewBody({ item }: { item: ReviewItem }) {
   );
 }
 
-function ReviewCard({ item, where }: SlotProps["review.card"]) {
-  if (where === "home") {
+function ReviewCard({ item }: SlotProps["review.card"]) {
+  if (item.where === "home") {
     return (
       <div className="lm-card lm-pad lm-col" style={{ gap: 10 }}>
         <ReviewBody item={item} />

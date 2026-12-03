@@ -65,13 +65,23 @@ describe("the props worked out for a slot", async () => {
   it("gives the help page's parts as rich text: a heading paragraph, then its paragraph as written", () => {
     expect(richParts([["Where?", "148 Alder Lane.\n\nRing twice."]])).toEqual([{ p: [{ text: "Where?" }], heading: true }, { p: [{ text: "148 Alder Lane.\n\nRing twice." }] }]);
   });
-  it("gives each star's count and its share of the largest", () => {
+  it("gives each star's count and its share of the largest, as words a skin prints and compares", () => {
     expect(barsOf({ count: 6, average: 4.5, bars: [4, 2, 0, 0, 0], list: [], next: null })).toEqual([
-      { stars: 5, count: "4", share: 1 },
-      { stars: 4, count: "2", share: 0.5 },
-      { stars: 3, count: "0", share: 0 },
-      { stars: 2, count: "0", share: 0 },
-      { stars: 1, count: "0", share: 0 },
+      { stars: "5", count: "4", share: "100%" },
+      { stars: "4", count: "2", share: "50%" },
+      { stars: "3", count: "0", share: "0%" },
+      { stars: "2", count: "0", share: "0%" },
+      { stars: "1", count: "0", share: "0%" },
     ]);
+    expect(barsOf({ count: 3, average: 4.7, bars: [2, 1, 0, 0, 0], list: [], next: null }).map((b) => b.share)).toEqual(["100%", "50%", "0%", "0%", "0%"]);
+    expect(barsOf({ count: 4, average: 4.75, bars: [3, 1, 0, 0, 0], list: [], next: null })[1]?.share).toBe("33%");
+  });
+  it("rounds the average to whole stars for a skin, and Studio's fill is the exact average again", async () => {
+    const { starCount } = await import("./points.tsx");
+    const { averageOf } = await import("./studio.tsx");
+    expect([starCount(4.83), starCount(4.49), starCount(0), starCount(7), starCount(-1)]).toEqual(["5", "4", "0", "5", "0"]);
+    const page = { count: 6, average: 29 / 6, bars: [5, 1, 0, 0, 0], list: [], next: null };
+    expect(averageOf(barsOf(page))).toBe(page.average);
+    expect(averageOf(barsOf({ count: 0, average: 0, bars: [0, 0, 0, 0, 0], list: [], next: null }))).toBe(0);
   });
 });

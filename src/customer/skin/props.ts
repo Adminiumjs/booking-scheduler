@@ -6,8 +6,7 @@
  * review's card, and the help page's text. Each slot is given exactly the
  * props below and nothing else, so a skin sees what the page chooses to show
  * and never the studio's rows behind it. Studio (`studio.tsx`) is the built-in
- * drawing of each, from the same props. The contract as data (C1) says the
- * same; until then these types are the list.
+ * drawing of each, from the same props.
  *
  * What is never a slot, whatever the look:
  *   - the legal band, drawn after the footer on every page (`LegalBand`), and in
@@ -34,12 +33,22 @@
  *   target  an address the app checked: `mailto:` or `https:`
  *   icon    one of the app's own icons (`parts.tsx`)
  *   rich    rich text: paragraphs and lists
- * A slot's own words come as `t`, each already in the guest's language. A
- * number below (`stars`, `rating`) is what Studio draws its stars from; C1
- * says how a skin reads it.
+ * A slot's own words come as `t`, each already in the guest's language.
+ *
+ * No prop is a bare number: the kit draws and compares words only. A count of
+ * stars is its digit (`StarCount`, "5"), which a skin prints and compares
+ * (`when: "item.stars=5"`); a bar's share is a figure ("50%"). Studio's own
+ * drawing works its fills out from the counts it is given, so it draws as it
+ * always did. A team member's tint is Studio's alone, left out of the
+ * contract: no kit kind holds a colour, and a skin's CSS never takes one from
+ * data.
+ *
+ * `public/skin-contract.json` is this list as data (the skin contract, frozen
+ * per release in `skin-contracts/`); `contract.test.ts` holds the two together.
  */
 import type { Figure, Image, Link as KitLink, Rich } from "@adminiumjs/skin-kit";
 
+import type { Screen } from "../route.ts";
 import type { RouteId } from "./routes.ts";
 
 export type { Figure, Image, Rich };
@@ -66,12 +75,15 @@ export interface ServiceItem {
   icon: string;
 }
 
+/** A whole number of stars, as its digit: "1" to "5" for a review, "0" for an average with no review yet. */
+export type StarCount = "0" | "1" | "2" | "3" | "4" | "5";
+
 /** One review as a card shows it. */
 export interface ReviewItem {
   /** The guest's name as they chose to show it. */
   name: string;
-  /** 1 to 5. */
-  stars: number;
+  /** "1" to "5". */
+  stars: StarCount;
   /** The stars said for a screen reader ("5 out of 5 stars"). */
   starsLabel: string;
   /** What they wrote; null when only stars. */
@@ -82,6 +94,8 @@ export interface ReviewItem {
   when: Figure;
   /** The studio's answer, and whose it is ("Reply from Lumen Studio"); null when it has none. Drawn on the reviews page. */
   reply: { from: string; text: string } | null;
+  /** Where the card is drawn: the home page's three (`home`), or the reviews page's list (`list`, with the reply). */
+  where: "home" | "list";
 }
 
 export interface SlotProps {
@@ -157,20 +171,21 @@ export interface SlotProps {
     t: Words<"title" | "hours" | "today" | "closed" | "directions" | "goodToKnow">;
   };
   "home.reviews": {
-    /** The average, one decimal ("4.8"), and the same as a number for the stars. */
+    /** The average, one decimal ("4.8"). */
     average: Figure;
-    rating: number;
+    /** The average to the nearest whole star ("5"), for a skin's row of stars; "0" before the first review. */
+    rating: StarCount;
     ratingLabel: string;
     /** "From 128 reviews". */
     count: string;
-    /** How many reviews gave each number of stars, five first, and that count's share of the largest (0 to 1). */
-    bars: { stars: number; count: Figure; share: number }[];
+    /** How many reviews gave each number of stars, five first, and that count's share of the largest, whole ("50%"). */
+    bars: { stars: StarCount; count: Figure; share: Figure }[];
     items: ReviewItem[];
     all: Link;
     t: Words<"title">;
   };
-  /** One review: on the home page (`home`) or in the reviews page's list (`list`, with the studio's reply). */
-  "review.card": { item: ReviewItem; where: "home" | "list"; t: Words<never> };
+  /** One review: on the home page or in the reviews page's list (`item.where`). */
+  "review.card": { item: ReviewItem; t: Words<never> };
   "page.text": {
     title: string;
     intro: string | null;
@@ -202,5 +217,40 @@ export const SLOT_HOSTS: Partial<Record<SlotId, readonly HostId[]>> = {
   header: ["nav", "theme", "account", "book", "menu"],
 };
 
+/**
+ * The hosts a header must keep, each group by one of its hosts, drawn and readable: a way round the pages, a way to
+ * book, a way to sign in, and the theme switch. On a phone the menu (`menu`) carries the first three.
+ */
+export const REQUIRED_HOSTS: readonly (readonly HostId[])[] = [["nav", "menu"], ["book", "menu"], ["account", "menu"], ["theme"]];
+
 /** The slots that draw on a rules screen; nothing else does there. */
 export const RULES_SLOTS = ["header", "footer"] as const satisfies readonly SlotId[];
+
+/**
+ * The screens a skin may dress: the home page, the reviews and help. Every other screen is a rules screen (only the
+ * header and the footer draw there), and so is any screen added later until it is named here: the kit fails closed.
+ */
+export const FREE_SCREENS = ["home", "reviews", "help"] as const satisfies readonly Screen[];
+
+/**
+ * Each slot's props as the skin contract names them (its `t` aside): `contract.test.ts` holds the contract to this
+ * list, and the type below holds this list to `SlotProps`, so neither can gain or lose a prop alone. A team member's
+ * `tint` is Studio's alone (no kit kind holds a colour).
+ */
+export const SLOT_PROPS = {
+  header: ["brand"],
+  footer: ["brand", "address", "hours", "email", "emailText", "links", "legal"],
+  "home.hero": ["name", "lead", "emphasis", "tagline", "address", "today"],
+  "home.services": ["groups", "packs"],
+  "service.card": ["item"],
+  "home.team": ["people"],
+  "home.visit": ["name", "address", "hours", "email", "emailText", "directions", "notes", "policy"],
+  "home.reviews": ["average", "rating", "ratingLabel", "count", "bars", "items", "all"],
+  "review.card": ["item"],
+  "page.text": ["title", "intro", "body", "email", "emailText"],
+} as const satisfies { [K in SlotId]: readonly Exclude<keyof SlotProps[K], "t">[] };
+
+type Unlisted = { [K in SlotId]: Exclude<keyof SlotProps[K], "t" | (typeof SLOT_PROPS)[K][number]> }[SlotId];
+/** Every prop of `SlotProps` is listed above: a new one fails to compile until the contract is told. */
+export const ALL_PROPS_LISTED: [Unlisted] extends [never] ? true : never = true;
+
