@@ -11,7 +11,7 @@ import { checkTarget, type Rich } from "@adminiumjs/skin-kit";
 import { useApp, type Service, type Studio } from "../app.tsx";
 import type { ReviewPage, Row } from "../door.ts";
 import { dayOf, fmtDay, fmtMoney, fmtTime, hhmm, initials, type Clock, type Weekday } from "../format.ts";
-import { BAND_LINKS, useLegal } from "../legal.tsx";
+import { bandLinks, useLegal } from "../legal.tsx";
 import { doorFor } from "../rules.ts";
 import type { T } from "../words/index.ts";
 import { iconName } from "../parts.tsx";
@@ -71,7 +71,7 @@ export function FooterPoint() {
   const { t, studio } = useApp();
   const { l, locked } = useLegal();
   // The legal band's links, read-only: the band's own, in its order, "Cancel a contract" last (`LegalBand`).
-  const legal: Link[] = [...BAND_LINKS.map((link) => ({ label: l(link.word), to: link.route })), { label: locked.cancelContract, to: "withdraw" }];
+  const legal: Link[] = [...bandLinks(studio).map((link) => ({ label: l(link.word), to: link.route })), { label: locked.cancelContract, to: "withdraw" }];
   const hours = grouped(useHours());
   const s = studio.rows.settings;
   const links: Link[] = [

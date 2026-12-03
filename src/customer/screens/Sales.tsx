@@ -134,7 +134,7 @@ function Back({ active }: { active: boolean }) {
 }
 
 export function GiftCards() {
-  const { t, clock, studio, door, me, route, locale, now } = useApp();
+  const { t, clock, studio, door, me, route, locale, now, rereadLegal } = useApp();
   const legal = useLegal();
   const back = route.query.get("paid") === "1";
   const amounts = studio.rows.giftAmounts;
@@ -191,7 +191,9 @@ export function GiftCards() {
       window.location.assign(made.payUrl ?? (await door.payPurchase(made.row["id"])));
     } catch (error) {
       const why = refusalOf(error, me !== null);
-      setProblem(why === "paused" || why === "off" ? t("gOff") : why === "limit-guest" || why === "rate" ? t("rateLimited") : why === "network" ? t("offline") : t("somethingWrong"));
+      // New legal texts were published meanwhile: read them, and the next press sends their version. Nothing was bought.
+      if (why === "terms-moved") await rereadLegal();
+      setProblem(why === "terms-moved" ? t("termsMoved") : why === "paused" || why === "off" ? t("gOff") : why === "limit-guest" || why === "rate" ? t("rateLimited") : why === "network" ? t("offline") : t("somethingWrong"));
       setBusy(false);
     }
   };
@@ -286,7 +288,7 @@ export function GiftCards() {
 }
 
 export function Packs() {
-  const { t, clock, studio, door, me, route, go, locale } = useApp();
+  const { t, clock, studio, door, me, route, go, locale, rereadLegal } = useApp();
   const back = route.query.get("paid") === "1";
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -314,7 +316,8 @@ export function Packs() {
       window.location.assign(made.payUrl ?? (await door.payPurchase(made.row["id"])));
     } catch (error) {
       const why = refusalOf(error, true);
-      setProblem(why === "paused" || why === "off" ? t("packsOff") : why === "network" ? t("offline") : t("somethingWrong"));
+      if (why === "terms-moved") await rereadLegal();
+      setProblem(why === "terms-moved" ? t("termsMoved") : why === "paused" || why === "off" ? t("packsOff") : why === "network" ? t("offline") : t("somethingWrong"));
       setBusy(null);
     }
   };

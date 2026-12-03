@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "Chargement",
   tryAgain: "Réessayer",
   somethingWrong: "Une erreur s'est produite. Veuillez réessayer.",
+  termsMoved: "Nos conditions viennent de changer. Relisez-les grâce aux liens au-dessus du bouton, puis appuyez de nouveau.",
   offline: "Nous ne parvenons pas à joindre le studio pour le moment. Vérifiez votre connexion et réessayez.",
 
   // the booking page

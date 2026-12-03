@@ -57,6 +57,7 @@ const REFUSAL_WORD: Partial<Record<Refusal, Word>> = {
   off: "bookingOff",
   rate: "rateLimited",
   network: "offline",
+  "terms-moved": "termsMoved",
   unknown: "somethingWrong",
 };
 
@@ -84,7 +85,7 @@ function useStrip(serviceId: string | null, who: string | null, exclude: string 
 export default function Book({ move }: { move?: MoveTarget }) {
   const app = useApp();
   const legal = useLegal();
-  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast } = app;
+  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast, rereadLegal } = app;
   const today = dayOf(clock, new Date(now()).toISOString());
 
   const moving = move !== undefined;
@@ -365,7 +366,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
         setServerAsked(true);
         setTickErr(true);
         requestAnimationFrame(() => document.getElementById("lm-early")?.focus());
-      } else setRefused(why);
+      } else {
+        // New legal texts were published meanwhile: read them, so the links above the button open them and the next
+        // press sends their version. Nothing was booked.
+        if (why === "terms-moved") await rereadLegal();
+        setRefused(why);
+      }
     } finally {
       setSaving(false);
     }

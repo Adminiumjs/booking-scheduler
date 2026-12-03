@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "Wird geladen",
   tryAgain: "Erneut versuchen",
   somethingWrong: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+  termsMoved: "Unsere Bedingungen wurden gerade geändert. Bitte lesen Sie sie über die Links über dem Button noch einmal und klicken Sie dann erneut.",
   offline: "Wir erreichen das Studio gerade nicht. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
 
   // the booking page

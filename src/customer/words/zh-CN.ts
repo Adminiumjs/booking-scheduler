@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "正在加载",
   tryAgain: "重试",
   somethingWrong: "出了点问题，请重试。",
+  termsMoved: "我们的条款刚刚有更新。请通过按钮上方的链接重新阅读，然后再按一次。",
   offline: "暂时无法连接到店里。请检查网络后重试。",
 
   // the booking page

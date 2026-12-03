@@ -11,6 +11,7 @@ import { keyOf } from "../browser-keys.ts";
 import { I18nProvider } from "../i18n/index.tsx";
 import "./customer.css";
 import { LumenDoor, type Served, type StudioRows } from "./door.ts";
+import { servedLegalOf } from "./legal-texts.ts";
 import { FRAMED_SCREENS, LEGAL_SCREENS, mountOf, routeOf } from "./route.ts";
 import { frameEvents, Root } from "./Root.tsx";
 import { bootSkin } from "./skin/kit.tsx";
@@ -32,6 +33,7 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
     const doc = (await res.json()) as Record<string, unknown> | null;
     if (doc === null || typeof doc["publishableKey"] !== "string" || doc["publishableKey"] === "") return null;
     const rehearsal = doc["rehearsal"] as { csrfToken?: unknown } | null | undefined;
+    const legal = servedLegalOf(doc["legal"]);
     return {
       baseUrl: typeof doc["baseUrl"] === "string" && doc["baseUrl"] !== "" ? doc["baseUrl"] : window.location.origin,
       publishableKey: doc["publishableKey"],
@@ -42,6 +44,8 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
       ...(typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? { rehearsalToken: rehearsal.csrfToken } : {}),
       // A frame is never handed one, and never wears one: it lives inside the studio's own website.
       ...(framed || doc["skin"] === undefined || doc["skin"] === null ? {} : { skin: doc["skin"] }),
+      // What this install takes of its legal texts (Adminium 0.3.86): absent for an install not updated yet.
+      ...(legal === null ? {} : { legal }),
     };
   } catch {
     return null;

@@ -14,6 +14,7 @@ import type { PayMode } from "./rules.ts";
 import { EN, loadWords, say, type Params, type T, type Word, type Words } from "./words/index.ts";
 import { webLink } from "../safeLink.ts";
 import { brandOf, type Brand } from "./brand.ts";
+import { shownTexts, type LegalIdentity, type LegalTexts } from "./legal-texts.ts";
 
 export interface Service {
   id: string;
@@ -59,8 +60,15 @@ export interface Studio {
   team: Person[];
   /** Who does what: service id → team ids. */
   doers: Map<string, string[]>;
-  /** The studio's own legal pages, each null until written. */
+  /**
+   * The studio's own legal pages, each null until written: Adminium's newest published version where it holds a text
+   * of that kind (0.3.86, Studio › Legal texts), else the text 0.2.2 kept in the settings (`legal-texts.ts`).
+   */
   legal: { legalNotice: string | null; privacy: string | null; terms: string | null; withdrawalInfo: string | null };
+  /** The version of the legal texts shown, as Adminium numbers it; null while it keeps none published for the studio. */
+  legalVersion: number | null;
+  /** The business named on them, as Adminium keeps it for this install; null where it names none (the settings speak). */
+  business: LegalIdentity | null;
   /** One line of the studio's address, for the model withdrawal form. */
   address: string;
   /** Its logo and its accent, each null where Studio's own stands (`brand.ts`). */
@@ -110,7 +118,9 @@ export function studioOf(rows: StudioRows): Studio {
     })),
     team,
     doers,
-    legal: { legalNotice: written(s["legal_notice"]), privacy: written(s["privacy"]), terms: written(s["terms"]), withdrawalInfo: written(s["withdrawal_info"]) },
+    legal: shownTexts({ legalNotice: written(s["legal_notice"]), privacy: written(s["privacy"]), terms: written(s["terms"]), withdrawalInfo: written(s["withdrawal_info"]) }, rows.legal ?? null),
+    legalVersion: rows.legal?.version ?? null,
+    business: rows.legal?.identity ?? null,
     address: [s["address_line1"], [s["zip"], s["city"]].filter((p) => typeof p === "string" && p !== "").join(" ")].filter((p) => typeof p === "string" && p !== "").join(", "),
     brand: brandOf(s, rows.logo ?? null),
   };
@@ -147,6 +157,11 @@ export interface AppValue {
   sheet: SheetSpec | null;
   toastText: string | null;
   liveText: string;
+  /**
+   * The legal texts read again (Adminium said a newer version was published while the customer booked or bought): the
+   * pages show them, and the next press sends their version.
+   */
+  rereadLegal: () => Promise<void>;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -169,6 +184,13 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
   const [liveText, setLive] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skew = useRef(rows.now.getTime() - Date.now());
+  // The legal texts as last read: the rows' own at first, read again after a refusal for a version moved on.
+  const [legal, setLegal] = useState<LegalTexts | null | undefined>(rows.legal);
+  const rereadLegal = useCallback(async () => {
+    if (door.rereadLegal === undefined) return;
+    const fresh = await door.rereadLegal().catch(() => null);
+    if (fresh !== null) setLegal(fresh);
+  }, [door]);
 
   useEffect(() => {
     let on = true;
@@ -222,7 +244,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
 
   const value = useMemo<AppValue>(() => {
     const t: T = (word: Word, params?: Params) => say(words, locale, word, params);
-    const studio = studioOf(rows);
+    const studio = studioOf(legal === rows.legal ? rows : { ...rows, legal });
     return {
       door,
       studio,
@@ -249,8 +271,9 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
       sheet,
       toastText,
       liveText,
+      rereadLegal,
     };
-  }, [door, rows, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow]);
+  }, [door, rows, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "Indlæser",
   tryAgain: "Prøv igen",
   somethingWrong: "Noget gik galt. Prøv igen.",
+  termsMoved: "Vores vilkår er lige blevet ændret. Læs dem igen via linkene over knappen, og tryk så igen.",
   offline: "Vi kan ikke komme i kontakt med salonen lige nu. Tjek din forbindelse, og prøv igen.",
 
   // the booking page

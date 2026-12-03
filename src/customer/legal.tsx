@@ -6,18 +6,23 @@
  *     every look, never the amount (the total sits above it in mono), drawn outside every slot. Every press that
  *     creates a duty to pay is one: a booking ("Book and pay", pay at the studio too, and again after a payment
  *     failed), a gift card or a pack ("Buy and pay"); a visit paid from a pack creates none, and says "Book".
- *   - THE LEGAL BAND is the studio's own and is drawn after the footer on every page, never a slot: the legal notice,
- *     terms, privacy, the withdrawal information and "Cancel a contract", which Bookings shows always, with no
- *     sign-in. In a frame the same links sit in the frame's own foot and open in a new tab.
+ *   - THE LEGAL BAND is the studio's own and is drawn after the footer on every page, never a slot: the legal notice
+ *     once the studio has written one (an empty page is never linked: Adminium's needs card tells the owner), terms and
+ *     privacy (the app's own words stand in until the studio's exist), and the withdrawal information and "Cancel a
+ *     contract", which Bookings shows always, with no sign-in. In a frame the same links sit in the frame's own foot
+ *     and open in a new tab.
+ *   - THE STUDIO'S TEXTS are Adminium's for this install (0.3.86), drawn through legal-kit's small Markdown as text,
+ *     never as HTML; the model form names the business Adminium keeps for the install.
  *
  * Product research, not legal advice (`workplan/84-research/F-law-per-app.md`).
  */
+import { parse, type Inline } from "@adminiumjs/legal-kit";
 import { ContractButton as KitContractButton } from "@adminiumjs/skin-kit/react";
 import { Fragment, type ReactNode } from "react";
 
 import type { LocaleTag } from "../i18n/locales.ts";
 import { lockedFor, modelFormFor, type Locked } from "../legal/texts.ts";
-import { A, useApp } from "./app.tsx";
+import { A, useApp, type Studio } from "./app.tsx";
 import { Icon } from "./parts.tsx";
 import { sayLegal, type LegalWord } from "./words/legal.ts";
 
@@ -126,15 +131,22 @@ export const BAND_LINKS: { to: string; route: "legal-notice" | "terms" | "privac
   { to: "/withdrawal", route: "withdrawal", screen: "withdrawal", word: "withdrawal" },
 ];
 
+/**
+ * The band's links the studio has pages for (CD37, V16): the legal notice only once written (an empty one is never
+ * linked; Adminium's needs card tells the owner it is missing); terms and privacy always (the app's own words stand in);
+ * the withdrawal information always, with the model form on its page whatever its text says.
+ */
+export const bandLinks = (studio: Studio): typeof BAND_LINKS => BAND_LINKS.filter((link) => link.route !== "legal-notice" || studio.legal.legalNotice !== null);
+
 /** On every page after the footer, outside every slot: the legal pages and "Cancel a contract", always. */
 export function LegalBand() {
   const { l, locked } = useLegal();
-  const { route } = useApp();
+  const { route, studio } = useApp();
   const here = (screen: string) => (route.screen === screen ? { "aria-current": "page" as const } : {});
   return (
     <nav className="lm-band" data-legal-band="" data-kit-band="" aria-label={l("bandLabel")}>
       <div className="lm-band-in">
-        {BAND_LINKS.map((link) => (
+        {bandLinks(studio).map((link) => (
           <A key={link.to} to={link.to} className="lm-band-link" {...here(link.screen)}>
             {l(link.word)}
           </A>
@@ -151,9 +163,10 @@ export function LegalBand() {
 /** The same links in a frame's small foot: none of them is framed, so each opens in a new tab. */
 export function FrameLegal() {
   const { l, locked } = useLegal();
+  const { studio } = useApp();
   return (
     <div className="lm-frame-links lm-frame-legal" data-legal-band="">
-      {BAND_LINKS.map((link) => (
+      {bandLinks(studio).map((link) => (
         <A key={link.to} to={link.to}>
           {l(link.word)}
         </A>
@@ -165,17 +178,60 @@ export function FrameLegal() {
   );
 }
 
-/** A text the studio wrote, as written: its paragraphs kept, nothing of it read as markup. */
+/** A line's words, its links (web, e-mail and phone only, as legal-kit keeps them) as real links in a new tab. */
+function Words({ parts }: { parts: Inline[] }) {
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.kind === "link" ? (
+          <a key={i} href={part.href} {...(part.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            {part.text}
+          </a>
+        ) : (
+          <Fragment key={i}>{part.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+/**
+ * A text the studio wrote, as written, in legal-kit's small Markdown: headings (under the page's own title), paragraphs
+ * with their line breaks, lists and links. Drawn as text nodes: nothing of it is ever read as markup.
+ */
 export function OwnerText({ text }: { text: string }) {
   return (
     <div className="lm-owner-text" dir="auto">
-      {text
-        .split(/\n\s*\n/)
-        .map((para) => para.trim())
-        .filter((para) => para !== "")
-        .map((para, i) => (
-          <p key={i}>{para}</p>
-        ))}
+      {parse(text).map((block, i) => {
+        switch (block.kind) {
+          case "heading": {
+            const H = block.level === 1 ? "h2" : block.level === 2 ? "h3" : "h4";
+            return (
+              <H key={i} className="lm-owner-h">
+                {block.text}
+              </H>
+            );
+          }
+          case "para":
+            return (
+              <p key={i}>
+                <Words parts={block.text} />
+              </p>
+            );
+          case "list": {
+            const L = block.ordered ? "ol" : "ul";
+            return (
+              <L key={i}>
+                {block.items.map((item, j) => (
+                  <li key={j}>
+                    <Words parts={item} />
+                  </li>
+                ))}
+              </L>
+            );
+          }
+        }
+      })}
     </div>
   );
 }
@@ -202,12 +258,18 @@ export function PrintButton({ part = "page", label }: { part?: "page" | "form"; 
   );
 }
 
-/** The EU's model withdrawal form, as the studio's own block after its text: its name, address and e-mail fill the first line. */
+/**
+ * The EU's model withdrawal form, as the studio's own block after its text: the business's name, address and e-mail
+ * fill its first line. The business is the one Adminium keeps for this install (0.3.86: the owner's in Studio, else
+ * the studio's settings), never another install's; the studio's own settings where Adminium names none.
+ */
 export function ModelForm() {
   const { studio, locale } = useApp();
   const { l } = useLegal();
   const form = modelFormFor(locale);
-  const trader = [studio.name, studio.address, studio.email].filter((p) => p !== "").join(", ");
+  const who = studio.business;
+  const parts = who === null ? [studio.name, studio.address, studio.email] : [who.name, who.address?.split("\n").join(", ") ?? "", who.email ?? ""];
+  const trader = parts.filter((p) => p.trim() !== "").join(", ");
   return (
     <section className="lm-card lm-model-form" data-model-form="" aria-labelledby="lm-form-h">
       <div className="lm-model-form-head">

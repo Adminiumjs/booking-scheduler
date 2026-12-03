@@ -1767,6 +1767,32 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* The studio's own headings, lists and links (legal-kit's small Markdown), under the page's own title. */
+.lm-owner-text .lm-owner-h {
+  margin: 8px 0 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+}
+.lm-owner-text h3.lm-owner-h,
+.lm-owner-text h4.lm-owner-h {
+  font-size: var(--text-lg);
+}
+.lm-owner-text ul,
+.lm-owner-text ol {
+  margin: 0;
+  padding-inline-start: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lm-owner-text li {
+  overflow-wrap: anywhere;
+}
+.lm-owner-text a {
+  text-decoration: underline;
+}
 .lm-model-form {
   margin-top: 24px;
   padding: 18px 20px;

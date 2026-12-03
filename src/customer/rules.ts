@@ -54,6 +54,7 @@ export type Refusal =
   | "rate" // too many tries
   | "network"
   | "early-start" // the early-start tick was needed and not given
+  | "terms-moved" // the studio published new legal texts while the page was open: read them again, press again
   | "unknown";
 
 export function refusalOf(error: unknown, signedIn: boolean): Refusal {
@@ -61,6 +62,8 @@ export function refusalOf(error: unknown, signedIn: boolean): Refusal {
   // Adminium refuses a booking that needed the early-start tick by the rule that holds it, whatever the code says it with.
   if (JSON.stringify(error.params ?? {}).includes("early_start")) return "early-start";
   const reason = typeof error.params["reason"] === "string" ? error.params["reason"] : null;
+  // Adminium 0.3.86: the version of the legal texts the page showed is no longer the studio's newest. Nothing was made.
+  if ((error.code as string) === "LEGAL_VERSION_MOVED") return "terms-moved";
   switch (error.code) {
     case "PUBLIC_SLOT_FULL":
       return "taken";

@@ -33,6 +33,7 @@ export const EN = {
   loading: "Loading",
   tryAgain: "Try again",
   somethingWrong: "Something went wrong. Please try again.",
+  termsMoved: "Our terms changed a moment ago. Please read them again using the links above the button, then press it again.",
   offline: "We can't reach the studio right now. Check your connection and try again.",
 
   // the booking page

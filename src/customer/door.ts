@@ -27,6 +27,7 @@ import {
 } from "@adminiumjs/public-client";
 import { frameStore } from "@adminiumjs/public-client/frame";
 
+import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "./legal-texts.ts";
 import type { DoorName } from "./rules.ts";
 import { forgetPurchase } from "./session.ts";
 import { keyOf, sessionKeyOf } from "../browser-keys.ts";
@@ -43,6 +44,8 @@ export interface Served {
   frameOrigins?: string[];
   /** This install's own skin package, as the config's `skin` entry hands it: the kit checks it before anything is drawn. */
   skin?: unknown;
+  /** What this install takes of its legal texts (Adminium 0.3.86, the config's `legal`); absent: it takes no version. */
+  legal?: ServedLegal;
 }
 
 export interface DoorOptions {
@@ -300,6 +303,8 @@ export interface StudioRows {
   now: Date;
   /** The studio's logo's address, as the public API serves the picture; absent or null while it has none. */
   logo?: string | null;
+  /** The studio's legal texts as Adminium keeps them for this install (0.3.86); absent or null where it keeps none. */
+  legal?: LegalTexts | null;
 }
 
 export interface ReviewPage {
@@ -402,6 +407,49 @@ export class LumenDoor {
     return body as T;
   }
 
+  // ── the studio's legal texts (Adminium 0.3.86) ──────────────────────────
+
+  /**
+   * Adminium's legal texts for this install (`GET /public/legal`, open on every surface): the newest published version,
+   * its texts and the business. Null where Adminium keeps none for the studio (an install not yet updated, a read that
+   * failed): the pages then show the settings' own texts. Read once a page; `fresh` reads again.
+   */
+  legalTexts(fresh = false): Promise<LegalTexts | null> {
+    if (fresh || this.legal$ === null) {
+      this.legal$ = this.raw<unknown>(this.client, this.served.publishableKey, "/api/v1/public/legal").then(legalTextsOf, () => null);
+    }
+    return this.legal$;
+  }
+  private legal$: Promise<LegalTexts | null> | null = null;
+
+  /** The texts read again, after Adminium said a newer version was published while the customer booked or bought. */
+  rereadLegal(): Promise<LegalTexts | null> {
+    return this.legalTexts(true);
+  }
+
+  /** The key's `/public/config` as Adminium wrote it: the client keeps only the config's words it knows, and not `legal`. */
+  private rawConfig$: Promise<Record<string, string> | null> | null = null;
+  private legalByRef(): Promise<Record<string, string> | null> {
+    type Said = { legal?: { legalVersion?: Record<string, string> } };
+    this.rawConfig$ ??= this.raw<{ data?: Said } & Said>(this.client, this.served.publishableKey, "/api/v1/public/config").then(
+      (config) => (config.data ?? config).legal?.legalVersion ?? null,
+      () => null,
+    );
+    return this.rawConfig$;
+  }
+
+  /**
+   * The version of the legal texts this create sends, and in which column: the one the page showed, and only where this
+   * install takes one (`legal-texts.ts`), so a page newer than the install's manifest never sends a column it would
+   * refuse. Null: send nothing.
+   */
+  async legalVersionFor(table: "bookings" | "purchases", ref: string, writable: readonly string[]): Promise<{ column: string; value: string } | null> {
+    const shown = (await this.legalTexts())?.version ?? null;
+    if (shown === null) return null;
+    const byTable = this.served.legal ?? null;
+    return versionToSend(shown, { table, ref, writable }, byTable, byTable === null ? await this.legalByRef() : null);
+  }
+
   // ── making a booking ──────────────────────────────────────────────────────
 
   /**
@@ -431,7 +479,14 @@ export class LumenDoor {
     const refs = await this.refs();
     const { no_review: noReview, texts, early, ...sent } = values;
     const config = await this.client.config();
-    const write = { ...sent, ...boxesFor(config.refs[refs.doors[door]]?.writable ?? [], { noReview, texts: texts === true && sent.phone !== undefined, early }), client_key: clientKey };
+    const writable = config.refs[refs.doors[door]]?.writable ?? [];
+    const legal = await this.legalVersionFor("bookings", refs.doors[door], writable);
+    const write = {
+      ...sent,
+      ...boxesFor(writable, { noReview, texts: texts === true && sent.phone !== undefined, early }),
+      ...(legal === null ? {} : { [legal.column]: legal.value }),
+      client_key: clientKey,
+    };
     const kids = {
       ...(children?.codes !== undefined && children.codes.length > 0 ? { booking_codes: children.codes.map((typed) => ({ values: { typed } })) } : {}),
       ...(children?.card ? { payments: [{ values: { card_code: children.card } }] } : {}),
@@ -503,6 +558,7 @@ export class LumenDoor {
       timezone: config?.timezone ?? "UTC",
       currency: config?.currency ?? "USD",
       now: new Date(),
+      legal: await this.legalTexts(),
     };
   }
 
@@ -518,7 +574,7 @@ export class LumenDoor {
         return [];
       }
     };
-    const [settings, categories, services, team, teamServices, hours, closures, giftAmounts, packs, payments] = await Promise.all([
+    const [settings, categories, services, team, teamServices, hours, closures, giftAmounts, packs, payments, legal] = await Promise.all([
       all(refs.settings, 1),
       all(refs.categories),
       all(refs.services),
@@ -529,6 +585,7 @@ export class LumenDoor {
       quiet(refs.giftAmounts),
       quiet(refs.packs),
       this.client.payments.available().catch(() => ({ online: false })),
+      this.legalTexts(),
     ]);
     return {
       settings: settings[0] ?? {},
@@ -541,6 +598,7 @@ export class LumenDoor {
       giftAmounts,
       packs,
       paymentsOnline: payments.online,
+      legal,
       timezone: config.timezone,
       currency: config.currency ?? "USD",
       now: await this.client.now(),
@@ -852,16 +910,23 @@ export class LumenDoor {
 
   // ── gift cards and packs ──────────────────────────────────────────────────
 
+  /** A sale's own values: the buyer, the retry key, and the legal texts' version where this install takes one. */
+  private async saleValues(ref: string, buyer: Row, clientKey: string): Promise<Row> {
+    const config = await this.client.config();
+    const legal = await this.legalVersionFor("purchases", ref, config.refs[ref]?.writable ?? []);
+    return { ...buyer, client_key: clientKey, ...(legal === null ? {} : { [legal.column]: legal.value }) };
+  }
+
   async buyCard(line: Row, buyer: Row, clientKey: string): Promise<{ row: Row; payUrl: string | null }> {
     const refs = await this.refs();
-    const made = await this.client.createTree<Row>(refs.buyCard!, { values: { ...buyer, client_key: clientKey }, children: { purchase_lines: [{ values: line }] } });
+    const made = await this.client.createTree<Row>(refs.buyCard!, { values: await this.saleValues(refs.buyCard!, buyer, clientKey), children: { purchase_lines: [{ values: line }] } });
     this.holdLink(made.link, this.saleClient);
     return { row: made.data, payUrl: made.payUrl };
   }
 
   async buyPack(packId: string, buyer: Row, clientKey: string): Promise<{ row: Row; payUrl: string | null }> {
     const refs = await this.refs();
-    const made = await this.client.createTree<Row>(refs.buyPack!, { values: { ...buyer, client_key: clientKey }, children: { purchase_lines: [{ values: { pack_id: packId } }] } });
+    const made = await this.client.createTree<Row>(refs.buyPack!, { values: await this.saleValues(refs.buyPack!, buyer, clientKey), children: { purchase_lines: [{ values: { pack_id: packId } }] } });
     this.holdLink(made.link, this.saleClient);
     return { row: made.data, payUrl: made.payUrl };
   }
@@ -924,8 +989,11 @@ export class LumenDoor {
   }
 }
 
-/** What the customer pages use of a door: the real one above, or anything else that answers the same. */
-export type CustomerDoor = Pick<
+/**
+ * What the customer pages use of a door: the real one above, or anything else that answers the same. A door that keeps
+ * no legal texts of Adminium's (the demo) has no `rereadLegal`.
+ */
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

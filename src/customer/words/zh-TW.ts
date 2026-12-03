@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "載入中",
   tryAgain: "再試一次",
   somethingWrong: "發生了一點問題，請再試一次。",
+  termsMoved: "我們的條款剛剛有更新。請透過按鈕上方的連結重新閱讀，然後再按一次。",
   offline: "目前無法連線到店家。請檢查網路連線後再試一次。",
 
   // the booking page

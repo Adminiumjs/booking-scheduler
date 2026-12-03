@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "Načítání",
   tryAgain: "Zkusit znovu",
   somethingWrong: "Něco se nepovedlo. Zkuste to prosím znovu.",
+  termsMoved: "Naše podmínky se právě změnily. Přečtěte si je znovu přes odkazy nad tlačítkem a pak ho stiskněte znovu.",
   offline: "Se studiem se teď nemůžeme spojit. Zkontrolujte připojení a zkuste to znovu.",
 
   // the booking page
