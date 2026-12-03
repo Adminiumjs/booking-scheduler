@@ -112,6 +112,11 @@ you write and publish them in Studio → Legal texts. Each booking and sale keep
 confirmation prints it. If one server holds several copies of Bookings, update them back to back:
 [`CHANGELOG.md`](CHANGELOG.md) says what changes.
 
+## Updating to 0.2.3
+
+0.2.3 needs Adminium 0.3.83, as 0.2.2 does. It fixes the menu on a phone, which opened but could not be used, and
+nothing else changes for an install: there is nothing to do after updating. [`CHANGELOG.md`](CHANGELOG.md) has both fixes.
+
 ## Updating to 0.2.2
 
 0.2.2 needs Adminium 0.3.83. It brings the legal duties of selling online to consumers in the EU: the
