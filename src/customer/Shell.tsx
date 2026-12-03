@@ -11,6 +11,7 @@ import { A, useApp } from "./app.tsx";
 import { applyBrand } from "./brand.ts";
 import { FrameLegal, LegalBand } from "./legal.tsx";
 import { ConfirmSheet, Icon } from "./parts.tsx";
+import { isRulesScreen, LumenSkin, useLoadedSkin } from "./skin/kit.tsx";
 import { FooterPoint, HeaderPoint } from "./skin/points.tsx";
 
 /** A frame's own small foot, a landmark of its own: the frame draws no footer, and the legal links must be found. */
@@ -31,44 +32,57 @@ function FrameFoot() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, frame, toastText, liveText, studio } = useApp();
+  const { t, frame, toastText, liveText, studio, route } = useApp();
   useEffect(() => {
     document.title = studio.name;
   }, [studio.name]);
-  // The studio's accent (held to AA) and, with the tab to itself, its logo as the tab's icon.
+  // The studio's accent (held to AA) and, with the tab to itself, its logo as the tab's icon. A skin the studio wears
+  // brings its own colours, held by the kit: the accent stands aside while it is worn, so no accent's words are
+  // drawn on another accent.
   const { logo, accent, accentDark } = studio.brand;
-  useEffect(() => applyBrand({ logo, accent, accentDark }, { tab: frame === null }), [logo, accent, accentDark, frame]);
-  return (
-    <div className="lm-root" {...(frame === null ? {} : { "data-embed": frame.mode })}>
-      <div aria-live="polite" className="lm-sr">
-        {liveText}
-      </div>
-      {toastText === null ? null : (
-        <div className="lm-toast-wrap">
-          <div role="status" className="lm-toast">
-            <Icon name="circle-check" size={16} />
-            {toastText}
-          </div>
-        </div>
-      )}
-      <ConfirmSheet />
-      <div className="lm-shell">
-        {frame === null ? (
-          <a href="#lm-main" className="lm-skip">
-            {t("skipToContent")}
-          </a>
-        ) : null}
-        {frame === null ? <HeaderPoint /> : null}
-        {children}
-        {frame === null ? (
-          <>
-            <FooterPoint />
-            <LegalBand />
-          </>
-        ) : (
-          <FrameFoot />
-        )}
-      </div>
+  const skinned = useLoadedSkin() !== null;
+  useEffect(() => applyBrand({ logo, accent: skinned ? null : accent, accentDark: skinned ? null : accentDark }, { tab: frame === null }), [logo, accent, accentDark, frame, skinned]);
+  // A rules screen's main content keeps the page's own faces whatever a skin sets: the kit holds them under this mark.
+  const main = isRulesScreen(route.screen) ? (
+    <div className="lm-rules-main" data-kit-rules-main="">
+      {children}
     </div>
+  ) : (
+    children
+  );
+  return (
+    <LumenSkin>
+      <div className="lm-root" {...(frame === null ? {} : { "data-embed": frame.mode })}>
+        <div aria-live="polite" className="lm-sr">
+          {liveText}
+        </div>
+        {toastText === null ? null : (
+          <div className="lm-toast-wrap">
+            <div role="status" className="lm-toast">
+              <Icon name="circle-check" size={16} />
+              {toastText}
+            </div>
+          </div>
+        )}
+        <ConfirmSheet />
+        <div className="lm-shell">
+          {frame === null ? (
+            <a href="#lm-main" className="lm-skip">
+              {t("skipToContent")}
+            </a>
+          ) : null}
+          {frame === null ? <HeaderPoint /> : null}
+          {main}
+          {frame === null ? (
+            <>
+              <FooterPoint />
+              <LegalBand />
+            </>
+          ) : (
+            <FrameFoot />
+          )}
+        </div>
+      </div>
+    </LumenSkin>
   );
 }

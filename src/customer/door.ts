@@ -41,6 +41,8 @@ export interface Served {
   rehearsalToken?: string;
   addOns?: Record<string, { present?: boolean }>;
   frameOrigins?: string[];
+  /** This install's own skin package, as the config's `skin` entry hands it: the kit checks it before anything is drawn. */
+  skin?: unknown;
 }
 
 export interface DoorOptions {

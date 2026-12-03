@@ -13,6 +13,7 @@ import "./customer.css";
 import { LumenDoor, type Served, type StudioRows } from "./door.ts";
 import { FRAMED_SCREENS, LEGAL_SCREENS, mountOf, routeOf } from "./route.ts";
 import { frameEvents, Root } from "./Root.tsx";
+import { bootSkin } from "./skin/kit.tsx";
 
 /** Where this page was served from, and with which keys. */
 export async function resolveServed(framed: boolean): Promise<Served | null> {
@@ -39,6 +40,8 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
       ...(typeof doc["addOns"] === "object" && doc["addOns"] !== null ? { addOns: doc["addOns"] as Record<string, { present?: boolean }> } : {}),
       ...(Array.isArray(doc["frameOrigins"]) ? { frameOrigins: doc["frameOrigins"] as string[] } : {}),
       ...(typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? { rehearsalToken: rehearsal.csrfToken } : {}),
+      // A frame is never handed one, and never wears one: it lives inside the studio's own website.
+      ...(framed || doc["skin"] === undefined || doc["skin"] === null ? {} : { skin: doc["skin"] }),
     };
   } catch {
     return null;
@@ -90,6 +93,9 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
       return;
     }
   }
+  // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
+  // An open tab asks the config again when it is shown: a skin taken away drops at once. Never in a frame.
+  if (framed === null && served.skin !== undefined) await bootSkin(served.skin, async () => (await resolveServed(false))?.skin ?? null);
   const frame = framed === null ? null : startFrame({
           origins: served.frameOrigins ?? [],
           screens: FRAMED_SCREENS,

@@ -281,9 +281,14 @@ html[data-lm-closed] #root {
   display: flex;
   flex-direction: column;
 }
-.lm-shell > main {
+.lm-shell > main,
+.lm-rules-main > main {
   flex: 1;
   width: 100%;
+}
+/* A rules screen's mark (`Shell.tsx`): no box of its own, so its main content lays out as every other. */
+.lm-rules-main {
+  display: contents;
 }
 .lm-header {
   position: sticky;
