@@ -406,6 +406,9 @@ const STATES: State[] = [
   },
 ];
 
+/** The states on a free screen, where a skin may draw in the page itself: the home page, the reviews, help. */
+const FREE_SCREENS = new Set(["home", "legal-band", "menu", "reviews", "help"]);
+
 // ── axe ─────────────────────────────────────────────────────────────────────
 
 /** The usual tags, with the two rules jsdom cannot run switched ON. */
@@ -495,6 +498,20 @@ for (const state of STATES) {
           return out;
         });
         expect(contract, "the contract button").toEqual([]);
+
+        // The skin slots (`src/customer/skin/`): none in a frame; on a rules screen only the header and the footer;
+        // the legal band never inside one; the header and the footer on every page that isn't framed.
+        const slots = await page.evaluate(() => ({
+          all: Array.from(document.querySelectorAll("[data-slot]")).map((e) => e.getAttribute("data-slot")),
+          inMain: Array.from(document.querySelectorAll("#lm-main [data-slot]")).map((e) => e.getAttribute("data-slot")),
+          bandInSlot: Array.from(document.querySelectorAll("[data-legal-band]")).some((e) => e.closest("[data-slot]") !== null),
+        }));
+        expect(slots.bandInSlot, "the legal band is inside a slot").toBe(false);
+        if (state.id.startsWith("frame-")) expect(slots.all, "a slot in an embedded frame").toEqual([]);
+        else {
+          expect(slots.all, "the header and the footer").toEqual(expect.arrayContaining(["header", "footer"]));
+          if (!FREE_SCREENS.has(state.id)) expect(slots.inMain, "a slot on a rules screen").toEqual([]);
+        }
 
         expect(outside, "the page reached outside the static server").toEqual([]);
       });

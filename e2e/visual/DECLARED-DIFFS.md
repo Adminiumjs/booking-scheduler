@@ -117,3 +117,20 @@ with the kit's rules (both marks, outside every slot, no figure or currency,
 the app's text face) and that "Book" is none.
 
 **States moved: none** (100 of 100 identical with no tolerance).
+
+## 7. The chrome and the home page cut into slots
+
+The header, the footer, the home page's five sections (`home.hero`,
+`home.services`, `home.team`, `home.visit`, `home.reviews`), a service's card
+(`service.card`), a review's card (`review.card`, on the home page and the
+reviews page) and the help page's text (`page.text`) are skin slots with typed
+props (`src/customer/skin/props.ts`), drawn by Studio from those props alone
+(`skin/studio.tsx`); the nav, the theme switch, the account link, "Book now"
+and the phone menu are the page's own controls a slot places (`skin/hosts.tsx`).
+The legal band, the contract button, the figures above it and the model form are
+never in a slot; a rules screen has no slot in its page; an embedded frame draws
+Studio's structure with no slot at all (`.lm-root[data-embed]`). The run checks
+all of it on every state.
+
+**States moved: none** (100 of 100 identical with no tolerance, but for the
+day strip's antialiasing in book-time, 5 to 8 pixels from run to run).

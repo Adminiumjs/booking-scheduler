@@ -8,6 +8,7 @@ import { fmtMoney } from "../format.ts";
 import { OwnerText, PrintButton, useLegal } from "../legal.tsx";
 import type { Screen } from "../route.ts";
 import { doorFor } from "../rules.ts";
+import { PageTextPoint } from "../skin/points.tsx";
 import { docWords } from "../words/docs.ts";
 
 export default function Docs({ page }: { page: Extract<Screen, "help" | "policy" | "privacy" | "terms"> }) {
@@ -34,6 +35,15 @@ export default function Docs({ page }: { page: Extract<Screen, "help" | "policy"
           <PrintButton label={legal.l("print")} />
         </div>
         <OwnerText text={own} />
+      </main>
+    );
+  }
+  // Help is a free page: its text is the look's slot (`page.text`). The policy, privacy and terms are legal pages, rules
+  // screens, drawn by the app alone.
+  if (page === "help") {
+    return (
+      <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 720, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+        <PageTextPoint title={doc.title} intro={doc.intro} items={doc.items} />
       </main>
     );
   }

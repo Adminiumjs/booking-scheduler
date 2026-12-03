@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import type { ReviewPage, Row } from "../door.ts";
 import { Icon, Stars } from "../parts.tsx";
-import { RatingBars, ReviewCardBody } from "./Home.tsx";
+import { barsOf, ReviewCardPoint } from "../skin/points.tsx";
+import { RatingBars } from "../skin/studio.tsx";
 
 const PAGE = 10;
 
@@ -133,7 +134,7 @@ function GoogleBox({ auto }: { auto: boolean }) {
 }
 
 export default function Reviews() {
-  const { t, door, studio, route } = useApp();
+  const { t, door, route } = useApp();
   const [page, setPage] = useState<ReviewPage | null>(null);
   const [list, setList] = useState<Row[]>([]);
   const [off, setOff] = useState(false);
@@ -199,20 +200,12 @@ export default function Reviews() {
                 </div>
               </div>
             </div>
-            <RatingBars page={page} />
+            <RatingBars bars={barsOf(page)} />
           </div>
           <ul className="lm-col" style={{ gap: 12 }}>
             {list.map((r) => (
-              <li key={String(r["id"])} className="lm-card lm-col" style={{ padding: "18px 20px", borderRadius: "var(--radius-card)", gap: 10, boxShadow: "none" }}>
-                <ReviewCardBody row={r} />
-                {r["reply"] ? (
-                  <div style={{ marginTop: 2, padding: "12px 14px", borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--surface-2)", fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}>
-                    <div className="lm-eyebrow" style={{ marginBottom: 4 }}>
-                      {t("replyFrom", { studio: studio.name })}
-                    </div>
-                    {String(r["reply"])}
-                  </div>
-                ) : null}
+              <li key={String(r["id"])}>
+                <ReviewCardPoint row={r} />
               </li>
             ))}
           </ul>

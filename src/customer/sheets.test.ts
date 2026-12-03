@@ -28,6 +28,7 @@ const SHEETS = readdirSync(join(ROOT, "src/customer"))
 const SCREENS = [
   ...readdirSync(join(ROOT, "src/customer")).filter((f) => f.endsWith(".tsx")).map((f) => `src/customer/${f}`),
   ...readdirSync(join(ROOT, "src/customer/screens")).filter((f) => f.endsWith(".tsx")).map((f) => `src/customer/screens/${f}`),
+  ...readdirSync(join(ROOT, "src/customer/skin")).filter((f) => f.endsWith(".tsx")).map((f) => `src/customer/skin/${f}`),
 ];
 
 interface Allowed {
@@ -170,7 +171,7 @@ describe("the customer sheet", () => {
 
 describe("the customer screens' inline styles", () => {
   it("are scanned", () => {
-    expect(SCREENS).toEqual(expect.arrayContaining(["src/customer/Shell.tsx", "src/customer/screens/Home.tsx", "src/customer/screens/Book.tsx"]));
+    expect(SCREENS).toEqual(expect.arrayContaining(["src/customer/Shell.tsx", "src/customer/screens/Book.tsx", "src/customer/skin/studio.tsx", "src/customer/skin/hosts.tsx"]));
     expect(SCREENS.flatMap(inline).length).toBeGreaterThan(100);
   });
   for (const file of SCREENS) {
@@ -223,7 +224,7 @@ describe("the guard itself", () => {
     expect(check("--app-contract-radius", "calc(var(--radius-control) + 2px)")).toBeNull();
   });
   it("reads an inline style's number as the px or the weight React draws", () => {
-    const file = "src/customer/screens/Home.tsx";
+    const file = "src/customer/skin/studio.tsx";
     const found = inline(file);
     expect(found.length).toBeGreaterThan(10);
     expect(found.every((d) => !/^\d/.test(d.value) || d.prop !== "font-size")).toBe(true);

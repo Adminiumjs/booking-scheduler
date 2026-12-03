@@ -6,6 +6,11 @@
 @import "./tokens.css";
 @import "@adminiumjs/skin-kit/contract.css";
 
+/* A skin slot's wrapper (`skin/slot.tsx`): no box of its own, so the page lays out as it always did. */
+.lm-skin-slot {
+  display: contents;
+}
+
 .lm-root {
   container-type: inline-size;
   min-height: 100vh;

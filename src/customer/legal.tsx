@@ -118,12 +118,12 @@ export function AcceptLine({ buying = false, leisure = false }: { buying?: boole
   );
 }
 
-/** The band's links, in the comp's order. */
-const LINKS: { to: string; screen: string; word: LegalWord }[] = [
-  { to: "/legal-notice", screen: "legalNotice", word: "legalNotice" },
-  { to: "/terms", screen: "terms", word: "terms" },
-  { to: "/privacy", screen: "privacy", word: "privacy" },
-  { to: "/withdrawal", screen: "withdrawal", word: "withdrawal" },
+/** The band's links, in the comp's order (and their route ids, for the footer's read-only copy). */
+export const BAND_LINKS: { to: string; route: "legal-notice" | "terms" | "privacy" | "withdrawal"; screen: string; word: LegalWord }[] = [
+  { to: "/legal-notice", route: "legal-notice", screen: "legalNotice", word: "legalNotice" },
+  { to: "/terms", route: "terms", screen: "terms", word: "terms" },
+  { to: "/privacy", route: "privacy", screen: "privacy", word: "privacy" },
+  { to: "/withdrawal", route: "withdrawal", screen: "withdrawal", word: "withdrawal" },
 ];
 
 /** On every page after the footer, outside every slot: the legal pages and "Cancel a contract", always. */
@@ -134,7 +134,7 @@ export function LegalBand() {
   return (
     <nav className="lm-band" data-legal-band="" aria-label={l("bandLabel")}>
       <div className="lm-band-in">
-        {LINKS.map((link) => (
+        {BAND_LINKS.map((link) => (
           <A key={link.to} to={link.to} className="lm-band-link" {...here(link.screen)}>
             {l(link.word)}
           </A>
@@ -153,7 +153,7 @@ export function FrameLegal() {
   const { l, locked } = useLegal();
   return (
     <div className="lm-frame-links lm-frame-legal" data-legal-band="">
-      {LINKS.map((link) => (
+      {BAND_LINKS.map((link) => (
         <A key={link.to} to={link.to}>
           {l(link.word)}
         </A>
