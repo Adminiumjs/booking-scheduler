@@ -1,0 +1,330 @@
+/**
+ * THE STUDIO'S LEGAL TEXTS, KEPT BY ADMINIUM PER INSTALL (0.3.86), ON A BUILT ADMINIUM.
+ *
+ * On each engine, driven through `LumenDoor`, the code the pages call:
+ *
+ *   A. A studio on this build, with its sample, at Tuesday 15 September 2026, 10:40:
+ *      - before anything is published: the public read answers no version and the studio's business from its
+ *        settings; Adminium's needs read lists the four texts; a sale sends no version and is taken;
+ *      - the owner publishes version 1 in Studio: the page shows it; a booking's confirmation prints those texts and
+ *        which version, and names the studio on the model form (a booking keeps no version yet: on 0.3.86 the check
+ *        that keeps one drops the state the desk says it saw, which a booking's undo moves need);
+ *      - a gift card bought (payments rehearsed) sends "1": Adminium keeps its id, the moment it was accepted and no
+ *        "assumed" mark, and the confirmation prints that version's texts and when they were accepted;
+ *      - a sale sent with no version (an old tab) takes the newest, marked assumed; one the owner makes takes it with
+ *        no acceptance; nobody changes it afterwards;
+ *      - versions 2 and 3 published while a tab still shows 1: its press is refused (`LEGAL_VERSION_MOVED`), the page
+ *        reads the texts again and the next press buys under 3; the first sale keeps 1.
+ *   B. A studio on the last release (0.2.2) with its texts written in its settings, updated in place to this build:
+ *      the four texts are its version 1, the public read answers them with the studio's business, the needs read
+ *      lists nothing, and the next booking is made under version 1.
+ *
+ * It runs with `CONTRACT=1` where a built Adminium is. Product research, not legal advice.
+ */
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { LumenDoor, type Row, type Served } from "../customer/door.ts";
+import { servedLegalOf } from "../customer/legal-texts.ts";
+import { refusalOf } from "../customer/rules.ts";
+import { MODEL_FORM } from "../legal/texts.ts";
+import { appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { MANIFEST_TEXT } from "./release.ts";
+import { ADD_ONS, inbox, num, retryKey, standUp, yes, type Mail, type Stand } from "./stand.ts";
+
+const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
+if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the legal texts contract must run here, and cannot: ${why}`);
+vi.setConfig({ testTimeout: 180_000 });
+const PORT_BASE = Number(process.env["CONTRACT_PORT_BASE"] ?? 5310) + 300;
+const REPO = fileURLToPath(new URL("../..", import.meta.url));
+
+const pdt = (day: string, time: string) => new Date(`${day}T${time}:00-07:00`).toISOString();
+const KINDS = ["legal_notice", "privacy", "terms", "withdrawal_info"] as const;
+const V1 = {
+  legal_notice: "## Who we are\nLumen Studio LLC, 148 Alder Lane, Suite 2, San Francisco",
+  privacy: "We keep your name, e-mail and bookings to run them. Version one.",
+  terms: "Our terms, version one, published in Studio.",
+  withdrawal_info: "How to withdraw, version one, in the studio's own words.",
+};
+const TERMS_2 = "Our terms, version two.";
+const TERMS_3 = "Our terms, version three.";
+
+/** The last release, as it shipped (the commit `v0.2.2` names), and this build as the release that ships it. */
+const RELEASED = "0.2.2";
+const releasedManifest = () => execFileSync("git", ["-C", REPO, "show", "470d126:manifest.json"], { encoding: "utf8", maxBuffer: 16_000_000 });
+const NEXT = "0.2.3";
+const thisBuild = () => `${JSON.stringify({ ...(JSON.parse(MANIFEST_TEXT) as Row), version: NEXT }, null, 2)}\n`;
+
+/** What the public legal read answers. */
+interface PublicLegal {
+  version: number | null;
+  texts: Partial<Record<(typeof KINDS)[number], { body: string; source: string }>>;
+  identity: { name: string; address?: string | null; email?: string | null; phone?: string | null } | null;
+}
+
+describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per install${why === null ? "" : ` — skipped: ${why}`}`, () => {
+  ENGINES.forEach(([engine, available], index) => {
+    describe.skipIf(!available)(`on ${engine}`, () => {
+      const ports = PORT_BASE + index * PORTS_PER_ENGINE * 2;
+
+      /** Studio › Legal texts for the one install on `stand`, as the owner writes it. */
+      const studio = (stand: Stand) => {
+        const at = `?connectionId=${encodeURIComponent(stand.connectionId)}`;
+        return {
+          draft: async (kind: string, body: string) => ok(await stand.staff.put(`/api/v1/legal/apps/bookings/drafts/${kind}${at}`, { body })),
+          publish: async (expect?: number) => ok(await stand.staff.post<{ data: { number: number } }>(`/api/v1/legal/apps/bookings/publish${at}`, expect === undefined ? {} : { expect })).data.number,
+          state: async () => ok(await stand.staff.get<{ data: { number: number | null; import?: { state: string } | null } }>(`/api/v1/legal/apps/bookings${at}`)).data,
+          versions: async () => ok(await stand.staff.get<{ data: { versions: { number: number; cause: string }[] } }>(`/api/v1/legal/apps/bookings/versions${at}`)).data.versions,
+          needs: async () => ok(await stand.staff.get<{ data: { installs: { key: string; scope: string; missing: string[]; identityMissing: boolean; importFailed?: boolean }[] } }>("/api/v1/legal/needs")).data.installs.filter((one) => one.key === "bookings"),
+        };
+      };
+      const publicLegal = async (stand: Stand): Promise<PublicLegal> => ok(await new Caller(stand.server.base, { origin: stand.server.base, authorization: `Bearer ${stand.studioKey}` }).get<{ data: PublicLegal }>("/api/v1/public/legal")).data;
+      /** This install's page config, as its pages read it. */
+      const servedOf = async (stand: Stand): Promise<Served> => {
+        const doc = ok(await new Caller(stand.server.base).get<Record<string, unknown>>("/apps/bookings/customer/surface-config.json"));
+        const legal = servedLegalOf(doc["legal"]);
+        return {
+          baseUrl: stand.server.base,
+          publishableKey: stand.studioKey,
+          publicKeys: doc["publicKeys"] as Record<string, string>,
+          tables: doc["tables"] as Record<string, string>,
+          addOns: doc["addOns"] as Record<string, { present?: boolean }>,
+          ...(legal === null ? {} : { legal }),
+        };
+      };
+      /** A fresh tab on the studio's pages: this build's door, as a browser on the server's own address. */
+      const tabOn = (stand: Stand, served: Served, extra: { cookie?: string; csrf?: string } = {}) => {
+        const fetcher: typeof fetch = (input, init) => {
+          const headers = new Headers(init?.headers);
+          headers.set("origin", stand.server.base);
+          if (extra.cookie !== undefined) headers.set("cookie", extra.cookie);
+          return fetch(input, { ...init, headers });
+        };
+        return new LumenDoor({ ...served, ...(extra.csrf === undefined ? {} : { rehearsalToken: extra.csrf }) }, { fetch: fetcher });
+      };
+      /** A booking's values, the tick given (the visit may be inside 14 days). */
+      const values = (services: Record<string, Row>, service: string, starts: string, who: string) => ({
+        service_id: services[service]!["id"],
+        starts_at: starts,
+        name: `${who} Guest`,
+        email: `${who.toLowerCase()}.texts.${engine}@lumen-guests.dev`,
+        language: "en-US",
+        channel: "page" as const,
+        early: true,
+      });
+      /** The first free time of a service from a day on, as the page shows it. */
+      const free = async (door: LumenDoor, services: Record<string, Row>, service: string, from: string): Promise<string> => {
+        const id = String(services[service]!["id"]);
+        const day = (await door.days(id, null, from, 14)).find((d) => d.state === "open" && d.open > 0)!.date;
+        const time = (await door.times(id, null, day)).find((t) => t.state === "free")!.time;
+        return pdt(day, time);
+      };
+      const mailTo = async (stand: Stand, address: string, subject: RegExp): Promise<Mail> =>
+        until(async () => (await inbox(stand.server)).filter((m) => m.to.includes(address) && subject.test(m.subject)).at(-1), `the mail "${subject.source}" to ${address}`, 60_000);
+
+      describe("A. a studio on this build, its texts written in Studio", () => {
+        let stand: Stand;
+        let served: Served;
+        let services: Record<string, Row>;
+        let clock = Date.parse("2026-09-15T17:40:00Z");
+        /** The rehearsal the operator's tab buys in: payments on, the demo pay page. */
+        let rehearsal: { cookie: string; csrf: string };
+        const tab = () => tabOn(stand, served);
+        const buyerTab = () => tabOn(stand, served, rehearsal);
+        const nextHour = async () => {
+          clock += 61 * 60_000;
+          await stand.server.setClock(clock);
+        };
+        const amount50 = async () => (await stand.rows("gift_amounts")).find((a) => num(a["amount"]) === 50)!;
+        const buyCard = async (door: LumenDoor, who: string) =>
+          door.buyCard({ gift_amount_id: (await amount50())["id"], to_name: `${who} Gift`, to_email: `${who.toLowerCase()}.gift.${engine}@lumen-guests.dev` }, { buyer_name: `${who} Giver`, buyer_email: `${who.toLowerCase()}.giver.${engine}@lumen-guests.dev`, language: "en-US" }, retryKey(`card-${who}`));
+        const saleMail = async (code: string): Promise<Mail> => until(async () => (await inbox(stand.server)).filter((m) => m.subject.includes(code)).at(-1), `the confirmation of ${code}`, 60_000);
+
+        beforeAll(async () => {
+          stand = await standUp(engine as Engine, ports, "texts");
+          served = await servedOf(stand);
+          services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
+          await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], { online_payments: "on" });
+          ok(await stand.staff.post("/api/v1/payments/apps/switch", { connectionId: stand.connectionId, appKey: "bookings", enabled: true }));
+          ok(await stand.staff.put("/api/v1/payments/rehearsal", { on: true }));
+          const doc = ok(await stand.staff.get<{ rehearsal?: { csrfToken: string } }>("/apps/bookings/customer/surface-config.json"));
+          rehearsal = { cookie: stand.staff.cookies, csrf: doc.rehearsal!.csrfToken };
+        }, 900_000);
+
+        afterAll(async () => {
+          await stand?.server.stop();
+        });
+
+        it("says where a sale sends the version, by table, in the install's own config; a booking keeps none yet", () => {
+          expect(served.legal?.legalVersion).toEqual({ purchases: "legal_version" });
+        });
+
+        it("before anything is published: no version, the studio's business from its settings, the four texts needed", async () => {
+          const read = await publicLegal(stand);
+          expect([read.version, read.texts]).toEqual([null, {}]);
+          expect(read.identity).toMatchObject({ name: "Lumen Studio", address: "148 Alder Lane, Suite 2\n94110\nSan Francisco", email: "hello@lumenstudio.example" });
+          const needs = await studio(stand).needs();
+          expect(needs.length).toBe(1);
+          expect([...needs[0]!.missing].sort()).toEqual([...KINDS].sort());
+          expect(needs[0]!.identityMissing).toBe(false);
+          // The page shows the settings' own (none) and the app's own privacy and terms; a sale sends no version.
+          const rows = await tab().studio();
+          expect(rows.legal).toEqual({ version: null, texts: {}, identity: expect.objectContaining({ name: "Lumen Studio" }) as unknown });
+          const bought = await buyCard(buyerTab(), "Zero");
+          const sale = await stand.row("purchases", bought.row["id"]);
+          expect([sale["legal_version"] ?? null, sale["terms_accepted_at"] ?? null]).toEqual([null, null]);
+        });
+
+        it("version 1 published: the page shows it, and a booking's confirmation prints it, which version, the studio on the form", async () => {
+          for (const kind of KINDS) await studio(stand).draft(kind, V1[kind]);
+          expect(await studio(stand).publish(1)).toBe(1);
+          const read = await publicLegal(stand);
+          expect(read.version).toBe(1);
+          expect(Object.fromEntries(Object.entries(read.texts).map(([k, v]) => [k, v.body]))).toEqual(V1);
+          expect(await studio(stand).needs()).toEqual([]);
+
+          await nextHour();
+          const door = tab();
+          expect((await door.studio()).legal?.version).toBe(1);
+          const made = await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "One"), retryKey("v1"));
+          expect(await stand.row("bookings", made.row["id"])).not.toHaveProperty("legal_version");
+          const mail = await mailTo(stand, `one.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
+          expect(mail.text).toContain(V1.terms);
+          expect(mail.text).toContain(V1.withdrawal_info);
+          expect(mail.text).toContain("The legal texts that apply are version 1.");
+          expect(mail.text).not.toMatch(/You accepted them on/);
+          expect(mail.text).toContain(MODEL_FORM["en-US"].title);
+          expect(mail.text).toContain("Lumen Studio, 148 Alder Lane, Suite 2");
+          expect(mail.text).toContain("hello@lumenstudio.example");
+        });
+
+        it("a gift card bought under version 1 keeps it, with the moment it was accepted, and its confirmation prints it", async () => {
+          await nextHour();
+          const bought = await buyCard(buyerTab(), "One");
+          const sale = await stand.row("purchases", bought.row["id"]);
+          expect(String(sale["legal_version"])).toMatch(/^lgv_/);
+          expect(Date.parse(String(sale["terms_accepted_at"])) - clock).toBeGreaterThanOrEqual(0);
+          expect(Date.parse(String(sale["terms_accepted_at"])) - clock).toBeLessThan(5 * 60_000);
+          expect(yes(sale["legal_assumed"])).toBe(false);
+          await stand.payDemo(bought.payUrl!);
+          const mail = await saleMail(String(bought.row["code"]));
+          expect(mail.text).toContain(V1.terms);
+          expect(mail.text).toContain(V1.withdrawal_info);
+          expect(mail.text).toContain("The legal texts that apply are version 1.");
+          expect(mail.text).toMatch(/You accepted them on .+\./);
+          expect(mail.text).toMatch(/Cancellation policy/);
+        });
+
+        it("a sale sent with no version takes the newest, marked assumed; one the owner makes takes it, never accepted; nobody changes it", async () => {
+          await nextHour();
+          const door = buyerTab();
+          const refs = await door.refs();
+          const made = await door.client.createTree<Row>(refs.buyCard!, {
+            values: { buyer_name: "Old Tab", buyer_email: `oldtab.${engine}@lumen-guests.dev`, language: "en-US", client_key: retryKey("old") },
+            children: { purchase_lines: [{ values: { gift_amount_id: (await amount50())["id"], to_name: "Old Gift", to_email: `oldgift.${engine}@lumen-guests.dev` } }] },
+          });
+          const old = await stand.row("purchases", made.data["id"]);
+          expect(String(old["legal_version"])).toMatch(/^lgv_/);
+          expect(yes(old["legal_assumed"])).toBe(true);
+          const owners = await stand.create("purchases", { buyer_name: "At the desk", buyer_email: `desk.${engine}@lumen-guests.dev`, language: "en-US" });
+          const desk = await stand.row("purchases", owners["id"]);
+          expect(desk["legal_version"]).toBe(old["legal_version"]);
+          expect([desk["terms_accepted_at"] ?? null, yes(desk["legal_assumed"])]).toEqual([null, false]);
+          const changed = await stand.staff.patch(`${stand.data("purchases")}/${String(desk["id"])}`, { values: { legal_version: "1" } });
+          expect(changed.status).not.toBe(200);
+        });
+
+        it("versions 2 and 3 published while a tab shows 1: its press is refused, the page reads them again, the next press buys under 3", async () => {
+          await nextHour();
+          const stale = buyerTab();
+          expect((await stale.studio()).legal?.version).toBe(1);
+          const first = (await stand.rows("purchases")).find((p) => p["buyer_name"] === "One Giver")!;
+          for (const [terms, n] of [
+            [TERMS_2, 2],
+            [TERMS_3, 3],
+          ] as const) {
+            await studio(stand).draft("terms", terms);
+            expect(await studio(stand).publish(n)).toBe(n);
+          }
+          const before = (await stand.rows("purchases")).length;
+          const error = await buyCard(stale, "Three").catch((e: unknown) => e as { code?: string; status?: number });
+          expect([(error as { code?: string }).code, (error as { status?: number }).status]).toEqual(["LEGAL_VERSION_MOVED", 409]);
+          expect(refusalOf(error, false)).toBe("terms-moved");
+          expect((await stand.rows("purchases")).length).toBe(before);
+          expect((await stale.rereadLegal())?.version).toBe(3);
+          const bought = await buyCard(stale, "Three");
+          const sale = await stand.row("purchases", bought.row["id"]);
+          expect(sale["legal_version"]).not.toBe(first["legal_version"]);
+          await stand.payDemo(bought.payUrl!);
+          const mail = await saleMail(String(bought.row["code"]));
+          expect(mail.text).toContain(TERMS_3);
+          expect(mail.text).toContain("The legal texts that apply are version 3.");
+          expect(mail.text).not.toContain(V1.terms);
+          // The first sale keeps the version it was made under, whatever was published since.
+          expect((await stand.row("purchases", first["id"]))["legal_version"]).toBe(first["legal_version"]);
+          // A booking's confirmation prints the texts as published when it is sent.
+          const door = tab();
+          await door.book("studio", values(services, "Cut & Style", await free(door, services, "Cut & Style", "2026-09-30"), "Late"), retryKey("late"));
+          const booked = await mailTo(stand, `late.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
+          expect(booked.text).toContain(TERMS_3);
+          expect(booked.text).toContain("The legal texts that apply are version 3.");
+        });
+      });
+
+      describe(`B. a studio on ${RELEASED} with its texts in its settings, updated to this build`, () => {
+        let stand: Stand;
+        const SETTINGS_TEXTS = {
+          legal_notice: "Lumen Studio LLC, as 0.2.2 kept it.",
+          privacy: "Privacy, as 0.2.2 kept it.",
+          terms: "Terms, as 0.2.2 kept them.",
+          withdrawal_info: "Withdrawal, as 0.2.2 kept it.",
+        };
+
+        beforeAll(async () => {
+          const released = releasedManifest();
+          expect((JSON.parse(released) as Row)["version"]).toBe(RELEASED);
+          stand = await standUp(engine as Engine, ports + PORTS_PER_ENGINE, "texts_update", { manifest: released });
+          await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], SETTINGS_TEXTS);
+          const next = appBundle({ manifest: thisBuild() });
+          expect(next.version).toBe(NEXT);
+          ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
+          const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
+          expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
+          const updated = await stand.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true });
+          expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
+          expect([updated.body.from, updated.body.to]).toEqual([RELEASED, NEXT]);
+          expect(JSON.stringify(updated.body.app.rules?.skipped ?? [])).toBe("[]");
+        }, 900_000);
+
+        afterAll(async () => {
+          await stand?.server.stop();
+        });
+
+        it("copies the four settings texts into the install's version 1, once, and answers them with the studio's business", async () => {
+          const held = studio(stand);
+          expect((await held.state()).number).toBe(1);
+          expect((await held.versions()).map((v) => v.number)).toEqual([1]);
+          const read = await publicLegal(stand);
+          expect(read.version).toBe(1);
+          expect(Object.fromEntries(Object.entries(read.texts).map(([k, v]) => [k, v.body]))).toEqual(SETTINGS_TEXTS);
+          expect(read.identity).toMatchObject({ name: "Lumen Studio", email: "hello@lumenstudio.example" });
+          expect(await held.needs()).toEqual([]);
+        });
+
+        it("takes a sale's version from now on, and the next booking's confirmation prints version 1's texts", async () => {
+          const served = await servedOf(stand);
+          expect(served.legal?.legalVersion).toEqual({ purchases: "legal_version" });
+          const door = tabOn(stand, served);
+          const services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
+          await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "Upd"), retryKey("u1"));
+          const mail = await mailTo(stand, `upd.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
+          expect(mail.text).toContain(SETTINGS_TEXTS.terms);
+          expect(mail.text).toContain(SETTINGS_TEXTS.withdrawal_info);
+          expect(mail.text).toContain("The legal texts that apply are version 1.");
+        });
+      });
+    });
+  });
+});

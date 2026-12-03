@@ -609,7 +609,7 @@ export const zhCN: Partial<Record<keyof typeof en, string>> = {
   "needs.terms": "您的条款为空。在您撰写之前，预约页显示应用自带的简短条款。预约照常进行。",
   "needs.identity": "您的工作室尚未注明经营主体。在您填写之前，法律声明、付款页和收据都不会注明卖方。预约照常进行。",
   "needs.import": "您之前的法律文本尚未复制到 Adminium。下次更新会再试一次，在此期间预约页会继续显示它们。",
-  "legal.studioLead": "您的法律声明、隐私声明、条款和撤销须知由 Adminium 为本工作室以编号版本保存在 Studio › 法律文本 中，并附有其注明的经营主体。预约页显示您发布的最新版本，每笔预约和购买都保留其成立时所依据的版本。Adminium 不会为您撰写任何法律文本，也不提供法律建议。",
+  "legal.studioLead": "您的法律声明、隐私声明、条款和撤销须知由 Adminium 为本工作室以编号版本保存在 Studio › 法律文本 中，并附有其注明的经营主体。预约页显示您发布的最新版本，每张礼品卡和每个套餐都保留其购买时所依据的版本。Adminium 不会为您撰写任何法律文本，也不提供法律建议。",
   "legal.openStudio": "打开法律文本",
   "needs.fill": "去填写",
   "needs.withdrawn": "撤销 {ref}，来自 {name}，收到于 {when}。填写的预约号或订单号：{typed}。",

@@ -609,7 +609,7 @@ export const de: Partial<Record<keyof typeof en, string>> = {
   "needs.terms": "Deine Bedingungen sind leer. Bis du deine schreibst, zeigt deine Buchungsseite die kurzen Bedingungen der App. Buchungen gehen weiter durch.",
   "needs.identity": "Dein Studio nennt noch kein Unternehmen. Impressum, Bezahlseite und Belege nennen keinen Verkäufer, bis du es einträgst. Buchungen gehen weiter durch.",
   "needs.import": "Deine früheren Rechtstexte sind noch nicht in Adminium übernommen. Das nächste Update versucht es erneut, und deine Buchungsseite zeigt sie so lange.",
-  "legal.studioLead": "Dein Impressum, deine Datenschutzerklärung, deine Bedingungen und deine Widerrufsbelehrung verwaltet Adminium für dieses Studio als nummerierte Versionen unter Studio › Rechtstexte, mit dem Unternehmen, das sie nennen. Deine Buchungsseite zeigt die neueste Version, die du veröffentlichst, und jede Buchung und jeder Kauf behält die Version, unter der sie entstanden sind. Adminium schreibt keine Rechtstexte für dich und gibt keine Rechtsberatung.",
+  "legal.studioLead": "Dein Impressum, deine Datenschutzerklärung, deine Bedingungen und deine Widerrufsbelehrung verwaltet Adminium für dieses Studio als nummerierte Versionen unter Studio › Rechtstexte, mit dem Unternehmen, das sie nennen. Deine Buchungsseite zeigt die neueste Version, die du veröffentlichst, und jede Geschenkkarte und jedes Paket behält die Version, unter der es gekauft wurde. Adminium schreibt keine Rechtstexte für dich und gibt keine Rechtsberatung.",
   "legal.openStudio": "Rechtstexte öffnen",
   "needs.fill": "Ausfüllen",
   "needs.withdrawn": "Widerruf {ref} von {name}, eingegangen {when}. Eingegebene Buchungs- oder Bestellnummer: {typed}.",

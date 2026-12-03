@@ -8,8 +8,10 @@
  *     refused without it, stamped by the server with it; not asked for leisure or a visit further away;
  *   - the confirmation: the withdrawal information and the model form, or for leisure the "no right of withdrawal" line,
  *     never both, and the record of the early start asked for;
- *   - "Cancel a contract" (§ 356a BGB) as a stranger, with no lookup, its receipt, its caps; on a members' surface too,
- *     where the studio itself is closed;
+ *   - "Cancel a contract" (§ 356a BGB) as a stranger, with no lookup, its receipt, legal-kit's caps; on a members'
+ *     surface too, where the studio itself is closed;
+ *   - nothing published in Studio › Legal texts yet (Adminium 0.3.86): the pages and the mails read the texts the
+ *     studio kept in its settings, and a booking sends no version (`legal-texts.contract.test.ts` publishes them);
  *   - a deposit kept for a late cancel inside the 14 days: likely owed back;
  *   - a gift card's and a pack's confirmations, with the policy and the withdrawal information.
  *
@@ -317,9 +319,9 @@ describe.skipIf(why !== null)(`the studio's legal duties on a built Adminium${wh
           expect((await withdrawals()).length).toBe(before);
         });
 
-        it("caps one address: a fourth from it is refused", async () => {
+        it("caps one address at legal-kit's two a day: a third from it is refused", async () => {
           const address = `cap.${engine}@lumen-guests.dev`;
-          for (let i = 0; i < 3; i += 1) {
+          for (let i = 0; i < 2; i += 1) {
             await nextHour();
             await tab().withdraw({ name: "Cap Test", order_ref: `LMN-${String(1100 + i)}`, scope: "all", email: address, language: "en-US" }, retryKey(`cap${String(i)}`));
           }

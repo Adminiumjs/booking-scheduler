@@ -16,6 +16,10 @@
  *   - this build's page books a guest on both, the early-start tick sent
  *     because each install's door takes it, and only the columns each door
  *     takes;
+ *   - the legal texts (Adminium 0.3.86): only the updated install's config
+ *     says where a sale sends the version of the texts it showed (a booking
+ *     keeps none yet); this build's page sends it there and nowhere else, and
+ *     both studios still take a booking, a gift card and a pack through it;
  *   - a studio's own skin is worn only by the install whose build speaks the
  *     contract it was written for: attached to the one on 0.2.2, it is never
  *     handed out, and Studio says why.
@@ -33,9 +37,10 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LumenDoor, type BookingValues, type Served } from "../customer/door.ts";
-import { ADMINIUM_REPO, addOnBundle, addSample, appBundle, boot, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, skinBundle, type Engine, type Server } from "./harness.ts";
+import { servedLegalOf } from "../customer/legal-texts.ts";
+import { ADMINIUM_REPO, addOnBundle, addSample, appBundle, boot, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, skinBundle, solve, until, type Engine, type Server } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
-import { ADD_ONS, ADMIN, CLOCK, dbName, retryKey, type Row } from "./stand.ts";
+import { ADD_ONS, ADMIN, CLOCK, dbName, inbox, isCodeMail, num, retryKey, type Row } from "./stand.ts";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const built = existsSync(join(REPO, "dist-surface", "bookings", "customer", "skin-contract.json"));
@@ -51,6 +56,8 @@ const NEXT = "0.2.3";
 const thisBuild = () => `${JSON.stringify({ ...(JSON.parse(MANIFEST_TEXT) as Row), version: NEXT }, null, 2)}\n`;
 
 const pdt = (day: string, time: string) => new Date(`${day}T${time}:00-07:00`).toISOString();
+/** The updated studio's legal texts, published in Studio as its version 1. */
+const TEXTS = { legal_notice: "Next Studio LLC", privacy: "Our privacy notice.", terms: "Our terms, version one.", withdrawal_info: "How to withdraw." };
 
 /** A database of its own on the engine's server, for the second studio (Postgres and MySQL; SQLite takes a file). */
 async function makeDatabase(engine: Engine, name: string): Promise<string> {
@@ -91,16 +98,39 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
       const mount: Record<"next" | "last", string> = { next: "", last: "" };
 
       /** The install's own served config, as its pages read it, and this build's door on it (a fresh tab). */
-      const served = async (which: "next" | "last"): Promise<Served & Row> => ok(await new Caller(server.base).get<Served & Row>(`${mount[which]}surface-config.json`));
-      const doorOn = async (which: "next" | "last") => {
-        const doc = await served(which);
+      const served = async (which: "next" | "last", caller = new Caller(server.base)): Promise<Served & Row> => ok(await caller.get<Served & Row>(`${mount[which]}surface-config.json`));
+      /** What each create sent, by the door's ref: what the page offered the install. */
+      const sent: { ref: string; values: Row }[] = [];
+      const doorOn = async (which: "next" | "last", rehearsing = false) => {
+        const doc = await served(which, rehearsing ? staff : new Caller(server.base));
         const fetcher: typeof fetch = (input, init) => {
           const headers = new Headers(init?.headers);
           headers.set("origin", server.base);
+          if (rehearsing) headers.set("cookie", staff.cookies);
+          if (init?.method === "POST" && typeof init.body === "string" && /\/public\/records\/[^/]+$/.test(new URL(String(input)).pathname)) {
+            const body = JSON.parse(init.body) as { values?: Row };
+            if (body.values !== undefined) sent.push({ ref: new URL(String(input)).pathname.split("/").pop()!, values: body.values });
+          }
           return fetch(input, { ...init, headers });
         };
-        return new LumenDoor({ baseUrl: server.base, publishableKey: doc.publishableKey, ...(doc.publicKeys === undefined ? {} : { publicKeys: doc.publicKeys }), ...(doc.tables === undefined ? {} : { tables: doc.tables }), ...(doc.addOns === undefined ? {} : { addOns: doc.addOns }) }, { fetch: fetcher });
+        // The page reads the config's `legal` as `CustomerApp.tsx` does: absent for an install not yet updated.
+        const legal = servedLegalOf(doc["legal"]);
+        const rehearsal = (doc as { rehearsal?: { csrfToken?: string } }).rehearsal?.csrfToken;
+        return new LumenDoor(
+          {
+            baseUrl: server.base,
+            publishableKey: doc.publishableKey,
+            ...(doc.publicKeys === undefined ? {} : { publicKeys: doc.publicKeys }),
+            ...(doc.tables === undefined ? {} : { tables: doc.tables }),
+            ...(doc.addOns === undefined ? {} : { addOns: doc.addOns }),
+            ...(legal === null ? {} : { legal }),
+            ...(rehearsing && rehearsal !== undefined ? { rehearsalToken: rehearsal } : {}),
+          },
+          { fetch: fetcher },
+        );
       };
+      /** Studio › Legal texts of one install, as its owner writes it. */
+      const studioOf = (which: "next" | "last") => `?connectionId=${encodeURIComponent(db[which])}`;
       const data = (which: "next" | "last", table: string) => `/api/v1/data/${db[which]}/${encodeURIComponent(`bookings_${table}`)}`;
 
       beforeAll(async () => {
@@ -150,8 +180,11 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         ok(await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
         const plan = ok(await staff.post<{ plan: { checksum: string; installable: boolean } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: db.next })).plan;
         expect(plan.installable, JSON.stringify(plan).slice(0, 2000)).toBe(true);
-        const updated = ok(await staff.post<{ from: string; to: string }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(db.next)}`, { planChecksum: plan.checksum, publicAccess: true, publicWider: true }));
+        const updated = ok(await staff.post<{ from: string; to: string }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(db.next)}`, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true }));
         expect([updated.from, updated.to]).toEqual([RELEASED, NEXT]);
+        // The updated studio's owner publishes its legal texts in Studio: version 1.
+        for (const [kind, body] of Object.entries(TEXTS)) ok(await staff.put(`/api/v1/legal/apps/bookings/drafts/${kind}${studioOf("next")}`, { body }));
+        expect(ok(await staff.post<{ data: { number: number } }>(`/api/v1/legal/apps/bookings/publish${studioOf("next")}`, { expect: 1 })).data.number).toBe(1);
       }, 900_000);
 
       afterAll(async () => {
@@ -178,9 +211,9 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
 
       it("offers each studio's pages only what its own install can take", async () => {
         const settingsOf = async (which: "next" | "last") => {
-          const doc = await served(which);
+          const doc = await served(which) as Served & Row;
           const config = ok(await new Caller(server.base, { origin: server.base, authorization: `Bearer ${doc.publishableKey}` }).get<{ data?: { refs?: Record<string, { columns?: string[]; readable?: string[]; writable: string[]; actions: string[] }> } }>("/api/v1/public/config"));
-          return { doc, refs: config.data?.refs ?? {} };
+          return { doc: doc as Row, refs: config.data?.refs ?? {} };
         };
         const next = await settingsOf("next");
         const last = await settingsOf("last");
@@ -203,6 +236,19 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         const fresh = await (await doorOn("next")).studio();
         expect(fresh.services.length).toBe(12);
         expect("accent" in fresh.settings).toBe(true);
+
+        // The legal texts: only the updated install's config says where a create sends the version it showed, and only
+        // its doors write it. The studio a release behind keeps no texts with Adminium: the page reads its settings.
+        expect(servedLegalOf(next.doc["legal"])?.legalVersion).toEqual({ purchases: "legal_version" });
+        expect(next.doc["legal"]).toMatchObject({ version: 1 });
+        expect(last.doc["legal"] ?? null).toBeNull();
+        const creates = (refs: typeof next.refs, table: string) => Object.entries(refs).filter(([ref, e]) => new RegExp(`^bookings_${table}(_\\d+)?$`).test(ref) && e.actions.includes("create"));
+        for (const { refs } of [next, last]) expect([creates(refs, "bookings").length, creates(refs, "purchases").length]).toEqual([3, 2]);
+        expect(creates(next.refs, "purchases").every(([, e]) => e.writable.includes("legal_version"))).toBe(true);
+        expect(creates(last.refs, "purchases").some(([, e]) => e.writable.includes("legal_version"))).toBe(false);
+        for (const { refs } of [next, last]) expect(creates(refs, "bookings").some(([, e]) => e.writable.includes("legal_version"))).toBe(false);
+        expect(fresh.legal).toMatchObject({ version: 1, texts: TEXTS });
+        expect(rows.legal ?? null).toBeNull();
       });
 
       it("books a guest through this build's page on both, sending only what each door takes", async () => {
@@ -222,12 +268,76 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
           expect(made.row["state"], which).toBe("booked");
           const row = ok(await staff.get<{ data: Row }>(`${data(which, "bookings")}/${String(made.row["id"])}`)).data;
           expect([row["name"], [true, 1, "1"].includes(row["early_start"] as never)], which).toEqual([`Two ${which}`, true]);
+          // No version goes with a booking on either: neither install's config names the table (a booking keeps none
+          // yet), and the studio a release behind would refuse a column it does not know.
+          const asked = sent.filter((one) => one.values["name"] === `Two ${which}`);
+          expect(asked.length, which).toBeGreaterThan(0);
+          for (const one of asked) expect(one.values, which).not.toHaveProperty("legal_version");
+          expect(row, which).not.toHaveProperty("legal_version");
         }
         // Each studio's booking is in its own database only.
         const names = async (which: "next" | "last") => ok(await staff.get<{ data: Row[] }>(`${data(which, "bookings")}?limit=200`)).data.map((b) => b["name"]);
         expect(await names("next")).not.toContain("Two last");
         expect(await names("last")).not.toContain("Two next");
       }, 180_000);
+
+      it("sells a gift card and a pack through this build's page on both, the version sent only where it is taken", async () => {
+        // Payments on for both studios, rehearsed by their operator: the pay page takes the demo service.
+        for (const which of ["next", "last"] as const) {
+          const settings = ok(await staff.get<{ data: Row[] }>(`${data(which, "settings")}?limit=1`)).data[0]!;
+          ok(await staff.patch(`${data(which, "settings")}/${String(settings["id"])}`, { values: { online_payments: "on" } }));
+          ok(await staff.post("/api/v1/payments/apps/switch", { connectionId: db[which], appKey: "bookings", enabled: true }));
+        }
+        ok(await staff.put("/api/v1/payments/rehearsal", { on: true }));
+        const payDemo = async (payUrl: string) => {
+          const token = new URL(payUrl, server.base).pathname.split("/").pop()!;
+          const challenge = ok(await staff.get<{ id: string; salt: string; difficulty: number }>(`/pay/api/${token}/challenge`));
+          const started = ok(await staff.post<{ url?: string }>(`/pay/api/${token}/checkout`, { source: "demo" }, { "x-adminium-proof": `${challenge.id}.${solve(challenge.salt, challenge.difficulty)}` }));
+          const attempt = new URL(started.url!, server.base).pathname.split("/").pop()!;
+          const done = ok(await staff.post<{ back: string }>(`/pay/api/demo/${attempt}`, { action: "succeeds" }));
+          ok(await staff.get(`/pay/api/back/${done.back.split("/").pop()!.split("?")[0]!}`));
+        };
+        for (const which of ["next", "last"] as const) {
+          // A gift card, to anyone.
+          const door = await doorOn(which, true);
+          const amount = ok(await staff.get<{ data: Row[] }>(`${data(which, "gift_amounts")}?limit=50`)).data.find((a) => num(a["amount"]) === 50)!;
+          const card = await door.buyCard({ gift_amount_id: amount["id"], to_name: `Gift ${which}`, to_email: `gift.${which}.${engine}@lumen-guests.dev` }, { buyer_name: `Giver ${which}`, buyer_email: `giver.${which}.${engine}@lumen-guests.dev`, language: "en-US" }, retryKey(`card-${which}`));
+          await payDemo(card.payUrl ?? (await door.payPurchase(card.row["id"])));
+          const sale = await until(async () => {
+            const row = ok(await staff.get<{ data: Row }>(`${data(which, "purchases")}/${String(card.row["id"])}`)).data;
+            return row["state"] === "paid" ? row : undefined;
+          }, `${which}'s gift card paid`, 60_000);
+          // A pack, signed in: the guest who booked above asks for a code and buys one.
+          const email = `two.${which}.${engine}@lumen-guests.dev`;
+          const buyer = await doorOn(which, true);
+          const before = (await inbox(server)).length;
+          await buyer.requestSignIn(email, "en-US");
+          const mail = await until(async () => (await inbox(server)).slice(before).find((m) => m.to.includes(email) && isCodeMail(m)), `${which}'s sign-in code`, 60_000);
+          expect((await buyer.verifySignIn(email, /\b(\d{6})\b/.exec(mail.text)![1]!)).ok, which).toBe(true);
+          const product = ok(await staff.get<{ data: Row[] }>(`${data(which, "pack_products")}?limit=50`)).data[0]!;
+          const pack = await buyer.buyPack(String(product["id"]), { buyer_name: `Two ${which}`, buyer_email: email, language: "en-US" }, retryKey(`pack-${which}`));
+          await payDemo(pack.payUrl ?? (await buyer.payPurchase(pack.row["id"])));
+          const packSale = await until(async () => {
+            const row = ok(await staff.get<{ data: Row }>(`${data(which, "purchases")}/${String(pack.row["id"])}`)).data;
+            return row["state"] === "paid" ? row : undefined;
+          }, `${which}'s pack paid`, 60_000);
+          const of = (name: string) => sent.filter((one) => /^bookings_purchases(_\d+)?$/.test(one.ref) && one.values["buyer_name"] === name);
+          expect([of(`Giver ${which}`).length > 0, of(`Two ${which}`).length > 0], which).toEqual([true, true]);
+          for (const [one, row] of [
+            [of(`Giver ${which}`).at(-1)!, sale],
+            [of(`Two ${which}`).at(-1)!, packSale],
+          ] as const) {
+            if (which === "next") {
+              expect(one.values["legal_version"], which).toBe("1");
+              expect(String(row["legal_version"]), which).toMatch(/^lgv_/);
+            } else {
+              expect(one.values, which).not.toHaveProperty("legal_version");
+              expect(row, which).not.toHaveProperty("legal_version");
+            }
+          }
+        }
+        ok(await staff.put("/api/v1/payments/rehearsal", { on: false }));
+      }, 300_000);
 
       it("hands a studio's own skin only to the install whose build speaks its contract", async () => {
         const rename = (key: string, name: string) => (files: Record<string, Buffer>) => {

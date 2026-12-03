@@ -6230,58 +6230,6 @@
             }
           },
           {
-            "ref": "legal_version",
-            "type": "text",
-            "maxLength": 30,
-            "nullable": true,
-            "label": {
-              "en-US": "Legal texts version",
-              "de-DE": "Version der Rechtstexte",
-              "fr-FR": "Version des textes juridiques",
-              "da-DK": "Version af de juridiske tekster",
-              "cs-CZ": "Verze právních textů",
-              "ar-EG": "إصدار النصوص القانونية",
-              "zh-CN": "法律文本版本",
-              "zh-TW": "法律文本版本"
-            },
-            "rules": {
-              "legalVersion": {
-                "acceptedAt": "terms_accepted_at",
-                "assumed": "legal_assumed"
-              }
-            }
-          },
-          {
-            "ref": "terms_accepted_at",
-            "type": "timestamptz",
-            "label": {
-              "en-US": "Terms accepted",
-              "de-DE": "AGB akzeptiert",
-              "fr-FR": "Conditions acceptées",
-              "da-DK": "Betingelser accepteret",
-              "cs-CZ": "Podmínky přijaty",
-              "ar-EG": "تم قبول الشروط",
-              "zh-CN": "已接受条款",
-              "zh-TW": "已接受條款"
-            },
-            "nullable": true
-          },
-          {
-            "ref": "legal_assumed",
-            "type": "bool",
-            "nullable": true,
-            "label": {
-              "en-US": "Legal texts version assumed",
-              "de-DE": "Version der Rechtstexte angenommen",
-              "fr-FR": "Version des textes juridiques supposée",
-              "da-DK": "Version af de juridiske tekster antaget",
-              "cs-CZ": "Verze právních textů předpokládána",
-              "ar-EG": "إصدار النصوص القانونية مفترض",
-              "zh-CN": "法律文本版本为推定",
-              "zh-TW": "法律文本版本為推定"
-            }
-          },
-          {
             "ref": "leisure",
             "type": "bool",
             "nullable": true,
@@ -14623,9 +14571,6 @@
             "reviewed_at",
             "google_pressed",
             "google_pressed_at",
-            "legal_version",
-            "terms_accepted_at",
-            "legal_assumed",
             "leisure",
             "early_start",
             "booked_for",
@@ -15723,8 +15668,7 @@
         "client_key",
         "no_review_request",
         "texts_ok",
-        "early_start",
-        "legal_version"
+        "early_start"
       ],
       "writableValues": {
         "channel": [
@@ -15896,8 +15840,7 @@
         "client_key",
         "no_review_request",
         "texts_ok",
-        "early_start",
-        "legal_version"
+        "early_start"
       ],
       "writableValues": {
         "channel": [
@@ -16095,8 +16038,7 @@
         "client_key",
         "no_review_request",
         "texts_ok",
-        "early_start",
-        "legal_version"
+        "early_start"
       ],
       "writableValues": {
         "channel": [
@@ -17815,19 +17757,17 @@
         "booking.early_start_at.time",
         "booking.free_until.date",
         "booking.free_until.time",
-        "booking.legal.terms",
-        "booking.legal.version",
-        "booking.legal.withdrawal_info",
         "booking.link_token",
         "booking.minutes",
         "booking.net_price.money",
         "booking.starts_at.date",
         "booking.starts_at.time",
-        "booking.terms_accepted_at.date",
-        "booking.terms_accepted_at.time",
         "booking.time_range",
         "legal.business.address",
         "legal.business.email",
+        "legal.terms",
+        "legal.version",
+        "legal.withdrawal_info",
         "manage_url",
         "practice.address_line1",
         "practice.cancel_hours",
@@ -17846,7 +17786,6 @@
         "terms",
         "terms-own",
         "terms-version",
-        "terms-accepted",
         "no-withdrawal",
         "withdraw",
         "withdraw-own",
@@ -18021,11 +17960,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -18035,7 +17974,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -18047,23 +17986,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "The legal texts that apply are version {{booking.legal.version}}."
+                  "The legal texts that apply are version {{legal.version}}."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "You accepted them on {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -18094,12 +18021,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -18109,7 +18036,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|The studio has not written this text yet.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -18340,11 +18267,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -18354,7 +18281,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -18366,23 +18293,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "Es gilt Version {{booking.legal.version}} unserer Rechtstexte."
+                  "Es gilt Version {{legal.version}} unserer Rechtstexte."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Sie haben sie am {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} akzeptiert."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -18413,12 +18328,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -18428,7 +18343,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -18659,11 +18574,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -18673,7 +18588,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -18685,23 +18600,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "La version {{booking.legal.version}} de nos textes juridiques s'applique."
+                  "La version {{legal.version}} de nos textes juridiques s'applique."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Vous les avez acceptés le {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -18732,12 +18635,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -18747,7 +18650,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -18978,11 +18881,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -18992,7 +18895,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -19004,23 +18907,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "Version {{booking.legal.version}} af vores juridiske tekster gælder."
+                  "Version {{legal.version}} af vores juridiske tekster gælder."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Du accepterede dem den {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -19051,12 +18942,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -19066,7 +18957,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -19297,11 +19188,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -19311,7 +19202,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -19323,23 +19214,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "Platí verze {{booking.legal.version}} našich právních textů."
+                  "Platí verze {{legal.version}} našich právních textů."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Přijali jste je dne {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -19370,12 +19249,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -19385,7 +19264,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -19616,11 +19495,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -19630,7 +19509,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -19642,23 +19521,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "يسري الإصدار {{booking.legal.version}} من نصوصنا القانونية."
+                  "يسري الإصدار {{legal.version}} من نصوصنا القانونية."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "قبلتها في {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -19689,12 +19556,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -19704,7 +19571,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -19935,11 +19802,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -19949,7 +19816,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -19961,23 +19828,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "适用我们法律文本的第 {{booking.legal.version}} 版。"
+                  "适用我们法律文本的第 {{legal.version}} 版。"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "您于 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了这些文本。"
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -20008,12 +19863,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -20023,7 +19878,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -20254,11 +20109,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -20268,7 +20123,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -20280,23 +20135,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "適用我們法律文本的第 {{booking.legal.version}} 版。"
+                  "適用我們法律文本的第 {{legal.version}} 版。"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "您於 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了這些文本。"
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -20327,12 +20170,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -20342,7 +20185,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -20437,9 +20280,6 @@
         "booking.early_start_at.time",
         "booking.free_until.date",
         "booking.free_until.time",
-        "booking.legal.terms",
-        "booking.legal.version",
-        "booking.legal.withdrawal_info",
         "booking.link_token",
         "booking.minutes",
         "booking.net_price.money",
@@ -20447,11 +20287,12 @@
         "booking.shown_paid.money",
         "booking.starts_at.date",
         "booking.starts_at.time",
-        "booking.terms_accepted_at.date",
-        "booking.terms_accepted_at.time",
         "booking.time_range",
         "legal.business.address",
         "legal.business.email",
+        "legal.terms",
+        "legal.version",
+        "legal.withdrawal_info",
         "manage_url",
         "practice.address_line1",
         "practice.cancel_hours",
@@ -20470,7 +20311,6 @@
         "terms",
         "terms-own",
         "terms-version",
-        "terms-accepted",
         "no-withdrawal",
         "withdraw",
         "withdraw-own",
@@ -20691,11 +20531,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -20705,7 +20545,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -20717,23 +20557,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "The legal texts that apply are version {{booking.legal.version}}."
+                  "The legal texts that apply are version {{legal.version}}."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "You accepted them on {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -20764,12 +20592,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -20779,7 +20607,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|The studio has not written this text yet.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -21056,11 +20884,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -21070,7 +20898,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -21082,23 +20910,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "Es gilt Version {{booking.legal.version}} unserer Rechtstexte."
+                  "Es gilt Version {{legal.version}} unserer Rechtstexte."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Sie haben sie am {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} akzeptiert."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -21129,12 +20945,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -21144,7 +20960,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -21421,11 +21237,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -21435,7 +21251,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -21447,23 +21263,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "La version {{booking.legal.version}} de nos textes juridiques s'applique."
+                  "La version {{legal.version}} de nos textes juridiques s'applique."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Vous les avez acceptés le {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -21494,12 +21298,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -21509,7 +21313,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -21786,11 +21590,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -21800,7 +21604,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -21812,23 +21616,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "Version {{booking.legal.version}} af vores juridiske tekster gælder."
+                  "Version {{legal.version}} af vores juridiske tekster gælder."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Du accepterede dem den {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -21859,12 +21651,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -21874,7 +21666,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -22151,11 +21943,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -22165,7 +21957,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -22177,23 +21969,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "Platí verze {{booking.legal.version}} našich právních textů."
+                  "Platí verze {{legal.version}} našich právních textů."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "Přijali jste je dne {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -22224,12 +22004,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -22239,7 +22019,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -22516,11 +22296,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -22530,7 +22310,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -22542,23 +22322,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "يسري الإصدار {{booking.legal.version}} من نصوصنا القانونية."
+                  "يسري الإصدار {{legal.version}} من نصوصنا القانونية."
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "قبلتها في {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -22589,12 +22357,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -22604,7 +22372,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -22881,11 +22649,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -22895,7 +22663,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -22907,23 +22675,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "适用我们法律文本的第 {{booking.legal.version}} 版。"
+                  "适用我们法律文本的第 {{legal.version}} 版。"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "您于 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了这些文本。"
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -22954,12 +22710,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -22969,7 +22725,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -23246,11 +23002,11 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{booking.legal.terms}}"
+                  "{{legal.terms}}"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.terms"
+                "var": "legal.terms"
               }
             },
             {
@@ -23260,7 +23016,7 @@
                 "paras": [
                   "{{practice.terms}}"
                 ],
-                "onlyWithout": "booking.legal.terms"
+                "onlyWithout": "legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
@@ -23272,23 +23028,11 @@
               "id": "terms-version",
               "data": {
                 "paras": [
-                  "適用我們法律文本的第 {{booking.legal.version}} 版。"
+                  "適用我們法律文本的第 {{legal.version}} 版。"
                 ]
               },
               "showWhen": {
-                "var": "booking.legal.version"
-              }
-            },
-            {
-              "block": "email.text",
-              "id": "terms-accepted",
-              "data": {
-                "paras": [
-                  "您於 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了這些文本。"
-                ]
-              },
-              "showWhen": {
-                "var": "booking.terms_accepted_at"
+                "var": "legal.version"
               }
             },
             {
@@ -23319,12 +23063,12 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{booking.legal.withdrawal_info}}"
+                  "{{legal.withdrawal_info}}"
                 ],
                 "onlyWith": "booking.withdrawal_right"
               },
               "showWhen": {
-                "var": "booking.legal.withdrawal_info"
+                "var": "legal.withdrawal_info"
               }
             },
             {
@@ -23334,7 +23078,7 @@
                 "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
                 ],
-                "onlyWithout": "booking.legal.withdrawal_info"
+                "onlyWithout": "legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"

@@ -108,8 +108,8 @@ updated to this version.
 
 It needs Adminium 0.3.86. Your legal notice, privacy notice, terms and withdrawal information move into Adminium,
 for this studio, as numbered versions: the texts you wrote in Settings become version 1 at the update, and from then on
-you write and publish them in Studio → Legal texts. Each booking and sale keeps the version it was made under, and its
-confirmation prints it. If one server holds several copies of Bookings, update them back to back:
+you write and publish them in Studio → Legal texts. Each gift card and pack keeps the version it was bought under, and
+its confirmation prints it. If one server holds several copies of Bookings, update them back to back:
 [`CHANGELOG.md`](CHANGELOG.md) says what changes.
 
 ## Updating to 0.2.2

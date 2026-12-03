@@ -390,7 +390,7 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId: stand.connectionId })).plan;
         expect(plan.installable, JSON.stringify(plan).slice(0, 2000)).toBe(true);
         // 0.2.2 shows the customer's own rows a little more (the tick, leisure, their last pack): the operator allows it.
-        const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true }));
+        const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true }));
         expect([updated.from, updated.to, updated.app.version]).toEqual(["0.2.0", app.version, app.version]);
         expect(JSON.stringify(updated.app.rules?.skipped ?? [])).toBe("[]");
 
@@ -446,8 +446,12 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         expect([200, 201], JSON.stringify(staged.body).slice(0, 600)).toContain(staged.status);
         const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean } }>("/api/v1/apps/plan", { key: app.key, version: app.version, connectionId: stand.connectionId })).plan;
         expect(plan.installable, JSON.stringify(plan).slice(0, 2000)).toBe(true);
-        // Adminium asks first: 0.2.2 shows the customer's own rows a little more, and nothing of anyone else's.
-        const asked = await stand.staff.post("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true });
+        // Adminium asks first: the owner may now write the studio's legal texts in Studio (0.3.86), and nothing else.
+        const grants = await stand.staff.post("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true });
+        expect([grants.status, grants.details["reason"]]).toEqual([422, "ROLE_GRANTS_ADDED"]);
+        expect(grants.details["legalGrants"]).toEqual([{ role: "bookings-owner", roleName: "Owner" }]);
+        // …and it shows the customer's own rows a little more, and nothing of anyone else's.
+        const asked = await stand.staff.post("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, roleGrants: true });
         expect([asked.status, asked.details["reason"]]).toEqual([422, "PUBLIC_WIDER"]);
         const wider = (asked.details["publicWider"] ?? []) as { ref: string; columns: string[] }[];
         // What a visitor newly sees: the studio's legal texts, its logo and accent, and services' leisure, and their own
@@ -455,7 +459,7 @@ describe.skipIf(why !== null)(`a studio on the old example takes the rework${why
         expect(wider.length).toBeGreaterThan(0);
         const NEW = ["early_start", "early_start_at", "early_start_needed", "leisure", "pack_bought_at", "legal_notice", "privacy", "terms", "withdrawal_info", "logo", "accent", "accent_dark"];
         expect(wider.flatMap((w) => w.columns).filter((c) => !NEW.includes(c))).toEqual([]);
-        const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true }));
+        const updated = ok(await stand.staff.post<{ from: string; to: string; app: { version: string; rules?: { skipped: unknown[] } } }>("/api/v1/apps/bookings/update", { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true }));
         expect([updated.from, updated.to, updated.app.version]).toEqual(["0.2.1", app.version, app.version]);
         expect(JSON.stringify(updated.app.rules?.skipped ?? [])).toBe("[]");
 

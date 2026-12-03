@@ -203,32 +203,36 @@ describe("the confirmations", () => {
         const of = (id: string) => all.find((b) => b.id === id);
         for (const id of ["withdraw-title", "withdraw-own", "form-title", "form", "right-stays"]) expect(of(id)?.showWhen, `${key} ${tag} ${id}`).toEqual({ var: "booking.withdrawal_right" });
         // The version's own withdrawal text: only with the right, and only while the version holds one.
-        expect([of("withdraw")?.showWhen, of("withdraw")?.data["onlyWith"]], `${key} ${tag}`).toEqual([{ var: "booking.legal.withdrawal_info" }, "booking.withdrawal_right"]);
-        expect(of("withdraw-own")?.data["onlyWithout"], `${key} ${tag}`).toBe("booking.legal.withdrawal_info");
+        expect([of("withdraw")?.showWhen, of("withdraw")?.data["onlyWith"]], `${key} ${tag}`).toEqual([{ var: "legal.withdrawal_info" }, "booking.withdrawal_right"]);
+        expect(of("withdraw-own")?.data["onlyWithout"], `${key} ${tag}`).toBe("legal.withdrawal_info");
         expect(of("no-withdrawal")?.showWhen, `${key} ${tag}`).toEqual({ var: "booking.no_withdrawal" });
         expect(of("early")?.showWhen, `${key} ${tag}`).toEqual({ var: "booking.early_start_at" });
       }
     }
   });
 
-  it("prints the texts of the version the row was made under, and which version and when it was accepted", () => {
-    for (const [key, row] of [
-      ["bookings-booked", "booking"],
-      ["bookings-deposit-receipt", "booking"],
-      ["bookings-pack-bought", "purchase"],
-      ["bookings-card-bought", "purchase"],
+  it("prints a sale's texts of the version it was made under, a booking's as published when sent, and which version", () => {
+    for (const [key, source] of [
+      ["bookings-booked", "legal"],
+      ["bookings-deposit-receipt", "legal"],
+      ["bookings-pack-bought", "purchase.legal"],
+      ["bookings-card-bought", "purchase.legal"],
     ] as const) {
       for (const tag of LOCALES) {
         const all = blocks(key, tag);
         const of = (id: string) => all.find((b) => b.id === id)!;
-        expect([of("terms").showWhen, of("terms").data["paras"]], `${key} ${tag}`).toEqual([{ var: `${row}.legal.terms` }, [`{{${row}.legal.terms}}`]]);
-        // None in that version (made before the update, or while nothing was published): the settings' own, else the app's.
-        expect([of("terms-own").data["onlyWithout"], of("terms-own").showWhen, typeof of("terms-own").otherwise], `${key} ${tag}`).toEqual([`${row}.legal.terms`, { var: "practice.terms" }, "string"]);
-        expect(JSON.stringify(of("terms-version")), `${key} ${tag}`).toContain(`{{${row}.legal.version}}`);
-        expect(of("terms-version").showWhen).toEqual({ var: `${row}.legal.version` });
-        expect(JSON.stringify(of("terms-accepted")), `${key} ${tag}`).toContain(`{{${row}.terms_accepted_at.date}}`);
-        expect(of("terms-accepted").showWhen).toEqual({ var: `${row}.terms_accepted_at` });
+        expect([of("terms").showWhen, of("terms").data["paras"]], `${key} ${tag}`).toEqual([{ var: `${source}.terms` }, [`{{${source}.terms}}`]]);
+        // None there (a sale made before the update, or while nothing was published): the settings' own, else the app's.
+        expect([of("terms-own").data["onlyWithout"], of("terms-own").showWhen, typeof of("terms-own").otherwise], `${key} ${tag}`).toEqual([`${source}.terms`, { var: "practice.terms" }, "string"]);
+        expect(JSON.stringify(of("terms-version")), `${key} ${tag}`).toContain(`{{${source}.version}}`);
+        expect(of("terms-version").showWhen).toEqual({ var: `${source}.version` });
         expect(JSON.stringify(all), `${key} ${tag}`).not.toContain("{{practice.withdrawal_info}}");
+        // Only a sale keeps when its texts were accepted.
+        if (source === "legal") expect(all.some((b) => b.id === "terms-accepted"), `${key} ${tag}`).toBe(false);
+        else {
+          expect(JSON.stringify(of("terms-accepted")), `${key} ${tag}`).toContain("{{purchase.terms_accepted_at.date}}");
+          expect(of("terms-accepted").showWhen).toEqual({ var: "purchase.terms_accepted_at" });
+        }
       }
     }
   });
@@ -246,7 +250,7 @@ describe("the confirmations", () => {
   it("asks every edited copy to keep its legal blocks (mustCarry), and each names a block of every language", () => {
     const all = templates as { key: string; mustCarry?: string[]; locales: Record<string, { blocks: { id: string }[] }> }[];
     const carry = (key: string) => all.find((t) => t.key === key)!.mustCarry;
-    expect(carry("bookings-booked")).toEqual(["right-stays", "terms", "terms-own", "terms-version", "terms-accepted", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"]);
+    expect(carry("bookings-booked")).toEqual(["right-stays", "terms", "terms-own", "terms-version", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"]);
     expect(carry("bookings-deposit-receipt")).toEqual(carry("bookings-booked"));
     expect(carry("bookings-pack-bought")).toEqual(["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"]);
     expect(carry("bookings-card-bought")).toEqual(carry("bookings-pack-bought"));
@@ -290,17 +294,19 @@ describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () =
     for (const ref of ["legal_notice", "privacy", "terms", "withdrawal_info"]) expect(column("settings", ref)?.type, ref).toBe("text");
   });
 
-  it("keeps the version a booking or a sale was made under, written by Adminium beside it", () => {
-    for (const t of ["bookings", "purchases"]) {
+  it("keeps the version a sale was made under, written by Adminium beside it; a booking none yet (0.3.86 drops its seen state)", () => {
+    expect(column("bookings", "legal_version")).toBeUndefined();
+    for (const t of ["purchases"]) {
       expect(column(t, "legal_version")?.rules?.["legalVersion"], t).toEqual({ acceptedAt: "terms_accepted_at", assumed: "legal_assumed" });
       expect([column(t, "legal_version")?.type, column(t, "legal_version")?.nullable, column(t, "legal_version")?.maxLength], t).toEqual(["text", true, 30]);
       expect([column(t, "terms_accepted_at")?.type, column(t, "legal_assumed")?.type], t).toEqual(["timestamptz", "bool"]);
     }
   });
 
-  it("lets every door that makes a booking or a sale send it, and never the moment or the mark", () => {
-    const creates = ENTRIES.filter((e) => (e.table === "bookings" || e.table === "purchases") && e.methods.includes("POST"));
-    expect(creates.length).toBe(5);
+  it("lets every door that makes a sale send it, and never the moment or the mark", () => {
+    const creates = ENTRIES.filter((e) => e.table === "purchases" && e.methods.includes("POST"));
+    expect(creates.length).toBe(2);
+    for (const entry of ENTRIES.filter((e) => e.table === "bookings")) expect(entry.writable ?? [], "bookings").not.toContain("legal_version");
     for (const entry of creates) {
       expect(entry.writable, entry.table).toContain("legal_version");
       expect(entry.writable, entry.table).not.toContain("terms_accepted_at");
@@ -310,9 +316,8 @@ describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () =
     for (const entry of ENTRIES.filter((e) => e.methods.includes("PATCH"))) expect(entry.writable ?? [], entry.table).not.toContain("legal_version");
   });
 
-  it("gives the owner their own studio's texts in Studio, and no other role; staff never type the version", () => {
+  it("gives the owner their own studio's texts in Studio, and no other role", () => {
     const has = (key: string) => (ROLES.find((r) => r.key === key)!.permissions as string[]).includes("legal:@:edit");
     expect([has("owner"), has("front-desk"), has("specialist")]).toEqual([true, false, false]);
-    for (const ref of ["legal_version", "terms_accepted_at", "legal_assumed"]) expect(NOT_TYPED_ON_A_BOOKING, ref).toContain(ref);
   });
 });
