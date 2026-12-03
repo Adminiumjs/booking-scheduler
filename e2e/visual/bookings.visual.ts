@@ -75,6 +75,10 @@ const PHONE = look("light", 390);
 const PHONE_AR = look("light", 390, "ar-EG");
 const PHONE_DARK = look("dark", 390);
 
+/** The built-in skins beside Studio (`src/customer/skins/`). */
+const SKINS = ["soft", "editorial", "arch"] as const;
+type Skin = (typeof SKINS)[number];
+
 // ── the demo ────────────────────────────────────────────────────────────────
 
 /** The demo's own "now" (`src/demo/sample.ts` `DEMO_START`): Tue 15 Sep 2026, 10:40 in San Francisco (UTC−7). */
@@ -104,13 +108,17 @@ async function nav(page: Page, path: string): Promise<void> {
   );
 }
 
-/** A fresh Lumen in a look: the card says the theme and the language, as the website's card does. */
-async function open(page: Page, l: Look): Promise<void> {
+/**
+ * A fresh Lumen in a look: the card says the theme and the language, as the website's card does. A built-in skin is
+ * asked for by the demo's address (`?skin=`, `src/customer/skins/index.ts`); none is Studio.
+ */
+async function open(page: Page, l: Look, skin?: Skin): Promise<void> {
   await page.setViewportSize({ width: l.width, height: HEIGHT[l.width] });
   await page.emulateMedia({ colorScheme: l.theme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(DEMO_START);
-  await page.goto("./");
+  await page.goto(skin === undefined ? "./" : `./?skin=${skin}`);
   await expect(page.locator(".lm-root")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-skin", skin ?? "studio");
   await card(page, { type: "adminium:demo:set", dv: 1, theme: l.theme, locale: l.lang });
   await expect(page.locator("html")).toHaveAttribute("data-theme", l.theme);
   await expect(page.locator("html")).toHaveAttribute("lang", l.lang);
@@ -409,6 +417,36 @@ const STATES: State[] = [
 /** The states on a free screen, where a skin may draw in the page itself: the home page, the reviews, help. */
 const FREE_SCREENS = new Set(["home", "legal-band", "menu", "reviews", "help"]);
 
+/**
+ * EACH BUILT-IN SKIN'S REDUCED TABLE (plan 84 §7.3, Q13; V24), the same for Soft, Editorial and Arch, about 34 shots
+ * a skin, every one swept by axe as Studio's are:
+ *
+ *   - the skin's own screens (home, reviews, help): light and dark at 1280 and 390, in English; the home page once
+ *     in Arabic, and the phone menu open in Arabic (V24);
+ *   - the footer and the legal band under it, at 1280 and 390;
+ *   - the rules screens (only the header and the footer are the skin's, its tokens the rest): light at 1280 and
+ *     dark at 390, viewport only;
+ *   - the contract button in German at 390 ("Zahlungspflichtig buchen", V24).
+ *
+ * The home page at 1280 is shot whole; everything else as the viewport shows it.
+ */
+const SKIN_TABLE: { id: string; looks: Look[] }[] = [
+  { id: "home", looks: [BASE, DARK, PHONE, PHONE_DARK, PHONE_AR] },
+  { id: "reviews", looks: [BASE, DARK, PHONE, PHONE_DARK] },
+  { id: "help", looks: [BASE, DARK, PHONE, PHONE_DARK] },
+  { id: "menu", looks: [PHONE_AR] },
+  { id: "legal-band", looks: [BASE, PHONE] },
+  { id: "book-service", looks: [BASE, PHONE_DARK] },
+  { id: "book-time", looks: [BASE, PHONE_DARK] },
+  { id: "book-pay-studio", looks: [BASE, PHONE_DARK, look("light", 390, "de-DE")] },
+  { id: "visit", looks: [BASE, PHONE_DARK] },
+  { id: "sign-in", looks: [BASE, PHONE_DARK] },
+  { id: "gift", looks: [BASE, PHONE_DARK] },
+  { id: "packs-buy", looks: [BASE, PHONE_DARK] },
+  { id: "withdraw", looks: [BASE, PHONE_DARK] },
+  { id: "terms", looks: [BASE, PHONE_DARK] },
+];
+
 // ── axe ─────────────────────────────────────────────────────────────────────
 
 /** The usual tags, with the two rules jsdom cannot run switched ON. */
@@ -444,10 +482,9 @@ function allowed(rule: string, target: string, state: string, theme: Theme): boo
 
 // ── the run ─────────────────────────────────────────────────────────────────
 
-for (const state of STATES) {
-  test.describe(state.id, () => {
-    for (const l of state.looks ?? [BASE, ...(state.more ?? [])]) {
-      const name = `${state.id}--${l.theme}-${String(l.width)}-${l.lang}`;
+/** One state in one look (and a skin, or Studio): shot, swept by axe, and its contract button and slots checked. */
+function shoot(state: State, l: Look, skin?: Skin): void {
+      const name = `${skin === undefined ? "" : `${skin}-`}${state.id}--${l.theme}-${String(l.width)}-${l.lang}`;
       test(name, async ({ page }, info) => {
         const outside: string[] = [];
         page.on("request", (r) => {
@@ -455,7 +492,7 @@ for (const state of STATES) {
           if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
         });
 
-        await open(page, l);
+        await open(page, l, skin);
         await state.drive(page);
         await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
         await still(page, state.overlay === true ? "here" : (state.at ?? "top"));
@@ -515,6 +552,20 @@ for (const state of STATES) {
 
         expect(outside, "the page reached outside the static server").toEqual([]);
       });
+}
+
+for (const state of STATES) {
+  test.describe(state.id, () => {
+    for (const l of state.looks ?? [BASE, ...(state.more ?? [])]) shoot(state, l);
+  });
+}
+
+for (const skin of SKINS) {
+  test.describe(`skin ${skin}`, () => {
+    for (const row of SKIN_TABLE) {
+      const state = STATES.find((s) => s.id === row.id);
+      if (state === undefined) throw new Error(`no state ${row.id}`);
+      for (const l of row.looks) shoot(state, l, skin);
     }
   });
 }
