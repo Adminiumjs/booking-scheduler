@@ -20,6 +20,11 @@
  *     says where a sale sends the version of the texts it showed (a booking
  *     keeps none yet); this build's page sends it there and nowhere else, and
  *     both studios still take a booking, a gift card and a pack through it;
+ *   - the theme layer (the owner's skin pane): the update adds its columns
+ *     empty, so the updated studio's page draws as it did; what the pane saves
+ *     reaches the page, held and checked; the studio a release behind has none
+ *     of the columns, so the pane offers and writes none, and the page reads
+ *     no theme at all;
  *   - a studio's own skin is worn only by the install whose build speaks the
  *     contract it was written for: attached to the one on 0.2.2, it is never
  *     handed out, and Studio says why.
@@ -37,7 +42,11 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LumenDoor, type BookingValues, type Served } from "../customer/door.ts";
+import { brandCss, brandOf } from "../customer/brand.ts";
 import { servedLegalOf } from "../customer/legal-texts.ts";
+import { LOOKS } from "../customer/skins/looks.ts";
+import { announcementOf, contactLinesOf, footerLinksOf, HOME_SECTIONS, NEW_THEME_COLUMNS, ownerThemeOf, shownSections } from "../customer/theme.ts";
+import { draftOf, saveOf, takes, withSkin } from "../desk/skin.ts";
 import { ADMINIUM_REPO, addOnBundle, addSample, appBundle, boot, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, skinBundle, solve, until, type Engine, type Server } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
 import { ADD_ONS, ADMIN, CLOCK, dbName, inbox, isCodeMail, num, retryKey, type Row } from "./stand.ts";
@@ -205,7 +214,7 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         const page = async (which: "next" | "last", path: string) => (await fetch(`${server.base}${mount[which]}${path}`)).text();
         for (const which of ["next", "last"] as const) {
           expect(await page(which, ""), which).not.toContain('data-app="bookings-customer"');
-          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.0");
+          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.1");
         }
       });
 
@@ -217,10 +226,15 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         };
         const next = await settingsOf("next");
         const last = await settingsOf("last");
-        const columnsOf = (refs: Record<string, { columns?: string[]; readable?: string[] }>) => JSON.stringify(refs["bookings_settings"] ?? {});
-        for (const column of ["logo", "accent", "accent_dark", "skin"]) {
-          expect(columnsOf(next.refs), column).toContain(`"${column}"`);
-          expect(columnsOf(last.refs), column).not.toContain(`"${column}"`);
+        // The settings' readable columns, by name (the ref's `expose`, or `columns`/`readable` where a version says so).
+        const columnsOf = (refs: Record<string, { columns?: string[]; readable?: string[]; expose?: string[] }>) => {
+          const ref = refs["bookings_settings"] ?? {};
+          return [...(ref.expose ?? []), ...(ref.columns ?? []), ...(ref.readable ?? [])];
+        };
+        expect(columnsOf(last.refs)).toContain("studio_name");
+        for (const column of ["logo", "accent", "accent_dark", "skin", ...NEW_THEME_COLUMNS]) {
+          expect(columnsOf(next.refs), column).toContain(column);
+          expect(columnsOf(last.refs), column).not.toContain(column);
         }
         // Each install's booking doors: both take the early-start tick (0.2.2's word), and only the updated one is new.
         for (const { refs } of [next, last]) {
@@ -232,6 +246,11 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         const rows = await (await doorOn("last")).studio();
         expect(rows.settings["studio_name"]).toBe("Lumen Studio");
         expect([rows.settings["logo"], rows.settings["accent"], rows.settings["accent_dark"], rows.settings["skin"]]).toEqual([undefined, undefined, undefined, undefined]);
+        // …and with no theme over it: no colour, face or corner, the home page's own sections, no announcement, no
+        // footer lines of its own (the theme layer, 0.2.3).
+        for (const column of NEW_THEME_COLUMNS) expect(rows.settings, column).not.toHaveProperty(column);
+        expect(Object.values(ownerThemeOf(rows.settings)).every((v) => v === null)).toBe(true);
+        expect([shownSections(rows.settings["home_sections"]), announcementOf(rows.settings), contactLinesOf(rows.settings["footer_contact"])]).toEqual([[...HOME_SECTIONS], null, []]);
         expect(rows.services.length).toBe(12);
         const fresh = await (await doorOn("next")).studio();
         expect(fresh.services.length).toBe(12);
@@ -251,6 +270,58 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         // The studio a release behind keeps no texts with Adminium: nothing published, and the page reads its settings.
         expect(rows.legal).toEqual({ version: null, texts: {}, identity: null });
       });
+
+      it("adds the theme layer empty on the update, so the page draws as it did, then serves the owner's theme as the pane saves it", async () => {
+        const settingsRow = async (which: "next" | "last") => ok(await staff.get<{ data: Row[] }>(`${data(which, "settings")}?limit=1`)).data[0]!;
+        // The update from 0.2.2 added every column empty: the guest's page reads no theme at all.
+        const before = await settingsRow("next");
+        for (const column of NEW_THEME_COLUMNS) expect(before[column] ?? null, column).toBeNull();
+        const shown = (await (await doorOn("next")).studio()).settings;
+        expect(brandCss(brandOf(shown, null).theme, LOOKS.studio)).toBeNull();
+        expect([shownSections(shown["home_sections"]), announcementOf(shown), footerLinksOf(shown["footer_links"])]).toEqual([[...HOME_SECTIONS], null, []]);
+
+        // The owner's skin pane (the desk's Settings › Skin) saves what changed, only what the install's row has.
+        const pane = draftOf(before);
+        const values = saveOf(
+          {
+            ...withSkin(pane, "arch"),
+            colours: { ...pane.colours, bg: { light: "#333333", dark: "" }, accent2: { light: "#ffe14d", dark: "" } },
+            headingFace: "instrument-serif",
+            shape: "round",
+            sections: [...pane.sections].reverse().map((s) => (s.section === "team" ? { ...s, shown: false } : s)),
+            annText: "Gift cards for any service.",
+            annLinkKind: "gift-cards",
+            annLabel: "Gift cards",
+            contact: ["Ring the bell twice"],
+            links: [{ network: "Instagram", url: "https://instagram.com/lumen" }],
+          },
+          pane,
+          takes(before),
+        );
+        ok(await staff.patch(`${data("next", "settings")}/${String(before["id"])}`, { values }));
+        // A footer link nobody could draw, written past the pane on the dashboard's form: kept, never shown.
+        const saved = await settingsRow("next");
+        ok(await staff.patch(`${data("next", "settings")}/${String(saved["id"])}`, { values: { footer_links: `${String(saved["footer_links"])}\nFacebook javascript:alert(1)` } }));
+
+        const studio = (await (await doorOn("next")).studio()).settings;
+        expect(studio["skin"]).toBe("arch");
+        const css = brandCss(brandOf(studio, null).theme, LOOKS.arch)!;
+        // The dark grey page is held: Arch's words read on what is drawn, never the grey typed.
+        expect(css).not.toContain("--bg: #333333");
+        expect(css).toMatch(/--bg: #[0-9a-f]{6}/);
+        expect(css).toContain('--font-heading: "Instrument Serif"');
+        expect(css).toContain("--radius-card: 24px");
+        expect(shownSections(studio["home_sections"])).toEqual(["reviews", "visit", "services", "hero"]);
+        expect(announcementOf(studio)).toEqual({ text: "Gift cards for any service.", link: { label: "Gift cards", to: "gift-cards" } });
+        expect([contactLinesOf(studio["footer_contact"]), footerLinksOf(studio["footer_links"])]).toEqual([["Ring the bell twice"], [{ network: "Instagram", to: "https://instagram.com/lumen" }]]);
+
+        // The studio a release behind: its desk (this build's too) offers nothing of the theme layer, and writes none.
+        const old = await settingsRow("last");
+        expect([...takes(old)]).toEqual([]);
+        expect(saveOf({ ...draftOf(old), skin: "arch", annText: "x" }, draftOf(old), takes(old))).toEqual({});
+        const refused = await staff.patch(`${data("last", "settings")}/${String(old["id"])}`, { values: { announcement_text: "Not here" } });
+        expect(refused.status).toBeGreaterThanOrEqual(400);
+      }, 120_000);
 
       it("books a guest through this build's page on both, sending only what each door takes", async () => {
         for (const which of ["next", "last"] as const) {
