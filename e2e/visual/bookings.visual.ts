@@ -110,13 +110,16 @@ async function nav(page: Page, path: string): Promise<void> {
 
 /**
  * A fresh Lumen in a look: the card says the theme and the language, as the website's card does. A built-in skin is
- * asked for by the demo's address (`?skin=`, `src/customer/skins/index.ts`); none is Studio.
+ * asked for by the demo's address (`?skin=`, `src/customer/skins/index.ts`); none is Studio. `query` asks the demo for
+ * more as it opens: `pages=on` serves its Landing page (`src/demo/pages.ts`), `gate=<gate>` draws the guest pages behind
+ * a customer surface's gate (`src/demo/surface.ts`).
  */
-async function open(page: Page, l: Look, skin?: Skin): Promise<void> {
+async function open(page: Page, l: Look, skin?: Skin, query?: string): Promise<void> {
   await page.setViewportSize({ width: l.width, height: HEIGHT[l.width] });
   await page.emulateMedia({ colorScheme: l.theme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(DEMO_START);
-  await page.goto(skin === undefined ? "./" : `./?skin=${skin}`);
+  const asked = [...(skin === undefined ? [] : [`skin=${skin}`]), ...(query === undefined ? [] : [query])];
+  await page.goto(asked.length === 0 ? "./" : `./?${asked.join("&")}`);
   await expect(page.locator(".lm-root")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-skin", skin ?? "studio");
   await card(page, { type: "adminium:demo:set", dv: 1, theme: l.theme, locale: l.lang });
@@ -275,6 +278,8 @@ interface State {
   at?: string;
   /** An overlay, shot where it is. */
   overlay?: boolean;
+  /** What the demo is asked for as it opens (`open`): `pages=on`, `gate=closed`… */
+  query?: string;
 }
 
 const STATES: State[] = [
@@ -449,6 +454,18 @@ const STATES: State[] = [
     more: [PHONE_AR],
   },
 
+  // The studio's pages (A5): "Our story", a live Landing page at `/pages/our-story` inside the header and footer, and a
+  // draft's address, the page's own 404; both with the demo serving its pages, so the nav and the footer name it.
+  { id: "page", query: "pages=on", drive: (p) => nav(p, "/pages/our-story"), proof: "#lm-main .kit-page h1", more: [DARK, PHONE, PHONE_AR] },
+  { id: "page-draft", query: "pages=on", drive: (p) => nav(p, "/pages/visiting"), proof: "#lm-main h1" },
+
+  // The customer surface's gate (F4), in place of the home page: closed (the legal pages open behind it), for
+  // signed-in customers, and signed in but not invited.
+  { id: "gate-closed", query: "gate=closed", drive: async () => undefined, proof: "#lm-main h1", more: [DARK, PHONE, PHONE_AR] },
+  { id: "gate-closed-terms", query: "gate=closed", drive: (p) => nav(p, "/terms"), proof: "#lm-main h1" },
+  { id: "gate-sign-in", query: "gate=sign-in", drive: async () => undefined, proof: "#lm-si-email", more: [PHONE] },
+  { id: "gate-not-member", query: "gate=not-member", drive: async () => undefined, proof: "#lm-main h1", more: [PHONE] },
+
   // What no page is.
   { id: "not-found", drive: (p) => go(p, "404"), proof: "#lm-main" },
   { id: "expired", drive: (p) => nav(p, "/expired"), proof: "#lm-main" },
@@ -479,8 +496,8 @@ const STATES: State[] = [
   },
 ];
 
-/** The states on a free screen, where a skin may draw in the page itself: the home page, the reviews, help. */
-const FREE_SCREENS = new Set(["home", "legal-band", "menu", "reviews", "help", "announcement", "owner-theme", "preview"]);
+/** The states on a free screen, where a skin may draw in the page itself: the home page, the reviews, help, a page. */
+const FREE_SCREENS = new Set(["home", "legal-band", "menu", "reviews", "help", "announcement", "owner-theme", "preview", "page"]);
 
 /**
  * EACH BUILT-IN SKIN'S REDUCED TABLE (plan 84 §7.3, Q13; V24), the same for Soft, Editorial and Arch, about 34 shots
@@ -513,6 +530,9 @@ const SKIN_TABLE: { id: string; looks: Look[] }[] = [
   // A4: the skin's own drawing of the announcement (Arch's below the header), and the owner's theme held over it.
   { id: "announcement", looks: [BASE] },
   { id: "owner-theme", looks: [BASE] },
+  // A5 and F4: the studio's page wearing the skin, and the surface's gate inside the skin's header and footer.
+  { id: "page", looks: [BASE, PHONE_DARK] },
+  { id: "gate-closed", looks: [BASE] },
 ];
 
 /**
@@ -601,7 +621,7 @@ function shoot(state: State, l: Look, skin?: Skin): void {
           if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
         });
 
-        await open(page, l, skin);
+        await open(page, l, skin, state.query);
         await state.drive(page);
         await expect(page.locator(state.proof).first(), `never reached ${state.proof}`).toBeVisible({ timeout: 15_000 });
         await still(page, state.overlay === true ? "here" : (state.at ?? "top"));
