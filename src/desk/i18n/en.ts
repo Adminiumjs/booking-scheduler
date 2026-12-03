@@ -3,6 +3,8 @@
  * plural: one form per plural rule of the language, filled with `{count}`.
  * Sentences name a person, never "her" or "his" (BN-09).
  */
+import { SKIN_EN } from "./skin.ts";
+
 export const en = {
   "nav.today": "Today",
   "nav.calendar": "Calendar",
@@ -630,4 +632,7 @@ export const en = {
   "service.noWithdrawal": "No withdrawal",
   "service.fourteenDays": "14 days",
   "service.withdrawal": "Withdrawal",
+
+  // Settings › Skin (`skin.ts`)
+  ...SKIN_EN,
 } as const;

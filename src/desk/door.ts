@@ -7,6 +7,7 @@
  * price, what was paid and refunded, the free times, a clash. The door hands
  * rows back as the API answers them and adds no figure of its own.
  */
+import type { PreviewValues } from "@adminiumjs/skin-kit/preview";
 import type { Id, Row } from "./wire.ts";
 
 /** The app's tables, by the names the manifest gives them. */
@@ -288,4 +289,10 @@ export interface DeskDoor {
   renewFeed(team: Id): Promise<{ link: string | null; own: boolean }>;
   /** "Your websites" and the snippet maker's screens: null for anyone without Adminium's privacy grant (EMB-12). */
   embeds(): Promise<EmbedFacts | null>;
+  /** The guest pages beside this desk (`/apps/bookings[/<slug>]/customer/`), where Settings › Skin's Preview opens; null where it can't be told. */
+  customerAddress?(): string | null;
+  /** The studio's own skin package the guest pages wear, by its name, read as a guest's page reads it; null for none. */
+  skinPackage?(): Promise<string | null>;
+  /** The demo only: its own guest side shows the unsaved skin, in the page, with "Make it live" saving it here. */
+  previewHere?(values: PreviewValues, makeLive: () => Promise<boolean>): void;
 }

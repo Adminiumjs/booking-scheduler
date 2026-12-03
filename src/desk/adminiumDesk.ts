@@ -656,6 +656,28 @@ export class AdminiumDesk implements DeskDoor {
       }
     });
   }
+  /** The guest pages beside this desk: Adminium serves an app's two sides as `/apps/<key>[/<slug>]/staff/` and `…/customer/`. */
+  customerAddress(): string | null {
+    if (typeof window === "undefined") return null;
+    const m = /^(\/apps\/[^/]+\/(?:[^/]+\/)?)staff\//.exec(window.location.pathname);
+    return m === null ? null : `${window.location.origin}${m[1]!}customer/`;
+  }
+
+  /** The skin package the guest pages' config hands out, by its key: what a guest's page reads (`surface-config.json`). */
+  async skinPackage(): Promise<string | null> {
+    const at = this.customerAddress();
+    if (at === null) return null;
+    try {
+      const res = await fetch(`${at}surface-config.json`, { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) return null;
+      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown } | null }).skin;
+      const name = typeof skin?.name === "string" && skin.name !== "" ? skin.name : skin?.key;
+      return typeof name === "string" && name !== "" ? name : null;
+    } catch {
+      return null;
+    }
+  }
+
   disconnectCalendar(team: Id, addOn: string): Promise<void> {
     return this.run(() =>
       this.writing("calendars", async () => {

@@ -15,11 +15,13 @@ import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import { openSheet, toast, useDesk, type DeskState } from "../store.ts";
 import { instantOf } from "../time.ts";
 import { FieldError, Fig, Switch } from "../ui.tsx";
+import { SkinTab } from "./Skin.tsx";
 import { num, text, type Row } from "../wire.ts";
 
 type Tab = DeskState["settingsTab"];
 const TABS: { id: Tab; word: DeskKey }[] = [
   { id: "studio", word: "settings.studio" },
+  { id: "skin", word: "settings.skin" },
   { id: "rules", word: "settings.rules" },
   { id: "payments", word: "settings.payments" },
   { id: "requests", word: "settings.requests" },
@@ -537,6 +539,7 @@ export function SettingsScreen() {
   let body: ReactNode = null;
   if (settings !== null) {
     if (tab === "studio") body = <StudioTab settings={settings} />;
+    if (tab === "skin") body = <SkinTab settings={settings} />;
     if (tab === "rules") body = <RulesTab settings={settings} />;
     if (tab === "payments") body = <PaymentsTab settings={settings} />;
     if (tab === "requests") body = <RequestsTab settings={settings} />;

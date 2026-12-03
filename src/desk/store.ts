@@ -55,7 +55,7 @@ export interface DeskState {
   /** A refused drop's sentence, and an accepted one's outcome, on the calendar. */
   notice: { tone: "pos" | "danger"; text: string } | null;
   reviewTab: "waiting" | "published" | "hidden";
-  settingsTab: "studio" | "rules" | "payments" | "requests" | "website" | "emails" | "legal";
+  settingsTab: "studio" | "skin" | "rules" | "payments" | "requests" | "website" | "emails" | "legal";
   clientSegment: "all" | "new" | "away";
   query: string;
   toasts: Toast[];
