@@ -480,6 +480,19 @@ html[data-lm-closed] #root {
   font-size: var(--text-lg);
   letter-spacing: -0.02em;
 }
+/* The studio's own logo in the mark's place (`brand.ts`): the same box, the picture whole inside it. */
+.lm-logo-img {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.lm-foot-brand .lm-logo-img {
+  width: 28px;
+  height: 28px;
+  border-radius: calc(var(--radius-chip) + 1px);
+}
 .lm-foot-brand .lm-logo-mark {
   width: 28px;
   height: 28px;

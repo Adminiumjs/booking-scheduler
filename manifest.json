@@ -348,6 +348,65 @@
             }
           },
           {
+            "ref": "logo",
+            "type": "text",
+            "maxLength": 64,
+            "nullable": true,
+            "semantic": "image",
+            "label": {
+              "en-US": "Logo",
+              "de-DE": "Logo",
+              "fr-FR": "Logo",
+              "da-DK": "Logo",
+              "cs-CZ": "Logo",
+              "ar-EG": "الشعار",
+              "zh-CN": "标志",
+              "zh-TW": "標誌"
+            },
+            "rules": {
+              "file": {
+                "accept": [
+                  "png",
+                  "jpeg",
+                  "webp"
+                ],
+                "maxBytes": 5242880
+              }
+            }
+          },
+          {
+            "ref": "accent",
+            "type": "text",
+            "maxLength": 7,
+            "label": {
+              "en-US": "Accent colour",
+              "de-DE": "Akzentfarbe",
+              "fr-FR": "Couleur d’accent",
+              "da-DK": "Accentfarve",
+              "cs-CZ": "Barva zvýraznění",
+              "ar-EG": "لون التمييز",
+              "zh-CN": "强调色",
+              "zh-TW": "強調色"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "accent_dark",
+            "type": "text",
+            "maxLength": 7,
+            "label": {
+              "en-US": "Accent colour, dark theme",
+              "de-DE": "Akzentfarbe, dunkles Design",
+              "fr-FR": "Couleur d’accent, thème sombre",
+              "da-DK": "Accentfarve, mørkt tema",
+              "cs-CZ": "Barva zvýraznění, tmavý motiv",
+              "ar-EG": "لون التمييز، المظهر الداكن",
+              "zh-CN": "强调色（深色主题）",
+              "zh-TW": "強調色（深色主題）"
+            },
+            "nullable": true
+          },
+          {
             "ref": "address_line1",
             "type": "text",
             "maxLength": 120,
@@ -15300,6 +15359,9 @@
         "id",
         "studio_name",
         "tagline",
+        "logo",
+        "accent",
+        "accent_dark",
         "address_line1",
         "city",
         "region",
@@ -15319,6 +15381,9 @@
         "privacy",
         "terms",
         "withdrawal_info"
+      ],
+      "pictures": [
+        "logo"
       ],
       "everySurface": true
     },

@@ -8,6 +8,7 @@
 import { useEffect, type ReactNode } from "react";
 
 import { A, useApp } from "./app.tsx";
+import { applyBrand } from "./brand.ts";
 import { FrameLegal, LegalBand } from "./legal.tsx";
 import { ConfirmSheet, Icon } from "./parts.tsx";
 import { FooterPoint, HeaderPoint } from "./skin/points.tsx";
@@ -34,6 +35,9 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.title = studio.name;
   }, [studio.name]);
+  // The studio's accent (held to AA) and, with the tab to itself, its logo as the tab's icon.
+  const { logo, accent, accentDark } = studio.brand;
+  useEffect(() => applyBrand({ logo, accent, accentDark }, { tab: frame === null }), [logo, accent, accentDark, frame]);
   return (
     <div className="lm-root" {...(frame === null ? {} : { "data-embed": frame.mode })}>
       <div aria-live="polite" className="lm-sr">

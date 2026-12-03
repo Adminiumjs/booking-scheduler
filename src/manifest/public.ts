@@ -90,6 +90,9 @@ export const SETTINGS_SELECT = [
   "id",
   "studio_name",
   "tagline",
+  "logo",
+  "accent",
+  "accent_dark",
   "address_line1",
   "city",
   "region",
@@ -123,7 +126,8 @@ const IS_ON = [{ column: "active", op: "eq", value: true }];
 const PUBLIC_FACE = [
   // On every customer surface (Adminium 0.3.83), a closed one or a members' one too: it carries the studio's legal pages,
   // its name and its address, which the legal pages and "Cancel a contract" are drawn with.
-  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, everySurface: true },
+  // Its logo is a picture every visitor's browser loads.
+  { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: ["logo"], everySurface: true },
   { table: "categories", methods: ["GET"], select: ["id", "name", "icon", "position"] },
   // BOOK-12: a service switched off for online booking is gone from here, and refused at every door.
   {

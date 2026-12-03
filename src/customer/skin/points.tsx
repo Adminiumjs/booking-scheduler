@@ -52,8 +52,8 @@ function grouped(hours: HourRow[]): { day: string; time: string | null }[] {
 
 const addressLine2 = (s: Record<string, unknown>) => `${String(s["city"] ?? "")}${s["region"] ? `, ${String(s["region"])}` : ""} ${String(s["zip"] ?? "")}`.trim();
 
-/** The studio's logo as a picture. Studio draws its sun while there is none (no install sets a logo yet). */
-const logoOf = (): Image => null;
+/** The studio's logo as a picture, named by the studio. Studio draws its sun while there is none. */
+const logoOf = (studio: Studio): Image => (studio.brand.logo === null ? null : { url: studio.brand.logo, alt: studio.name });
 
 /** The studio's e-mail as a link target, checked as an owner's link is: null when it is none. */
 function mailOf(studio: Studio): string | null {
@@ -63,7 +63,7 @@ function mailOf(studio: Studio): string | null {
 export function HeaderPoint() {
   const { studio } = useApp();
   const tagline = studio.rows.settings["tagline"];
-  return <Slot id="header" props={{ brand: { name: studio.name, logo: logoOf(), tagline: typeof tagline === "string" && tagline !== "" ? tagline : null } }} />;
+  return <Slot id="header" props={{ brand: { name: studio.name, logo: logoOf(studio), tagline: typeof tagline === "string" && tagline !== "" ? tagline : null } }} />;
 }
 
 export function FooterPoint() {
@@ -85,7 +85,7 @@ export function FooterPoint() {
     <Slot
       id="footer"
       props={{
-        brand: { name: studio.name, logo: logoOf() },
+        brand: { name: studio.name, logo: logoOf(studio) },
         address: [String(s["address_line1"] ?? ""), addressLine2(s)],
         hours,
         email: mailOf(studio),

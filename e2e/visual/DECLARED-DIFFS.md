@@ -134,3 +134,14 @@ all of it on every state.
 
 **States moved: none** (100 of 100 identical with no tolerance, but for the
 day strip's antialiasing in book-time, 5 to 8 pixels from run to run).
+
+## 8. Figures, browser keys, licences, the studio's own look
+
+Every figure (`.lm-mono`, `.lm-mono6`, a day's number, a time, a code) reads
+the app's own mono face (`--app-font-mono`), whatever a skin sets; the browser
+keys carry `@<install>` on a shared host (the demo's names are unchanged); the
+OFL texts ship beside the faces; the studio's logo and accent come from its
+settings (`logo`, `accent`, `accent_dark`, empty in the demo), the accent held
+to AA by the kit's `holdOwnerTheme`.
+
+**States moved: none.**

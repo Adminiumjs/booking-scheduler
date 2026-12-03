@@ -13,6 +13,7 @@ import { FRAMED_SCREENS, routeOf, type Route, type Screen } from "./route.ts";
 import type { PayMode } from "./rules.ts";
 import { EN, loadWords, say, type Params, type T, type Word, type Words } from "./words/index.ts";
 import { webLink } from "../safeLink.ts";
+import { brandOf, type Brand } from "./brand.ts";
 
 export interface Service {
   id: string;
@@ -62,6 +63,8 @@ export interface Studio {
   legal: { legalNotice: string | null; privacy: string | null; terms: string | null; withdrawalInfo: string | null };
   /** One line of the studio's address, for the model withdrawal form. */
   address: string;
+  /** Its logo and its accent, each null where Studio's own stands (`brand.ts`). */
+  brand: Brand;
 }
 
 /** A text the studio wrote, or null while it is empty. */
@@ -109,6 +112,7 @@ export function studioOf(rows: StudioRows): Studio {
     doers,
     legal: { legalNotice: written(s["legal_notice"]), privacy: written(s["privacy"]), terms: written(s["terms"]), withdrawalInfo: written(s["withdrawal_info"]) },
     address: [s["address_line1"], [s["zip"], s["city"]].filter((p) => typeof p === "string" && p !== "").join(" ")].filter((p) => typeof p === "string" && p !== "").join(", "),
+    brand: brandOf(s, rows.logo ?? null),
   };
 }
 

@@ -26,6 +26,8 @@ import { join } from "node:path";
 import { aaPairs, APP_TOKENS, appAaPairs, appFaceProblem, contrast, SKIN_TOKENS, type AppAaPair, type ResolvedTokens } from "@adminiumjs/skin-kit";
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_LOOK } from "./brand.ts";
+
 const FILES = ["src/styles/tokens.css", "src/customer/tokens.css"];
 const SOURCE = FILES.map((f) => readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")).join("\n");
 
@@ -202,6 +204,16 @@ for (const theme of ["light", "dark"] as const) {
     });
   });
 }
+
+describe("the theme layer's copy of Studio", () => {
+  it("holds an owner's accent over the same colours the sheets draw", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const { hex, ground } = studioColours(theme);
+      for (const [name, value] of Object.entries(STUDIO_LOOK.tokens[theme])) expect(value, `${theme} ${name}`).toBe(hex[name] ?? hexOf(ground(name)));
+      expect(STUDIO_LOOK.accent[theme], `${theme} accent`).toBe(hex["--accent"]);
+    }
+  });
+});
 
 describe("the dark theme", () => {
   for (const file of FILES) {

@@ -16,6 +16,7 @@
 import {
   createPublicClient,
   newClientKey,
+  pictureUrl,
   PublicApiError,
   type ForgetMeResult,
   type HeldSession,
@@ -295,6 +296,8 @@ export interface StudioRows {
   timezone: string;
   currency: string;
   now: Date;
+  /** The studio's logo's address, as the public API serves the picture; absent or null while it has none. */
+  logo?: string | null;
 }
 
 export interface ReviewPage {
@@ -485,6 +488,7 @@ export class LumenDoor {
     const config = await this.client.config().catch(() => null);
     return {
       settings: settings[0] ?? {},
+      logo: config === null ? null : this.logoOf(config, refs.settings, settings[0]),
       categories: [],
       services: [],
       team: [],
@@ -538,7 +542,14 @@ export class LumenDoor {
       timezone: config.timezone,
       currency: config.currency ?? "USD",
       now: await this.client.now(),
+      logo: this.logoOf(config, refs.settings, settings[0]),
     };
+  }
+
+  /** The address of the studio's logo, where its settings row has one and the key shows it. */
+  private logoOf(config: PublicConfig, ref: string, row: Row | undefined): string | null {
+    if (row === undefined || row["id"] === undefined || row["id"] === null) return null;
+    return pictureUrl(this.served.baseUrl, config, ref, String(row["id"]), "logo", row["logo"]);
   }
 
   /** The client and ref to read free times through: a move by its link reads them on the link, so its own time is left out. */

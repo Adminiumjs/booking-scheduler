@@ -462,6 +462,11 @@ export const TABLES: Table[] = [
       // Empty until the studio names itself: a sample's row fills only what is empty (MOD-5).
       text("studio_name", 80, "Studio name", { ...opt, rules: { personal: false } }),
       text("tagline", 120, "A line about the studio", { ...opt, rules: { personal: false } }),
+      // The studio's own look on the guest pages: its logo in the header, the footer and the browser tab, and its
+      // accent in each theme, held to AA on the page whatever is typed (`src/customer/brand.ts`). Empty, Studio's own.
+      { ref: "logo", type: "text", maxLength: 64, nullable: true, semantic: "image", label: l("Logo"), rules: { file: { accept: ["png", "jpeg", "webp"], maxBytes: 5242880 } } },
+      text("accent", 7, "Accent colour", opt),
+      text("accent_dark", 7, "Accent colour, dark theme", opt),
       text("address_line1", 120, "Address", { ...opt, rules: { personal: false } }),
       text("city", 80, "City", { ...opt, rules: { personal: false } }),
       text("region", 40, "State", { ...opt, rules: { personal: false } }),
