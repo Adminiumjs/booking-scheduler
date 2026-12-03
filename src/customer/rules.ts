@@ -63,7 +63,9 @@ export function refusalOf(error: unknown, signedIn: boolean): Refusal {
   if (JSON.stringify(error.params ?? {}).includes("early_start")) return "early-start";
   const reason = typeof error.params["reason"] === "string" ? error.params["reason"] : null;
   // Adminium 0.3.86: the version of the legal texts the page showed is no longer the studio's newest. Nothing was made.
-  if ((error.code as string) === "LEGAL_VERSION_MOVED") return "terms-moved";
+  // The public client of 0.3.86 does not know the code and hands it on as an upstream failure, keeping the status and
+  // the newest number (`latest`), which no other 409 carries.
+  if ((error.code as string) === "LEGAL_VERSION_MOVED" || (error.status === 409 && error.params !== undefined && "latest" in error.params)) return "terms-moved";
   switch (error.code) {
     case "PUBLIC_SLOT_FULL":
       return "taken";

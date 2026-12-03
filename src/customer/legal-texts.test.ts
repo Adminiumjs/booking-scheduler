@@ -114,6 +114,10 @@ describe("a version that moved on", () => {
   it("is its own refusal: read the texts again and press again", () => {
     const moved = new PublicApiError("LEGAL_VERSION_MOVED" as never, 409, "moved", undefined, { latest: 4 });
     expect(refusalOf(moved, false)).toBe("terms-moved");
+    // As the public client of 0.3.86 hands it on: an unknown code becomes an upstream failure, its status and params kept.
+    const asClientSaysIt = new PublicApiError("PUBLIC_UPSTREAM_UNAVAILABLE", 409, "The legal texts changed while the page was open.", undefined, { latest: 4 });
+    expect(refusalOf(asClientSaysIt, false)).toBe("terms-moved");
+    expect(refusalOf(new PublicApiError("PUBLIC_UPSTREAM_UNAVAILABLE", 502, "down", undefined, {}), false)).toBe("network");
   });
 });
 

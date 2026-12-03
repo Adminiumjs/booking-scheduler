@@ -129,10 +129,13 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
         let served: Served;
         let services: Record<string, Row>;
         let clock = Date.parse("2026-09-15T17:40:00Z");
-        /** The rehearsal the operator's tab buys in: payments on, the demo pay page. */
-        let rehearsal: { cookie: string; csrf: string };
         const tab = () => tabOn(stand, served);
-        const buyerTab = () => tabOn(stand, served, rehearsal);
+        /** The operator's tab, rehearsing the checkout (payments on, the demo pay page); a rehearsal lasts a while, so asked again. */
+        const buyerTab = async () => {
+          ok(await stand.staff.put("/api/v1/payments/rehearsal", { on: true }));
+          const doc = ok(await stand.staff.get<{ rehearsal?: { csrfToken: string } }>("/apps/bookings/customer/surface-config.json"));
+          return tabOn(stand, served, { cookie: stand.staff.cookies, csrf: doc.rehearsal!.csrfToken });
+        };
         const nextHour = async () => {
           clock += 61 * 60_000;
           await stand.server.setClock(clock);
@@ -148,9 +151,6 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
           await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], { online_payments: "on" });
           ok(await stand.staff.post("/api/v1/payments/apps/switch", { connectionId: stand.connectionId, appKey: "bookings", enabled: true }));
-          ok(await stand.staff.put("/api/v1/payments/rehearsal", { on: true }));
-          const doc = ok(await stand.staff.get<{ rehearsal?: { csrfToken: string } }>("/apps/bookings/customer/surface-config.json"));
-          rehearsal = { cookie: stand.staff.cookies, csrf: doc.rehearsal!.csrfToken };
         }, 900_000);
 
         afterAll(async () => {
@@ -172,7 +172,7 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           // The page shows the settings' own (none) and the app's own privacy and terms; a sale sends no version.
           const rows = await tab().studio();
           expect(rows.legal).toEqual({ version: null, texts: {}, identity: expect.objectContaining({ name: "Lumen Studio" }) as unknown });
-          const bought = await buyCard(buyerTab(), "Zero");
+          const bought = await buyCard(await buyerTab(), "Zero");
           const sale = await stand.row("purchases", bought.row["id"]);
           expect([sale["legal_version"] ?? null, sale["terms_accepted_at"] ?? null]).toEqual([null, null]);
         });
@@ -202,7 +202,7 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
 
         it("a gift card bought under version 1 keeps it, with the moment it was accepted, and its confirmation prints it", async () => {
           await nextHour();
-          const bought = await buyCard(buyerTab(), "One");
+          const bought = await buyCard(await buyerTab(), "One");
           const sale = await stand.row("purchases", bought.row["id"]);
           expect(String(sale["legal_version"])).toMatch(/^lgv_/);
           expect(Date.parse(String(sale["terms_accepted_at"])) - clock).toBeGreaterThanOrEqual(0);
@@ -219,7 +219,7 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
 
         it("a sale sent with no version takes the newest, marked assumed; one the owner makes takes it, never accepted; nobody changes it", async () => {
           await nextHour();
-          const door = buyerTab();
+          const door = await buyerTab();
           const refs = await door.refs();
           const made = await door.client.createTree<Row>(refs.buyCard!, {
             values: { buyer_name: "Old Tab", buyer_email: `oldtab.${engine}@lumen-guests.dev`, language: "en-US", client_key: retryKey("old") },
@@ -232,13 +232,14 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           const desk = await stand.row("purchases", owners["id"]);
           expect(desk["legal_version"]).toBe(old["legal_version"]);
           expect([desk["terms_accepted_at"] ?? null, yes(desk["legal_assumed"])]).toEqual([null, false]);
-          const changed = await stand.staff.patch(`${stand.data("purchases")}/${String(desk["id"])}`, { values: { legal_version: "1" } });
-          expect(changed.status).not.toBe(200);
+          // The same version again is no change; another is refused.
+          const changed = await stand.staff.patch<{ error?: { code?: string } }>(`${stand.data("purchases")}/${String(desk["id"])}`, { values: { legal_version: "lgv_0000000000000000000000000x" } });
+          expect([changed.status, changed.body.error?.code]).toEqual([409, "LEGAL_VERSION_FIXED"]);
         });
 
         it("versions 2 and 3 published while a tab shows 1: its press is refused, the page reads them again, the next press buys under 3", async () => {
           await nextHour();
-          const stale = buyerTab();
+          const stale = await buyerTab();
           expect((await stale.studio()).legal?.version).toBe(1);
           const first = (await stand.rows("purchases")).find((p) => p["buyer_name"] === "One Giver")!;
           for (const [terms, n] of [
@@ -250,7 +251,9 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           }
           const before = (await stand.rows("purchases")).length;
           const error = await buyCard(stale, "Three").catch((e: unknown) => e as { code?: string; status?: number });
-          expect([(error as { code?: string }).code, (error as { status?: number }).status]).toEqual(["LEGAL_VERSION_MOVED", 409]);
+          // Adminium says LEGAL_VERSION_MOVED; the public client of 0.3.86 hands an unknown code on as an upstream
+          // failure, with the status and the newest number kept, which the page reads as the moved version.
+          expect([(error as { status?: number }).status, (error as { params?: Record<string, unknown> }).params?.["latest"]]).toEqual([409, 3]);
           expect(refusalOf(error, false)).toBe("terms-moved");
           expect((await stand.rows("purchases")).length).toBe(before);
           expect((await stale.rereadLegal())?.version).toBe(3);

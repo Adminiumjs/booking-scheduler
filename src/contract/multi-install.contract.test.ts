@@ -242,13 +242,14 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         expect(servedLegalOf(next.doc["legal"])?.legalVersion).toEqual({ purchases: "legal_version" });
         expect(next.doc["legal"]).toMatchObject({ version: 1 });
         expect(last.doc["legal"] ?? null).toBeNull();
-        const creates = (refs: typeof next.refs, table: string) => Object.entries(refs).filter(([ref, e]) => new RegExp(`^bookings_${table}(_\\d+)?$`).test(ref) && e.actions.includes("create"));
+        const creates = (refs: typeof next.refs, table: string) => Object.entries(refs).filter(([ref, e]) => new RegExp(`^bookings_${table}(_(claimed|verified|\\d).*)?$`).test(ref) && e.actions.includes("create"));
         for (const { refs } of [next, last]) expect([creates(refs, "bookings").length, creates(refs, "purchases").length]).toEqual([3, 2]);
         expect(creates(next.refs, "purchases").every(([, e]) => e.writable.includes("legal_version"))).toBe(true);
         expect(creates(last.refs, "purchases").some(([, e]) => e.writable.includes("legal_version"))).toBe(false);
         for (const { refs } of [next, last]) expect(creates(refs, "bookings").some(([, e]) => e.writable.includes("legal_version"))).toBe(false);
         expect(fresh.legal).toMatchObject({ version: 1, texts: TEXTS });
-        expect(rows.legal ?? null).toBeNull();
+        // The studio a release behind keeps no texts with Adminium: nothing published, and the page reads its settings.
+        expect(rows.legal).toEqual({ version: null, texts: {}, identity: null });
       });
 
       it("books a guest through this build's page on both, sending only what each door takes", async () => {
@@ -321,7 +322,7 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
             const row = ok(await staff.get<{ data: Row }>(`${data(which, "purchases")}/${String(pack.row["id"])}`)).data;
             return row["state"] === "paid" ? row : undefined;
           }, `${which}'s pack paid`, 60_000);
-          const of = (name: string) => sent.filter((one) => /^bookings_purchases(_\d+)?$/.test(one.ref) && one.values["buyer_name"] === name);
+          const of = (name: string) => sent.filter((one) => /^bookings_purchases(_(claimed|verified|\d).*)?$/.test(one.ref) && one.values["buyer_name"] === name);
           expect([of(`Giver ${which}`).length > 0, of(`Two ${which}`).length > 0], which).toEqual([true, true]);
           for (const [one, row] of [
             [of(`Giver ${which}`).at(-1)!, sale],
