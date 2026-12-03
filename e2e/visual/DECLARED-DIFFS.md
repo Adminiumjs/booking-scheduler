@@ -191,3 +191,36 @@ demo picks the skin by its address (`?skin=<id>`, demo build only).
 otherwise reached the contract button through `.lm-root button { inherit }`);
 under Studio the two faces are the same list. The 100 Studio shots compared in
 the same run: 205 passed.
+
+## 11. The owner's theme layer and the skin pane (A4)
+
+The studio's theme over its skin (`src/customer/theme.ts`, `brand.ts`), set in
+the desk's Settings › Skin (`src/desk/screens/Skin.tsx`) and made live there:
+the colours held by the skin kit's `holdOwnerTheme`, the faces and corners, the
+home page's sections in the owner's order, the announcement (contract 1.1) and
+the footer's own lines; and the pane's Preview, the guest pages under it with
+"Preview: not live". The states are driven through the pane itself, as the owner
+uses it (the demo's Preview shows its own guest side, `src/demo/desk.ts`).
+
+**New: 30 shots**, made in the Playwright image on the PC:
+
+- `announcement` (the line and its link above the header): 1280 light, 390 dark,
+  390 Arabic; and each built-in skin's own drawing at 1280 light (Arch's below
+  the header, on the page's ground): `soft-`, `editorial-`, `arch-announcement`;
+- `owner-theme` (a raspberry accent, a cream page and a dark brown one at night,
+  a yellow second accent, serif headings, round corners, "Visit us" first and
+  the team hidden, a footer line and an Instagram link): 1280 light and dark,
+  390 light; and over each built-in skin at 1280 light;
+- `preview` (Arch and an unsaved announcement, under the banner): 1280 light,
+  390 Arabic;
+- the desk's pane, axe swept on its own panel: `skin-pane` (1280 light and dark,
+  390, 390 Arabic), `skin-pane-changed` (Editorial with a grey page "Shown as" a
+  readable one, 1280 light and dark), `skin-pane-problems` (a dark accent that is
+  no hex and a link with no `https:`, the bar naming both, "Make it live" off:
+  1280 and 390).
+
+**States moved: none.** The theme layer writes nothing while the studio sets
+nothing (the demo's settings carry every new column, empty), the announcement
+and the footer's own lines draw nothing while empty, and a team member's held
+tint is the sample's own (each reads at 4.5:1 as it is). The 205 earlier shots
+compared in the same runs: Mac 227 passed, PC 227 passed.
