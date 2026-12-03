@@ -231,12 +231,14 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
         });
 
         it("the desk moves a booking that keeps a version: arrived and back (an undo), a move from a state it left refused", async () => {
-          // A visit today, booked through the page under version 1: the desk marks a visit on its own day.
+          // A visit booked through the page under version 1; the desk marks it on its own day, half an hour before.
           const door = tab();
-          const today = new Date(clock - 7 * 3_600_000).toISOString().slice(0, 10);
-          const starts = await free(door, services, "Cut & Style", today);
-          expect(new Date(Date.parse(starts) - 7 * 3_600_000).toISOString().slice(0, 10)).toBe(today);
+          const starts = await free(door, services, "Cut & Style", "2026-09-15");
           const made = await door.book("studio", values(services, "Cut & Style", starts, "Desk"), retryKey("desk"));
+          clock = Date.parse(starts) - 30 * 60_000;
+          await stand.server.setClock(clock);
+          // Moving the clock by a day ends a staff session, as it would overnight.
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
           const desk = await deskOf(stand);
           const held = await stand.row("bookings", made.row["id"]);
           const version = held["legal_version"];
@@ -246,8 +248,9 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           // The undo move names the state the desk saw (`arrived`): Adminium keeps it through the version's check.
           const back = await desk.moveBooking(arrived, "booked");
           expect(back["state"]).toBe("booked");
-          // A desk still showing it arrived: the booking moved on since, so the move is refused, never made from booked.
-          const stale = await desk.moveBooking(arrived, "booked").then(
+          // A desk still showing it arrived marks it done: the booking moved on since, so that is refused, never made
+          // from booked.
+          const stale = await desk.moveBooking(arrived, "done").then(
             () => null,
             (e: unknown) => e as { status?: number; code?: string; params?: Record<string, unknown> },
           );
