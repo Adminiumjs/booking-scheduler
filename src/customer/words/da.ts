@@ -58,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "Afbestillingsregler",
   reviewsTitle: "Anmeldelser",
   readAll: "Læs alle anmeldelser",
+  prevReview: "Forrige anmeldelse",
+  nextReview: "Næste anmeldelse",
   fromReviews: "fra {n} anmeldelse|fra {n} anmeldelser",
   starsOf: "{n} ud af 5",
   googleBoxTitle: "Anmeldelser på Google",

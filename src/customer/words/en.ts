@@ -61,6 +61,8 @@ export const EN = {
   policyLink: "Cancellation policy",
   reviewsTitle: "Reviews",
   readAll: "Read all reviews",
+  prevReview: "Previous review",
+  nextReview: "Next review",
   fromReviews: "from {n} review|from {n} reviews",
   starsOf: "{n} out of 5",
   googleBoxTitle: "Reviews on Google",

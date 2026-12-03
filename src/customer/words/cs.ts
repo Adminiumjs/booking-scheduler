@@ -58,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "Storno podmínky",
   reviewsTitle: "Recenze",
   readAll: "Číst všechny recenze",
+  prevReview: "Předchozí recenze",
+  nextReview: "Další recenze",
   fromReviews: "z {n} recenze|ze {n} recenzí|z {n} recenzí",
   starsOf: "{n} z 5",
   googleBoxTitle: "Recenze na Googlu",

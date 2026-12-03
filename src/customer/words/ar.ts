@@ -58,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "سياسة الإلغاء",
   reviewsTitle: "التقييمات",
   readAll: "قراءة كل التقييمات",
+  prevReview: "التقييم السابق",
+  nextReview: "التقييم التالي",
   fromReviews: "من {n} تقييم|من تقييم واحد ({n})|من تقييمين ({n})|من {n} تقييمات|من {n} تقييمًا|من {n} تقييم",
   starsOf: "{n} من 5",
   googleBoxTitle: "التقييمات على Google",

@@ -58,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "Conditions d'annulation",
   reviewsTitle: "Avis",
   readAll: "Lire tous les avis",
+  prevReview: "Avis précédent",
+  nextReview: "Avis suivant",
   fromReviews: "sur {n} avis|sur {n} avis",
   starsOf: "{n} sur 5",
   googleBoxTitle: "Avis sur Google",

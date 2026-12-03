@@ -58,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "Stornierungsbedingungen",
   reviewsTitle: "Bewertungen",
   readAll: "Alle Bewertungen lesen",
+  prevReview: "Vorherige Bewertung",
+  nextReview: "Nächste Bewertung",
   fromReviews: "aus {n} Bewertung|aus {n} Bewertungen",
   starsOf: "{n} von 5",
   googleBoxTitle: "Bewertungen auf Google",

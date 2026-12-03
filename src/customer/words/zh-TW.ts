@@ -58,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "取消政策",
   reviewsTitle: "評價",
   readAll: "閱讀所有評價",
+  prevReview: "上一則評價",
+  nextReview: "下一則評價",
   fromReviews: "來自 {n} 則評價",
   starsOf: "{n} 分（滿分 5 分）",
   googleBoxTitle: "Google 上的評價",

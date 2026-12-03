@@ -58,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "取消政策",
   reviewsTitle: "评价",
   readAll: "查看全部评价",
+  prevReview: "上一条评价",
+  nextReview: "下一条评价",
   fromReviews: "来自 {n} 条评价",
   starsOf: "{n} 分（满分 5 分）",
   googleBoxTitle: "Google 上的评价",
