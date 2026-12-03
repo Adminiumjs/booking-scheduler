@@ -43,4 +43,10 @@ export const LEGAL_WORDS: Record<string, Translation> = {
   "What is cancelled": { "de-DE": "Was widerrufen wird", "fr-FR": "Ce qui est rétracté", "da-DK": "Hvad der fortrydes", "cs-CZ": "Od čeho se odstupuje", "ar-EG": "ما يُنسحب منه", "zh-CN": "撤销内容", "zh-TW": "撤銷內容" },
   "Which part, as typed": { "de-DE": "Welcher Teil, wie eingegeben", "fr-FR": "Quelle partie, telle que saisie", "da-DK": "Hvilken del, som skrevet", "cs-CZ": "Která část, jak bylo napsáno", "ar-EG": "أي جزء كما كُتب", "zh-CN": "哪一部分（按填写原样）", "zh-TW": "哪一部分（依填寫原樣）" },
   "Withdrawal information": { "de-DE": "Widerrufsbelehrung", "fr-FR": "Informations sur la rétractation", "da-DK": "Oplysninger om fortrydelsesret", "cs-CZ": "Poučení o odstoupení od smlouvy", "ar-EG": "معلومات الانسحاب", "zh-CN": "撤销须知", "zh-TW": "撤銷須知" },
+  // Adminium's legal texts store (0.3.86), from the Online Shop's words: the version a booking or a sale was made under,
+  // its acceptance, and a receipt held past the day's cap.
+  "Legal texts version": { "de-DE": "Version der Rechtstexte", "fr-FR": "Version des textes juridiques", "da-DK": "Version af de juridiske tekster", "cs-CZ": "Verze právních textů", "ar-EG": "إصدار النصوص القانونية", "zh-CN": "法律文本版本", "zh-TW": "法律文本版本" },
+  "Terms accepted": { "de-DE": "AGB akzeptiert", "fr-FR": "Conditions acceptées", "da-DK": "Betingelser accepteret", "cs-CZ": "Podmínky přijaty", "ar-EG": "تم قبول الشروط", "zh-CN": "已接受条款", "zh-TW": "已接受條款" },
+  "Legal texts version assumed": { "de-DE": "Version der Rechtstexte angenommen", "fr-FR": "Version des textes juridiques supposée", "da-DK": "Version af de juridiske tekster antaget", "cs-CZ": "Verze právních textů předpokládána", "ar-EG": "إصدار النصوص القانونية مفترض", "zh-CN": "法律文本版本为推定", "zh-TW": "法律文本版本為推定" },
+  "Held: today's limit reached": { "de-DE": "Zurückgehalten: Tageslimit erreicht", "fr-FR": "Retenu : limite du jour atteinte", "da-DK": "Holdt tilbage: dagens grænse nået", "cs-CZ": "Pozdrženo: denní limit dosažen", "ar-EG": "محتجز: تم بلوغ حد اليوم", "zh-CN": "已暂缓：已达今日上限", "zh-TW": "已暫緩：已達今日上限" },
 };

@@ -66,6 +66,10 @@ export const NOT_TYPED_ON_A_BOOKING = [
   "google_pressed",
   // The customer's own tick: staff never give it for them.
   "early_start",
+  // The legal texts it was made under: Adminium's, written once (the newest for a booking the desk makes).
+  "legal_version",
+  "terms_accepted_at",
+  "legal_assumed",
 ];
 
 /** What a specialist may never read of a booking: money, and how to reach the customer (§7). */
@@ -169,6 +173,8 @@ export const ROLES = [
       ...["bookings", "customers", "waitlist", "purchases", "purchase_lines", "messages", "team", "withdrawals"].flatMap((table) => [pii(table), ...grant(table, "export")]),
       ...PAGE_REFS.flatMap((page) => [view(page), `page:@${page}:edit`]),
       "privacy:@:people",
+      // This studio's own legal texts and business, in Studio › Legal texts (Adminium 0.3.86): never another install's.
+      "legal:@:edit",
       "payments:@:refund",
       "addOn:holiday-calendars:settings",
       // Anyone's calendar: connect, send or copy a link, disconnect (§7).

@@ -7,12 +7,14 @@ import { describe, expect, it } from "vitest";
 import { boxesFor } from "../customer/door.ts";
 import { LEGAL as CUSTOMER_LEGAL } from "../customer/words/legal.ts";
 import { BUTTON_WORDS, EARLY_START_REQUEST, MODEL_FORM as KIT_FORM, NO_WITHDRAWAL, WITHDRAWAL_BUTTONS } from "@adminiumjs/legal-kit";
+import { receiptProducer, withdrawalPeopleCopies, withdrawalsTable, withdrawEntry } from "@adminiumjs/legal-kit/manifest";
 
 import { LOCKED, MODEL_FORM } from "../legal/texts.ts";
 import { buildManifest, CUSTOMER_ROUTES } from "./build.ts";
 import { emailTemplates } from "./emails.ts";
 import { LOCALES } from "./labels.ts";
 import { OUTBOX } from "./outbox.ts";
+import { PEOPLE } from "./people.ts";
 import { PUBLIC_ACCESS } from "./public.ts";
 import { NOT_TYPED_ON_A_BOOKING, ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
@@ -92,9 +94,37 @@ describe("the studio's legal texts", () => {
 describe("\"Cancel a contract\" (§ 356a BGB)", () => {
   const door = ENTRIES.find((e) => e.table === "withdrawals" && e.methods.includes("POST"))!;
 
-  it("is open on every surface, behind the human check, capped per address and per IP", () => {
+  it("is legal-kit's: open on every surface, behind the human check, capped per address, per visitor and per hour", () => {
+    expect(door).toEqual(withdrawEntry());
     expect([door.everySurface, door.humanCheck]).toEqual([true, true]);
-    expect(door.anonymous?.["perValue"]).toEqual({ columns: ["email"], n: 3 });
+    expect(door.anonymous).toEqual({ perValue: { columns: ["email"], n: 2 }, perIpHour: 3, perKeyHour: 30, plainText: ["name"] });
+  });
+
+  it("keeps legal-kit's table, with the links staff set to a booking or a purchase and the studio's note personal", () => {
+    const kit = withdrawalsTable({ orders: null });
+    const ours = table("withdrawals");
+    expect(ours.columns.map((c) => c.ref)).toEqual([...kit.columns.map((c) => c.ref)].flatMap((ref) => (ref === "checked" ? ["booking_id", "purchase_id", ref] : [ref])));
+    for (const kitColumn of kit.columns) {
+      const mine = column("withdrawals", kitColumn.ref)!;
+      if (kitColumn.ref === "staff_note") expect(mine.rules).toEqual({ personal: true });
+      // The scope's words are Bookings' own (a booking or a purchase, not an order); its values are the kit's.
+      else if (kitColumn.ref === "scope") expect(Object.keys((mine.rules?.["enumLabels"] as { labels: object }).labels)).toEqual(["all", "some"]);
+      else expect(mine.rules, kitColumn.ref).toEqual(kitColumn.rules);
+      expect([mine.type, mine.maxLength, mine.nullable], kitColumn.ref).toEqual([kitColumn.type, kitColumn.maxLength, kitColumn.nullable]);
+    }
+  });
+
+  it("sends its receipt through legal-kit's producer: at once, capped at 50 a day, held past it", () => {
+    const producer = (OUTBOX as unknown as { producers: Record<string, unknown>[] }).producers.find((p) => p["kind"] === "withdrawal_receipt");
+    expect(producer).toEqual(receiptProducer({ kind: "withdrawal_receipt" }));
+    expect(producer?.["dailyCap"]).toBe(50);
+    const status = column("messages", "status")!;
+    expect(status.enum).toContain("held");
+  });
+
+  it("finds a declaration's name and address in a privacy request (legal-kit's copies)", () => {
+    const copies = (PEOPLE[0] as { copies: Record<string, unknown>[] }).copies;
+    for (const copy of withdrawalPeopleCopies()) expect(copies).toContainEqual(copy);
   });
 
   it("looks nothing up: it answers the reference, the scope and the moment only", () => {
@@ -170,24 +200,70 @@ describe("the confirmations", () => {
     for (const key of ["bookings-booked", "bookings-deposit-receipt"]) {
       for (const tag of LOCALES) {
         const all = blocks(key, tag);
-        for (const id of ["withdraw-title", "withdraw", "form-title", "form", "right-stays"]) expect(all.find((b) => b.id === id)?.showWhen, `${key} ${tag} ${id}`).toEqual({ var: "booking.withdrawal_right" });
-        expect(all.find((b) => b.id === "no-withdrawal")?.showWhen, `${key} ${tag}`).toEqual({ var: "booking.no_withdrawal" });
-        expect(all.find((b) => b.id === "early")?.showWhen, `${key} ${tag}`).toEqual({ var: "booking.early_start_at" });
-        expect(all.some((b) => b.id === "terms"), `${key} ${tag}`).toBe(true);
+        const of = (id: string) => all.find((b) => b.id === id);
+        for (const id of ["withdraw-title", "withdraw-own", "form-title", "form", "right-stays"]) expect(of(id)?.showWhen, `${key} ${tag} ${id}`).toEqual({ var: "booking.withdrawal_right" });
+        // The version's own withdrawal text: only with the right, and only while the version holds one.
+        expect([of("withdraw")?.showWhen, of("withdraw")?.data["onlyWith"]], `${key} ${tag}`).toEqual([{ var: "booking.legal.withdrawal_info" }, "booking.withdrawal_right"]);
+        expect(of("withdraw-own")?.data["onlyWithout"], `${key} ${tag}`).toBe("booking.legal.withdrawal_info");
+        expect(of("no-withdrawal")?.showWhen, `${key} ${tag}`).toEqual({ var: "booking.no_withdrawal" });
+        expect(of("early")?.showWhen, `${key} ${tag}`).toEqual({ var: "booking.early_start_at" });
       }
     }
+  });
+
+  it("prints the texts of the version the row was made under, and which version and when it was accepted", () => {
+    for (const [key, row] of [
+      ["bookings-booked", "booking"],
+      ["bookings-deposit-receipt", "booking"],
+      ["bookings-pack-bought", "purchase"],
+      ["bookings-card-bought", "purchase"],
+    ] as const) {
+      for (const tag of LOCALES) {
+        const all = blocks(key, tag);
+        const of = (id: string) => all.find((b) => b.id === id)!;
+        expect([of("terms").showWhen, of("terms").data["paras"]], `${key} ${tag}`).toEqual([{ var: `${row}.legal.terms` }, [`{{${row}.legal.terms}}`]]);
+        // None in that version (made before the update, or while nothing was published): the settings' own, else the app's.
+        expect([of("terms-own").data["onlyWithout"], of("terms-own").showWhen, typeof of("terms-own").otherwise], `${key} ${tag}`).toEqual([`${row}.legal.terms`, { var: "practice.terms" }, "string"]);
+        expect(JSON.stringify(of("terms-version")), `${key} ${tag}`).toContain(`{{${row}.legal.version}}`);
+        expect(of("terms-version").showWhen).toEqual({ var: `${row}.legal.version` });
+        expect(JSON.stringify(of("terms-accepted")), `${key} ${tag}`).toContain(`{{${row}.terms_accepted_at.date}}`);
+        expect(of("terms-accepted").showWhen).toEqual({ var: `${row}.terms_accepted_at` });
+        expect(JSON.stringify(all), `${key} ${tag}`).not.toContain("{{practice.withdrawal_info}}");
+      }
+    }
+  });
+
+  it("names the install's own business on the model form, never the settings' address", () => {
+    for (const key of ["bookings-booked", "bookings-pack-bought", "bookings-card-bought"]) {
+      for (const tag of LOCALES) {
+        const form = JSON.stringify(blocks(key, tag).find((b) => b.id === "form"));
+        expect(form, `${key} ${tag}`).toContain("{{appName}}, {{legal.business.address|}}, {{legal.business.email|}}");
+        expect(form, `${key} ${tag}`).not.toContain("practice.");
+      }
+    }
+  });
+
+  it("asks every edited copy to keep its legal blocks (mustCarry), and each names a block of every language", () => {
+    const all = templates as { key: string; mustCarry?: string[]; locales: Record<string, { blocks: { id: string }[] }> }[];
+    const carry = (key: string) => all.find((t) => t.key === key)!.mustCarry;
+    expect(carry("bookings-booked")).toEqual(["right-stays", "terms", "terms-own", "terms-version", "terms-accepted", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"]);
+    expect(carry("bookings-deposit-receipt")).toEqual(carry("bookings-booked"));
+    expect(carry("bookings-pack-bought")).toEqual(["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"]);
+    expect(carry("bookings-card-bought")).toEqual(carry("bookings-pack-bought"));
+    for (const template of all) for (const id of template.mustCarry ?? []) for (const tag of LOCALES) expect(template.locales[tag]!.blocks.some((b) => b.id === id), `${template.key} ${tag} ${id}`).toBe(true);
+    // A mail that confirms no contract keeps nothing of the kind.
+    expect(carry("bookings-reminder")).toBeUndefined();
   });
 
   it("a pack's and a gift card's always carry the right, the policy and the terms", () => {
     for (const key of ["bookings-pack-bought", "bookings-card-bought"]) {
       const all = blocks(key);
-      for (const id of ["withdraw", "form", "policy"]) {
+      for (const id of ["withdraw-title", "withdraw-own", "form-title", "form", "policy"]) {
         expect(all.find((b) => b.id === id), `${key} ${id}`).toBeDefined();
         expect(all.find((b) => b.id === id)?.showWhen, `${key} ${id}`).toBeUndefined();
       }
-      // The studio's own terms, or the app's own while it has written none: one or the other, always.
-      const terms = all.find((b) => b.id === "terms")!;
-      expect([terms.showWhen, typeof terms.otherwise]).toEqual([{ var: "practice.terms" }, "string"]);
+      expect(all.find((b) => b.id === "withdraw")?.showWhen).toEqual({ var: "purchase.legal.withdrawal_info" });
+      expect(all.some((b) => b.id === "no-withdrawal")).toBe(false);
     }
   });
 
@@ -196,5 +272,47 @@ describe("the confirmations", () => {
       const row = blocks("bookings-card-bought", tag).find((b) => b.id === "purchase")!;
       expect(JSON.stringify(row.data), tag).not.toMatch(/VAT|MwSt|TVA|moms|DPH|ضريبة|税/);
     }
+  });
+});
+
+describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () => {
+  const doc = buildManifest() as { legal?: Record<string, unknown>; compatibility: { minAdminiumVersion: string } };
+
+  it("names all four kinds, always needed, the studio's business, and the settings texts 0.2.2 kept", () => {
+    expect(doc.compatibility.minAdminiumVersion).toBe("0.3.86");
+    expect(doc.legal).toEqual({
+      kinds: ["legal_notice", "privacy", "terms", "withdrawal_info"],
+      identity: { table: "settings", name: "studio_name", address: ["address_line1", "zip", "city"], email: "email", phone: "phone" },
+      import: { settings: { table: "settings", columns: { legal_notice: "legal_notice", privacy: "privacy", terms: "terms", withdrawal_info: "withdrawal_info" } } },
+    });
+    // Bookings names no EU switch: the withdrawal information is needed whatever the country (CD37).
+    expect(doc.legal).not.toHaveProperty("whenEu");
+    for (const ref of ["legal_notice", "privacy", "terms", "withdrawal_info"]) expect(column("settings", ref)?.type, ref).toBe("text");
+  });
+
+  it("keeps the version a booking or a sale was made under, written by Adminium beside it", () => {
+    for (const t of ["bookings", "purchases"]) {
+      expect(column(t, "legal_version")?.rules?.["legalVersion"], t).toEqual({ acceptedAt: "terms_accepted_at", assumed: "legal_assumed" });
+      expect([column(t, "legal_version")?.type, column(t, "legal_version")?.nullable, column(t, "legal_version")?.maxLength], t).toEqual(["text", true, 30]);
+      expect([column(t, "terms_accepted_at")?.type, column(t, "legal_assumed")?.type], t).toEqual(["timestamptz", "bool"]);
+    }
+  });
+
+  it("lets every door that makes a booking or a sale send it, and never the moment or the mark", () => {
+    const creates = ENTRIES.filter((e) => (e.table === "bookings" || e.table === "purchases") && e.methods.includes("POST"));
+    expect(creates.length).toBe(5);
+    for (const entry of creates) {
+      expect(entry.writable, entry.table).toContain("legal_version");
+      expect(entry.writable, entry.table).not.toContain("terms_accepted_at");
+      expect(entry.writable, entry.table).not.toContain("legal_assumed");
+    }
+    // A booking's later moves never touch it: Adminium writes it once.
+    for (const entry of ENTRIES.filter((e) => e.methods.includes("PATCH"))) expect(entry.writable ?? [], entry.table).not.toContain("legal_version");
+  });
+
+  it("gives the owner their own studio's texts in Studio, and no other role; staff never type the version", () => {
+    const has = (key: string) => (ROLES.find((r) => r.key === key)!.permissions as string[]).includes("legal:@:edit");
+    expect([has("owner"), has("front-desk"), has("specialist")]).toEqual([true, false, false]);
+    for (const ref of ["legal_version", "terms_accepted_at", "legal_assumed"]) expect(NOT_TYPED_ON_A_BOOKING, ref).toContain(ref);
   });
 });

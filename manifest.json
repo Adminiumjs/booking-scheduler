@@ -6230,6 +6230,58 @@
             }
           },
           {
+            "ref": "legal_version",
+            "type": "text",
+            "maxLength": 30,
+            "nullable": true,
+            "label": {
+              "en-US": "Legal texts version",
+              "de-DE": "Version der Rechtstexte",
+              "fr-FR": "Version des textes juridiques",
+              "da-DK": "Version af de juridiske tekster",
+              "cs-CZ": "Verze právních textů",
+              "ar-EG": "إصدار النصوص القانونية",
+              "zh-CN": "法律文本版本",
+              "zh-TW": "法律文本版本"
+            },
+            "rules": {
+              "legalVersion": {
+                "acceptedAt": "terms_accepted_at",
+                "assumed": "legal_assumed"
+              }
+            }
+          },
+          {
+            "ref": "terms_accepted_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Terms accepted",
+              "de-DE": "AGB akzeptiert",
+              "fr-FR": "Conditions acceptées",
+              "da-DK": "Betingelser accepteret",
+              "cs-CZ": "Podmínky přijaty",
+              "ar-EG": "تم قبول الشروط",
+              "zh-CN": "已接受条款",
+              "zh-TW": "已接受條款"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "legal_assumed",
+            "type": "bool",
+            "nullable": true,
+            "label": {
+              "en-US": "Legal texts version assumed",
+              "de-DE": "Version der Rechtstexte angenommen",
+              "fr-FR": "Version des textes juridiques supposée",
+              "da-DK": "Version af de juridiske tekster antaget",
+              "cs-CZ": "Verze právních textů předpokládána",
+              "ar-EG": "إصدار النصوص القانونية مفترض",
+              "zh-CN": "法律文本版本为推定",
+              "zh-TW": "法律文本版本為推定"
+            }
+          },
+          {
             "ref": "leisure",
             "type": "bool",
             "nullable": true,
@@ -7606,6 +7658,58 @@
                   "by": "id"
                 }
               }
+            }
+          },
+          {
+            "ref": "legal_version",
+            "type": "text",
+            "maxLength": 30,
+            "nullable": true,
+            "label": {
+              "en-US": "Legal texts version",
+              "de-DE": "Version der Rechtstexte",
+              "fr-FR": "Version des textes juridiques",
+              "da-DK": "Version af de juridiske tekster",
+              "cs-CZ": "Verze právních textů",
+              "ar-EG": "إصدار النصوص القانونية",
+              "zh-CN": "法律文本版本",
+              "zh-TW": "法律文本版本"
+            },
+            "rules": {
+              "legalVersion": {
+                "acceptedAt": "terms_accepted_at",
+                "assumed": "legal_assumed"
+              }
+            }
+          },
+          {
+            "ref": "terms_accepted_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Terms accepted",
+              "de-DE": "AGB akzeptiert",
+              "fr-FR": "Conditions acceptées",
+              "da-DK": "Betingelser accepteret",
+              "cs-CZ": "Podmínky přijaty",
+              "ar-EG": "تم قبول الشروط",
+              "zh-CN": "已接受条款",
+              "zh-TW": "已接受條款"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "legal_assumed",
+            "type": "bool",
+            "nullable": true,
+            "label": {
+              "en-US": "Legal texts version assumed",
+              "de-DE": "Version der Rechtstexte angenommen",
+              "fr-FR": "Version des textes juridiques supposée",
+              "da-DK": "Version af de juridiske tekster antaget",
+              "cs-CZ": "Verze právních textů předpokládána",
+              "ar-EG": "إصدار النصوص القانونية مفترض",
+              "zh-CN": "法律文本版本为推定",
+              "zh-TW": "法律文本版本為推定"
             }
           }
         ]
@@ -9615,6 +9719,7 @@
           {
             "ref": "number_seq",
             "type": "int",
+            "nullable": true,
             "label": {
               "en-US": "Number (running)",
               "de-DE": "Nummer (fortlaufend)",
@@ -9625,7 +9730,6 @@
               "zh-CN": "编号（流水）",
               "zh-TW": "編號（流水）"
             },
-            "nullable": true,
             "rules": {
               "sequence": {
                 "gapless": true,
@@ -9637,6 +9741,8 @@
             "ref": "number",
             "type": "text",
             "maxLength": 16,
+            "nullable": true,
+            "unique": true,
             "label": {
               "en-US": "Reference",
               "de-DE": "Referenz",
@@ -9647,8 +9753,6 @@
               "zh-CN": "编号",
               "zh-TW": "編號"
             },
-            "nullable": true,
-            "unique": true,
             "rules": {
               "format": {
                 "from": "number_seq",
@@ -9660,6 +9764,7 @@
             "ref": "name",
             "type": "text",
             "maxLength": 80,
+            "semantic": "name",
             "label": {
               "en-US": "Name",
               "de-DE": "Name",
@@ -9667,10 +9772,9 @@
               "da-DK": "Navn",
               "cs-CZ": "Jméno",
               "ar-EG": "الاسم",
-              "zh-CN": "名称",
-              "zh-TW": "名稱"
-            },
-            "semantic": "name"
+              "zh-CN": "姓名",
+              "zh-TW": "姓名"
+            }
           },
           {
             "ref": "order_ref",
@@ -9701,6 +9805,7 @@
               "all",
               "some"
             ],
+            "default": "all",
             "label": {
               "en-US": "What is cancelled",
               "de-DE": "Was widerrufen wird",
@@ -9711,7 +9816,6 @@
               "zh-CN": "撤销内容",
               "zh-TW": "撤銷內容"
             },
-            "default": "all",
             "rules": {
               "enumLabels": {
                 "labels": {
@@ -9743,6 +9847,7 @@
             "ref": "which",
             "type": "text",
             "maxLength": 200,
+            "nullable": true,
             "label": {
               "en-US": "Which part, as typed",
               "de-DE": "Welcher Teil, wie eingegeben",
@@ -9753,7 +9858,6 @@
               "zh-CN": "哪一部分（按填写原样）",
               "zh-TW": "哪一部分（依填寫原樣）"
             },
-            "nullable": true,
             "rules": {
               "personal": false,
               "plainText": {
@@ -9766,6 +9870,7 @@
             "ref": "email",
             "type": "text",
             "maxLength": 254,
+            "semantic": "email",
             "label": {
               "en-US": "E-mail for the receipt",
               "de-DE": "E-Mail für die Bestätigung",
@@ -9776,7 +9881,6 @@
               "zh-CN": "接收回执的邮箱",
               "zh-TW": "接收回執的電子郵件"
             },
-            "semantic": "email",
             "rules": {
               "normalize": "email",
               "validation": {
@@ -9842,6 +9946,7 @@
             "ref": "surface",
             "type": "text",
             "maxLength": 40,
+            "nullable": true,
             "label": {
               "en-US": "Surface",
               "de-DE": "Oberfläche",
@@ -9852,7 +9957,6 @@
               "zh-CN": "页面",
               "zh-TW": "頁面"
             },
-            "nullable": true,
             "rules": {
               "personal": false
             }
@@ -9861,6 +9965,8 @@
             "ref": "client_key",
             "type": "text",
             "maxLength": 64,
+            "nullable": true,
+            "unique": true,
             "label": {
               "en-US": "Retry key",
               "de-DE": "Wiederholungsschlüssel",
@@ -9870,24 +9976,22 @@
               "ar-EG": "مفتاح إعادة المحاولة",
               "zh-CN": "重试密钥",
               "zh-TW": "重試金鑰"
-            },
-            "nullable": true,
-            "unique": true
+            }
           },
           {
             "ref": "received_at",
             "type": "timestamptz",
+            "nullable": true,
             "label": {
-              "en-US": "Received",
-              "de-DE": "Eingegangen",
-              "fr-FR": "Reçue",
-              "da-DK": "Modtaget",
-              "cs-CZ": "Přijato",
+              "en-US": "Received at",
+              "de-DE": "Eingegangen am",
+              "fr-FR": "Reçue le",
+              "da-DK": "Modtaget den",
+              "cs-CZ": "Přijato dne",
               "ar-EG": "تاريخ الاستلام",
               "zh-CN": "收到时间",
               "zh-TW": "收到時間"
             },
-            "nullable": true,
             "rules": {
               "stamp": {
                 "set": "now",
@@ -9945,6 +10049,7 @@
           {
             "ref": "checked_at",
             "type": "timestamptz",
+            "nullable": true,
             "label": {
               "en-US": "Checked at",
               "de-DE": "Geprüft am",
@@ -9955,7 +10060,6 @@
               "zh-CN": "核对时间",
               "zh-TW": "核對時間"
             },
-            "nullable": true,
             "rules": {
               "stamp": {
                 "set": "now",
@@ -9972,6 +10076,7 @@
             "ref": "checked_by",
             "type": "text",
             "maxLength": 80,
+            "nullable": true,
             "label": {
               "en-US": "Checked by",
               "de-DE": "Geprüft von",
@@ -9982,7 +10087,6 @@
               "zh-CN": "核对人",
               "zh-TW": "核對人"
             },
-            "nullable": true,
             "rules": {
               "stamp": {
                 "set": "user-name",
@@ -9999,6 +10103,7 @@
             "ref": "staff_note",
             "type": "text",
             "maxLength": 500,
+            "nullable": true,
             "label": {
               "en-US": "Note for the studio",
               "de-DE": "Notiz für das Studio",
@@ -10009,7 +10114,6 @@
               "zh-CN": "工作室备注",
               "zh-TW": "工作室備註"
             },
-            "nullable": true,
             "rules": {
               "personal": true
             }
@@ -10261,7 +10365,8 @@
               "queued",
               "sent",
               "failed",
-              "skipped"
+              "skipped",
+              "held"
             ],
             "label": {
               "en-US": "Status",
@@ -10316,13 +10421,24 @@
                     "ar-EG": "تم التخطي",
                     "zh-CN": "已跳过",
                     "zh-TW": "已略過"
+                  },
+                  "held": {
+                    "en-US": "Held: today's limit reached",
+                    "de-DE": "Zurückgehalten: Tageslimit erreicht",
+                    "fr-FR": "Retenu : limite du jour atteinte",
+                    "da-DK": "Holdt tilbage: dagens grænse nået",
+                    "cs-CZ": "Pozdrženo: denní limit dosažen",
+                    "ar-EG": "محتجز: تم بلوغ حد اليوم",
+                    "zh-CN": "已暂缓：已达今日上限",
+                    "zh-TW": "已暫緩：已達今日上限"
                   }
                 },
                 "tones": {
                   "queued": "info",
                   "sent": "pos",
                   "failed": "danger",
-                  "skipped": "neutral"
+                  "skipped": "neutral",
+                  "held": "warn"
                 }
               }
             }
@@ -13497,31 +13613,6 @@
                   "column": "event_detail"
                 }
               ]
-            },
-            {
-              "id": "s5",
-              "fields": [
-                {
-                  "column": "legal_notice",
-                  "control": "textarea",
-                  "span": 2
-                },
-                {
-                  "column": "privacy",
-                  "control": "textarea",
-                  "span": 2
-                },
-                {
-                  "column": "terms",
-                  "control": "textarea",
-                  "span": 2
-                },
-                {
-                  "column": "withdrawal_info",
-                  "control": "textarea",
-                  "span": 2
-                }
-              ]
             }
           ]
         }
@@ -13992,6 +14083,7 @@
         "page:@bookings-packs:view",
         "page:@bookings-packs:edit",
         "privacy:@:people",
+        "legal:@:edit",
         "payments:@:refund",
         "addOn:holiday-calendars:settings",
         "accounts:@:connect",
@@ -14531,6 +14623,9 @@
             "reviewed_at",
             "google_pressed",
             "google_pressed_at",
+            "legal_version",
+            "terms_accepted_at",
+            "legal_assumed",
             "leisure",
             "early_start",
             "booked_for",
@@ -15628,7 +15723,8 @@
         "client_key",
         "no_review_request",
         "texts_ok",
-        "early_start"
+        "early_start",
+        "legal_version"
       ],
       "writableValues": {
         "channel": [
@@ -15800,7 +15896,8 @@
         "client_key",
         "no_review_request",
         "texts_ok",
-        "early_start"
+        "early_start",
+        "legal_version"
       ],
       "writableValues": {
         "channel": [
@@ -15998,7 +16095,8 @@
         "client_key",
         "no_review_request",
         "texts_ok",
-        "early_start"
+        "early_start",
+        "legal_version"
       ],
       "writableValues": {
         "channel": [
@@ -16231,7 +16329,8 @@
         "buyer_name",
         "buyer_email",
         "language",
-        "client_key"
+        "client_key",
+        "legal_version"
       ],
       "requires": [
         "buyer_name",
@@ -16333,7 +16432,8 @@
         "buyer_name",
         "buyer_email",
         "language",
-        "client_key"
+        "client_key",
+        "legal_version"
       ],
       "requires": [
         "buyer_name",
@@ -16407,10 +16507,10 @@
           "columns": [
             "email"
           ],
-          "n": 3
+          "n": 2
         },
-        "perIpHour": 6,
-        "perKeyHour": 120,
+        "perIpHour": 3,
+        "perKeyHour": 30,
         "plainText": [
           "name"
         ]
@@ -17018,6 +17118,16 @@
           "column": "to_address",
           "holds": "email",
           "via": "customer_id"
+        },
+        {
+          "table": "withdrawals",
+          "column": "name",
+          "holds": "name"
+        },
+        {
+          "table": "withdrawals",
+          "column": "email",
+          "holds": "email"
         }
       ]
     }
@@ -17178,6 +17288,36 @@
         }
       }
     ]
+  },
+  "legal": {
+    "kinds": [
+      "legal_notice",
+      "privacy",
+      "terms",
+      "withdrawal_info"
+    ],
+    "identity": {
+      "table": "settings",
+      "name": "studio_name",
+      "address": [
+        "address_line1",
+        "zip",
+        "city"
+      ],
+      "email": "email",
+      "phone": "phone"
+    },
+    "import": {
+      "settings": {
+        "table": "settings",
+        "columns": {
+          "legal_notice": "legal_notice",
+          "privacy": "privacy",
+          "terms": "terms",
+          "withdrawal_info": "withdrawal_info"
+        }
+      }
+    }
   },
   "outbox": {
     "table": "messages",
@@ -17517,7 +17657,8 @@
           "column": "email",
           "name": "name",
           "language": "language"
-        }
+        },
+        "dailyCap": 50
       },
       {
         "kind": "pack_bought",
@@ -17674,17 +17815,23 @@
         "booking.early_start_at.time",
         "booking.free_until.date",
         "booking.free_until.time",
+        "booking.legal.terms",
+        "booking.legal.version",
+        "booking.legal.withdrawal_info",
         "booking.link_token",
         "booking.minutes",
         "booking.net_price.money",
         "booking.starts_at.date",
         "booking.starts_at.time",
+        "booking.terms_accepted_at.date",
+        "booking.terms_accepted_at.time",
         "booking.time_range",
+        "legal.business.address",
+        "legal.business.email",
         "manage_url",
         "practice.address_line1",
         "practice.cancel_hours",
         "practice.city",
-        "practice.email",
         "practice.hold_min",
         "practice.region",
         "practice.terms",
@@ -17693,6 +17840,18 @@
         "recipient.first_name",
         "service.name",
         "team.name"
+      ],
+      "mustCarry": [
+        "right-stays",
+        "terms",
+        "terms-own",
+        "terms-version",
+        "terms-accepted",
+        "no-withdrawal",
+        "withdraw",
+        "withdraw-own",
+        "form",
+        "early"
       ],
       "locales": {
         "en-US": {
@@ -17862,13 +18021,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "A booking is made when we e-mail you that you're booked. While a deposit is paid, we hold the time for {{practice.hold_min}} minutes. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "The legal texts that apply are version {{booking.legal.version}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "You accepted them on {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -17898,8 +18094,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|The studio has not written this text yet.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -17922,7 +18132,7 @@
               "data": {
                 "paras": [
                   "(Complete and return this form only if you wish to withdraw from the contract.)",
-                  "To {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "To {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*)/for the provision of the following service (*),",
                   "Ordered on (*)/received on (*),",
                   "Name of consumer(s),",
@@ -18130,13 +18340,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Eine Buchung ist zustande gekommen, wenn wir Ihnen per E-Mail bestätigen, dass Sie gebucht sind. Während eine Anzahlung bezahlt wird, halten wir den Termin {{practice.hold_min}} Minuten frei. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Es gilt Version {{booking.legal.version}} unserer Rechtstexte."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Sie haben sie am {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} akzeptiert."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -18166,8 +18413,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -18190,7 +18451,7 @@
               "data": {
                 "paras": [
                   "(Wenn Sie den Vertrag widerrufen wollen, dann füllen Sie bitte dieses Formular aus und senden Sie es zurück.)",
-                  "An {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "An {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Waren (*)/die Erbringung der folgenden Dienstleistung (*)",
                   "Bestellt am (*)/erhalten am (*)",
                   "Name des/der Verbraucher(s)",
@@ -18398,13 +18659,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Une réservation est faite lorsque nous vous confirmons par e-mail que vous êtes réservé. Pendant le paiement d'un acompte, nous gardons le créneau {{practice.hold_min}} minutes. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "La version {{booking.legal.version}} de nos textes juridiques s'applique."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Vous les avez acceptés le {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -18434,8 +18732,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -18458,7 +18770,7 @@
               "data": {
                 "paras": [
                   "(Veuillez compléter et renvoyer le présent formulaire uniquement si vous souhaitez vous rétracter du contrat.)",
-                  "À l'attention de {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}} :",
+                  "À l'attention de {{appName}}, {{legal.business.address|}}, {{legal.business.email|}} :",
                   "Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*)/pour la prestation de services (*) ci-dessous :",
                   "Commandé le (*)/reçu le (*) :",
                   "Nom du (des) consommateur(s) :",
@@ -18666,13 +18978,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "En booking er indgået, når vi skriver til dig, at du er booket. Mens et depositum betales, holder vi tiden i {{practice.hold_min}} minutter. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Version {{booking.legal.version}} af vores juridiske tekster gælder."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Du accepterede dem den {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -18702,8 +19051,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -18726,7 +19089,7 @@
               "data": {
                 "paras": [
                   "(Denne formular udfyldes og returneres kun, hvis fortrydelsesretten gøres gældende)",
-                  "Til {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "Til {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Jeg/Vi (*) meddeler herved, at jeg/vi (*) ønsker at gøre fortrydelsesretten gældende i forbindelse med min/vores (*) købsaftale om følgende varer (*)/levering af følgende tjenesteydelser (*)",
                   "Bestilt den (*) / modtaget den (*)",
                   "Forbrugerens/forbrugernes navn",
@@ -18934,13 +19297,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Rezervace vznikne, když vám e-mailem potvrdíme, že jste rezervováni. Během platby zálohy vám termín držíme {{practice.hold_min}} minut. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Platí verze {{booking.legal.version}} našich právních textů."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Přijali jste je dne {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -18970,8 +19370,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -18994,7 +19408,7 @@
               "data": {
                 "paras": [
                   "(vyplňte tento formulář a pošlete jej zpět pouze v případě, že chcete odstoupit od smlouvy)",
-                  "Adresát: {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}",
+                  "Adresát: {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}",
                   "Oznamuji/oznamujeme (*), že tímto odstupuji/odstupujeme (*) od smlouvy o nákupu tohoto zboží (*)/o poskytnutí těchto služeb (*)",
                   "Datum objednání (*)/datum obdržení (*)",
                   "Jméno a příjmení spotřebitele/spotřebitelů",
@@ -19202,13 +19616,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "يتم الحجز عندما نؤكد لك بالبريد الإلكتروني أنك حجزت. أثناء دفع العربون نحجز الموعد لمدة {{practice.hold_min}} دقيقة. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "يسري الإصدار {{booking.legal.version}} من نصوصنا القانونية."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "قبلتها في {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -19238,8 +19689,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -19262,7 +19727,7 @@
               "data": {
                 "paras": [
                   "ترجمة لنموذج الاتحاد الأوروبي، للاطلاع فقط. (املأ هذا النموذج وأرسله فقط إذا كنت ترغب في الانسحاب من العقد)",
-                  "إلى {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "إلى {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "أُخطركم/نُخطركم (*) بموجب هذا بأنني/بأننا (*) أنسحب/ننسحب (*) من عقد شراء البضائع التالية (*)/تقديم الخدمة التالية (*)",
                   "تاريخ الطلب (*)/تاريخ الاستلام (*)",
                   "اسم المستهلك/المستهلكين",
@@ -19470,13 +19935,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我们通过邮件确认您已预约时，预约即告成立。支付定金期间，我们为您保留该时段 {{practice.hold_min}} 分钟。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "适用我们法律文本的第 {{booking.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您于 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了这些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -19506,8 +20008,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -19530,7 +20046,7 @@
               "data": {
                 "paras": [
                   "欧盟示范表格的译文，仅供参考。 （仅在您希望撤销合同时，才填写并寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我们（*）特此通知，本人/我们（*）撤销本人/我们（*）关于购买以下商品（*）/提供以下服务（*）的合同",
                   "订购日期（*）/收货日期（*）",
                   "消费者姓名",
@@ -19738,13 +20254,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我們以電子郵件確認您已預約時，預約即告成立。支付訂金期間，我們為您保留該時段 {{practice.hold_min}} 分鐘。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "適用我們法律文本的第 {{booking.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您於 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了這些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -19774,8 +20327,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -19798,7 +20365,7 @@
               "data": {
                 "paras": [
                   "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
                   "消費者姓名",
@@ -19870,6 +20437,9 @@
         "booking.early_start_at.time",
         "booking.free_until.date",
         "booking.free_until.time",
+        "booking.legal.terms",
+        "booking.legal.version",
+        "booking.legal.withdrawal_info",
         "booking.link_token",
         "booking.minutes",
         "booking.net_price.money",
@@ -19877,12 +20447,15 @@
         "booking.shown_paid.money",
         "booking.starts_at.date",
         "booking.starts_at.time",
+        "booking.terms_accepted_at.date",
+        "booking.terms_accepted_at.time",
         "booking.time_range",
+        "legal.business.address",
+        "legal.business.email",
         "manage_url",
         "practice.address_line1",
         "practice.cancel_hours",
         "practice.city",
-        "practice.email",
         "practice.hold_min",
         "practice.region",
         "practice.terms",
@@ -19891,6 +20464,18 @@
         "recipient.first_name",
         "service.name",
         "team.name"
+      ],
+      "mustCarry": [
+        "right-stays",
+        "terms",
+        "terms-own",
+        "terms-version",
+        "terms-accepted",
+        "no-withdrawal",
+        "withdraw",
+        "withdraw-own",
+        "form",
+        "early"
       ],
       "locales": {
         "en-US": {
@@ -20106,13 +20691,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "A booking is made when we e-mail you that you're booked. While a deposit is paid, we hold the time for {{practice.hold_min}} minutes. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "The legal texts that apply are version {{booking.legal.version}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "You accepted them on {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -20142,8 +20764,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|The studio has not written this text yet.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -20166,7 +20802,7 @@
               "data": {
                 "paras": [
                   "(Complete and return this form only if you wish to withdraw from the contract.)",
-                  "To {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "To {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*)/for the provision of the following service (*),",
                   "Ordered on (*)/received on (*),",
                   "Name of consumer(s),",
@@ -20420,13 +21056,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Eine Buchung ist zustande gekommen, wenn wir Ihnen per E-Mail bestätigen, dass Sie gebucht sind. Während eine Anzahlung bezahlt wird, halten wir den Termin {{practice.hold_min}} Minuten frei. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Es gilt Version {{booking.legal.version}} unserer Rechtstexte."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Sie haben sie am {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} akzeptiert."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -20456,8 +21129,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -20480,7 +21167,7 @@
               "data": {
                 "paras": [
                   "(Wenn Sie den Vertrag widerrufen wollen, dann füllen Sie bitte dieses Formular aus und senden Sie es zurück.)",
-                  "An {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "An {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Waren (*)/die Erbringung der folgenden Dienstleistung (*)",
                   "Bestellt am (*)/erhalten am (*)",
                   "Name des/der Verbraucher(s)",
@@ -20734,13 +21421,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Une réservation est faite lorsque nous vous confirmons par e-mail que vous êtes réservé. Pendant le paiement d'un acompte, nous gardons le créneau {{practice.hold_min}} minutes. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "La version {{booking.legal.version}} de nos textes juridiques s'applique."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Vous les avez acceptés le {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -20770,8 +21494,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -20794,7 +21532,7 @@
               "data": {
                 "paras": [
                   "(Veuillez compléter et renvoyer le présent formulaire uniquement si vous souhaitez vous rétracter du contrat.)",
-                  "À l'attention de {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}} :",
+                  "À l'attention de {{appName}}, {{legal.business.address|}}, {{legal.business.email|}} :",
                   "Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*)/pour la prestation de services (*) ci-dessous :",
                   "Commandé le (*)/reçu le (*) :",
                   "Nom du (des) consommateur(s) :",
@@ -21048,13 +21786,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "En booking er indgået, når vi skriver til dig, at du er booket. Mens et depositum betales, holder vi tiden i {{practice.hold_min}} minutter. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Version {{booking.legal.version}} af vores juridiske tekster gælder."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Du accepterede dem den {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -21084,8 +21859,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -21108,7 +21897,7 @@
               "data": {
                 "paras": [
                   "(Denne formular udfyldes og returneres kun, hvis fortrydelsesretten gøres gældende)",
-                  "Til {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "Til {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Jeg/Vi (*) meddeler herved, at jeg/vi (*) ønsker at gøre fortrydelsesretten gældende i forbindelse med min/vores (*) købsaftale om følgende varer (*)/levering af følgende tjenesteydelser (*)",
                   "Bestilt den (*) / modtaget den (*)",
                   "Forbrugerens/forbrugernes navn",
@@ -21362,13 +22151,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Rezervace vznikne, když vám e-mailem potvrdíme, že jste rezervováni. Během platby zálohy vám termín držíme {{practice.hold_min}} minut. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Platí verze {{booking.legal.version}} našich právních textů."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Přijali jste je dne {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -21398,8 +22224,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -21422,7 +22262,7 @@
               "data": {
                 "paras": [
                   "(vyplňte tento formulář a pošlete jej zpět pouze v případě, že chcete odstoupit od smlouvy)",
-                  "Adresát: {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}",
+                  "Adresát: {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}",
                   "Oznamuji/oznamujeme (*), že tímto odstupuji/odstupujeme (*) od smlouvy o nákupu tohoto zboží (*)/o poskytnutí těchto služeb (*)",
                   "Datum objednání (*)/datum obdržení (*)",
                   "Jméno a příjmení spotřebitele/spotřebitelů",
@@ -21676,13 +22516,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "يتم الحجز عندما نؤكد لك بالبريد الإلكتروني أنك حجزت. أثناء دفع العربون نحجز الموعد لمدة {{practice.hold_min}} دقيقة. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "يسري الإصدار {{booking.legal.version}} من نصوصنا القانونية."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "قبلتها في {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -21712,8 +22589,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -21736,7 +22627,7 @@
               "data": {
                 "paras": [
                   "ترجمة لنموذج الاتحاد الأوروبي، للاطلاع فقط. (املأ هذا النموذج وأرسله فقط إذا كنت ترغب في الانسحاب من العقد)",
-                  "إلى {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "إلى {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "أُخطركم/نُخطركم (*) بموجب هذا بأنني/بأننا (*) أنسحب/ننسحب (*) من عقد شراء البضائع التالية (*)/تقديم الخدمة التالية (*)",
                   "تاريخ الطلب (*)/تاريخ الاستلام (*)",
                   "اسم المستهلك/المستهلكين",
@@ -21990,13 +22881,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我们通过邮件确认您已预约时，预约即告成立。支付定金期间，我们为您保留该时段 {{practice.hold_min}} 分钟。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "适用我们法律文本的第 {{booking.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您于 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了这些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -22026,8 +22954,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -22050,7 +22992,7 @@
               "data": {
                 "paras": [
                   "欧盟示范表格的译文，仅供参考。 （仅在您希望撤销合同时，才填写并寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我们（*）特此通知，本人/我们（*）撤销本人/我们（*）关于购买以下商品（*）/提供以下服务（*）的合同",
                   "订购日期（*）/收货日期（*）",
                   "消费者姓名",
@@ -22304,13 +23246,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{booking.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "booking.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "booking.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我們以電子郵件確認您已預約時，預約即告成立。支付訂金期間，我們為您保留該時段 {{practice.hold_min}} 分鐘。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "適用我們法律文本的第 {{booking.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您於 {{booking.terms_accepted_at.date}}, {{booking.terms_accepted_at.time}} 接受了這些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "booking.terms_accepted_at"
+              }
             },
             {
               "block": "email.text",
@@ -22340,8 +23319,22 @@
               "id": "withdraw",
               "data": {
                 "paras": [
+                  "{{booking.legal.withdrawal_info}}"
+                ],
+                "onlyWith": "booking.withdrawal_right"
+              },
+              "showWhen": {
+                "var": "booking.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
                   "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
-                ]
+                ],
+                "onlyWithout": "booking.legal.withdrawal_info"
               },
               "showWhen": {
                 "var": "booking.withdrawal_right"
@@ -22364,7 +23357,7 @@
               "data": {
                 "paras": [
                   "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
                   "消費者姓名",
@@ -32119,18 +33112,34 @@
       },
       "vars": [
         "appName",
+        "legal.business.address",
+        "legal.business.email",
         "practice.address_line1",
         "practice.cancel_hours",
         "practice.city",
-        "practice.email",
         "practice.region",
         "practice.terms",
         "practice.withdrawal_info",
         "practice.zip",
         "purchase.code",
+        "purchase.legal.terms",
+        "purchase.legal.version",
+        "purchase.legal.withdrawal_info",
         "purchase.pack_name",
         "purchase.pack_uses",
+        "purchase.terms_accepted_at.date",
+        "purchase.terms_accepted_at.time",
         "purchase.total.money"
+      ],
+      "mustCarry": [
+        "policy",
+        "terms",
+        "terms-own",
+        "terms-version",
+        "terms-accepted",
+        "withdraw",
+        "withdraw-own",
+        "form"
       ],
       "locales": {
         "en-US": {
@@ -32216,13 +33225,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "A gift card or a pack is bought when we e-mail you this confirmation. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "The legal texts that apply are version {{purchase.legal.version}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "You accepted them on {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -32237,8 +33283,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|The studio has not written this text yet.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|The studio has not written this text yet.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -32255,7 +33314,7 @@
               "data": {
                 "paras": [
                   "(Complete and return this form only if you wish to withdraw from the contract.)",
-                  "To {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "To {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*)/for the provision of the following service (*),",
                   "Ordered on (*)/received on (*),",
                   "Name of consumer(s),",
@@ -32352,13 +33411,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Eine Geschenkkarte oder ein Paket ist gekauft, wenn wir Ihnen diese Bestätigung per E-Mail schicken. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Es gilt Version {{purchase.legal.version}} unserer Rechtstexte."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Sie haben sie am {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}} akzeptiert."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -32373,8 +33469,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -32391,7 +33500,7 @@
               "data": {
                 "paras": [
                   "(Wenn Sie den Vertrag widerrufen wollen, dann füllen Sie bitte dieses Formular aus und senden Sie es zurück.)",
-                  "An {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "An {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Waren (*)/die Erbringung der folgenden Dienstleistung (*)",
                   "Bestellt am (*)/erhalten am (*)",
                   "Name des/der Verbraucher(s)",
@@ -32488,13 +33597,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Une carte cadeau ou un forfait est acheté lorsque nous vous envoyons cette confirmation par e-mail. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "La version {{purchase.legal.version}} de nos textes juridiques s'applique."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Vous les avez acceptés le {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -32509,8 +33655,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -32527,7 +33686,7 @@
               "data": {
                 "paras": [
                   "(Veuillez compléter et renvoyer le présent formulaire uniquement si vous souhaitez vous rétracter du contrat.)",
-                  "À l'attention de {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}} :",
+                  "À l'attention de {{appName}}, {{legal.business.address|}}, {{legal.business.email|}} :",
                   "Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*)/pour la prestation de services (*) ci-dessous :",
                   "Commandé le (*)/reçu le (*) :",
                   "Nom du (des) consommateur(s) :",
@@ -32624,13 +33783,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Et gavekort eller et klippekort er købt, når vi sender dig denne bekræftelse på e-mail. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Version {{purchase.legal.version}} af vores juridiske tekster gælder."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Du accepterede dem den {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -32645,8 +33841,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -32663,7 +33872,7 @@
               "data": {
                 "paras": [
                   "(Denne formular udfyldes og returneres kun, hvis fortrydelsesretten gøres gældende)",
-                  "Til {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "Til {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Jeg/Vi (*) meddeler herved, at jeg/vi (*) ønsker at gøre fortrydelsesretten gældende i forbindelse med min/vores (*) købsaftale om følgende varer (*)/levering af følgende tjenesteydelser (*)",
                   "Bestilt den (*) / modtaget den (*)",
                   "Forbrugerens/forbrugernes navn",
@@ -32760,13 +33969,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Dárková karta nebo balíček je zakoupen, když vám pošleme toto potvrzení e-mailem. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Platí verze {{purchase.legal.version}} našich právních textů."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Přijali jste je dne {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -32781,8 +34027,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -32799,7 +34058,7 @@
               "data": {
                 "paras": [
                   "(vyplňte tento formulář a pošlete jej zpět pouze v případě, že chcete odstoupit od smlouvy)",
-                  "Adresát: {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}",
+                  "Adresát: {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}",
                   "Oznamuji/oznamujeme (*), že tímto odstupuji/odstupujeme (*) od smlouvy o nákupu tohoto zboží (*)/o poskytnutí těchto služeb (*)",
                   "Datum objednání (*)/datum obdržení (*)",
                   "Jméno a příjmení spotřebitele/spotřebitelů",
@@ -32896,13 +34155,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "يتم شراء بطاقة الهدية أو الباقة عندما نرسل إليك هذا التأكيد بالبريد الإلكتروني. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "يسري الإصدار {{purchase.legal.version}} من نصوصنا القانونية."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "قبلتها في {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -32917,8 +34213,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -32935,7 +34244,7 @@
               "data": {
                 "paras": [
                   "ترجمة لنموذج الاتحاد الأوروبي، للاطلاع فقط. (املأ هذا النموذج وأرسله فقط إذا كنت ترغب في الانسحاب من العقد)",
-                  "إلى {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "إلى {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "أُخطركم/نُخطركم (*) بموجب هذا بأنني/بأننا (*) أنسحب/ننسحب (*) من عقد شراء البضائع التالية (*)/تقديم الخدمة التالية (*)",
                   "تاريخ الطلب (*)/تاريخ الاستلام (*)",
                   "اسم المستهلك/المستهلكين",
@@ -33032,13 +34341,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我们通过邮件向您发送此确认时，礼品卡或套餐即告购买成功。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "适用我们法律文本的第 {{purchase.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您于 {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}} 接受了这些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33053,8 +34399,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -33071,7 +34430,7 @@
               "data": {
                 "paras": [
                   "欧盟示范表格的译文，仅供参考。 （仅在您希望撤销合同时，才填写并寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我们（*）特此通知，本人/我们（*）撤销本人/我们（*）关于购买以下商品（*）/提供以下服务（*）的合同",
                   "订购日期（*）/收货日期（*）",
                   "消费者姓名",
@@ -33168,13 +34527,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我們以電子郵件寄出此確認時，禮物卡或套餐即告購買成功。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "適用我們法律文本的第 {{purchase.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您於 {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}} 接受了這些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33189,8 +34585,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -33207,7 +34616,7 @@
               "data": {
                 "paras": [
                   "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
                   "消費者姓名",
@@ -33244,16 +34653,32 @@
       },
       "vars": [
         "appName",
+        "legal.business.address",
+        "legal.business.email",
         "practice.address_line1",
         "practice.cancel_hours",
         "practice.city",
-        "practice.email",
         "practice.region",
         "practice.terms",
         "practice.withdrawal_info",
         "practice.zip",
         "purchase.code",
+        "purchase.legal.terms",
+        "purchase.legal.version",
+        "purchase.legal.withdrawal_info",
+        "purchase.terms_accepted_at.date",
+        "purchase.terms_accepted_at.time",
         "purchase.total.money"
+      ],
+      "mustCarry": [
+        "policy",
+        "terms",
+        "terms-own",
+        "terms-version",
+        "terms-accepted",
+        "withdraw",
+        "withdraw-own",
+        "form"
       ],
       "locales": {
         "en-US": {
@@ -33331,13 +34756,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "A gift card or a pack is bought when we e-mail you this confirmation. Prices are what you pay: there is no tax line, tip or service charge. Payments are made on the payment service's own page; we never see your card."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "The legal texts that apply are version {{purchase.legal.version}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "You accepted them on {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33352,8 +34814,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|The studio has not written this text yet.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|The studio has not written this text yet.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -33370,7 +34845,7 @@
               "data": {
                 "paras": [
                   "(Complete and return this form only if you wish to withdraw from the contract.)",
-                  "To {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "To {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*)/for the provision of the following service (*),",
                   "Ordered on (*)/received on (*),",
                   "Name of consumer(s),",
@@ -33459,13 +34934,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Eine Geschenkkarte oder ein Paket ist gekauft, wenn wir Ihnen diese Bestätigung per E-Mail schicken. Die Preise sind das, was Sie zahlen: ohne Steuerzeile, Trinkgeld oder Servicegebühr. Bezahlt wird auf der eigenen Seite des Zahlungsdienstes; Ihre Karte sehen wir nie."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Es gilt Version {{purchase.legal.version}} unserer Rechtstexte."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Sie haben sie am {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}} akzeptiert."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33480,8 +34992,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Das Studio hat diesen Text noch nicht geschrieben.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -33498,7 +35023,7 @@
               "data": {
                 "paras": [
                   "(Wenn Sie den Vertrag widerrufen wollen, dann füllen Sie bitte dieses Formular aus und senden Sie es zurück.)",
-                  "An {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "An {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Waren (*)/die Erbringung der folgenden Dienstleistung (*)",
                   "Bestellt am (*)/erhalten am (*)",
                   "Name des/der Verbraucher(s)",
@@ -33587,13 +35112,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Une carte cadeau ou un forfait est acheté lorsque nous vous envoyons cette confirmation par e-mail. Les prix sont ce que vous payez : sans ligne de taxe, pourboire ni frais de service. Le paiement se fait sur la page du service de paiement ; nous ne voyons jamais votre carte."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "La version {{purchase.legal.version}} de nos textes juridiques s'applique."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Vous les avez acceptés le {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33608,8 +35170,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Le studio n'a pas encore rédigé ce texte.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -33626,7 +35201,7 @@
               "data": {
                 "paras": [
                   "(Veuillez compléter et renvoyer le présent formulaire uniquement si vous souhaitez vous rétracter du contrat.)",
-                  "À l'attention de {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}} :",
+                  "À l'attention de {{appName}}, {{legal.business.address|}}, {{legal.business.email|}} :",
                   "Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*)/pour la prestation de services (*) ci-dessous :",
                   "Commandé le (*)/reçu le (*) :",
                   "Nom du (des) consommateur(s) :",
@@ -33715,13 +35290,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Et gavekort eller et klippekort er købt, når vi sender dig denne bekræftelse på e-mail. Priserne er det, du betaler: ingen momslinje, drikkepenge eller servicegebyr. Der betales på betalingstjenestens egen side; vi ser aldrig dit kort."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Version {{purchase.legal.version}} af vores juridiske tekster gælder."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Du accepterede dem den {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33736,8 +35348,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Studiet har ikke skrevet denne tekst endnu.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -33754,7 +35379,7 @@
               "data": {
                 "paras": [
                   "(Denne formular udfyldes og returneres kun, hvis fortrydelsesretten gøres gældende)",
-                  "Til {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "Til {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "Jeg/Vi (*) meddeler herved, at jeg/vi (*) ønsker at gøre fortrydelsesretten gældende i forbindelse med min/vores (*) købsaftale om følgende varer (*)/levering af følgende tjenesteydelser (*)",
                   "Bestilt den (*) / modtaget den (*)",
                   "Forbrugerens/forbrugernes navn",
@@ -33843,13 +35468,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "Dárková karta nebo balíček je zakoupen, když vám pošleme toto potvrzení e-mailem. Ceny jsou to, co platíte: bez řádku daně, spropitného či servisního poplatku. Platí se na vlastní stránce platební služby; vaši kartu nikdy nevidíme."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "Platí verze {{purchase.legal.version}} našich právních textů."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "Přijali jste je dne {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33864,8 +35526,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|Studio tento text zatím nenapsalo.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -33882,7 +35557,7 @@
               "data": {
                 "paras": [
                   "(vyplňte tento formulář a pošlete jej zpět pouze v případě, že chcete odstoupit od smlouvy)",
-                  "Adresát: {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}",
+                  "Adresát: {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}",
                   "Oznamuji/oznamujeme (*), že tímto odstupuji/odstupujeme (*) od smlouvy o nákupu tohoto zboží (*)/o poskytnutí těchto služeb (*)",
                   "Datum objednání (*)/datum obdržení (*)",
                   "Jméno a příjmení spotřebitele/spotřebitelů",
@@ -33971,13 +35646,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "يتم شراء بطاقة الهدية أو الباقة عندما نرسل إليك هذا التأكيد بالبريد الإلكتروني. الأسعار هي ما تدفعه: بلا سطر ضريبة أو بقشيش أو رسوم خدمة. يتم الدفع على صفحة خدمة الدفع نفسها؛ لا نرى بطاقتك أبدًا."
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "يسري الإصدار {{purchase.legal.version}} من نصوصنا القانونية."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "قبلتها في {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}}."
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -33992,8 +35704,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|لم يكتب الاستوديو هذا النص بعد.}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -34010,7 +35735,7 @@
               "data": {
                 "paras": [
                   "ترجمة لنموذج الاتحاد الأوروبي، للاطلاع فقط. (املأ هذا النموذج وأرسله فقط إذا كنت ترغب في الانسحاب من العقد)",
-                  "إلى {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}:",
+                  "إلى {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}:",
                   "أُخطركم/نُخطركم (*) بموجب هذا بأنني/بأننا (*) أنسحب/ننسحب (*) من عقد شراء البضائع التالية (*)/تقديم الخدمة التالية (*)",
                   "تاريخ الطلب (*)/تاريخ الاستلام (*)",
                   "اسم المستهلك/المستهلكين",
@@ -34099,13 +35824,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我们通过邮件向您发送此确认时，礼品卡或套餐即告购买成功。价格即您所付金额：没有税费、小费或服务费。付款在支付服务自己的页面上完成；我们从不会看到您的银行卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "适用我们法律文本的第 {{purchase.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您于 {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}} 接受了这些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -34120,8 +35882,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|工作室尚未撰写此文本。}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -34138,7 +35913,7 @@
               "data": {
                 "paras": [
                   "欧盟示范表格的译文，仅供参考。 （仅在您希望撤销合同时，才填写并寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我们（*）特此通知，本人/我们（*）撤销本人/我们（*）关于购买以下商品（*）/提供以下服务（*）的合同",
                   "订购日期（*）/收货日期（*）",
                   "消费者姓名",
@@ -34227,13 +36002,50 @@
               "id": "terms",
               "data": {
                 "paras": [
-                  "{{practice.terms}}"
+                  "{{purchase.legal.terms}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.terms"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-own",
+              "data": {
+                "paras": [
+                  "{{practice.terms}}"
+                ],
+                "onlyWithout": "purchase.legal.terms"
               },
               "showWhen": {
                 "var": "practice.terms"
               },
               "otherwise": "我們以電子郵件寄出此確認時，禮物卡或套餐即告購買成功。價格即您所付金額：沒有稅金、小費或服務費。付款在支付服務自己的頁面上完成；我們從不會看到您的信用卡。"
+            },
+            {
+              "block": "email.text",
+              "id": "terms-version",
+              "data": {
+                "paras": [
+                  "適用我們法律文本的第 {{purchase.legal.version}} 版。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.version"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "terms-accepted",
+              "data": {
+                "paras": [
+                  "您於 {{purchase.terms_accepted_at.date}}, {{purchase.terms_accepted_at.time}} 接受了這些文本。"
+                ]
+              },
+              "showWhen": {
+                "var": "purchase.terms_accepted_at"
+              }
             },
             {
               "block": "email.heading",
@@ -34248,8 +36060,21 @@
               "id": "withdraw",
               "data": {
                 "paras": [
-                  "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
+                  "{{purchase.legal.withdrawal_info}}"
                 ]
+              },
+              "showWhen": {
+                "var": "purchase.legal.withdrawal_info"
+              }
+            },
+            {
+              "block": "email.text",
+              "id": "withdraw-own",
+              "data": {
+                "paras": [
+                  "{{practice.withdrawal_info|工作室尚未撰寫此文字。}}"
+                ],
+                "onlyWithout": "purchase.legal.withdrawal_info"
               }
             },
             {
@@ -34266,7 +36091,7 @@
               "data": {
                 "paras": [
                   "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
-                  "致 {{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}：",
+                  "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
                   "消費者姓名",

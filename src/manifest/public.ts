@@ -25,6 +25,8 @@
  * What never leaves through these keys: another customer's anything, staff
  * notes, who "Anyone" will be before it is booked, a link's code.
  */
+import { withdrawEntry } from "@adminiumjs/legal-kit/manifest";
+
 import { GIFT_MESSAGE_DIGITS, GIFT_MESSAGE_MAX } from "../limits.ts";
 import { setting } from "./tables.ts";
 import { TEXT_CONSENT } from "./texts.ts";
@@ -162,8 +164,10 @@ const PUBLIC_FACE = [
 /**
  * What every door takes from the guest. `channel` is their word, a statistic only (MOD-16). `early_start` is the tick that
  * asks the studio to start inside the withdrawal period: only ever `true`, and required where Adminium says.
+ * `legal_version` is the version of the studio's legal texts the page showed (Adminium 0.3.86): sent only where the
+ * install's config says it takes one, and Adminium refuses one that is not the newest.
  */
-const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start"];
+const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start", "legal_version"];
 
 /** The box on the booking form: ticked, the person's standing "no" to review requests, with the sentence they saw (cQ10). */
 const NO_REVIEWS = {
@@ -282,7 +286,9 @@ const SALE_DOOR = {
 /** A gift card, by anyone (G12). The amount is the studio's own row; the page names which. */
 const BUY_CARD = {
   ...SALE_DOOR,
-  writable: ["buyer_name", "buyer_email", "language", "client_key"],
+  // The legal texts version the page showed (Adminium 0.3.86 `legalVersion`): sent only where the install's config says
+  // it takes one (`legal.legalVersion`), so this build's page on an install not yet updated sends none.
+  writable: ["buyer_name", "buyer_email", "language", "client_key", "legal_version"],
   requires: ["buyer_name", "buyer_email"],
   claimedBy: { table: "customers", column: "customer_id", optional: true },
   // Signed in, the caps below do not count: two orders waiting for payment at once, as for a pack.
@@ -296,7 +302,9 @@ const BUY_CARD = {
 const BUY_PACK = {
   ...SALE_DOOR,
   // Who the receipt goes to. Who holds the pack is the signed-in customer's own row (`holder_*`), whatever is typed here.
-  writable: ["buyer_name", "buyer_email", "language", "client_key"],
+  // The legal texts version the page showed (Adminium 0.3.86 `legalVersion`): sent only where the install's config says
+  // it takes one (`legal.legalVersion`), so this build's page on an install not yet updated sends none.
+  writable: ["buyer_name", "buyer_email", "language", "client_key", "legal_version"],
   requires: ["buyer_name", "buyer_email"],
   claimedBy: { table: "customers", column: "customer_id" },
   defaults: { customer_proved: true },
@@ -336,21 +344,12 @@ const OWN_LINK_CLAIM = {
 const OWN_LINK = { key: LINK_KEY, level: "verified", claimedBy: { table: "bookings", column: "id" } };
 
 /**
- * "Cancel a contract" (§ 356a BGB): no lookup. It answers only the reference, the scope and the moment Adminium
- * received it, so the answer is the same whether a booking or a purchase of that number exists or not. Behind the human
- * check, with caps per address and per IP; open on every customer surface, a closed one too, with no sign-in.
+ * "Cancel a contract" (§ 356a BGB), as legal-kit builds it (`withdrawEntry`): no lookup. It answers only the reference,
+ * the scope and the moment Adminium received it, so the answer is the same whether a booking or a purchase of that
+ * number exists or not. Behind the human check, capped at 2 a day per address, 3 an hour per visitor and 30 an hour for
+ * the studio; open on every customer surface, a closed one too, with no sign-in.
  */
-const WITHDRAW = {
-  table: "withdrawals",
-  methods: ["POST"],
-  humanCheck: true,
-  everySurface: true,
-  select: ["id", "number", "scope", "received_at"],
-  writable: ["name", "order_ref", "scope", "which", "email", "language", "client_key"],
-  requires: ["name", "order_ref", "scope", "email"],
-  anonymous: { perValue: { columns: ["email"], n: 3 }, perIpHour: 6, perKeyHour: 120, plainText: ["name"] },
-  clientKey: "client_key",
-};
+const WITHDRAW = withdrawEntry();
 
 export const PUBLIC_ACCESS = [
   // ── the customer who signs in with a code e-mailed to them ──────────────────

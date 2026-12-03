@@ -15,6 +15,8 @@
  * (T13, cQ29) then cancels the visits ahead, closes their waiting-list rows
  * and blanks those same copies.
  */
+import { withdrawalPeopleCopies } from "@adminiumjs/legal-kit/manifest";
+
 export const PEOPLE = [
   {
     table: "customers",
@@ -39,6 +41,9 @@ export const PEOPLE = [
       { table: "purchases", column: "holder_name", holds: "name", via: "customer_id" },
       { table: "purchases", column: "holder_email", holds: "email", via: "customer_id" },
       { table: "messages", column: "to_address", holds: "email", via: "customer_id" },
+      // A "Cancel a contract" declaration's name and address (legal-kit): found by the address, downloaded with the
+      // person's data, and kept with the row the law keeps for the contract's time, which an erasure says.
+      ...withdrawalPeopleCopies(),
     ],
   },
 ];
