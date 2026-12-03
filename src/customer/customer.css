@@ -288,13 +288,12 @@ html[data-lm-closed] #root {
   width: 100%;
 }
 /*
- * A rules screen's mark (`Shell.tsx`): no box of its own, so its main content lays out as every other. It sets the
- * face again: the page's own face is resolved on `.lm-root` and inherited as resolved, so without this a worn skin's
- * face would reach the main content although the kit holds `--font-text` to the app's here.
+ * A rules screen's mark (`Shell.tsx`): no box of its own, so its main content lays out as every other. Under a worn
+ * skin package the kit sets the page's own face on it (Adminium 0.3.87, `--app-font-text`), so a skin's face resolved
+ * on `.lm-root` never reaches the main content.
  */
 .lm-rules-main {
   display: contents;
-  font-family: var(--font-text);
 }
 .lm-header {
   position: sticky;

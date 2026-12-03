@@ -280,8 +280,11 @@ describe.skipIf(why !== null)(`a studio's own skin on a built Adminium${why === 
           await page.waitForSelector(".kit-contract", { timeout: 20_000 });
           expect(await page.locator("[data-kit-rules-main] main#lm-main").count()).toBe(1);
           expect(await page.locator('[data-kit-slot^="home."], [data-kit-slot$=".card"]').count()).toBe(0);
+          // In the page's own face: the kit sets it on a rules screen's content (0.3.87), the page no rule of its own.
+          expect(await face("[data-kit-rules-main]")).toContain("Manrope");
           expect(await face("main#lm-main")).toContain("Manrope");
           expect(await face("main#lm-main h1")).toContain("Manrope");
+          expect(await face("main#lm-main .lm-total span")).toContain("Manrope");
           // The contract button: the page's own, outside every slot, in its own face, no amount on it.
           const press = page.locator(".kit-contract").first();
           expect(await press.evaluate((el) => el.closest("[data-kit-slot], [data-slot]") === null)).toBe(true);
