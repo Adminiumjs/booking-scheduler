@@ -88,6 +88,32 @@ replies on Adminium's Texts page.
 **Eight languages:** English, German, French, Danish, Czech, Egyptian Arabic
 (right to left), and Simplified and Traditional Chinese.
 
+**Skins and the studio's look.** The booking page wears one of four built-in
+skins: **Studio** (the app's own), **Soft**, **Editorial** and **Arch**. On the
+desk, **Settings → Skin** picks one and sets the studio's colours, faces and
+corners (held so text stays readable), the order of the home page's sections,
+an announcement line and the footer's own lines and links. **Preview** shows the
+changes in a tab only the owner sees; **Make it live** shows them to guests. A
+skin package of the studio's own, uploaded and attached in **Studio → Apps**,
+can draw the header, the footer and the home page instead: its contract is
+`skin-contracts/1.1.json` (served as `skin-contract.json`), and `skins/fernlight`
+is an example. The legal band, the order buttons and the legal pages' text are
+never a skin's to draw.
+
+**Legal texts.** The legal notice, privacy notice, terms and withdrawal
+information are kept by Adminium for each install, as numbered versions written
+and published in **Studio → Legal texts**. The booking page shows the newest,
+each booking, gift card and pack keeps the version it was made under, and its
+confirmation prints that version. Today lists what the texts still need. The
+fixed legal lines (the order buttons, "Cancel a contract", the early-start
+request) come from Adminium's legal kit. Product research, not legal advice.
+
+**Landing pages and customer surfaces.** With the Landing pages add-on attached
+in Studio, every live page shows on the booking page at `/pages/<address>`,
+inside its header and footer. A customer surface (a page for signed-in
+customers, for the ones the studio invites, or one switched off) shows its own
+gate; the legal pages and "Cancel a contract" stay open on every one.
+
 ## Installing it
 
 Install Bookings from Adminium's app catalog and choose the database it should
@@ -104,13 +130,14 @@ tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
 
-## Updating to the next release
+## Updating to 0.2.4
 
-It needs Adminium 0.3.87. Your legal notice, privacy notice, terms and withdrawal information move into Adminium,
-for this studio, as numbered versions: the texts you wrote in Settings become version 1 at the update, and from then on
-you write and publish them in Studio → Legal texts. Each booking and sale keeps the version it was made under, and its
-confirmation prints it. If one server holds several copies of Bookings, update them back to back:
-[`CHANGELOG.md`](CHANGELOG.md) says what changes.
+0.2.4 needs Adminium 0.3.87 and updates a studio on 0.2.2 or 0.2.3 in place. Your legal notice, privacy notice,
+terms and withdrawal information move into Adminium, for this studio, as numbered versions: the texts you wrote in
+Settings become version 1 at the update, and from then on you write and publish them in Studio → Legal texts. Each
+booking and sale keeps the version it was made under, and its confirmation prints it. The booking page looks as it
+did (the Studio skin, every new setting empty) until you choose a skin or your own look. If one server holds several
+copies of Bookings, update them back to back: [`CHANGELOG.md`](CHANGELOG.md) says what changes.
 
 ## Updating to 0.2.3
 
@@ -170,6 +197,7 @@ keeps nothing.
 | `npm run sample` | Write the sample in `seeds/`. |
 | `npm test` | Run the unit tests. |
 | `npm run contract` | Run the contract tests against a built Adminium. |
+| `npm run visual` | Screenshot every guest state in a real browser and check it with axe (`e2e/visual/`). |
 
 The contract tests install the app on a real server and drive it as each role.
 They need a built Adminium checkout and a built add-ons checkout. SQLite always
@@ -186,9 +214,13 @@ npm run contract
 ```
 manifest.json  what Adminium installs (written from src/manifest/)
 seeds/         the Lumen Studio sample
+skin-contracts/ every released skin contract (the newest is served as skin-contract.json)
+skins/         an example skin package (Fernlight)
+e2e/visual/    the screenshot and axe run, and its Linux baselines
 src/
   manifest/    the tables and rules, pages, roles, public doors and e-mails
-  customer/    the guest's booking pages
+  customer/    the guest's booking pages, their skins and the skin start-up
+  legal/       the fixed legal lines, from Adminium's legal kit
   desk/        the studio's desk
   demo/        the in-page studio the demo runs on, and the demo card's words
   sample/      the sample's figures

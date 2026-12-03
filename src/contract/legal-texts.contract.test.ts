@@ -20,7 +20,7 @@
  *        reads the texts again and the next press buys under 3; the first sale keeps 1; a tab that showed 2 still
  *        books under 2 (the version 3 replaced, within two hours), and that booking's confirmation prints 2's texts,
  *        not 3's.
- *   B. A studio on the last release (0.2.2) with its texts written in its settings, updated in place to this build:
+ *   B. A studio on each earlier release (0.2.2, 0.2.3) with its texts written in its settings, updated in place to this build:
  *      the four texts are its version 1, the public read answers them with the studio's business, the needs read
  *      lists nothing, and the next booking is made under version 1 and keeps it.
  *
@@ -59,11 +59,14 @@ const V1 = {
 const TERMS_2 = "Our terms, version two.";
 const TERMS_3 = "Our terms, version three.";
 
-/** The last release, as it shipped (the commit `v0.2.2` names), and this build as the release that ships it. */
-const RELEASED = "0.2.2";
-const releasedManifest = () => execFileSync("git", ["-C", REPO, "show", "470d126:manifest.json"], { encoding: "utf8", maxBuffer: 16_000_000 });
-const NEXT = "0.2.3";
-const thisBuild = () => `${JSON.stringify({ ...(JSON.parse(MANIFEST_TEXT) as Row), version: NEXT }, null, 2)}\n`;
+/** The releases a studio updates from, as they shipped (the commits `v0.2.2` and `v0.2.3` name). */
+const RELEASES = [
+  { version: "0.2.2", commit: "470d126" },
+  { version: "0.2.3", commit: "297ba02" },
+] as const;
+const releasedManifest = (commit: string) => execFileSync("git", ["-C", REPO, "show", `${commit}:manifest.json`], { encoding: "utf8", maxBuffer: 16_000_000 });
+/** This build, as the release that ships it. */
+const NEXT = (JSON.parse(MANIFEST_TEXT) as { version: string }).version;
 
 /** What the public legal read answers. */
 interface PublicLegal {
@@ -75,7 +78,7 @@ interface PublicLegal {
 describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per install${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
-      const ports = PORT_BASE + index * PORTS_PER_ENGINE * 2;
+      const ports = PORT_BASE + index * PORTS_PER_ENGINE * (1 + RELEASES.length);
 
       /** Studio › Legal texts for the one install on `stand`, as the owner writes it. */
       const studio = (stand: Stand) => {
@@ -345,60 +348,62 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
         });
       });
 
-      describe(`B. a studio on ${RELEASED} with its texts in its settings, updated to this build`, () => {
-        let stand: Stand;
-        const SETTINGS_TEXTS = {
-          legal_notice: "Lumen Studio LLC, as 0.2.2 kept it.",
-          privacy: "Privacy, as 0.2.2 kept it.",
-          terms: "Terms, as 0.2.2 kept them.",
-          withdrawal_info: "Withdrawal, as 0.2.2 kept it.",
-        };
+      RELEASES.forEach(({ version: RELEASED, commit }, nth) =>
+        describe(`B. a studio on ${RELEASED} with its texts in its settings, updated to this build`, () => {
+          let stand: Stand;
+          const SETTINGS_TEXTS = {
+            legal_notice: `Lumen Studio LLC, as ${RELEASED} kept it.`,
+            privacy: `Privacy, as ${RELEASED} kept it.`,
+            terms: `Terms, as ${RELEASED} kept them.`,
+            withdrawal_info: `Withdrawal, as ${RELEASED} kept it.`,
+          };
 
-        beforeAll(async () => {
-          const released = releasedManifest();
-          expect((JSON.parse(released) as Row)["version"]).toBe(RELEASED);
-          stand = await standUp(engine as Engine, ports + PORTS_PER_ENGINE, "texts_update", { manifest: released });
-          await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], SETTINGS_TEXTS);
-          const next = appBundle({ manifest: thisBuild() });
-          expect(next.version).toBe(NEXT);
-          ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
-          const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
-          expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
-          const updated = await stand.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true });
-          expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
-          expect([updated.body.from, updated.body.to]).toEqual([RELEASED, NEXT]);
-          expect(JSON.stringify(updated.body.app.rules?.skipped ?? [])).toBe("[]");
-        }, 900_000);
+          beforeAll(async () => {
+            const released = releasedManifest(commit);
+            expect((JSON.parse(released) as Row)["version"]).toBe(RELEASED);
+            stand = await standUp(engine as Engine, ports + (1 + nth) * PORTS_PER_ENGINE, `texts_update${nth === 0 ? "" : RELEASED.replaceAll(".", "")}`, { manifest: released });
+            await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], SETTINGS_TEXTS);
+            const next = appBundle({ manifest: MANIFEST_TEXT });
+            expect(next.version).toBe(NEXT);
+            ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
+            const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
+            expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
+            const updated = await stand.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true });
+            expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
+            expect([updated.body.from, updated.body.to]).toEqual([RELEASED, NEXT]);
+            expect(JSON.stringify(updated.body.app.rules?.skipped ?? [])).toBe("[]");
+          }, 900_000);
 
-        afterAll(async () => {
-          await stand?.server.stop();
-        });
+          afterAll(async () => {
+            await stand?.server.stop();
+          });
 
-        it("copies the four settings texts into the install's version 1, once, and answers them with the studio's business", async () => {
-          const held = studio(stand);
-          expect((await held.state()).number).toBe(1);
-          expect((await held.versions()).map((v) => v.number)).toEqual([1]);
-          const read = await publicLegal(stand);
-          expect(read.version).toBe(1);
-          expect(Object.fromEntries(Object.entries(read.texts).map(([k, v]) => [k, v.body]))).toEqual(SETTINGS_TEXTS);
-          expect(read.identity).toMatchObject({ name: "Lumen Studio", email: "hello@lumenstudio.example" });
-          expect(await held.needs()).toEqual([]);
-        });
+          it("copies the four settings texts into the install's version 1, once, and answers them with the studio's business", async () => {
+            const held = studio(stand);
+            expect((await held.state()).number).toBe(1);
+            expect((await held.versions()).map((v) => v.number)).toEqual([1]);
+            const read = await publicLegal(stand);
+            expect(read.version).toBe(1);
+            expect(Object.fromEntries(Object.entries(read.texts).map(([k, v]) => [k, v.body]))).toEqual(SETTINGS_TEXTS);
+            expect(read.identity).toMatchObject({ name: "Lumen Studio", email: "hello@lumenstudio.example" });
+            expect(await held.needs()).toEqual([]);
+          });
 
-        it("takes a booking's and a sale's version from now on: the next booking keeps 1, and its confirmation prints 1's texts", async () => {
-          const served = await servedOf(stand);
-          expect(served.legal?.legalVersion).toEqual({ bookings: "legal_version", purchases: "legal_version" });
-          const door = tabOn(stand, served);
-          const services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
-          const made = await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "Upd"), retryKey("u1"));
-          const booking = await stand.row("bookings", made.row["id"]);
-          expect([String(booking["legal_version"]), yes(booking["legal_assumed"])]).toEqual([expect.stringMatching(/^lgv_/), false]);
-          const mail = await mailTo(stand, `upd.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
-          expect(mail.text).toContain(SETTINGS_TEXTS.terms);
-          expect(mail.text).toContain(SETTINGS_TEXTS.withdrawal_info);
-          expect(mail.text).toContain("The legal texts that apply are version 1.");
-        });
-      });
+          it("takes a booking's and a sale's version from now on: the next booking keeps 1, and its confirmation prints 1's texts", async () => {
+            const served = await servedOf(stand);
+            expect(served.legal?.legalVersion).toEqual({ bookings: "legal_version", purchases: "legal_version" });
+            const door = tabOn(stand, served);
+            const services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
+            const made = await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "Upd"), retryKey("u1"));
+            const booking = await stand.row("bookings", made.row["id"]);
+            expect([String(booking["legal_version"]), yes(booking["legal_assumed"])]).toEqual([expect.stringMatching(/^lgv_/), false]);
+            const mail = await mailTo(stand, `upd.texts.${engine}@lumen-guests.dev`, /booked|Booked/);
+            expect(mail.text).toContain(SETTINGS_TEXTS.terms);
+            expect(mail.text).toContain(SETTINGS_TEXTS.withdrawal_info);
+            expect(mail.text).toContain("The legal texts that apply are version 1.");
+          });
+        }),
+      );
     });
   });
 });

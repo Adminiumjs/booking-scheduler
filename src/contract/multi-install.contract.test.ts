@@ -61,9 +61,8 @@ const PORT_BASE = Number(process.env["CONTRACT_PORT_BASE"] ?? 5310) + 270;
 /** The last release, as it shipped (the commit `v0.2.2` names). */
 const RELEASED = "0.2.2";
 const releasedManifest = () => execFileSync("git", ["-C", REPO, "show", "470d126:manifest.json"], { encoding: "utf8", maxBuffer: 16_000_000 });
-/** This build, as the release that ships it: the next patch. */
-const NEXT = "0.2.3";
-const thisBuild = () => `${JSON.stringify({ ...(JSON.parse(MANIFEST_TEXT) as Row), version: NEXT }, null, 2)}\n`;
+/** This build, as the release that ships it. */
+const NEXT = (JSON.parse(MANIFEST_TEXT) as { version: string }).version;
 
 const pdt = (day: string, time: string) => new Date(`${day}T${time}:00-07:00`).toISOString();
 /** The updated studio's legal texts, published in Studio as its version 1. */
@@ -185,7 +184,7 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         }
         expect(mount.next).not.toBe(mount.last);
         // One studio takes this build; the other stays on the release.
-        const next = appBundle({ manifest: thisBuild(), built: true });
+        const next = appBundle({ manifest: MANIFEST_TEXT, built: true });
         expect(next.version).toBe(NEXT);
         ok(await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
         const plan = ok(await staff.post<{ plan: { checksum: string; installable: boolean } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: db.next })).plan;

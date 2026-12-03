@@ -1,23 +1,37 @@
 # Changelog
 
-## Unreleased
+## 0.2.4
 
-The next release keeps your legal texts **in Adminium**, for this studio, as numbered versions, and needs **Adminium
-0.3.87 or later**. Update Adminium first. If one server holds several copies of Bookings, update every copy back to
-back: until a copy is updated, its booking page keeps working as before and sends nothing new. This is not legal
-advice: have the wording read by someone who knows your country's law.
+Bookings 0.2.4 keeps your legal texts **in Adminium**, for this studio, as numbered versions, and gives your booking
+page skins, your own colours and faces, an announcement, your Landing pages and customer surfaces. It needs **Adminium
+0.3.87 or later** (0.2.3 needed 0.3.83): update Adminium first. It updates a studio on 0.2.2 or 0.2.3 in place. This
+is not legal advice: have the wording read by someone who knows your country's law.
 
-**What happens when you update**
+**Updating**
 
-- The four texts you wrote in **Settings → Legal pages** (legal notice, privacy notice, terms, withdrawal
-  information) are copied once into **Studio → Legal texts** as this studio's **version 1**. Nothing is lost: the
-  booking page keeps showing them, and if the copy fails, the update still goes through, Studio says so, and the next
-  update tries again.
-- From then on you write and publish them in **Studio → Legal texts**: write a draft, preview it, and **Publish as
+- **Update every copy of Bookings on one server back to back.** Adminium serves every copy the newest booking page it
+  holds, so a copy still on 0.2.2 or 0.2.3 is already shown this one. It keeps working as before (the Studio look, its
+  legal texts from its settings, nothing new sent with a booking or a sale), and it looks and reads as this release
+  only once it is updated too.
+- **Your legal texts move to Adminium.** The four texts you wrote in **Settings → Legal pages** (legal notice, privacy
+  notice, terms, withdrawal information) are copied once into **Studio → Legal texts** as this studio's **version 1**,
+  and leave the Settings page. Nothing is lost: the booking page keeps showing them, and if the copy fails, the update
+  still goes through, Studio says so, and the next update tries again. Read version 1 once in Studio.
+- **Adminium asks before it updates.** The studio's owner role may now write this studio's legal texts and business in
+  Studio (and no other studio's), and the booking page may show visitors your logo and your skin and its settings.
+  Allow both, or the update stops.
+- **The booking page looks as it did.** The skin stays **Studio**, every home page section shows in its usual order,
+  and every new setting (logo, colours, faces, corners, announcement, footer lines) is added empty. Nothing changes
+  for your customers until you choose it.
+- **Bookings and sales keep going.** One made before the update keeps no legal version, and its confirmation prints
+  your settings' texts as before; every one made after it keeps the version it was made under.
+
+**Your legal texts live in Adminium**
+
+- From now on you write and publish them in **Studio → Legal texts**: write a draft, preview it, and **Publish as
   version N**. A published version is locked; each booking, gift card and pack keeps the version it was made under.
   **Settings → Legal pages** on the desk opens Studio for you. The business named on the texts is the one you write in
   Studio; until you do, your studio's name, address, e-mail and phone from Settings are used.
-- The studio's owner role may now write this studio's legal texts and business in Studio, and no other studio's.
 
 **What your customers now see**
 
@@ -55,6 +69,8 @@ advice: have the wording read by someone who knows your country's law.
 
 **Your booking page's skin**
 
+- **Your logo.** Bookings' Settings in Adminium take a logo, shown in the header, the footer and the browser tab.
+  Left empty, the page shows its own mark.
 - **Settings → Skin** on the desk sets how your booking page looks. Pick a skin (**Studio**, as before; **Soft**,
   **Editorial** or **Arch**), then set its colours (accent, second accent, page background and surface, each with an
   optional dark-theme value), the faces for headings and text from the skin's own list, and the corners. A colour that
@@ -92,6 +108,20 @@ advice: have the wording read by someone who knows your country's law.
 - A sign-in link or code meant for another of your surfaces, used on this one, is refused without being used up and
   takes the customer to the right one, where the same link works.
 - The link in Adminium's sign-in e-mail now opens the booking page's sign-in.
+
+**Easier to read and to use**
+
+- Text and controls on the booking page now read at 4.5:1 (3:1 for edges): the "Today" chip, the day strip's small
+  words and full days, the team's initials, and the edges of fields, choices, times and days. Links inside running
+  text are underlined.
+- On a phone, each booking step keeps its name for a screen reader, and the legal links in a booking frame's foot sit
+  in a landmark of their own and are large enough to press.
+
+**Fixed**
+
+- **Two copies of Bookings opened on the dashboard's host no longer share** a theme, a language, a signed-in guest or
+  a booking on its way back from the pay page. At `/apps/bookings/<name>/customer/` each copy keeps its own; the bare
+  address and your own domain keep what they kept.
 
 ## 0.2.3
 
