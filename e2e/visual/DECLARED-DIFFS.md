@@ -172,3 +172,22 @@ legal-notice (390), frame-inline-foot (390 ar-EG), book-pay-studio (390 ar-EG,
 image (`--update-snapshots=all --grep` on their names). The home page at 1280
 (full page) shows the band too and stayed inside the committed tolerance.
 Then a compare run in the image with the committed tolerance: 100 passed (53 s).
+
+## 10. The built-in skins: Soft, Editorial and Arch (A3)
+
+The studio may wear a built-in skin (`src/customer/skins/`, Studio settings ›
+Skin); Studio stays the default, with its id and its name. Each new skin has
+its own reduced table (plan 84 §7.3), 35 shots, named
+`<skin>-<state>--<theme>-<width>-<lang>.png`: home, reviews and help light and
+dark at 1280 and 390, the home page in Arabic at 390, the phone menu in Arabic
+(V24), the footer and band at 1280 and 390, nine rules screens light at 1280
+and dark at 390, and "Zahlungspflichtig buchen" at 390 in German (V24). The
+demo picks the skin by its address (`?skin=<id>`, demo build only).
+
+**New: 105 shots** (3 × 35), made in the Playwright image on the PC.
+
+**Studio's states moved: none.** One app rule was added to `customer.css`
+(`.lm-root .kit-contract` keeps `--app-font-text`, since a skin's text face
+otherwise reached the contract button through `.lm-root button { inherit }`);
+under Studio the two faces are the same list. The 100 Studio shots compared in
+the same run: 205 passed.
