@@ -6,8 +6,10 @@
 #   the contract   `src/contract/`: this repo's manifest and sample installed on
 #                  a BUILT Adminium on SQLite, Postgres 16 and MySQL 8.4: every
 #                  table, every rule kept, the browser keys and the pages' own
-#                  door, the outbox, the legal duties, and the released 0.2.0
-#                  and 0.2.1 updated in place. It skips without the checkout;
+#                  door, the outbox, the legal duties, the released 0.2.0 and
+#                  0.2.1 updated in place, two studios' own skins (and the
+#                  hostile ones refused) drawn in a real Chromium, and two
+#                  studios on one server a release apart. It skips without the checkout;
 #                  here `ADMINIUM_REQUIRE_CONTRACT=1` makes a skip a failure, so
 #                  it cannot go quietly green.
 #   the builds     both hosted sides and the website's demo.
@@ -95,6 +97,14 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # The skins and two-studio contracts serve the built customer side (its
+      # skin contract and the skin kit) and draw it in a real Chromium.
+      - name: Both hosted sides
+        run: npm run build:surface
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
 
       # Pinned to the release the manifest names, so the contract proves what an operator installs.
       - name: Check out Adminium

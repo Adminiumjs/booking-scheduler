@@ -1,0 +1,9 @@
+.rv{display:flex;flex-direction:column;gap:10px;padding:18px;border-block-start:2px solid var(--accent);background-color:var(--surface);color:var(--fg)}
+.top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.who{font-weight:700}
+.st{font-size:13px;color:var(--fg-muted)}
+.body{margin:0;font-family:var(--font-heading);font-size:18px;line-height:1.45}
+.what{margin:0;font-size:13px;color:var(--fg-subtle)}
+.reply{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:var(--radius-control);background-color:var(--surface-2)}
+.rf{margin:0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-muted)}
+.rt{margin:0;font-size:14px}

@@ -20,7 +20,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { contractProblems, parseContract, screenKindOf, type PropSpec, type SkinContract } from "@adminiumjs/skin-kit";
-import { assertAdditive, contractConformance } from "@adminiumjs/skin-kit/testing";
+import { assertAdditive, checkSkin, contractConformance } from "@adminiumjs/skin-kit/testing";
 import { describe, expect, it } from "vitest";
 
 import { makeDemo } from "../../demo/adminium.ts";
@@ -136,6 +136,38 @@ describe("the guest pages' skin contract", () => {
     expect(parseContract(contract).pages).toEqual({ prefix: "/pages/" });
     // The prefix is no screen of the page's: a page's address never shadows one.
     expect(SCREENS.map((s) => kebab(s))).not.toContain("pages");
+  });
+
+  it("fits the example skin, Fernlight, and refuses what no skin may hold", () => {
+    const manifest = read("skins/fernlight/manifest.json") as { addOn: { attaches: { app: string }[]; skin: { of: { app: string; contract: string }; assets: string[] } } };
+    expect(manifest.addOn.skin.of).toEqual({ app: "bookings", contract: "1.0" });
+    expect(manifest.addOn.attaches).toEqual([{ app: "bookings" }]);
+    const fernlight = () => structuredClone(read("skins/fernlight/skin.json")) as { slots: Record<string, { c: unknown[] }> } & Record<string, unknown>;
+    const files = manifest.addOn.skin.assets;
+    expect(checkSkin(contract, fernlight(), files).problems).toEqual([]);
+    // Its faces carry their licences, and it draws the hosts and the hours the contract gives it.
+    expect(files.filter((f) => f.endsWith(".woff2")).map((f) => f.replace(/fonts\/|\.woff2/g, ""))).toEqual(["dm-serif-display", "archivo"]);
+    expect(files.filter((f) => f.startsWith("fonts/OFL-"))).toHaveLength(2);
+    const header = JSON.stringify(fernlight().slots["header"]);
+    for (const host of HOST_IDS) expect(header).toContain(`"name":"${host}"`);
+    expect(JSON.stringify(fernlight().slots["footer"])).toContain('"each":"hours"');
+    // Refused: a link out of the page's own, a host a slot may not place, a prop it is not given, a slot of the rules
+    // a skin never draws (the legal band), an input, a header without a way round the pages, another major.
+    const refused: [string, (s: ReturnType<typeof fernlight>) => void][] = [
+      ["javascript: link", (s) => s.slots["home.hero"]!.c.push({ t: "link", to: "javascript:alert(1)", text: "{name}" })],
+      ["another host's link", (s) => s.slots["home.hero"]!.c.push({ t: "link", to: "//evil.example/x", text: "{name}" })],
+      ["a host in the hero", (s) => s.slots["home.hero"]!.c.push({ t: "host", name: "book" })],
+      ["an unknown prop", (s) => s.slots["home.hero"]!.c.push({ t: "text", text: "{price}" })],
+      ["the legal band", (s) => (s.slots["legal"] = { c: [] })],
+      ["an input", (s) => s.slots["header"]!.c.push({ t: "input", name: "card" })],
+      ["no nav and no menu", (s) => (s.slots["header"] = { t: "stack", c: [{ t: "host", name: "theme" }, { t: "host", name: "account" }, { t: "host", name: "book" }] } as never)],
+      ["another major", (s) => (s["of"] = { app: "bookings", contract: "2.0" })],
+    ];
+    for (const [name, change] of refused) {
+      const skin = fernlight();
+      change(skin);
+      expect(checkSkin(contract, skin, files).ok, name).toBe(false);
+    }
   });
 
   it("is released as it is, and only adds within a major", () => {
