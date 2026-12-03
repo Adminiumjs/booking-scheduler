@@ -33,8 +33,9 @@
  * Pure: the guest pages and the desk both import it.
  */
 import { checkTarget, isShape, parseHex, sectionOrder, type OwnerTheme, type Shape } from "@adminiumjs/skin-kit";
+import type { PreviewShape } from "@adminiumjs/skin-kit/preview";
 
-import { FIXED_ROUTES } from "./skin/routes.ts";
+import { isFaceId, isSkinId } from "./skins/looks.ts";
 
 // ── the columns ─────────────────────────────────────────────────────────────
 
@@ -131,7 +132,7 @@ export const shownSections = (raw: unknown): HomeSection[] => sectionsOf(raw).fl
 // ── the announcement ────────────────────────────────────────────────────────
 
 /** The routes an owner's announcement may link to, besides an `https:` or `mailto:` address. */
-export const ANNOUNCEMENT_ROUTES = ["book", "gift-cards", "packs", "reviews", "find", "help"] as const satisfies readonly (typeof FIXED_ROUTES)[number][];
+export const ANNOUNCEMENT_ROUTES = ["book", "gift-cards", "packs", "reviews", "find", "help"] as const;
 
 /** The announcement's link as typed: a route id of the list above, or an `https:` or `mailto:` address the kit checked. */
 export function announcementTarget(raw: unknown): string | null {
@@ -214,3 +215,34 @@ export const footerLinksText = (links: readonly { network: string; url: string }
   const lines = links.filter((l) => l.url.trim() !== "").map((l) => `${l.network} ${l.url.trim()}`);
   return lines.length === 0 ? null : lines.join("\n");
 };
+
+// ── the Look preview ────────────────────────────────────────────────────────
+
+/** Plain words within a length, or empty. */
+const wordsUpTo = (max: number) => (v: string | boolean | null) => v === null || (typeof v === "string" && v.length <= max);
+
+/**
+ * What a Look preview may carry from the desk's skin pane to a guest tab it opened (the kit's handshake,
+ * `@adminiumjs/skin-kit/preview`), and each column's check: the same the page reads a saved row with, so a preview
+ * can show nothing a saved skin could not. A column that fails is left as saved.
+ */
+export const PREVIEW_SHAPE: PreviewShape = {
+  prefix: "bookings-skin-preview",
+  columns: {
+    skin: (v) => v === null || isSkinId(v),
+    ...Object.fromEntries(COLOURS.flatMap((c) => [COLOUR_COLUMNS[c].light, COLOUR_COLUMNS[c].dark]).map((column) => [column, (v: string | boolean | null) => v === null || hexOf(v) !== null])),
+    heading_face: (v) => v === null || isFaceId(v),
+    text_face: (v) => v === null || isFaceId(v),
+    shape: (v) => v === null || isShape(v),
+    home_sections: (v) => v === null || (typeof v === "string" && v.length <= MAX.sections && /^[-a-z, ]*$/.test(v)),
+    announcement_on: (v) => v === null || typeof v === "boolean",
+    announcement_text: wordsUpTo(MAX.announcementText),
+    announcement_link: (v) => v === null || (typeof v === "string" && v.length <= MAX.announcementLink && announcementTarget(v) !== null),
+    announcement_link_label: wordsUpTo(MAX.announcementLabel),
+    footer_contact: wordsUpTo(MAX.contact),
+    footer_links: wordsUpTo(MAX.linksColumn),
+  },
+};
+
+/** The columns a preview carries: the skin and the theme layer's. */
+export const PREVIEW_COLUMNS = Object.keys(PREVIEW_SHAPE.columns);

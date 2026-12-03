@@ -11,6 +11,7 @@ import { A, useApp } from "./app.tsx";
 import { applyBrand } from "./brand.ts";
 import { FrameLegal, LegalBand } from "./legal.tsx";
 import { ConfirmSheet, Icon } from "./parts.tsx";
+import { PreviewBanner } from "./preview.tsx";
 import { isRulesScreen, LumenSkin } from "./skin/kit.tsx";
 import { skinFor, useWornSkin } from "./skins/index.ts";
 import { useWornLook } from "./worn.ts";
@@ -70,6 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <ConfirmSheet />
         <div className="lm-shell">
+          {frame === null ? <PreviewBanner /> : null}
           {frame === null ? (
             <a href="#lm-main" className="lm-skip">
               {t("skipToContent")}

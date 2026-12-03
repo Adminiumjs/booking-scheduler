@@ -15,6 +15,7 @@ import { EN, loadWords, say, type Params, type T, type Word, type Words } from "
 import { webLink } from "../safeLink.ts";
 import { brandOf, type Brand } from "./brand.ts";
 import { shownTexts, type LegalIdentity, type LegalTexts } from "./legal-texts.ts";
+import { previewed, usePreview } from "./preview.tsx";
 
 export interface Service {
   id: string;
@@ -183,6 +184,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
   const [toastText, setToast] = useState<string | null>(null);
   const [liveText, setLive] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const preview = usePreview();
   const skew = useRef(rows.now.getTime() - Date.now());
   // The legal texts as last read: the rows' own at first, read again after a refusal for a version moved on.
   const [legal, setLegal] = useState<LegalTexts | null | undefined>(rows.legal);
@@ -244,7 +246,9 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
 
   const value = useMemo<AppValue>(() => {
     const t: T = (word: Word, params?: Params) => say(words, locale, word, params);
-    const studio = studioOf(legal === rows.legal ? rows : { ...rows, legal });
+    // A preview the desk opened shows its unsaved skin over the live rows, read as a saved row is (`preview.tsx`).
+    const shown = preview === null ? rows : { ...rows, settings: previewed(rows.settings, preview) };
+    const studio = studioOf(legal === shown.legal ? shown : { ...shown, legal });
     return {
       door,
       studio,
@@ -273,7 +277,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
       liveText,
       rereadLegal,
     };
-  }, [door, rows, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal]);
+  }, [door, rows, preview, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

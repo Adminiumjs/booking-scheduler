@@ -540,6 +540,40 @@ html[data-lm-closed] #root {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
+/* The owner's skin preview (`preview.tsx`): a band across the top of a tab the desk opened, never on the live pages. */
+.lm-preview {
+  background: var(--fg);
+  color: var(--bg);
+  padding-block: 10px;
+  padding-inline: 16px;
+}
+.lm-preview-in {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: var(--text-sm);
+}
+.lm-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--weight-heavy);
+}
+.lm-preview-line {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.lm-preview-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lm-root .lm-preview :focus-visible {
+  outline-color: var(--bg);
+}
 /* The studio's own footer lines (Settings › Skin): its contact lines and its pages elsewhere, drawn only once set. */
 .lm-foot-text {
   font-size: var(--text-sm);

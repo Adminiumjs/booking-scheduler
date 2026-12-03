@@ -13,6 +13,7 @@ import "./customer.css";
 import { LumenDoor, type Served, type StudioRows } from "./door.ts";
 import { servedLegalOf } from "./legal-texts.ts";
 import { FRAMED_SCREENS, LEGAL_SCREENS, mountOf, routeOf } from "./route.ts";
+import { startSkinPreview } from "./preview.tsx";
 import { frameEvents, Root } from "./Root.tsx";
 import { bootSkin } from "./skin/kit.tsx";
 import { skinOf, wearSkin } from "./skins/index.ts";
@@ -50,6 +51,15 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
     };
   } catch {
     return null;
+  }
+}
+
+/** The origin of an address (the Adminium the page talks to), or the page's own where it is none. */
+function originOf(url: string): string {
+  try {
+    return new URL(url, window.location.href).origin;
+  } catch {
+    return window.location.origin;
   }
 }
 
@@ -98,6 +108,9 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
       return;
     }
   }
+  // A tab the desk's Settings › Skin opened as its preview takes the unsaved skin from it, and only from it: the
+  // page's own origin and the Adminium's it talks to, from the served config (`preview.tsx`). Never in a frame.
+  if (framed === null) startSkinPreview([window.location.origin, originOf(served.baseUrl)]);
   // The built-in skin the studio chose, its sheet in before the first paint (a frame takes its tokens only).
   await wearSkin(skinOf(rows.settings["skin"]));
   // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
