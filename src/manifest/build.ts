@@ -19,14 +19,16 @@ import { TABLES } from "./tables.ts";
 export const VERSION = "0.2.2";
 
 /**
- * The engine release that keeps the studio's legal texts per install (`legal`, Studio › Legal texts), stamps the
- * version a new booking or purchase was made under (`legalVersion`), prints it in the confirmations
- * (`{{booking.legal.*}}`), keeps the legal lines in an edited e-mail (`mustCarry`) and holds a cancellation's receipt
- * past its daily cap (`dailyCap`). Earlier floors: 0.3.83 opens a public entry on every customer surface
- * (`everySurface`), so the legal pages and "Cancel a contract" need no sign-in on a closed or members' surface; 0.3.76
- * sends texts.
+ * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
+ * version of the legal texts it was made under (`legalVersion`) and keep its undo moves and "moved on since" checks;
+ * its public client names a moved version (`LEGAL_VERSION_MOVED`), and its skin kit keeps the contract button in the
+ * tab order and the page's own face on a rules screen. 0.3.86 keeps the studio's legal texts per install (`legal`,
+ * Studio › Legal texts), stamps the version a sale was made under, prints it in the confirmations, keeps the legal
+ * lines in an edited e-mail (`mustCarry`) and holds a cancellation's receipt past its daily cap (`dailyCap`). Earlier
+ * floors: 0.3.83 opens a public entry on every customer surface (`everySurface`), so the legal pages and "Cancel a
+ * contract" need no sign-in on a closed or members' surface; 0.3.76 sends texts.
  */
-export const MIN_ADMINIUM = "0.3.86";
+export const MIN_ADMINIUM = "0.3.87";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

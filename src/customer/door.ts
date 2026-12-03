@@ -781,8 +781,9 @@ export class LumenDoor {
     return result;
   }
 
-  async openSignInLink(token: string) {
-    const opened = await this.client.openLink(token);
+  async openSignInLink(token: string): Promise<boolean> {
+    // The client answers the surface the session is on (0.3.87); the page reads where to go from the refusal itself.
+    const opened = (await this.client.openLink(token)) !== false;
     if (opened) this.markProved();
     return opened;
   }
