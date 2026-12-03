@@ -216,7 +216,7 @@ function Team({ people, t }: SlotProps["home.team"]) {
       <div className="lm-team-grid">
         {people.map((p, i) => (
           <div key={`${String(i)}:${p.name}`} className="lm-card" style={{ display: "flex", gap: 14, padding: 18, borderRadius: "var(--radius-card)" }}>
-            <div aria-hidden="true" className="lm-avatar" style={{ "--tint": p.tint } as Record<string, string>}>
+            <div aria-hidden="true" className="lm-avatar" style={(p.tint === null ? {} : { "--tint": p.tint }) as Record<string, string>}>
               {p.initials}
             </div>
             <div style={{ minWidth: 0 }}>

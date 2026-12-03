@@ -11,8 +11,9 @@ import { A, useApp } from "./app.tsx";
 import { applyBrand } from "./brand.ts";
 import { FrameLegal, LegalBand } from "./legal.tsx";
 import { ConfirmSheet, Icon } from "./parts.tsx";
-import { isRulesScreen, LumenSkin, useLoadedSkin } from "./skin/kit.tsx";
-import { skinFor, skinOf, useWornSkin } from "./skins/index.ts";
+import { isRulesScreen, LumenSkin } from "./skin/kit.tsx";
+import { useWornSkin } from "./skins/index.ts";
+import { useWornLook } from "./worn.ts";
 import { FooterPoint, HeaderPoint } from "./skin/points.tsx";
 
 /** A frame's own small foot, a landmark of its own: the frame draws no footer, and the legal links must be found. */
@@ -37,15 +38,14 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.title = studio.name;
   }, [studio.name]);
-  // The studio's accent (held to AA) and, with the tab to itself, its logo as the tab's icon. A skin the studio wears
-  // brings its own colours, held by the kit: the accent stands aside while it is worn, so no accent's words are
-  // drawn on another accent.
-  // The built-in skin the studio chose (`skins/`), worn in a frame too, where only its tokens reach.
-  const { logo, accent, accentDark } = studio.brand;
-  const worn = skinOf(studio.brand.skin);
-  useWornSkin(worn);
-  const skinned = useLoadedSkin() !== null;
-  useEffect(() => applyBrand({ logo, accent: skinned ? null : accent, accentDark: skinned ? null : accentDark }, { tab: frame === null, look: skinFor(worn).look }), [logo, accent, accentDark, frame, skinned, worn]);
+  // The built-in skin the studio chose (`skins/`), worn in a frame too, where only its tokens reach; the studio's
+  // theme over it, every colour held to AA (`brand.ts`), over a studio's own skin package too, held to the package's
+  // colours; and, with the tab to itself, its logo as the tab's icon. A frame takes the theme's tokens and nothing else.
+  const { logo } = studio.brand;
+  const themeKey = JSON.stringify(studio.brand.theme);
+  const worn = useWornLook();
+  useWornSkin(worn.skin);
+  useEffect(() => applyBrand({ logo, theme: JSON.parse(themeKey) as typeof studio.brand.theme }, { tab: frame === null, look: worn.look, packageWorn: worn.packageWorn }), [logo, themeKey, frame, worn]);
   // A rules screen's main content keeps the page's own faces whatever a skin sets: the kit holds them under this mark.
   const main = isRulesScreen(route.screen) ? (
     <div className="lm-rules-main" data-kit-rules-main="">

@@ -19,7 +19,6 @@
  * (`Host`); the words the contract doesn't carry are the page's own (`useApp`).
  * The help page's text is Studio's, in Soft's tokens.
  */
-import type { HoldLook } from "@adminiumjs/skin-kit";
 import type { ComponentType } from "react";
 
 import { A } from "../../app.tsx";
@@ -30,14 +29,7 @@ import { Slot } from "../../skin/slot.tsx";
 import { averageOf, RatingBars } from "../../skin/studio.tsx";
 import { Lines, Logo, pathOf, SeeServices, To } from "../parts.tsx";
 
-/** Soft's colours as the owner's accent is held to them: `tokens.test.ts` holds this to `tokens.css`. */
-export const SOFT_LOOK: HoldLook = {
-  accent: { light: "#a83c62", dark: "#f4a9c3" },
-  tokens: {
-    light: { "--bg": "#fbf6f2", "--surface": "#ffffff", "--surface-2": "#fdf9f6", "--surface-3": "#f6ece6", "--fg": "#2b2131", "--fg-muted": "#584b5c", "--fg-subtle": "#66596a", "--pos": "#0a6b4c", "--warn": "#8c4a00", "--danger": "#b01e32", "--info": "#1a52cc", "--border-control": "#8e7870", "--accent-fg": "#ffffff", "--accent-2-fg": "#244a37" },
-    dark: { "--bg": "#16121a", "--surface": "#1f1a24", "--surface-2": "#26202c", "--surface-3": "#2f2836", "--fg": "#f7eff4", "--fg-muted": "#d2c4cd", "--fg-subtle": "#b8aab3", "--pos": "#3ecf8e", "--warn": "#e0a458", "--danger": "#ff6b6b", "--info": "#6ea8ff", "--border-control": "#8a7c8f", "--accent-fg": "#1d1219", "--accent-2-fg": "#b9e3c9" },
-  },
-};
+export { SOFT_LOOK } from "../looks.ts";
 
 function Header({ brand }: SlotProps["header"]) {
   return (
@@ -201,7 +193,7 @@ function Team({ people, t }: SlotProps["home.team"]) {
       <ul className="sf-team">
         {people.map((p, i) => (
           <li key={`${String(i)}:${p.name}`} className="sf-person">
-            <div aria-hidden="true" className="lm-avatar sf-portrait" style={{ "--tint": p.tint } as Record<string, string>}>
+            <div aria-hidden="true" className="lm-avatar sf-portrait" style={(p.tint === null ? {} : { "--tint": p.tint }) as Record<string, string>}>
               {p.initials}
             </div>
             <div className="sf-person-name">{p.name}</div>

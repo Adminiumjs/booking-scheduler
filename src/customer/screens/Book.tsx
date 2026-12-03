@@ -18,6 +18,7 @@ import { doorFor, dueNow, letGoLine, looksLikeEmail, nearestTimes, nextFreeDay, 
 import { NAME_MAX } from "../../limits.ts";
 import { lookAtPhone, textsPossible } from "../phone.ts";
 import { keepBooking } from "../session.ts";
+import { useTint } from "../worn.ts";
 import type { Word } from "../words/index.ts";
 
 /** The withdrawal period: a visit less than this after the booking asks for the early-start tick. */
@@ -85,6 +86,7 @@ function useStrip(serviceId: string | null, who: string | null, exclude: string 
 export default function Book({ move }: { move?: MoveTarget }) {
   const app = useApp();
   const legal = useLegal();
+  const tint = useTint();
   const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast, rereadLegal } = app;
   const today = dayOf(clock, new Date(now()).toISOString());
 
@@ -624,7 +626,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   .filter((p) => studio.doers.get(service.id)?.includes(p.id))
                   .map((p) => (
                     <button key={p.id} type="button" className="lm-pick" aria-pressed={who === p.id} onClick={() => pickWho(p.id)}>
-                      <span aria-hidden="true" className="lm-avatar" style={{ "--tint": p.tint } as Record<string, string>}>
+                      <span aria-hidden="true" className="lm-avatar" style={(tint(p.tint) === undefined ? {} : { "--tint": tint(p.tint) }) as Record<string, string>}>
                         {initials(p.name)}
                       </span>
                       <span style={{ flex: 1, minWidth: 0 }}>

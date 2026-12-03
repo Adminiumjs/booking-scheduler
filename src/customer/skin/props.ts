@@ -150,8 +150,11 @@ export interface SlotProps {
       /** The services they do ("Cut & Style · Root Color"). */
       does: string;
       initials: string;
-      /** The person's own colour, `#rrggbb`: Studio's avatar is drawn in it. */
-      tint: string;
+      /**
+       * The person's own colour, `#rrggbb`, held so the initials read at 4.5:1 in both themes (`brand.ts` `heldTint`):
+       * Studio's avatar is drawn in it. Null for the accent (a tint that is no colour, or that nothing near holds).
+       */
+      tint: string | null;
     }[];
     t: Words<"title">;
   };

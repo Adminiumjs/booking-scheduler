@@ -18,6 +18,7 @@ import { iconName } from "../parts.tsx";
 import type { Image, Link, ReviewItem, ServiceItem, SlotProps, StarCount } from "./props.ts";
 import { bookRoute, FIXED_ROUTES } from "./routes.ts";
 import { Slot } from "./slot.tsx";
+import { useTint } from "../worn.ts";
 
 const WEEK: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 /** A Monday, so a weekday's name comes from the language rather than from a list of ours. */
@@ -156,8 +157,9 @@ export function ServicesPoint() {
 
 export function TeamPoint() {
   const { studio } = useApp();
+  const tint = useTint();
   const doesOf = (id: string) => studio.services.filter((v) => studio.doers.get(v.id)?.includes(id)).map((v) => v.name).join(" · ");
-  return <Slot id="home.team" props={{ people: studio.team.map((p) => ({ name: p.name, role: p.role, does: doesOf(p.id), initials: initials(p.name), tint: p.tint })) }} />;
+  return <Slot id="home.team" props={{ people: studio.team.map((p) => ({ name: p.name, role: p.role, does: doesOf(p.id), initials: initials(p.name), tint: tint(p.tint) ?? null })) }} />;
 }
 
 export function VisitPoint({ todayKey }: { todayKey: Weekday }) {

@@ -21,7 +21,6 @@
  * hidden from a screen reader and drawn from the props alone. The help page's
  * text is Studio's, in Arch's tokens.
  */
-import type { HoldLook } from "@adminiumjs/skin-kit";
 import { useState, type ComponentType } from "react";
 
 import { A, useApp } from "../../app.tsx";
@@ -31,14 +30,7 @@ import type { SlotId, SlotProps } from "../../skin/props.ts";
 import { Slot } from "../../skin/slot.tsx";
 import { Lines, Logo, minutesOf, pathOf, SeeServices, StarRow, To } from "../parts.tsx";
 
-/** Arch's colours as the owner's accent is held to them: `tokens.test.ts` holds this to `tokens.css`. */
-export const ARCH_LOOK: HoldLook = {
-  accent: { light: "#3e5c49", dark: "#a8c6ae" },
-  tokens: {
-    light: { "--bg": "#f3ede3", "--surface": "#fbf8f2", "--surface-2": "#f7f2e9", "--surface-3": "#ebe2d3", "--fg": "#29241d", "--fg-muted": "#4f483d", "--fg-subtle": "#5c5446", "--pos": "#2c6a44", "--warn": "#954521", "--danger": "#a8302a", "--info": "#2b5a8a", "--border-control": "#857660", "--accent-fg": "#fbf8f2", "--accent-2-fg": "#2a1810" },
-    dark: { "--bg": "#191612", "--surface": "#211d18", "--surface-2": "#28231d", "--surface-3": "#322c24", "--fg": "#f3ece0", "--fg-muted": "#d0c5b3", "--fg-subtle": "#b4a891", "--pos": "#7fcf9a", "--warn": "#eba27c", "--danger": "#ff8a7a", "--info": "#8db8ea", "--border-control": "#958670", "--accent-fg": "#191612", "--accent-2-fg": "#191612" },
-  },
-};
+export { ARCH_LOOK } from "../looks.ts";
 
 function Header({ brand }: SlotProps["header"]) {
   return (
@@ -208,7 +200,7 @@ function Team({ people, t }: SlotProps["home.team"]) {
       <ul className="ar-team">
         {people.map((p, i) => (
           <li key={`${String(i)}:${p.name}`} className="ar-person">
-            <div aria-hidden="true" className="lm-avatar ar-portrait" style={{ "--tint": p.tint } as Record<string, string>}>
+            <div aria-hidden="true" className="lm-avatar ar-portrait" style={(p.tint === null ? {} : { "--tint": p.tint }) as Record<string, string>}>
               {p.initials}
             </div>
             <div className="ar-person-name">{p.name}</div>

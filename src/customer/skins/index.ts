@@ -19,37 +19,32 @@
  * rules are written for `.lm-root:not([data-embed])`, so a frame takes the
  * worn skin's tokens and nothing else (comp map CD48).
  */
-import type { HoldLook } from "@adminiumjs/skin-kit";
 import { useEffect, useLayoutEffect, type ComponentType } from "react";
 
 import { DEMO } from "../../surface.ts";
-import { STUDIO_LOOK } from "../brand.ts";
 import type { SlotId, SlotProps } from "../skin/props.ts";
-import { ARCH, ARCH_LOOK } from "./arch/index.tsx";
-import { EDITORIAL, EDITORIAL_LOOK } from "./editorial/index.tsx";
-import { SOFT, SOFT_LOOK } from "./soft/index.tsx";
+import { ARCH } from "./arch/index.tsx";
+import { EDITORIAL } from "./editorial/index.tsx";
+import { isSkinId, LOOKS, SKIN_IDS, type SkinId, type SkinLook } from "./looks.ts";
+import { SOFT } from "./soft/index.tsx";
 
-/** The skins, Studio first: the default keeps its id and its name, Bookings' own (N5). */
-export const SKIN_IDS = ["studio", "soft", "editorial", "arch"] as const;
-export type SkinId = (typeof SKIN_IDS)[number];
+export { isSkinId, SKIN_IDS, type SkinId };
 
 export interface BuiltInSkin {
   /** Its own drawing of a slot, where its layout is not Studio's. */
   drawings: { [K in SlotId]?: ComponentType<SlotProps[K]> };
   /** Its stylesheet (tokens, faces, rules), loaded while it is worn. Studio's is the page's own sheet. */
   sheet?: () => Promise<unknown>;
-  /** Its colours as the owner's accent is held to them (`brand.ts`), per theme: `skins.test.ts` holds them to its `tokens.css`. */
-  look: HoldLook;
+  /** Its colours and faces as the owner's theme is held to them (`looks.ts`, `brand.ts`): its `tokens.test.ts` holds them to its `tokens.css`. */
+  look: SkinLook;
 }
 
 const SKINS: Record<SkinId, BuiltInSkin> = {
-  studio: { drawings: {}, look: STUDIO_LOOK },
-  soft: { drawings: SOFT, sheet: () => import("./soft/soft.css"), look: SOFT_LOOK },
-  editorial: { drawings: EDITORIAL, sheet: () => import("./editorial/editorial.css"), look: EDITORIAL_LOOK },
-  arch: { drawings: ARCH, sheet: () => import("./arch/arch.css"), look: ARCH_LOOK },
+  studio: { drawings: {}, look: LOOKS.studio },
+  soft: { drawings: SOFT, sheet: () => import("./soft/soft.css"), look: LOOKS.soft },
+  editorial: { drawings: EDITORIAL, sheet: () => import("./editorial/editorial.css"), look: LOOKS.editorial },
+  arch: { drawings: ARCH, sheet: () => import("./arch/arch.css"), look: LOOKS.arch },
 };
-
-export const isSkinId = (value: unknown): value is SkinId => typeof value === "string" && (SKIN_IDS as readonly string[]).includes(value);
 
 /** The address as the page opened: the demo's start rewrites it to `/`, and its `?skin=` must outlive that. */
 const OPENED_WITH = typeof window === "undefined" ? "" : window.location.search;

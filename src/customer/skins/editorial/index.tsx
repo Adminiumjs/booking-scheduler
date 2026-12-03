@@ -18,7 +18,6 @@
  * own, and its wrapper may not sit in a list. The help page's text is Studio's,
  * in Editorial's tokens.
  */
-import type { HoldLook } from "@adminiumjs/skin-kit";
 import type { ComponentType } from "react";
 
 import { A } from "../../app.tsx";
@@ -28,14 +27,7 @@ import type { ReviewItem, SlotId, SlotProps } from "../../skin/props.ts";
 import { Slot } from "../../skin/slot.tsx";
 import { Lines, Logo, pathOf, SeeServices, StarRow, To } from "../parts.tsx";
 
-/** Editorial's colours as the owner's accent is held to them: `tokens.test.ts` holds this to `tokens.css`. */
-export const EDITORIAL_LOOK: HoldLook = {
-  accent: { light: "#8a1d14", dark: "#f2a091" },
-  tokens: {
-    light: { "--bg": "#f4f0e8", "--surface": "#fbf9f4", "--surface-2": "#f7f3ec", "--surface-3": "#ebe5d9", "--fg": "#17150f", "--fg-muted": "#47423a", "--fg-subtle": "#57513f", "--pos": "#0a6b4c", "--warn": "#8c4a00", "--danger": "#b01e32", "--info": "#1a52cc", "--border-control": "#8c8270", "--accent-fg": "#ffffff", "--accent-2-fg": "#ffffff" },
-    dark: { "--bg": "#12110e", "--surface": "#1a1915", "--surface-2": "#211f1a", "--surface-3": "#2b2822", "--fg": "#f2eee4", "--fg-muted": "#c8c1b2", "--fg-subtle": "#ada596", "--pos": "#3ecf8e", "--warn": "#e0a458", "--danger": "#ff6b6b", "--info": "#6ea8ff", "--border-control": "#8d8676", "--accent-fg": "#17150f", "--accent-2-fg": "#12110e" },
-  },
-};
+export { EDITORIAL_LOOK } from "../looks.ts";
 
 function Header({ brand }: SlotProps["header"]) {
   return (
@@ -197,7 +189,7 @@ function Team({ people, t }: SlotProps["home.team"]) {
       <ul className="ed-team">
         {people.map((p, i) => (
           <li key={`${String(i)}:${p.name}`} className="ed-person">
-            <div aria-hidden="true" className="lm-avatar ed-portrait" style={{ "--tint": p.tint } as Record<string, string>}>
+            <div aria-hidden="true" className="lm-avatar ed-portrait" style={(p.tint === null ? {} : { "--tint": p.tint }) as Record<string, string>}>
               {p.initials}
             </div>
             <div className="ed-person-name">{p.name}</div>
