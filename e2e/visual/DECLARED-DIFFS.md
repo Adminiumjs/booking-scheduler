@@ -145,3 +145,11 @@ settings (`logo`, `accent`, `accent_dark`, empty in the demo), the accent held
 to AA by the kit's `holdOwnerTheme`.
 
 **States moved: none.**
+
+## The Linux baselines remade
+
+Measured in the Playwright image on the PC with no tolerance against A0's
+baselines: 68 of 100 shots moved, exactly the union of §1, §3, §4 and §5 (the
+Mac's §1 and §3 lists, plus the menu and the frame's foot). Those 68 were made
+again (`--update-snapshots=all --grep` on their names); the other 32 are A0's.
+Then two compare runs with the committed tolerance: 100 and 100 passed.
