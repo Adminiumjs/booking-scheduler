@@ -33,6 +33,8 @@ export interface Preview {
 
 let current: Preview | null = null;
 let tab: PreviewTab | null = null;
+/** The demo's preview, in the page itself (`src/demo/desk.ts`): its own "Make it live" and "Close preview". */
+let local: { makeLive: () => Promise<boolean>; close: () => void } | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: Preview | null): void {
@@ -77,21 +79,42 @@ export function startSkinPreview(origins: readonly string[], win?: PreviewWindow
 
 /** "Make it live": the desk saves the values as its own button does, and says so. */
 export function askMakeLive(): void {
-  if (tab === null || current === null) return;
+  if (current === null) return;
+  if (local !== null) {
+    set({ ...current, state: "saving" });
+    void local.makeLive().then(
+      (ok) => current !== null && set({ ...current, state: ok ? "live" : "failed" }),
+      () => current !== null && set({ ...current, state: "failed" }),
+    );
+    return;
+  }
+  if (tab === null) return;
   set({ ...current, state: "saving" });
   tab.askLive();
 }
 
-/** Tests only: the live pages again. */
+/** "Close preview": the tab closes; in the demo, back to the desk. */
+function closePreview(): void {
+  if (local !== null) local.close();
+  else window.close();
+}
+
+/** The live pages again (the demo's "Close preview", and tests). */
 export function stopPreview(): void {
   tab?.stop();
   tab = null;
+  local = null;
   set(null);
 }
 
-/** Tests and the demo: show a preview's values as the handshake would. */
-export function showPreview(settings: Preview["settings"]): void {
-  set({ settings, state: "shown" });
+/**
+ * The demo, and tests: show a preview's values, read through the same checks as the handshake's, with the demo's own
+ * "Make it live" and "Close preview".
+ */
+export function showPreview(settings: Preview["settings"], here: { makeLive: () => Promise<boolean>; close: () => void } | null = null): void {
+  local = here;
+  const checked = Object.fromEntries(Object.entries(settings).filter(([column, value]) => PREVIEW_SHAPE.columns[column]?.(value) === true));
+  set({ settings: checked, state: "shown" });
 }
 
 /** The settings row with a preview's checked values over it: what the page reads while it is a preview. */
@@ -121,7 +144,7 @@ export function PreviewBanner() {
               {t(preview.state === "saving" ? "previewSaving" : "previewLive")}
             </button>
           )}
-          <button type="button" className="lm-btn" onClick={() => window.close()}>
+          <button type="button" className="lm-btn" onClick={closePreview}>
             {t("previewClose")}
           </button>
         </span>

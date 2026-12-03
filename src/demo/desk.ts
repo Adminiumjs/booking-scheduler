@@ -10,6 +10,9 @@
  */
 import type { BusyBlock, Clash, DayCount, DeskData, DeskDoor, DeskFacts, EmbedFacts, NewBooking, OfferLine, PaymentPanel, Person, Slot, StaffPayments } from "../desk/door.ts";
 import { ApiError, same, type Id, type Row } from "../desk/wire.ts";
+import type { PreviewValues } from "@adminiumjs/skin-kit/preview";
+import { showPreview, stopPreview } from "../customer/preview.tsx";
+import { BASE, useDemo } from "./adminium.ts";
 import { OWNER } from "./sample.ts";
 import { DemoRefusal, type LumenWorld } from "./world.ts";
 
@@ -281,6 +284,26 @@ export class DemoDesk implements DeskDoor {
 
   saveSettings(settings: Row, values: Record<string, unknown>): Promise<Row> {
     return this.save("settings", settings.id, values);
+  }
+
+  /**
+   * Settings › Skin's Preview in the demo: there is no second tab to open, so the demo's own guest side shows the
+   * unsaved skin, marked "Preview: not live", with its "Make it live" saving it here and "Close preview" back here.
+   */
+  previewHere(values: PreviewValues, makeLive: () => Promise<boolean>): void {
+    showPreview(values.settings, {
+      makeLive: async () => {
+        const ok = await makeLive();
+        useDemo.setState((s) => ({ page: s.page + 1 }));
+        return ok;
+      },
+      close: () => {
+        stopPreview();
+        useDemo.setState({ persona: "desk" });
+      },
+    });
+    useDemo.setState((s) => ({ persona: "guest", view: "site", page: s.page + 1 }));
+    window.history.replaceState(null, "", `${BASE}/`);
   }
 
   saveWithdrawal(row: Row, values: { booking_id?: Id | null; checked?: boolean; staff_note?: string | null }): Promise<Row> {

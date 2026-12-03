@@ -15,6 +15,7 @@ import { createRoot } from "react-dom/client";
 import customerCss from "../customer/customer.css?inline";
 import deskCss from "../desk/desk.css?inline";
 
+import { stopPreview } from "../customer/preview.tsx";
 import { Root } from "../customer/Root.tsx";
 import { DeskApp } from "../desk/DeskApp.tsx";
 import { DeskProvider, reload, type DeskEnv } from "../desk/env.tsx";
@@ -81,6 +82,8 @@ function GuestSide() {
 
 function DeskSide() {
   const generation = useDemo((s) => s.generation);
+  // Back at the desk, a preview of the skin (Settings › Skin) is over: the guest side is the live one again.
+  useEffect(() => stopPreview(), []);
   const env = useMemo<DeskEnv>(
     () => ({ door: demoAdminium().desk }),
     // A fresh world is a new door.
