@@ -132,7 +132,7 @@ export function LegalBand() {
   const { route } = useApp();
   const here = (screen: string) => (route.screen === screen ? { "aria-current": "page" as const } : {});
   return (
-    <nav className="lm-band" data-legal-band="" aria-label={l("bandLabel")}>
+    <nav className="lm-band" data-legal-band="" data-kit-band="" aria-label={l("bandLabel")}>
       <div className="lm-band-in">
         {BAND_LINKS.map((link) => (
           <A key={link.to} to={link.to} className="lm-band-link" {...here(link.screen)}>

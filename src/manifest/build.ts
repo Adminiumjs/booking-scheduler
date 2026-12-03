@@ -24,6 +24,12 @@ export const VERSION = "0.2.2";
  */
 export const MIN_ADMINIUM = "0.3.83";
 
+/**
+ * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
+ * own skin package written for it is served to this install's pages. Adminium reads it from 0.3.82.
+ */
+export const SKIN_CONTRACT = "1.0";
+
 /** 0.1.x kept its tables unprefixed and in another shape: it cannot be updated in place (MOD-14). */
 export const UPDATES_FROM = ">=0.2.0";
 
@@ -96,7 +102,7 @@ export function buildManifest(): Record<string, unknown> {
     capabilities: ["file-storage", "email-delivery", "realtime"],
     frontends: [
       { side: "staff", kind: "spa", entry: "index.html", env: ENV, placement: "internal", routes: STAFF_ROUTES, instances: true },
-      { side: "customer", kind: "spa", entry: "index.html", env: ENV, routes: CUSTOMER_ROUTES, instances: true, embed: EMBED },
+      { side: "customer", kind: "spa", entry: "index.html", env: ENV, routes: CUSTOMER_ROUTES, instances: true, embed: EMBED, skin: { contract: SKIN_CONTRACT } },
     ],
     addOns: ADD_ONS,
     navGroups: NAV_GROUPS,

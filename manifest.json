@@ -120,6 +120,9 @@
           "button",
           "floating"
         ]
+      },
+      "skin": {
+        "contract": "1.0"
       }
     }
   ],

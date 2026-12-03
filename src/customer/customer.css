@@ -12,7 +12,8 @@
 }
 
 .lm-root {
-  container-type: inline-size;
+  /* Named for a skin: a skin's own container queries may ask this one only (the skin contract's `container`). */
+  container: lumen / inline-size;
   min-height: 100vh;
   display: flex;
   flex-direction: column;

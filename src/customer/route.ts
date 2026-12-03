@@ -54,6 +54,12 @@ const PATHS: Record<string, Screen> = {
   "/expired": "expired",
 };
 
+/**
+ * Every screen the page's router draws (`Root.tsx`): each path's, then the one no path names. The skin contract's
+ * screens are held to this list (`skin/contract.test.ts`), not to the manifest's routes.
+ */
+export const SCREENS: readonly Screen[] = [...new Set(Object.values(PATHS)), "notFound"];
+
 export const pathOf = (screen: Screen): string => Object.entries(PATHS).find(([, s]) => s === screen)?.[0] ?? "/";
 
 /** The pages every customer surface keeps open, a closed one too: the legal pages and "Cancel a contract". */
