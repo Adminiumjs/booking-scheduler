@@ -3,7 +3,7 @@
 ## Unreleased
 
 The next release keeps your legal texts **in Adminium**, for this studio, as numbered versions, and needs **Adminium
-0.3.86 or later**. Update Adminium first. If one server holds several copies of Bookings, update every copy back to
+0.3.87 or later**. Update Adminium first. If one server holds several copies of Bookings, update every copy back to
 back: until a copy is updated, its booking page keeps working as before and sends nothing new. This is not legal
 advice: have the wording read by someone who knows your country's law.
 
@@ -29,6 +29,9 @@ advice: have the wording read by someone who knows your country's law.
   request and the leisure line read slightly differently in some languages.
 - **If you publish new texts while a customer is booking or buying**, their next press is refused once with "Our
   terms changed a moment ago", the page reads the new texts, and they press again. Nothing is booked or charged twice.
+- **The Book and pay and Buy and pay buttons** keep their place while an order is under way or can't be sent yet:
+  a keyboard or screen-reader user stays on the button, hears that it is busy or why it can't be pressed (online
+  payments paused), and a second press sends nothing.
 - **Cancel a contract** is capped at 2 a day per e-mail address, 3 an hour per visitor and 30 an hour for the studio,
   and at most 50 receipts a day are sent; one past that waits, marked **Held: today's limit reached** in E-mails and
   texts, until you let it go. The customer is answered the same either way.
@@ -45,6 +48,8 @@ advice: have the wording read by someone who knows your country's law.
 
 **For the desk**
 
+- A booking keeps the version of the legal texts it was made under through every move on the desk, undoing an
+  arrival included.
 - **Today** says what your legal texts still need, as Adminium sees them: a legal notice, a privacy notice, terms,
   withdrawal information, the business named on them, or earlier texts not copied yet. Bookings still go through.
 
