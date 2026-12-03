@@ -14,7 +14,7 @@ advice: have the wording read by someone who knows your country's law.
   booking page keeps showing them, and if the copy fails, the update still goes through, Studio says so, and the next
   update tries again.
 - From then on you write and publish them in **Studio → Legal texts**: write a draft, preview it, and **Publish as
-  version N**. A published version is locked; each gift card and pack keeps the version it was bought under.
+  version N**. A published version is locked; each booking, gift card and pack keeps the version it was made under.
   **Settings → Legal pages** on the desk opens Studio for you. The business named on the texts is the one you write in
   Studio; until you do, your studio's name, address, e-mail and phone from Settings are used.
 - The studio's owner role may now write this studio's legal texts and business in Studio, and no other studio's.
@@ -27,18 +27,17 @@ advice: have the wording read by someone who knows your country's law.
 - **The fixed legal lines** now come from Adminium's legal kit, one source for every app: the button words, "Cancel a
   contract" and its confirm button, the early-start request and the "no right of withdrawal" line. The early-start
   request and the leisure line read slightly differently in some languages.
-- **If you publish new texts while a customer is buying a gift card or a pack**, their next press is refused once with
-  "Our terms changed a moment ago", the page reads the new texts, and they press again. Nothing is charged twice.
+- **If you publish new texts while a customer is booking or buying**, their next press is refused once with "Our
+  terms changed a moment ago", the page reads the new texts, and they press again. Nothing is booked or charged twice.
 - **Cancel a contract** is capped at 2 a day per e-mail address, 3 an hour per visitor and 30 an hour for the studio,
   and at most 50 receipts a day are sent; one past that waits, marked **Held: today's limit reached** in E-mails and
   texts, until you let it go. The customer is answered the same either way.
 
 **Confirmations**
 
-- A gift card's and a pack's confirmation print the texts of the version it was bought under, never one published
-  later, with "The legal texts that apply are version N" and when the customer accepted them. A booking's
-  confirmation prints your texts as published when it is sent, and which version that is. Where Adminium holds none
-  yet, your settings' texts are printed as before.
+- A booking's, a gift card's and a pack's confirmation print the texts of the version it was made under, never one
+  published later, with "The legal texts that apply are version N" and when the customer accepted them. A booking
+  made before the update, or while nothing was published, prints your settings' texts as before.
 - The model withdrawal form names the business Adminium keeps for this studio.
 - **If you edit a confirmation e-mail** in Adminium and drop one of its legal blocks (the policy's line, the terms and
   their version, the withdrawal information or the "no right of withdrawal" line, the form, the early-start record),

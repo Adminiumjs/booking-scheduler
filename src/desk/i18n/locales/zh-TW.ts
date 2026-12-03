@@ -609,7 +609,7 @@ export const zhTW: Partial<Record<keyof typeof en, string>> = {
   "needs.terms": "您的條款是空的。在您撰寫之前，預約頁會顯示應用程式自帶的簡短條款。預約照常進行。",
   "needs.identity": "您的工作室尚未註明經營主體。在您填寫之前，法律聲明、付款頁和收據都不會註明賣方。預約照常進行。",
   "needs.import": "您先前的法律文字尚未複製到 Adminium。下次更新會再試一次，在此期間預約頁會繼續顯示它們。",
-  "legal.studioLead": "您的法律聲明、隱私聲明、條款和撤銷須知由 Adminium 為本工作室以編號版本保存在 Studio › 法律文字 中，並附有其註明的經營主體。預約頁顯示您發布的最新版本，每張禮物卡和每個套餐都保留其購買時所依據的版本。Adminium 不會為您撰寫任何法律文字，也不提供法律建議。",
+  "legal.studioLead": "您的法律聲明、隱私聲明、條款和撤銷須知由 Adminium 為本工作室以編號版本保存在 Studio › 法律文字 中，並附有其註明的經營主體。預約頁顯示您發布的最新版本，每筆預約和購買都保留其成立時所依據的版本。Adminium 不會為您撰寫任何法律文字，也不提供法律建議。",
   "legal.openStudio": "開啟法律文字",
   "needs.fill": "去填寫",
   "needs.withdrawn": "撤銷 {ref}，來自 {name}，收到於 {when}。填寫的預約編號或訂單編號：{typed}。",

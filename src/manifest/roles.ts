@@ -66,6 +66,10 @@ export const NOT_TYPED_ON_A_BOOKING = [
   "google_pressed",
   // The customer's own tick: staff never give it for them.
   "early_start",
+  // The legal texts it was made under: Adminium's, written once (the newest for a booking the desk makes).
+  "legal_version",
+  "terms_accepted_at",
+  "legal_assumed",
 ];
 
 /** What a specialist may never read of a booking: money, and how to reach the customer (§7). */

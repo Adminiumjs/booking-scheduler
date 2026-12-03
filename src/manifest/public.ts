@@ -169,8 +169,10 @@ const PUBLIC_FACE = [
 /**
  * What every door takes from the guest. `channel` is their word, a statistic only (MOD-16). `early_start` is the tick that
  * asks the studio to start inside the withdrawal period: only ever `true`, and required where Adminium says.
+ * `legal_version` is the version of the studio's legal texts the page showed (Adminium 0.3.86): sent only where the
+ * install's config says it takes one, and Adminium refuses one that is not the newest.
  */
-const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start"];
+const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start", "legal_version"];
 
 /** The box on the booking form: ticked, the person's standing "no" to review requests, with the sentence they saw (cQ10). */
 const NO_REVIEWS = {

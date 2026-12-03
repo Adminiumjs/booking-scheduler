@@ -94,21 +94,19 @@ const onlyWith = (variable: string, block: Block): Block => ({ ...block, data: {
 const onlyWithout = (variable: string, block: Block): Block => ({ ...block, data: { ...block.data, onlyWithout: variable } });
 
 /**
- * What a contract's confirmation carries below it. A sale's: the legal texts of the version it was made under
- * (Adminium 0.3.86, `{{purchase.legal.*}}`), never a text published since, which version that is and when the customer
- * accepted it. A booking's: the studio's texts as published when it is sent (`{{legal.*}}`) and which version, since a
- * booking keeps no version yet (`tables.ts`). Its terms (where those texts hold none: the studio's from its settings,
- * else the app's own short terms); the withdrawal information with the EU's model form, or for a leisure booking on a
- * set date the "no right of withdrawal" line, never both; and the record of an early start asked for. A sale always
- * carries the right. Product research, not legal advice.
+ * What a contract's confirmation carries below it, as its row was made: the legal texts of the version the booking or
+ * the sale was made under (Adminium 0.3.86, `{{booking.legal.*}}` / `{{purchase.legal.*}}`), never a text published
+ * since, and which version that is and when the customer accepted it. Its terms (where the version holds none: the
+ * studio's from its settings, else the app's own short terms); the withdrawal information with the EU's model form, or
+ * for a leisure booking on a set date the "no right of withdrawal" line, never both; and the record of an early start
+ * asked for. A sale (a pack, a gift card) always carries the right. Product research, not legal advice.
  */
 function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
   const lw = LEGAL_EMAIL_WORDS[tag];
   const lk = emailLocked(tag);
   const form = emailForm(tag);
   const row = about === "sale" ? "purchase" : "booking";
-  // The version the row was made under (a sale), or the install's texts as published now (a booking).
-  const version = about === "sale" ? "purchase.legal" : "legal";
+  const version = `${row}.legal`;
   // A sale always carries the right; a booking unless it is leisure on a set date.
   const right = (block: Block) => (about === "sale" ? block : when("booking.withdrawal_right", block));
   const accepted = lw.acceptedLine.replace("{AT}", `{{${row}.terms_accepted_at.date}}, {{${row}.terms_accepted_at.time}}`);
@@ -118,7 +116,7 @@ function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
     when(`${version}.terms`, para("terms", `{{${version}.terms}}`)),
     onlyWithout(`${version}.terms`, when("practice.terms", para("terms-own", "{{practice.terms}}"), about === "sale" ? lw.appSaleTerms : lw.appTerms)),
     when(`${version}.version`, para("terms-version", lw.versionLine.replace("{N}", `{{${version}.version}}`))),
-    ...(about === "sale" ? [when(`${row}.terms_accepted_at`, para("terms-accepted", accepted))] : []),
+    when(`${row}.terms_accepted_at`, para("terms-accepted", accepted)),
     ...(about === "booking" ? [when("booking.no_withdrawal", para("no-withdrawal", lk.noWithdrawal))] : []),
     right(subheading("withdraw-title", lw.withdrawTitle)),
     about === "sale" ? when(`${version}.withdrawal_info`, para("withdraw", `{{${version}.withdrawal_info}}`)) : onlyWith("booking.withdrawal_right", when(`${version}.withdrawal_info`, para("withdraw", `{{${version}.withdrawal_info}}`))),
@@ -142,8 +140,8 @@ const rightStays = (tag: Tag): Block => when("booking.withdrawal_right", para("r
  * and the form.
  */
 export const MUST_CARRY: Partial<Record<Kind, string[]>> = {
-  booked: ["right-stays", "terms", "terms-own", "terms-version", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"],
-  deposit_receipt: ["right-stays", "terms", "terms-own", "terms-version", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"],
+  booked: ["right-stays", "terms", "terms-own", "terms-version", "terms-accepted", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"],
+  deposit_receipt: ["right-stays", "terms", "terms-own", "terms-version", "terms-accepted", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"],
   pack_bought: ["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"],
   card_bought: ["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"],
 };

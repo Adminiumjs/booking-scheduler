@@ -327,18 +327,13 @@ const page = (ref: string, label: string): Column => ({ ref, type: "text", nulla
 const LEGAL_SETTINGS: Column[] = [page("legal_notice", "Legal notice"), page("privacy", "Privacy notice"), page("terms", "Terms"), page("withdrawal_info", "Withdrawal information")];
 
 /**
- * The legal texts a sale (a gift card, a pack) was made under (Adminium 0.3.86, `legalVersion`): the version the page
- * showed, kept as Adminium's id of it and written once, only the install's newest (or the one it replaced within two
- * hours); when the customer accepted it, stamped by Adminium; and whether the page sent none (an install's page from
- * before), so the newest was taken for it. Staff, rules and imports take the newest, with no acceptance time. Its
- * confirmation prints that version's texts (`{{purchase.legal.*}}`), never a text published since.
- *
- * NOT ON A BOOKING YET. On Adminium 0.3.86 a table with this rule runs Adminium's own check before every change of a
- * row, and that check drops the state the desk says it saw (`from`): a booking's undo moves (arrived, done or no-show
- * back) need that state and are refused, and every other move loses its "moved on since" guard. Until Adminium keeps
- * the state through its check, a booking keeps no version; its confirmation prints the studio's texts as published
- * when it is sent, and which version that is. The page already sends a version wherever an install's config says a
- * table takes one (`legal-texts.ts`), so a later release adds the rule here and nothing else.
+ * The legal texts a booking or a purchase was made under (Adminium 0.3.86, `legalVersion`; on a booking from 0.3.87,
+ * which keeps the state the desk saw through the rule's check, so its undo moves and "moved on since" checks hold): the
+ * version the page showed,
+ * kept as Adminium's id of it and written once, only the install's newest (or the one it replaced within two hours);
+ * when the customer accepted it, stamped by Adminium; and whether the page sent none (an install's page from before),
+ * so the newest was taken for it. Staff, rules and imports take the newest, with no acceptance time. The confirmations
+ * print that version's texts (`{{booking.legal.*}}`, `{{purchase.legal.*}}`), never a text published since.
  */
 export const LEGAL_VERSION_COLUMNS = ["legal_version", "terms_accepted_at", "legal_assumed"] as const;
 const legalVersion = (): Column[] => [
@@ -371,6 +366,7 @@ const within14 = (from: string, to: string) => ({ lt: [{ coalesce: [{ hoursBetwe
  *   - for the desk: a deposit kept for a late cancel inside the 14 days, not leisure, is likely owed back.
  */
 const BOOKING_LEGAL: Column[] = [
+  ...legalVersion(),
   { ref: "leisure", type: "bool", nullable: true, label: l("Leisure on a set date"), rules: frozen("service_id", "leisure") },
   // Only ever ticked: the doors take `true` and nothing else. Required where Adminium says (`early_start_needed`): a write
   // without it is refused on this column, so the page says so on the tick.

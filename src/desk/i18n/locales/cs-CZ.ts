@@ -609,7 +609,7 @@ export const cs: Partial<Record<keyof typeof en, string>> = {
   "needs.terms": "Vaše podmínky jsou prázdné. Dokud nenapíšete své, rezervační stránka ukazuje krátké podmínky aplikace. Rezervace dál probíhají.",
   "needs.identity": "Vaše studio zatím neuvádí žádnou firmu. Právní informace, platební stránka a účtenky neuvádějí prodejce, dokud ji nevyplníte. Rezervace dál probíhají.",
   "needs.import": "Vaše dřívější právní texty ještě nejsou zkopírované do Adminia. Příští aktualizace to zkusí znovu a rezervační stránka je mezitím ukazuje.",
-  "legal.studioLead": "Vaše právní informace, zásady ochrany osobních údajů, podmínky a poučení o odstoupení od smlouvy uchovává Adminium pro toto studio jako číslované verze ve Studio › Právní texty, spolu s firmou, kterou uvádějí. Rezervační stránka ukazuje nejnovější verzi, kterou zveřejníte, a každá dárková karta a každý balíček si ponechá verzi, podle které byly koupeny. Adminium za vás nepíše žádné právní texty a neposkytuje právní rady.",
+  "legal.studioLead": "Vaše právní informace, zásady ochrany osobních údajů, podmínky a poučení o odstoupení od smlouvy uchovává Adminium pro toto studio jako číslované verze ve Studio › Právní texty, spolu s firmou, kterou uvádějí. Rezervační stránka ukazuje nejnovější verzi, kterou zveřejníte, a každá rezervace a každý nákup si ponechá verzi, podle které vznikly. Adminium za vás nepíše žádné právní texty a neposkytuje právní rady.",
   "legal.openStudio": "Otevřít Právní texty",
   "needs.fill": "Vyplnit",
   "needs.withdrawn": "Odstoupení {ref} od {name}, přijato {when}. Napsané číslo rezervace nebo objednávky: {typed}.",

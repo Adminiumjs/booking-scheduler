@@ -609,7 +609,7 @@ export const da: Partial<Record<keyof typeof en, string>> = {
   "needs.terms": "Dine vilkår er tomme. Din bookingside viser appens egne korte vilkår, indtil du skriver dine. Bookinger går stadig igennem.",
   "needs.identity": "Dit studie nævner endnu ingen virksomhed. Dine virksomhedsoplysninger, betalingssiden og kvitteringer nævner ingen sælger, før du udfylder den. Bookinger går stadig igennem.",
   "needs.import": "Dine tidligere juridiske tekster er ikke kopieret ind i Adminium endnu. Næste opdatering prøver igen, og din bookingside viser dem imens.",
-  "legal.studioLead": "Dine virksomhedsoplysninger, privatlivspolitik, vilkår og oplysninger om fortrydelsesret opbevares af Adminium for dette studie, som nummererede versioner, under Studio › Juridiske tekster, med den virksomhed, de nævner. Din bookingside viser den nyeste version, du offentliggør, og hvert gavekort og klippekort beholder den version, det blev købt under. Adminium skriver ingen juridisk tekst for dig og giver ingen juridisk rådgivning.",
+  "legal.studioLead": "Dine virksomhedsoplysninger, privatlivspolitik, vilkår og oplysninger om fortrydelsesret opbevares af Adminium for dette studie, som nummererede versioner, under Studio › Juridiske tekster, med den virksomhed, de nævner. Din bookingside viser den nyeste version, du offentliggør, og hver booking og hvert køb beholder den version, de blev lavet under. Adminium skriver ingen juridisk tekst for dig og giver ingen juridisk rådgivning.",
   "legal.openStudio": "Åbn Juridiske tekster",
   "needs.fill": "Udfyld dem",
   "needs.withdrawn": "Fortrydelse {ref} fra {name}, modtaget {when}. Skrevet booking- eller ordrenummer: {typed}.",

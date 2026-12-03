@@ -612,7 +612,7 @@ export const en = {
   "needs.terms": "Your terms are empty. Your booking page shows the app's own short terms until you write yours. Bookings still go through.",
   "needs.identity": "Your studio names no business yet. Your legal notice, pay page and receipts name no seller until you fill it in. Bookings still go through.",
   "needs.import": "Your earlier legal texts aren't copied into Adminium yet. The next update tries again, and your booking page shows them meanwhile.",
-  "legal.studioLead": "Your legal notice, privacy notice, terms and withdrawal information are kept by Adminium for this studio, as numbered versions, in Studio › Legal texts, with the business named on them. Your booking page shows the newest version you publish, and each gift card and pack keeps the version it was bought under. Adminium writes no legal text for you and gives no legal advice.",
+  "legal.studioLead": "Your legal notice, privacy notice, terms and withdrawal information are kept by Adminium for this studio, as numbered versions, in Studio › Legal texts, with the business named on them. Your booking page shows the newest version you publish, and each booking and sale keeps the version it was made under. Adminium writes no legal text for you and gives no legal advice.",
   "legal.openStudio": "Open Legal texts",
   "needs.fill": "Fill it in",
   "needs.withdrawn": "Cancellation {ref} from {name}, received {when}. Booking or order number typed: {typed}.",
