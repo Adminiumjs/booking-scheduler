@@ -159,7 +159,15 @@ export interface DeskData {
   clashes: Clash[] | null;
   /** Minutes of the last hour in which online booking was refused at its limit; null when the server cannot say. */
   capReached: number | null;
+  /**
+   * What this studio's legal texts still need, as Adminium keeps them (0.3.86, `GET /api/v1/legal/needs`, answered to
+   * whoever may write them): absent where the desk reads them from the studio's own settings (the demo, a test).
+   */
+  legalNeeds?: LegalNeed[];
 }
+
+/** One thing the studio's legal texts still need: a text, the business named on them, or the earlier texts copied in. */
+export type LegalNeed = "legalNotice" | "privacy" | "terms" | "withdrawal" | "identity" | "import";
 
 /** The desk's facts that are not rows. */
 export interface DeskFacts {

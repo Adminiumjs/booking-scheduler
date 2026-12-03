@@ -475,7 +475,34 @@ const LEGAL_TEXTS: { column: string; word: DeskKey; hint: DeskKey }[] = [
   { column: "withdrawal_info", word: "legal.withdrawal", hint: "legal.withdrawalHint" },
 ];
 
+/** Where Adminium keeps the studio's legal texts and its business (0.3.86): Studio, on the same server as the desk. */
+export const STUDIO_LEGAL = "/studio/legal";
+
+/**
+ * The legal pages' tab. On Adminium (0.3.86, the desk read its needs) the texts are kept there, per install, as
+ * numbered versions in Studio › Legal texts, with the business named on them; the four texts 0.2.2 kept here became
+ * version 1 at the update, so the tab says where they are now and opens Studio. Where the desk keeps the studio's own
+ * settings (the demo), it writes them here as before.
+ */
 function LegalTab({ settings }: { settings: Row }) {
+  const t = useDeskT();
+  const data = useData();
+  if (data.legalNeeds !== undefined) {
+    return (
+      <section className="lm-card lm-pad lm-stack-col" data-legal-studio="">
+        <p className="lm-hint">{t("legal.studioLead")}</p>
+        <div>
+          <a className="lm-btn" href={STUDIO_LEGAL} target="_blank" rel="noopener">
+            {t("legal.openStudio")}
+          </a>
+        </div>
+      </section>
+    );
+  }
+  return <LegalSettingsTexts settings={settings} />;
+}
+
+function LegalSettingsTexts({ settings }: { settings: Row }) {
   const t = useDeskT();
   const { busy, run } = useRun();
   const columns = useMemo(() => LEGAL_TEXTS.map((x) => x.column), []);

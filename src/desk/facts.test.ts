@@ -263,3 +263,20 @@ describe("the calendar", () => {
     expect(whyRefused(data, moving, team, "2026-09-15", 14 * 60, NOW, ZONE, busy)).toMatchObject({ why: "busy" });
   });
 });
+
+describe("the legal texts' needs on Today (Adminium 0.3.86)", () => {
+  const legal = (data: DeskData, who: Person) => needsOf(data, who, NOW, ZONE, {}).flatMap((n) => (n.kind === "legal" ? [n.gap] : []));
+
+  it("are Adminium's own where it answered: each needed text, the business, the earlier texts; never the settings' guess", () => {
+    const data = empty({ settings: { id: 1, legal_notice: null, withdrawal_info: null }, legalNeeds: ["privacy", "terms", "identity", "import"] });
+    expect(legal(data, OWNER)).toEqual(["privacy", "terms", "identity", "import"]);
+    // Adminium answers a person who may not write the texts nothing: nothing to say.
+    expect(legal(empty({ legalNeeds: [] }), OWNER)).toEqual([]);
+  });
+
+  it("are read from the studio's own settings only where Adminium answered none (the demo), for whoever writes them", () => {
+    const data = empty({ settings: { id: 1, legal_notice: "", withdrawal_info: "We refund within 14 days." } });
+    expect(legal(data, OWNER)).toEqual(["legalNotice"]);
+    expect(legal(data, DESK)).toEqual([]);
+  });
+});
