@@ -1,0 +1,151 @@
+/*
+ * ARCH: BOOKINGS' OWN SKIN'S TOKENS. A calm studio: sand grounds, a sage
+ * accent with a terracotta second one, arches for pictures, pills only for a
+ * time and the Book action, no shadows but one long one under the hero's
+ * arch. Instrument Serif for display and headings (its one weight, with the
+ * italic for the one word set apart), Figtree for text, Readex Pro for Arabic.
+ * No other app wears these faces. The values are the comp's (`Lumen Studio
+ * Looks`, its Tokens screen and its `[data-skin=arch]` block), measured AA in
+ * both themes (`tokens.test.ts`). Figures stay in the app's own mono face
+ * (`--app-font-mono`).
+ *
+ * Scoped to the skin, loaded only while it is worn (`arch.css` imports this),
+ * the same shape as Soft's and Editorial's: light on the skin's root, dark
+ * twice (the device's preference, and the guest's own choice), each dark block
+ * one step more specific than the light one. The accent pair is
+ * `--accent-light` / `--accent-dark`, as the page's own: an owner's own accent
+ * (`brand.ts`, on `:root:root`, in a sheet adopted after every other) still
+ * wins over the skin's.
+ */
+
+:root[data-skin="arch"] {
+  color-scheme: light;
+
+  /* Sage, and its dark partner. */
+  --accent-light: #3e5c49;
+  --accent-dark: #a8c6ae;
+
+  --bg: #f3ede3;
+  --surface: #fbf8f2;
+  --surface-2: #f7f2e9;
+  --surface-3: #ebe2d3;
+  --border: #e0d6c5;
+  --border-strong: #cbbca4;
+  --border-control: #857660;
+  --fg: #29241d;
+  --fg-muted: #4f483d;
+  --fg-subtle: #5c5446;
+  --accent-fg: #fbf8f2;
+  /* Terracotta: the second accent, a fill with dark words on it. */
+  --accent-2: #d0835f;
+  --accent-2-fg: #2a1810;
+
+  --pos: #2c6a44;
+  --warn: #954521;
+  --danger: #a8302a;
+  --info: #2b5a8a;
+  --pos-soft: color-mix(in srgb, var(--pos) 12%, var(--surface));
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
+
+  /* No shadows but the one long one under the hero's arch, in a warm brown. */
+  --shadow-color: rgba(74, 56, 32, 0.22);
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: 0 40px 80px -40px var(--shadow-color);
+  --lm-shadow-launcher: 0 2px 8px var(--shadow-color);
+
+  --scrim-photo: rgba(25, 22, 18, 0.62);
+  --scrim-fg: #ffffff;
+  /* Behind a sheet or the phone menu: the ink, warm. */
+  --lm-scrim: rgba(41, 36, 29, 0.5);
+  /*
+   * How much of a team member's own tint their initials take, over --fg: on
+   * the sand, Studio's 60% reads a warm tint (#c08a6a) at 4.44:1; 50% reads
+   * every sample tint at 4.5:1 or more. Dark keeps Studio's 72%.
+   */
+  --lm-ink-share: 50%;
+
+  /* A card 20, a control 12, a chip 8; the pill only for a time and the Book action (`arch.css`). */
+  --radius-card: 20px;
+  --radius-control: 12px;
+  --radius-chip: 8px;
+  --radius-pill: 999px;
+
+  /* Latin in the skin's own faces; an Arabic letter falls through to Readex Pro, served for Arabic only. */
+  --font-display: "Instrument Serif", "Readex Pro", Georgia, serif;
+  --font-heading: "Instrument Serif", "Readex Pro", Georgia, serif;
+  --font-text: "Figtree", "Readex Pro", system-ui, sans-serif;
+  /* The home page's name: 46 px on a phone to 92 px wide, as the comp draws it. */
+  --lm-hero-min: 46px;
+  --lm-hero-max: 92px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="arch"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #191612;
+    --surface: #211d18;
+    --surface-2: #28231d;
+    --surface-3: #322c24;
+    --border: #3c352c;
+    --border-strong: #54493b;
+    --border-control: #958670;
+    --fg: #f3ece0;
+    --fg-muted: #d0c5b3;
+    --fg-subtle: #b4a891;
+    --accent-fg: #191612;
+    --accent-2: #e09a78;
+    --accent-2-fg: #191612;
+    --pos: #7fcf9a;
+    --warn: #eba27c;
+    --danger: #ff8a7a;
+    --info: #8db8ea;
+    --pos-soft: color-mix(in srgb, var(--pos) 14%, var(--surface));
+    --warn-soft: color-mix(in srgb, var(--warn) 14%, var(--surface));
+    --danger-soft: color-mix(in srgb, var(--danger) 14%, var(--surface));
+    --info-soft: color-mix(in srgb, var(--info) 14%, var(--surface));
+    --shadow-color: rgba(0, 0, 0, 0.6);
+    --shadow: none;
+    --shadow-md: none;
+    --shadow-lg: 0 40px 80px -40px var(--shadow-color);
+    --lm-shadow-launcher: 0 2px 8px var(--shadow-color);
+    --scrim-photo: rgba(10, 8, 6, 0.62);
+    --lm-scrim: rgba(10, 8, 6, 0.6);
+    --lm-ink-share: 72%;
+  }
+}
+
+:root[data-skin="arch"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #191612;
+  --surface: #211d18;
+  --surface-2: #28231d;
+  --surface-3: #322c24;
+  --border: #3c352c;
+  --border-strong: #54493b;
+  --border-control: #958670;
+  --fg: #f3ece0;
+  --fg-muted: #d0c5b3;
+  --fg-subtle: #b4a891;
+  --accent-fg: #191612;
+  --accent-2: #e09a78;
+  --accent-2-fg: #191612;
+  --pos: #7fcf9a;
+  --warn: #eba27c;
+  --danger: #ff8a7a;
+  --info: #8db8ea;
+  --pos-soft: color-mix(in srgb, var(--pos) 14%, var(--surface));
+  --warn-soft: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 14%, var(--surface));
+  --shadow-color: rgba(0, 0, 0, 0.6);
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: 0 40px 80px -40px var(--shadow-color);
+  --lm-shadow-launcher: 0 2px 8px var(--shadow-color);
+  --scrim-photo: rgba(10, 8, 6, 0.62);
+  --lm-scrim: rgba(10, 8, 6, 0.6);
+  --lm-ink-share: 72%;
+}

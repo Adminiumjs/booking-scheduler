@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "جارٍ التحميل",
   tryAgain: "حاول مرة أخرى",
   somethingWrong: "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
+  termsMoved: "تغيّرت شروطنا للتو. يُرجى قراءتها مجددًا عبر الروابط أعلى الزر، ثم الضغط عليه مرة أخرى.",
   offline: "لا نستطيع الوصول إلى الاستوديو الآن. تحقق من اتصالك ثم حاول مرة أخرى.",
 
   // the booking page
@@ -57,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "سياسة الإلغاء",
   reviewsTitle: "التقييمات",
   readAll: "قراءة كل التقييمات",
+  prevReview: "التقييم السابق",
+  nextReview: "التقييم التالي",
   fromReviews: "من {n} تقييم|من تقييم واحد ({n})|من تقييمين ({n})|من {n} تقييمات|من {n} تقييمًا|من {n} تقييم",
   starsOf: "{n} من 5",
   googleBoxTitle: "التقييمات على Google",
@@ -412,6 +415,27 @@ export const WORDS: Words = {
   nfCta: "الانتقال إلى صفحة الحجز",
   exTitle: "انتهت صلاحية هذا الرابط — ابحث عن حجزك",
   exSub: "حجزك ما زال موجودًا. ابحث عنه برمز الحجز وبريدك الإلكتروني.",
+
+  // the announcement, and the skin's preview
+  annLabel: "إعلان",
+  previewBadge: "معاينة: غير منشورة",
+  previewLine: "مظهرك غير المحفوظ، في هذه النافذة فقط. يرى الضيوف المظهر المنشور.",
+  previewLive: "انشره الآن",
+  previewSaving: "جارٍ النشر…",
+  previewSaved: "تم النشر. يراه الضيوف الآن.",
+  previewFailed: "تعذّر النشر. حاول مرة أخرى من مكتب الاستقبال.",
+  previewClose: "إغلاق المعاينة",
+
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "صفحات الحجز هذه مغلقة",
+  gateClosedSub: "أوقفها الاستوديو مؤقتًا. تبقى صفحاته القانونية مفتوحة، ولا يزال بإمكانك إلغاء عقد.",
+  gateClosedAloneSub: "أوقفها الاستوديو مؤقتًا. يُرجى المحاولة لاحقًا، أو مراسلة الاستوديو بالبريد الإلكتروني.",
+  gateSignInTitle: "سجّل الدخول للحجز",
+  gateSignInSub: "صفحات الحجز هذه مخصّصة لعملاء الاستوديو المسجّلين. سجّل الدخول ببريدك الإلكتروني للمتابعة.",
+  gateMemberTitle: "اطلب من الاستوديو أن يدعوك",
+  gateMemberSub: "صفحات الحجز هذه مفتوحة للعملاء الذين دعاهم الاستوديو، والعنوان الذي سجّلت الدخول به ليس منهم بعد.",
+  gateWrite: "راسل الاستوديو",
+  gateOther: "سجّل الدخول بعنوان آخر",
 
   // in a frame
   frameSignIn: "تسجيل الدخول",

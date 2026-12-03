@@ -1,0 +1,161 @@
+/*
+ * THE CUSTOMER PAGES' TOKENS: the shared set every Adminium app's skins use,
+ * with Studio's values (Studio is Bookings' own look; its values are today's).
+ *
+ * `src/styles/tokens.css` is the product's canonical mirror and the desk's too,
+ * so nothing there changes for the guest's pages: this file sets, for the
+ * customer side only, what the canonical set leaves out or Studio draws
+ * differently. A skin sets the colours, the shadow colour, the radii, the faces
+ * and the photo scrim; the type scale, the weights, the app's own faces and the
+ * `--lm-*` names stay the app's (a skin's CSS can't reach them).
+ *
+ * `tokens.test.ts` measures every AA pair a skin is held to, in both themes, on
+ * these values; `sheets.test.ts` holds `customer.css` and the inline styles of
+ * the customer screens to these names.
+ *
+ * The dark values are written twice, for the device's preference and for the
+ * guest's own choice, as `src/styles/tokens.css` does; `tokens.test.ts` holds
+ * the two the same.
+ */
+
+:root {
+  /* Studio's teal, darker than the canonical #0d9488: white on it reads 5.9:1, and it reads 5.2:1 or more as words on every ground. */
+  --accent-light: #007167;
+  --accent-dark: #49bbae;
+
+  /*
+   * pos, warn and danger are 3% darker than the canonical set (#0b7d59,
+   * #a95800, #cf273c): on the kit's derived chip (the tone at 12% over
+   * --surface) those read 4.35, 4.37 and 4.34:1, under AA. The same values as
+   * Maker Shop's Workshop.
+   */
+  --pos: #0b7956;
+  --warn: #a45500;
+  --danger: #c8263a;
+
+  /* A control's own edge (a field, a radio's ring, a time, a day, a chip): 3:1 or more on every ground. */
+  --border-control: #84848f;
+  /* A second accent, drawn by nothing in Studio: a skin's. */
+  --accent-2: #0f766e;
+  --accent-2-fg: #ffffff;
+  /* Words over a photo: white on this scrim, over a white photo, is 5.3:1. Studio draws no photo. */
+  --scrim-photo: rgba(10, 10, 15, 0.6);
+  --scrim-fg: #ffffff;
+
+  /*
+   * Elevation, on one shadow colour at its strongest (.6, the most a skin may
+   * set): the canonical shadow colour. Each shadow is that colour mixed
+   * toward transparent (premultiplied, so the hue stays) to the alpha Studio
+   * always drew it at: a card .05, the frame's launcher .25, the toast .32, a
+   * sheet .35 (the last three were a shade bluer-black, rgb 10 10 20, before;
+   * `DECLARED-DIFFS.md` §1). Theme-independent, as they always were.
+   */
+  --shadow-color: rgba(20, 20, 35, 0.6);
+  --shadow: 0 1px 3px color-mix(in srgb, var(--shadow-color) 8.33%, transparent);
+  --shadow-md: 0 12px 34px color-mix(in srgb, var(--shadow-color) 53.33%, transparent);
+  --shadow-lg: 0 24px 60px color-mix(in srgb, var(--shadow-color) 58.33%, transparent);
+  --lm-shadow-launcher: 0 2px 8px color-mix(in srgb, var(--shadow-color) 41.67%, transparent);
+
+  /*
+   * Radii: a card or panel, a control (a button, a field), a chip, a pill.
+   * Studio draws many corners near each step; the sheets write each as its
+   * step and an offset (`calc(var(--radius-card) + 4px)`), so no corner moved
+   * and every one follows the step a skin sets.
+   */
+  --radius-card: 18px;
+  --radius-control: 11px;
+  --radius-chip: 8px;
+  --radius-pill: 999px;
+
+  /* Type sizes, small to large; half-pixel sizes are a step and an offset in the sheets. */
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 15px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 26px;
+  --text-4xl: 34px;
+  /* The home page's studio name: from 38px on a phone to 62px wide. */
+  --lm-hero-min: 38px;
+  --lm-hero-max: 62px;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+
+  /*
+   * Faces. The app's own two name only the families the app serves
+   * (`base.css`: Manrope, JetBrains Mono), the Arabic faces a device may
+   * have, then generic keywords: figures (prices, totals, times, codes) and
+   * the contract button always draw in these, whatever a skin sets.
+   */
+  --app-font-text: "Manrope", "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  --app-font-mono: "JetBrains Mono", monospace;
+  --font-display: var(--app-font-text);
+  --font-heading: var(--app-font-text);
+  --font-text: var(--app-font-text);
+  --font-mono: var(--app-font-mono);
+
+  /* The contract button (the kit's `ContractButton`): Studio's primary button, in colours no skin token reaches. */
+  --app-contract-bg: var(--accent);
+  --app-contract-fg: var(--accent-fg);
+  --app-contract-edge: transparent;
+  --app-contract-ring: var(--accent);
+  --app-contract-radius: var(--radius-control);
+
+  /*
+   * Studio's own named colours: what the sheets typed as literals before.
+   * Not skin tokens; a skin's CSS can't reach them.
+   */
+  /* The stars' fill: a graphic beside its number, 3:1 or more on white. */
+  --lm-star: #b97900;
+  /* Words on --danger (the danger button). */
+  --lm-on-danger: #ffffff;
+  /* The sticky header's glass, and a line in the accent. */
+  --surface-header: color-mix(in srgb, var(--surface) 82%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 35%, transparent);
+  /* Behind a sheet or the phone menu. */
+  --lm-scrim: rgba(10, 10, 15, 0.5);
+  /*
+   * How much of a team member's own tint their initials take, over --fg: the
+   * most that still reads at 4.5:1 on the avatar's ground (the tint at 18%
+   * over --surface) for Studio's tints. 72% read 4.03:1 to 4.72:1 in light;
+   * dark keeps 72% (5.78:1 or more).
+   */
+  --lm-ink-share: 60%;
+  /* A switch's knob, on the accent (on) or the strong border (off). */
+  --lm-knob: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --border-control: #7a7a86;
+    --accent-2: #5eead4;
+    --accent-2-fg: #0f0f14;
+    --shadow-color: rgba(20, 20, 35, 0.6);
+    --shadow: 0 1px 3px color-mix(in srgb, var(--shadow-color) 8.33%, transparent);
+    --shadow-md: 0 12px 34px color-mix(in srgb, var(--shadow-color) 53.33%, transparent);
+    --shadow-lg: 0 24px 60px color-mix(in srgb, var(--shadow-color) 58.33%, transparent);
+    --lm-star: #f5b942;
+    --lm-on-danger: #1a0b0d;
+    --lm-ink-share: 72%;
+  }
+}
+
+:root[data-theme="dark"] {
+  --border-control: #7a7a86;
+  --accent-2: #5eead4;
+  --accent-2-fg: #0f0f14;
+  --shadow-color: rgba(20, 20, 35, 0.6);
+  --shadow: 0 1px 3px color-mix(in srgb, var(--shadow-color) 8.33%, transparent);
+  --shadow-md: 0 12px 34px color-mix(in srgb, var(--shadow-color) 53.33%, transparent);
+  --shadow-lg: 0 24px 60px color-mix(in srgb, var(--shadow-color) 58.33%, transparent);
+  --lm-star: #f5b942;
+  --lm-on-danger: #1a0b0d;
+  --lm-ink-share: 72%;
+}

@@ -19,6 +19,7 @@ import type {
   CalendarAccount,
   CalendarSyncState,
   Clash,
+  LegalNeed,
   DayCount,
   DeskData,
   DeskDoor,
@@ -293,8 +294,15 @@ export class AdminiumDesk implements DeskDoor {
           throw error;
         }),
       ]);
-      const [reviews, offers, calendars, clashes, capReached] = await Promise.all([this.keep("reviews", () => this.reviews()), this.keep("offers", () => this.offers(customers)), this.keep("calendars", () => this.calendars(team)), this.clashes(), this.capReached()]);
-      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached };
+      const [reviews, offers, calendars, clashes, capReached, legalNeeds] = await Promise.all([
+        this.keep("reviews", () => this.reviews()),
+        this.keep("offers", () => this.offers(customers)),
+        this.keep("calendars", () => this.calendars(team)),
+        this.clashes(),
+        this.capReached(),
+        this.legalNeeds(),
+      ]);
+      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached, legalNeeds };
     });
   }
 
@@ -372,6 +380,31 @@ export class AdminiumDesk implements DeskDoor {
     } catch (error) {
       if (absent(error)) return null;
       throw error;
+    }
+  }
+
+  /**
+   * What this studio's legal texts still need, as Adminium tells whoever may write them (0.3.86, the owner's
+   * `legal:@:edit`): a needed text that is empty, no business named, earlier texts not copied in yet. One line each on
+   * Today, never a pause. Nothing for anyone else (Adminium answers them no install), or when it does not answer: the
+   * desk then warns of nothing rather than of texts it cannot see.
+   */
+  private async legalNeeds(): Promise<LegalNeed[]> {
+    try {
+      type Needs = { data: { installs: { scope: string; key: string; missing: string[]; identityMissing: boolean; importFailed?: boolean }[] } };
+      const reply = await this.t.get<Needs>("/api/v1/legal/needs");
+      const mine = reply.data.installs.filter((one) => one.key === APP_KEY && (this.cfg.installId === null || one.scope === this.cfg.installId));
+      const KIND: Record<string, LegalNeed> = { legal_notice: "legalNotice", privacy: "privacy", terms: "terms", withdrawal_info: "withdrawal" };
+      const needs = new Set<LegalNeed>();
+      for (const one of mine) {
+        for (const kind of one.missing) if (KIND[kind] !== undefined) needs.add(KIND[kind]);
+        if (one.identityMissing) needs.add("identity");
+        if (one.importFailed === true) needs.add("import");
+      }
+      return (["legalNotice", "privacy", "terms", "withdrawal", "identity", "import"] as const).filter((need) => needs.has(need));
+    } catch (error) {
+      if (error instanceof SessionPortError && error.status === 401) throw error;
+      return [];
     }
   }
 
@@ -623,6 +656,28 @@ export class AdminiumDesk implements DeskDoor {
       }
     });
   }
+  /** The guest pages beside this desk: Adminium serves an app's two sides as `/apps/<key>[/<slug>]/staff/` and `…/customer/`. */
+  customerAddress(): string | null {
+    if (typeof window === "undefined") return null;
+    const m = /^(\/apps\/[^/]+\/(?:[^/]+\/)?)staff\//.exec(window.location.pathname);
+    return m === null ? null : `${window.location.origin}${m[1]!}customer/`;
+  }
+
+  /** The skin package the guest pages' config hands out, by its key: what a guest's page reads (`surface-config.json`). */
+  async skinPackage(): Promise<string | null> {
+    const at = this.customerAddress();
+    if (at === null) return null;
+    try {
+      const res = await fetch(`${at}surface-config.json`, { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) return null;
+      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown } | null }).skin;
+      const name = typeof skin?.name === "string" && skin.name !== "" ? skin.name : skin?.key;
+      return typeof name === "string" && name !== "" ? name : null;
+    } catch {
+      return null;
+    }
+  }
+
   disconnectCalendar(team: Id, addOn: string): Promise<void> {
     return this.run(() =>
       this.writing("calendars", async () => {

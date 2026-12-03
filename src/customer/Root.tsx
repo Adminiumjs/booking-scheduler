@@ -10,13 +10,17 @@ import { useI18n } from "../i18n/index.tsx";
 import { isLocaleTag } from "../i18n/locales.ts";
 import { AppProvider, useApp } from "./app.tsx";
 import type { CustomerDoor, StudioRows } from "./door.ts";
+import type { Gate } from "./gate.ts";
 import { Blank, Icon } from "./parts.tsx";
 import { FRAMED_SCREENS } from "./route.ts";
+import { EN, loadWords, say, type Word, type Words } from "./words/index.ts";
 import Account from "./screens/Account.tsx";
 import Book from "./screens/Book.tsx";
 import Booking from "./screens/Booking.tsx";
 import Docs from "./screens/Docs.tsx";
 import Home from "./screens/Home.tsx";
+import GateScreen from "./screens/Gate.tsx";
+import Page from "./screens/Page.tsx";
 import { LegalNoticePage, WithdrawalPage, WithdrawPage } from "./screens/Legal.tsx";
 import Paid from "./screens/Paid.tsx";
 import { ReviewLinkPage } from "./screens/ReviewForm.tsx";
@@ -26,7 +30,7 @@ import SignIn from "./screens/SignIn.tsx";
 import { Shell } from "./Shell.tsx";
 
 function Screen() {
-  const { route, t, go, frame } = useApp();
+  const { route, drawn, t, go, frame } = useApp();
   // A framed page never draws a screen it does not declare, whatever the address says.
   if (frame !== null && !FRAMED_SCREENS.includes(route.screen)) {
     return (
@@ -37,7 +41,10 @@ function Screen() {
       </Blank>
     );
   }
-  switch (route.screen) {
+  // The screen the address names, or the customer surface's gate in its place (`gate.ts`).
+  switch (drawn) {
+    case "gate":
+      return <GateScreen />;
     case "home":
       return <Home />;
     case "book":
@@ -64,7 +71,7 @@ function Screen() {
     case "policy":
     case "privacy":
     case "terms":
-      return <Docs page={route.screen} />;
+      return <Docs page={drawn} />;
     case "legalNotice":
       return <LegalNoticePage />;
     case "withdrawal":
@@ -79,15 +86,23 @@ function Screen() {
           </button>
         </Blank>
       );
+    case "page":
+      return <Page key={route.address} />;
     case "notFound":
-      return (
-        <Blank icon="coffee" title={t("nfTitle")} sub={t("nfSub")}>
-          <button type="button" className="lm-btn primary mid" onClick={() => go("/")}>
-            {t("nfCta")}
-          </button>
-        </Blank>
-      );
+      return <NotFound />;
   }
+}
+
+/** "That page isn't here": an address the router doesn't know, a page that isn't live (`bare`: inside a main already drawn). */
+export function NotFound({ bare = false }: { bare?: boolean }) {
+  const { t, go } = useApp();
+  return (
+    <Blank icon="coffee" title={t("nfTitle")} sub={t("nfSub")} bare={bare}>
+      <button type="button" className="lm-btn primary mid" onClick={() => go("/")}>
+        {t("nfCta")}
+      </button>
+    </Blank>
+  );
 }
 
 /** What the loader says to a button or floating frame: the site's own label, and the sheet opening or closing. */
@@ -174,7 +189,7 @@ function FramedSheet({ frame, children }: { frame: FrameLink; children: ReactNod
   );
 }
 
-export function Root({ door, rows, base, frame, clockNow }: { door: CustomerDoor; rows: StudioRows; base: string; frame: FrameLink | null; clockNow?: () => number }) {
+export function Root({ door, rows, base, frame, clockNow, gate = null }: { door: CustomerDoor; rows: StudioRows; base: string; frame: FrameLink | null; clockNow?: () => number; gate?: Gate | null }) {
   const { setLocale } = useI18n();
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -187,7 +202,7 @@ export function Root({ door, rows, base, frame, clockNow }: { door: CustomerDoor
   }, [setLocale]);
   if (!ready) return null;
   return (
-    <AppProvider door={door} rows={rows} base={base} frame={frame} {...(clockNow === undefined ? {} : { clockNow })}>
+    <AppProvider door={door} rows={rows} base={base} frame={frame} gate={gate} {...(clockNow === undefined ? {} : { clockNow })}>
       {frame === null || frame.mode === "inline" ? (
         <Shell>
           <Screen />
@@ -200,5 +215,36 @@ export function Root({ door, rows, base, frame, clockNow }: { door: CustomerDoor
         </FramedSheet>
       )}
     </AppProvider>
+  );
+}
+
+/**
+ * A surface Adminium closed with nothing to read by (`503 SURFACE_CLOSED` for its config: its key taken back, its
+ * host's surface gone): "these booking pages are closed", in the visitor's language, and nothing else. No studio is
+ * read, so no header, footer or legal band: there is nothing to link them to.
+ */
+export function ClosedAlone() {
+  const { locale } = useI18n();
+  const [words, setWords] = useState<Words>(EN);
+  useEffect(() => {
+    let on = true;
+    void loadWords(locale).then((w) => on && setWords(w));
+    return () => {
+      on = false;
+    };
+  }, [locale]);
+  const t = (word: Word) => say(words, locale, word);
+  return (
+    <div className="lm-root">
+      <div className="lm-shell">
+        <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 520, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, paddingBlock: "clamp(48px,8cqi,96px)" }}>
+          <div className="lm-badge mute" style={{ width: 72, height: 72, borderRadius: "calc(var(--radius-card) + 4px)" }}>
+            <Icon name="lock" size={32} />
+          </div>
+          <h1 style={{ fontSize: "clamp(calc(var(--text-2xl) + 2px), 4cqi, calc(var(--text-3xl) + 4px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em", textWrap: "balance" }}>{t("gateClosedTitle")}</h1>
+          <p style={{ fontSize: "calc(var(--text-md) + 0.5px)", color: "var(--fg-muted)", lineHeight: 1.55 }}>{t("gateClosedAloneSub")}</p>
+        </main>
+      </div>
+    </div>
   );
 }

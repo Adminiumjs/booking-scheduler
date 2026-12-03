@@ -7,7 +7,7 @@ import { CalendarSync, ChevronRight, FileX, Hourglass, ListOrdered, Rocket, Scal
 import type { ReactNode } from "react";
 
 import { useData, useEnv, useRun } from "../env.tsx";
-import { byId, calendarName, endOf, firstName, kindOf, letGoAt, movesOf, needsOf, ON_THE_DAY, startOf, type Need } from "../facts.ts";
+import { byId, calendarName, endOf, firstName, kindOf, letGoAt, movesOf, needsOf, ON_THE_DAY, startOf, type LegalGap, type Need } from "../facts.ts";
 import { useFmt, type Fmt } from "../format.ts";
 import { useDeskT, type DeskT } from "../i18n/index.ts";
 import { go, newBooking, openBooking, openSheet, useDesk } from "../store.ts";
@@ -15,6 +15,16 @@ import { dayIn } from "../time.ts";
 import { Chip, Fig } from "../ui.tsx";
 import { num, same, text, type Row } from "../wire.ts";
 import { Avatar, StateChip } from "./parts.tsx";
+
+/** The legal needs card's lines (Adminium's needs, CD60, V16): one a needed text, the business, the earlier texts. */
+const LEGAL_NEED_WORD = {
+  legalNotice: "needs.legalNotice",
+  privacy: "needs.privacy",
+  terms: "needs.terms",
+  withdrawal: "needs.withdrawal",
+  identity: "needs.identity",
+  import: "needs.import",
+} as const satisfies Record<LegalGap, string>;
 
 function TodayRow({ booking }: { booking: Row }) {
   const { door } = useEnv();
@@ -230,7 +240,7 @@ function NeedRow({ need }: { need: Need }) {
       open = () => go("reviews");
       break;
     case "legal":
-      words = t(need.gap === "legalNotice" ? "needs.legalNotice" : "needs.withdrawal");
+      words = t(LEGAL_NEED_WORD[need.gap]);
       open = () => go("settings", { settingsTab: "legal" });
       break;
     case "withdrawal": {

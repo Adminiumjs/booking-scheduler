@@ -54,10 +54,10 @@ function Form({ what, shownAs, onSend, onStop, chosen = 0 }: { what: string; sho
 
   return (
     <>
-      <form noValidate onSubmit={(e) => void submit(e)} className="lm-card lm-col" style={{ borderRadius: 22, padding: "clamp(22px,4cqi,30px)", gap: 18 }}>
+      <form noValidate onSubmit={(e) => void submit(e)} className="lm-card lm-col" style={{ borderRadius: "calc(var(--radius-card) + 4px)", padding: "clamp(22px,4cqi,30px)", gap: 18 }}>
         <div>
-          <h1 style={{ fontSize: "clamp(24px,4cqi,30px)", fontWeight: 800, letterSpacing: "-.03em" }}>{t("howWas")}</h1>
-          <p className="lm-muted" style={{ marginTop: 6, fontSize: 14 }}>
+          <h1 style={{ fontSize: "clamp(calc(var(--text-2xl) + 2px), 4cqi, calc(var(--text-3xl) + 4px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.03em" }}>{t("howWas")}</h1>
+          <p className="lm-muted" style={{ marginTop: 6, fontSize: "var(--text-md)" }}>
             {what}
           </p>
         </div>
@@ -93,12 +93,12 @@ function Form({ what, shownAs, onSend, onStop, chosen = 0 }: { what: string; sho
           {err === "address" ? <Err>{t("reviewNoAddress")}</Err> : null}
         </div>
         {shownAs === "" ? null : (
-          <div className="lm-muted" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+          <div className="lm-muted" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--text-sm)" }}>
             <Icon name="user" size={15} />
             {t("shownAs")} <strong style={{ color: "var(--fg)" }}>{shownAs}</strong>
           </div>
         )}
-        <p className="lm-muted" style={{ fontSize: 13, lineHeight: 1.55 }}>
+        <p className="lm-muted" style={{ fontSize: "var(--text-sm)", lineHeight: 1.55 }}>
           {t("reviewPromise")}
         </p>
         {err === "failed" ? (
@@ -116,7 +116,7 @@ function Form({ what, shownAs, onSend, onStop, chosen = 0 }: { what: string; sho
           <button
             type="button"
             className="lm-muted"
-            style={{ whiteSpace: "normal", minHeight: 44, border: "none", background: "transparent", textDecoration: "underline", fontSize: 12.5 }}
+            style={{ whiteSpace: "normal", minHeight: 44, border: "none", background: "transparent", textDecoration: "underline", fontSize: "calc(var(--text-xs) + 0.5px)" }}
             onClick={() => {
               void onStop().then(() => toast(t("reviewsOff")));
             }}
@@ -136,7 +136,7 @@ function Thanks({ onPressed }: { onPressed?: () => void }) {
       <div className="lm-badge pos">
         <Icon name="heart" size={28} />
       </div>
-      <h1 style={{ fontSize: "clamp(22px,3.6cqi,26px)", fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.3, textWrap: "balance" }}>{studio.googleLink === null ? t("thanksPlain") : t("thanksGoogle")}</h1>
+      <h1 style={{ fontSize: "clamp(var(--text-2xl), 3.6cqi, var(--text-3xl))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", lineHeight: 1.3, textWrap: "balance" }}>{studio.googleLink === null ? t("thanksPlain") : t("thanksGoogle")}</h1>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
         {studio.googleLink === null ? null : (
           <a className="lm-btn primary mid" href={studio.googleLink} target="_blank" rel="noopener noreferrer" {...(onPressed === undefined ? {} : { onClick: onPressed })}>
@@ -159,7 +159,7 @@ function Other({ word, icon }: { word: "alreadyReviewed" | "reviewExpired"; icon
       <div className="lm-empty-mark">
         <Icon name={icon} size={24} />
       </div>
-      <h1 style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-.02em", textWrap: "balance" }}>{t(word)}</h1>
+      <h1 style={{ fontSize: "calc(var(--text-2xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", textWrap: "balance" }}>{t(word)}</h1>
       <button type="button" className="lm-btn" onClick={() => go("/")}>
         {t("goStudio", { studio: studio.name })}
       </button>
@@ -198,7 +198,7 @@ export default function ReviewForm({ bookingId, signedIn, serviceId, teamId, day
         <Icon name="arrow-left" size={15} />
         {t("back")}
       </button>
-      {view === "loading" ? <div className="lm-skel" style={{ height: 420, borderRadius: 22 }} /> : null}
+      {view === "loading" ? <div className="lm-skel" style={{ height: 420, borderRadius: "calc(var(--radius-card) + 4px)" }} /> : null}
       {view === "form" ? (
         <Form
           what={what}

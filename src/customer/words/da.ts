@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "Indlæser",
   tryAgain: "Prøv igen",
   somethingWrong: "Noget gik galt. Prøv igen.",
+  termsMoved: "Vores vilkår er lige blevet ændret. Læs dem igen via linkene over knappen, og tryk så igen.",
   offline: "Vi kan ikke komme i kontakt med salonen lige nu. Tjek din forbindelse, og prøv igen.",
 
   // the booking page
@@ -57,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "Afbestillingsregler",
   reviewsTitle: "Anmeldelser",
   readAll: "Læs alle anmeldelser",
+  prevReview: "Forrige anmeldelse",
+  nextReview: "Næste anmeldelse",
   fromReviews: "fra {n} anmeldelse|fra {n} anmeldelser",
   starsOf: "{n} ud af 5",
   googleBoxTitle: "Anmeldelser på Google",
@@ -412,6 +415,27 @@ export const WORDS: Words = {
   nfCta: "Gå til bookingsiden",
   exTitle: "Dette link er udløbet – find din booking",
   exSub: "Din booking er der stadig. Find den med din bookingkode og e-mail.",
+
+  // the announcement, and the skin's preview
+  annLabel: "Meddelelse",
+  previewBadge: "Forhåndsvisning: ikke live",
+  previewLine: "Dit ikke-gemte skin, kun i denne fane. Gæsterne ser stadig det aktuelle.",
+  previewLive: "Gør det live",
+  previewSaving: "Gør det live…",
+  previewSaved: "Det er live. Gæsterne ser det nu.",
+  previewFailed: "Det kunne ikke gøres live. Prøv igen fra skranken.",
+  previewClose: "Luk forhåndsvisning",
+
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "Disse bookingsider er lukket",
+  gateClosedSub: "Studiet har slået dem fra indtil videre. De juridiske sider er stadig åbne, og du kan stadig fortryde en aftale.",
+  gateClosedAloneSub: "Studiet har slået dem fra indtil videre. Prøv igen senere, eller skriv til studiet.",
+  gateSignInTitle: "Log ind for at booke",
+  gateSignInSub: "Disse bookingsider er for studiets kunder, der er logget ind. Log ind med din e-mail for at fortsætte.",
+  gateMemberTitle: "Bed studiet om at invitere dig",
+  gateMemberSub: "Disse bookingsider er åbne for de kunder, studiet har inviteret, og den adresse, du loggede ind med, er ikke en af dem endnu.",
+  gateWrite: "Skriv til studiet",
+  gateOther: "Log ind med en anden adresse",
 
   // in a frame
   frameSignIn: "Log ind",

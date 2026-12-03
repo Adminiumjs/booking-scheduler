@@ -3,16 +3,21 @@
  * clock, the words, where we are, and whether someone is signed in.
  */
 import type { FrameLink } from "@adminiumjs/public-client/frame";
+import { onVisibleAgain } from "@adminiumjs/skin-kit/loader";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 import { useI18n } from "../i18n/index.tsx";
 import type { LocaleTag } from "../i18n/locales.ts";
-import type { CustomerDoor, Row, StudioRows } from "./door.ts";
+import type { CustomerDoor, PageEntry, Row, StudioRows } from "./door.ts";
 import type { Clock } from "./format.ts";
+import { drawnScreen, type Gate } from "./gate.ts";
 import { FRAMED_SCREENS, routeOf, type Route, type Screen } from "./route.ts";
 import type { PayMode } from "./rules.ts";
 import { EN, loadWords, say, type Params, type T, type Word, type Words } from "./words/index.ts";
 import { webLink } from "../safeLink.ts";
+import { brandOf, type Brand } from "./brand.ts";
+import { shownTexts, type LegalIdentity, type LegalTexts } from "./legal-texts.ts";
+import { previewed, usePreview } from "./preview.tsx";
 
 export interface Service {
   id: string;
@@ -58,10 +63,19 @@ export interface Studio {
   team: Person[];
   /** Who does what: service id → team ids. */
   doers: Map<string, string[]>;
-  /** The studio's own legal pages, each null until written. */
+  /**
+   * The studio's own legal pages, each null until written: Adminium's newest published version where it holds a text
+   * of that kind (0.3.86, Studio › Legal texts), else the text 0.2.2 kept in the settings (`legal-texts.ts`).
+   */
   legal: { legalNotice: string | null; privacy: string | null; terms: string | null; withdrawalInfo: string | null };
+  /** The version of the legal texts shown, as Adminium numbers it; null while it keeps none published for the studio. */
+  legalVersion: number | null;
+  /** The business named on them, as Adminium keeps it for this install; null where it names none (the settings speak). */
+  business: LegalIdentity | null;
   /** One line of the studio's address, for the model withdrawal form. */
   address: string;
+  /** Its logo and its accent, each null where Studio's own stands (`brand.ts`). */
+  brand: Brand;
 }
 
 /** A text the studio wrote, or null while it is empty. */
@@ -107,8 +121,11 @@ export function studioOf(rows: StudioRows): Studio {
     })),
     team,
     doers,
-    legal: { legalNotice: written(s["legal_notice"]), privacy: written(s["privacy"]), terms: written(s["terms"]), withdrawalInfo: written(s["withdrawal_info"]) },
+    legal: shownTexts({ legalNotice: written(s["legal_notice"]), privacy: written(s["privacy"]), terms: written(s["terms"]), withdrawalInfo: written(s["withdrawal_info"]) }, rows.legal ?? null),
+    legalVersion: rows.legal?.version ?? null,
+    business: rows.legal?.identity ?? null,
     address: [s["address_line1"], [s["zip"], s["city"]].filter((p) => typeof p === "string" && p !== "").join(" ")].filter((p) => typeof p === "string" && p !== "").join(", "),
+    brand: brandOf(s, rows.logo ?? null),
   };
 }
 
@@ -143,6 +160,17 @@ export interface AppValue {
   sheet: SheetSpec | null;
   toastText: string | null;
   liveText: string;
+  /**
+   * The legal texts read again (Adminium said a newer version was published while the customer booked or bought): the
+   * pages show them, and the next press sends their version.
+   */
+  rereadLegal: () => Promise<void>;
+  /** The studio's live Landing pages, by address (the nav and the footer name them): none where Adminium serves none. */
+  landingPages: readonly PageEntry[];
+  /** Why Adminium keeps the guest pages from this visitor, while it does (`gate.ts`): null on an open surface. */
+  gate: Gate | null;
+  /** The screen drawn: the one the address names, or the gate in its place (`drawnScreen`). */
+  drawn: Screen;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -155,16 +183,31 @@ export function useApp(): AppValue {
 
 const screenOfPath = (path: string, base: string): Screen => routeOf(path.split("?")[0]!.split("#")[0]!, "", base).screen;
 
-export function AppProvider({ door, rows, base, frame, clockNow, children }: { door: CustomerDoor; rows: StudioRows; base: string; frame: FrameLink | null; clockNow?: () => number; children: ReactNode }) {
+export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate = null, children }: { door: CustomerDoor; rows: StudioRows; base: string; frame: FrameLink | null; clockNow?: () => number; gate?: Gate | null; children: ReactNode }) {
   const { locale } = useI18n();
   const [words, setWords] = useState<Words>(EN);
   const [route, setRoute] = useState<Route>(() => routeOf(window.location.pathname, window.location.search, base));
+  // The surface's gate: as the start found it, and whenever Adminium refuses a request for the surface's own reason
+  // later (a session that ended on a members' surface). A closed surface stays closed.
+  const [gate, setGate] = useState<Gate | null>(startGate);
+  useEffect(() => {
+    door.onSurfaceRefused?.((heard) => setGate((now) => (now === "closed" ? now : heard)));
+    return () => door.onSurfaceRefused?.(null);
+  }, [door]);
   const [me, setMe] = useState<Row | null>(null);
   const [sheet, setSheet] = useState<SheetSpec | null>(null);
   const [toastText, setToast] = useState<string | null>(null);
   const [liveText, setLive] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const preview = usePreview();
   const skew = useRef(rows.now.getTime() - Date.now());
+  // The legal texts as last read: the rows' own at first, read again after a refusal for a version moved on.
+  const [legal, setLegal] = useState<LegalTexts | null | undefined>(rows.legal);
+  const rereadLegal = useCallback(async () => {
+    if (door.rereadLegal === undefined) return;
+    const fresh = await door.rereadLegal().catch(() => null);
+    if (fresh !== null) setLegal(fresh);
+  }, [door]);
 
   useEffect(() => {
     let on = true;
@@ -197,6 +240,25 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
     if (door.signedIn()) void refreshMe();
   }, [door, refreshMe]);
 
+  // The studio's live Landing pages: read at the start, and again when the tab is shown again (a page switched off
+  // drops out of the nav). A frame shows none, nor a page the surface's gate keeps from the visitor.
+  const [landingPages, setLandingPages] = useState<readonly PageEntry[]>([]);
+  useEffect(() => {
+    const pages = frame === null && gate === null ? (door.pages?.() ?? null) : null;
+    if (pages === null) {
+      setLandingPages([]);
+      return;
+    }
+    let on = true;
+    const read = () => void pages.list().then((list) => on && setLandingPages(list));
+    read();
+    const stop = onVisibleAgain(read);
+    return () => {
+      on = false;
+      stop();
+    };
+  }, [door, frame, gate]);
+
   const go = useCallback(
     (path: string, options: { replace?: boolean } = {}) => {
       const screen = screenOfPath(path, "");
@@ -218,7 +280,9 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
 
   const value = useMemo<AppValue>(() => {
     const t: T = (word: Word, params?: Params) => say(words, locale, word, params);
-    const studio = studioOf(rows);
+    // A preview the desk opened shows its unsaved skin over the live rows, read as a saved row is (`preview.tsx`).
+    const shown = preview === null ? rows : { ...rows, settings: previewed(rows.settings, preview) };
+    const studio = studioOf(legal === shown.legal ? shown : { ...shown, legal });
     return {
       door,
       studio,
@@ -245,8 +309,12 @@ export function AppProvider({ door, rows, base, frame, clockNow, children }: { d
       sheet,
       toastText,
       liveText,
+      rereadLegal,
+      landingPages,
+      gate,
+      drawn: drawnScreen(route.screen, gate),
     };
-  }, [door, rows, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow]);
+  }, [door, rows, preview, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

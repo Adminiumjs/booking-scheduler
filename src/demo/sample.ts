@@ -11,6 +11,7 @@
  *
  * DEMO BUILD ONLY: nothing in a real build imports it.
  */
+import { THEME_COLUMNS } from "../customer/theme.ts";
 import SAMPLE from "../sample/lumen-sample.json";
 import type { World, WorldBooking } from "../sample/lumen.ts";
 import { addDays, zoneOffsetMs } from "../desk/time.ts";
@@ -340,6 +341,8 @@ export function sampleTables(): Tables {
         reviews_on: true,
         review_reminder_days: 4,
         event_detail: "name",
+        // The studio's skin and its theme over it, each empty (Settings › Skin): Lumen wears Studio as shipped.
+        ...Object.fromEntries(["skin", "logo", ...THEME_COLUMNS].map((column) => [column, null])),
       },
     ],
     opening_hours: WORLD.openingHours.map((h, i) => ({ id: i + 1, weekday: h.weekday, opens: h.opens, closes: h.closes, open: h.open })),

@@ -18,6 +18,7 @@ import { doorFor, dueNow, letGoLine, looksLikeEmail, nearestTimes, nextFreeDay, 
 import { NAME_MAX } from "../../limits.ts";
 import { lookAtPhone, textsPossible } from "../phone.ts";
 import { keepBooking } from "../session.ts";
+import { useTint } from "../worn.ts";
 import type { Word } from "../words/index.ts";
 
 /** The withdrawal period: a visit less than this after the booking asks for the early-start tick. */
@@ -57,6 +58,7 @@ const REFUSAL_WORD: Partial<Record<Refusal, Word>> = {
   off: "bookingOff",
   rate: "rateLimited",
   network: "offline",
+  "terms-moved": "termsMoved",
   unknown: "somethingWrong",
 };
 
@@ -84,7 +86,8 @@ function useStrip(serviceId: string | null, who: string | null, exclude: string 
 export default function Book({ move }: { move?: MoveTarget }) {
   const app = useApp();
   const legal = useLegal();
-  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast } = app;
+  const tint = useTint();
+  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast, rereadLegal } = app;
   const today = dayOf(clock, new Date(now()).toISOString());
 
   const moving = move !== undefined;
@@ -365,7 +368,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
         setServerAsked(true);
         setTickErr(true);
         requestAnimationFrame(() => document.getElementById("lm-early")?.focus());
-      } else setRefused(why);
+      } else {
+        // New legal texts were published meanwhile: read them, so the links above the button open them and the next
+        // press sends their version. Nothing was booked.
+        if (why === "terms-moved") await rereadLegal();
+        setRefused(why);
+      }
     } finally {
       setSaving(false);
     }
@@ -482,9 +490,9 @@ export default function Book({ move }: { move?: MoveTarget }) {
           <div className="lm-badge pos">
             <Icon name="circle-check" size={28} />
           </div>
-          <h1 style={{ fontSize: 24, fontWeight: 800 }}>{form.name.trim() === "" ? t("bookedPlain") : t("booked", { name: firstName(form.name) })}</h1>
+          <h1 style={{ fontSize: "calc(var(--text-2xl) + 2px)", fontWeight: "var(--weight-heavy)" }}>{form.name.trim() === "" ? t("bookedPlain") : t("booked", { name: firstName(form.name) })}</h1>
           <Rows rows={[{ label: t("code"), value: String(framedDone["code"] ?? ""), mono: 6 }, { label: t("rWhat"), value: service?.name ?? "" }, { label: t("rWhen"), value: whenText, mono: 5 }]} />
-          <p className="lm-muted" style={{ fontSize: 13.5 }}>
+          <p className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
             {t("emailed", { email: form.email.trim() })}
           </p>
         </div>
@@ -520,7 +528,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
         {t("back")}
       </button>
       {moving ? (
-        <div className="lm-note info" style={{ marginBottom: 16, alignItems: "center", fontWeight: 600 }}>
+        <div className="lm-note info" style={{ marginBottom: 16, alignItems: "center", fontWeight: "var(--weight-semibold)" }}>
           <Icon name="calendar-clock" size={16} />
           {move.anyone ? t("movingAnyone", { code: move.code }) : t("movingLine", { code: move.code, who: whoName })}
         </div>
@@ -546,7 +554,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
           {step === 1 ? (
             <div className="lm-in">
               <h1>{t("s1t")}</h1>
-              <p className="lm-muted" style={{ marginBottom: 16, fontSize: 14.5 }}>
+              <p className="lm-muted" style={{ marginBottom: 16, fontSize: "calc(var(--text-md) + 0.5px)" }}>
                 {t("s1s")}
               </p>
               <div role="group" aria-label={t("st1")} className="lm-chips">
@@ -574,14 +582,14 @@ export default function Book({ move }: { move?: MoveTarget }) {
                           <span className="lm-svc-name">{s.name}</span>
                           <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
                             <span className="lm-mono lm-dur">{t("minutes", { n: s.minutes })}</span>
-                            <span className="lm-mono6" style={{ fontSize: 13.5 }}>
+                            <span className="lm-mono6" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
                               {fmtMoney(clock, s.price)}
                             </span>
                           </span>
                           {d === "money" ? (
-                            <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent)" }}>{s.online === "full" ? t("fullOnline", { amt: fmtMoney(clock, s.price) }) : t("depositOnline", { amt: fmtMoney(clock, s.deposit) })}</span>
+                            <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--accent)" }}>{s.online === "full" ? t("fullOnline", { amt: fmtMoney(clock, s.price) }) : t("depositOnline", { amt: fmtMoney(clock, s.deposit) })}</span>
                           ) : null}
-                          {d === null ? <span style={{ fontSize: 12, fontWeight: 700, color: "var(--warn)" }}>{t("paused")}</span> : null}
+                          {d === null ? <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--warn)" }}>{t("paused")}</span> : null}
                         </span>
                         <span aria-hidden="true" className="lm-radio">
                           <Icon name="check" size={14} />
@@ -596,7 +604,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
           {step === 2 && service !== null ? (
             <div className="lm-in">
               <h1>{t("s2t")}</h1>
-              <p className="lm-muted" style={{ marginBottom: 18, fontSize: 14.5 }}>
+              <p className="lm-muted" style={{ marginBottom: 18, fontSize: "calc(var(--text-md) + 0.5px)" }}>
                 {service.name}
               </p>
               <div role="group" aria-label={t("st2")} className="lm-col" style={{ gap: 12 }}>
@@ -605,8 +613,8 @@ export default function Book({ move }: { move?: MoveTarget }) {
                     <Icon name="users" size={22} />
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 15.5, fontWeight: 800 }}>{t("anyone")}</span>
-                    <span className="lm-muted" style={{ display: "block", fontSize: 13, marginTop: 3 }}>
+                    <span style={{ display: "block", fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{t("anyone")}</span>
+                    <span className="lm-muted" style={{ display: "block", fontSize: "var(--text-sm)", marginTop: 3 }}>
                       {t("anyoneSub")}
                     </span>
                   </span>
@@ -618,12 +626,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   .filter((p) => studio.doers.get(service.id)?.includes(p.id))
                   .map((p) => (
                     <button key={p.id} type="button" className="lm-pick" aria-pressed={who === p.id} onClick={() => pickWho(p.id)}>
-                      <span aria-hidden="true" className="lm-avatar" style={{ "--tint": p.tint } as Record<string, string>}>
+                      <span aria-hidden="true" className="lm-avatar" style={(tint(p.tint) === undefined ? {} : { "--tint": tint(p.tint) }) as Record<string, string>}>
                         {initials(p.name)}
                       </span>
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 15.5, fontWeight: 800 }}>{p.name}</span>
-                        <span className="lm-muted" style={{ display: "block", fontSize: 13, marginTop: 3 }}>
+                        <span style={{ display: "block", fontSize: "calc(var(--text-base) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{p.name}</span>
+                        <span className="lm-muted" style={{ display: "block", fontSize: "var(--text-sm)", marginTop: 3 }}>
                           {p.role}
                         </span>
                       </span>
@@ -639,7 +647,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
           {step === 3 && service !== null ? (
             <div className="lm-in">
               <h1>{t("s3t")}</h1>
-              <p className="lm-muted" style={{ marginBottom: 16, fontSize: 14.5 }}>
+              <p className="lm-muted" style={{ marginBottom: 16, fontSize: "calc(var(--text-md) + 0.5px)" }}>
                 {`${service.name} · ${whoName}`}
               </p>
               <div role="group" aria-label={t("st3")} className="lm-days">
@@ -656,7 +664,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
                       const sub = d.state === "closed" ? t("closedChip") : d.state === "full" || d.open === 0 ? t("fullChip") : t("openChip", { n: d.open });
                       const first = d.date.endsWith("-01");
                       return (
-                        <button key={d.date} type="button" className="lm-day" disabled={d.state === "closed"} aria-pressed={day === d.date} aria-label={`${fmtDay(clock, d.date)}, ${sub}`} onClick={() => pickDay(d.date)} style={off && day !== d.date ? { color: "var(--fg-subtle)" } : undefined}>
+                        <button key={d.date} type="button" className="lm-day" disabled={d.state === "closed"} aria-pressed={day === d.date} aria-label={`${fmtDay(clock, d.date)}, ${sub}`} onClick={() => pickDay(d.date)} {...(off && day !== d.date ? { "data-off": "" } : {})}>
                           <span className="lm-day-dow">{first ? monthShort(clock, d.date) : weekdayShort(clock, d.date)}</span>
                           <span className="lm-day-num">{dayNumber(clock, d.date)}</span>
                           <span className="lm-day-sub">{sub}</span>
@@ -689,8 +697,8 @@ export default function Book({ move }: { move?: MoveTarget }) {
               ) : null}
 
               {lost !== null ? (
-                <div role="alert" className="lm-note warn lm-col" style={{ marginBottom: 18, padding: "14px 16px", borderRadius: 14, alignItems: "stretch" }}>
-                  <div style={{ display: "flex", alignItems: "flex-start", gap: 9, fontSize: 14, fontWeight: 700 }}>
+                <div role="alert" className="lm-note warn lm-col" style={{ marginBottom: 18, padding: "14px 16px", borderRadius: "calc(var(--radius-card) - 4px)", alignItems: "stretch" }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 9, fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)" }}>
                     <Icon name="circle-alert" size={17} />
                     {nearest.length === 0 && times !== null ? t("takenNone") : t(lost.word === "taken" ? "taken" : "noLongerFits")}
                   </div>
@@ -719,7 +727,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
                 <div aria-busy="true" aria-label={t("loadingTimes")} className="lm-col" style={{ gap: 18 }}>
                   {[6, 8].map((n) => (
                     <div key={n}>
-                      <div style={{ width: 90, height: 12, borderRadius: 6, background: "var(--surface-3)", marginBottom: 12 }} />
+                      <div style={{ width: 90, height: 12, borderRadius: "calc(var(--radius-chip) - 2px)", background: "var(--surface-3)", marginBottom: 12 }} />
                       <div className="lm-slots">
                         {Array.from({ length: n }, (_, i) => (
                           <div key={i} className="lm-skel" style={{ height: 44 }} />
@@ -766,18 +774,18 @@ export default function Book({ move }: { move?: MoveTarget }) {
 
               {noTimes ? (
                 <div className="lm-col" style={{ gap: 14 }}>
-                  <div className="lm-empty" style={{ padding: "32px 20px", borderRadius: 18, gap: 8 }}>
+                  <div className="lm-empty" style={{ padding: "32px 20px", borderRadius: "var(--radius-card)", gap: 8 }}>
                     <div className="lm-empty-mark">
                       <Icon name="calendar-off" size={24} />
                     </div>
-                    <div style={{ fontSize: 16, fontWeight: 800 }}>{works ? t("noTimes") : t("personOff", { who: whoName })}</div>
-                    <div className="lm-muted" style={{ fontSize: 13.5, maxWidth: 320, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: "var(--text-lg)", fontWeight: "var(--weight-heavy)" }}>{works ? t("noTimes") : t("personOff", { who: whoName })}</div>
+                    <div className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)", maxWidth: 320, lineHeight: 1.5 }}>
                       {works ? t("noTimesSub") : t("personOffSub")}
                     </div>
                     {nextFree !== null ? (
                       <button type="button" className="lm-btn" style={{ marginTop: 6 }} onClick={() => pickDay(nextFree)}>
                         {t("nextFree")}
-                        <span className="lm-mono lm-muted" style={{ fontSize: 12.5 }}>
+                        <span className="lm-mono lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)" }}>
                           {fmtDay(clock, nextFree)}
                         </span>
                         <Icon name="arrow-right" size={15} />
@@ -785,13 +793,13 @@ export default function Book({ move }: { move?: MoveTarget }) {
                     ) : null}
                   </div>
                   {works && day !== null && !moving && wl !== "added" ? (
-                    <div className="lm-card" style={{ padding: "16px 18px", borderRadius: 18, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
-                      <div style={{ width: 44, height: 44, borderRadius: 12, background: "var(--accent-soft)", color: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div className="lm-card" style={{ padding: "16px 18px", borderRadius: "var(--radius-card)", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
+                      <div style={{ width: 44, height: 44, borderRadius: "calc(var(--radius-control) + 1px)", background: "var(--accent-soft)", color: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                         <Icon name="bell" size={20} />
                       </div>
                       <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-                        <div style={{ fontSize: 14.5, fontWeight: 800 }}>{t("wlTitle", { day: fmtDay(clock, day) })}</div>
-                        <div className="lm-muted" style={{ fontSize: 12.5, marginTop: 3 }}>
+                        <div style={{ fontSize: "calc(var(--text-md) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{t("wlTitle", { day: fmtDay(clock, day) })}</div>
+                        <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 3 }}>
                           {person === null ? t("wlForAnyone", { svc: service.name }) : t("wlForWho", { svc: service.name, who: person.name })}
                         </div>
                       </div>
@@ -828,9 +836,9 @@ export default function Book({ move }: { move?: MoveTarget }) {
                     </div>
                   ) : null}
                   {wl === "added" ? (
-                    <div role="status" className="lm-note pos" style={{ padding: "16px 18px", borderRadius: 18, gap: 12 }}>
+                    <div role="status" className="lm-note pos" style={{ padding: "16px 18px", borderRadius: "var(--radius-card)", gap: 12 }}>
                       <Icon name="circle-check" size={20} />
-                      <div style={{ fontSize: 14, lineHeight: 1.55, fontWeight: 600 }}>{t("wlDone")}</div>
+                      <div style={{ fontSize: "var(--text-md)", lineHeight: 1.55, fontWeight: "var(--weight-semibold)" }}>{t("wlDone")}</div>
                     </div>
                   ) : null}
                 </div>
@@ -844,7 +852,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
               ) : null}
 
               <div className="lm-foot-bar">
-                <div className="lm-muted" style={{ fontSize: 13.5, fontWeight: 600 }}>
+                <div className="lm-muted" style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-semibold)" }}>
                   {time === null || day === null ? t("pickTime") : `${fmtDay(clock, day)} · ${fmtTime(clock, time)}`}
                 </div>
                 <button
@@ -873,14 +881,14 @@ export default function Book({ move }: { move?: MoveTarget }) {
             <form noValidate onSubmit={(e) => void confirm(e)} className="lm-in lm-col" style={{ gap: 16 }}>
               <div>
                 <h1>{t("s4t")}</h1>
-                <p className="lm-muted" style={{ fontSize: 14.5 }}>
+                <p className="lm-muted" style={{ fontSize: "calc(var(--text-md) + 0.5px)" }}>
                   {t("s4s")}
                 </p>
               </div>
               {frameWait !== null ? (
-                <div role="status" className="lm-col" style={{ alignItems: "center", textAlign: "center", gap: 10, padding: "26px 20px", borderRadius: 18, background: "var(--info-soft)" }}>
+                <div role="status" className="lm-col" style={{ alignItems: "center", textAlign: "center", gap: 10, padding: "26px 20px", borderRadius: "var(--radius-card)", background: "var(--info-soft)" }}>
                   <Icon name="external-link" size={24} />
-                  <div style={{ fontSize: 16, fontWeight: 800 }}>{frameState === "confirming" ? t("confirming") : frameState === "let-go" ? (lateMoney > 0 ? t("letGoMoney", { amt: fmtMoney(clock, lateMoney) }) : t("letGoTitle", { n: studio.holdMin })) : frameState === "lost" ? t("lostWatch") : t("newTab")}</div>
+                  <div style={{ fontSize: "var(--text-lg)", fontWeight: "var(--weight-heavy)" }}>{frameState === "confirming" ? t("confirming") : frameState === "let-go" ? (lateMoney > 0 ? t("letGoMoney", { amt: fmtMoney(clock, lateMoney) }) : t("letGoTitle", { n: studio.holdMin })) : frameState === "lost" ? t("lostWatch") : t("newTab")}</div>
                   {frameState === "paying" || frameState === "confirming" ? (
                     <a className="lm-link" {...payLinkProps(frameWait.payUrl)}>
                       {t("openPay")}
@@ -941,7 +949,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   <div className="lm-field">
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
                       <label htmlFor="lm-note">{t("fNote")}</label>
-                      <span aria-hidden="true" className="lm-mono" style={{ fontSize: 11.5, color: "var(--fg-subtle)" }}>{`${String(form.note.length)} / 280`}</span>
+                      <span aria-hidden="true" className="lm-mono" style={{ fontSize: "calc(var(--text-2xs) + 0.5px)", color: "var(--fg-subtle)" }}>{`${String(form.note.length)} / 280`}</span>
                     </div>
                     <textarea id="lm-note" className="lm-input" dir="auto" rows={3} maxLength={280} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
                   </div>
@@ -1057,14 +1065,14 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   </div>
                 ) : null}
                 <AcceptLine leisure={service.leisure && !coveredByPack && !askTick} />
-                <ContractButton kind={coveredByPack ? "book" : "bookPay"} busy={saving} disabled={saving || paused} onClick={() => void confirm()} />
+                <ContractButton kind={coveredByPack ? "book" : "bookPay"} busy={saving} disabled={paused} {...(paused ? { reason: "lm-paused" } : {})} onClick={() => void confirm()} />
                 {paused ? (
-                  <div className="lm-note warn">
+                  <div id="lm-paused" className="lm-note warn">
                     <Icon name="info" size={16} />
                     {t("paused")}
                   </div>
                 ) : null}
-                <div className="lm-muted" style={{ fontSize: 12, lineHeight: 1.5 }}>
+                <div className="lm-muted" style={{ fontSize: "var(--text-xs)", lineHeight: 1.5 }}>
                   {policy}
                 </div>
               </div>
@@ -1076,18 +1084,18 @@ export default function Book({ move }: { move?: MoveTarget }) {
       {service !== null && (step === 2 || step === 3) ? (
         <div className="lm-phone-bar">
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="lm-ellipsis" style={{ fontSize: 13.5, fontWeight: 800 }}>{`${service.name} · ${whoName}`}</div>
-            <div className="lm-mono lm-muted lm-ellipsis" style={{ fontSize: 12 }}>
+            <div className="lm-ellipsis" style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{`${service.name} · ${whoName}`}</div>
+            <div className="lm-mono lm-muted lm-ellipsis" style={{ fontSize: "var(--text-xs)" }}>
               {whenText}
             </div>
           </div>
-          <span className="lm-mono6" style={{ fontSize: 15 }}>
+          <span className="lm-mono6" style={{ fontSize: "var(--text-base)" }}>
             {due > 0 ? (service.online === "full" ? t("payFull", { amt: fmtMoney(clock, due) }) : t("payDeposit", { amt: fmtMoney(clock, due) })) : fmtMoney(clock, service.price)}
           </span>
         </div>
       ) : null}
       {me === null && step === 4 ? (
-        <p className="lm-muted" style={{ marginTop: 16, fontSize: 13 }}>
+        <p className="lm-muted" style={{ marginTop: 16, fontSize: "var(--text-sm)" }}>
           {t("haveAccount")} <A to="/sign-in">{t("signIn")}</A> {t("toSeeVisits")}
         </p>
       ) : null}

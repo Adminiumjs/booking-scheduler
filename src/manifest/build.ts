@@ -16,13 +16,43 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.3";
+export const VERSION = "0.2.4";
 
 /**
- * The engine release that first opens a public entry on every customer surface (`everySurface`): the legal pages and
- * "Cancel a contract" need no sign-in on a closed or members' surface. It also sends texts (0.3.76).
+ * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
+ * version of the legal texts it was made under (`legalVersion`) and keep its undo moves and "moved on since" checks;
+ * its public client names a moved version (`LEGAL_VERSION_MOVED`), and its skin kit keeps the contract button in the
+ * tab order and the page's own face on a rules screen. 0.3.86 keeps the studio's legal texts per install (`legal`,
+ * Studio › Legal texts), stamps the version a sale was made under, prints it in the confirmations, keeps the legal
+ * lines in an edited e-mail (`mustCarry`) and holds a cancellation's receipt past its daily cap (`dailyCap`). Earlier
+ * floors: 0.3.83 opens a public entry on every customer surface (`everySurface`), so the legal pages and "Cancel a
+ * contract" need no sign-in on a closed or members' surface; 0.3.76 sends texts.
  */
-export const MIN_ADMINIUM = "0.3.83";
+export const MIN_ADMINIUM = "0.3.87";
+
+/**
+ * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
+ * own skin package written for it is served to this install's pages. Adminium reads it from 0.3.82.
+ */
+export const SKIN_CONTRACT = "1.1";
+
+/**
+ * The studio's legal texts, kept by Adminium for each install from 0.3.86 (Studio › Legal texts), numbered as versions.
+ * The pages read the newest published version and fall back, kind by kind, to the texts 0.2.2 kept in the settings
+ * while Adminium has none of that kind (and the privacy notice and the terms to the app's own words after that).
+ *
+ *   - All four are needed, always: Bookings shows the withdrawal information and "Cancel a contract" on every page,
+ *     whatever the country (gift cards and packs always carry the right), so it names no EU switch.
+ *   - The business named on them is the owner's in Studio, else the studio's own settings, read live: its name, the
+ *     street and the postcode and town, its e-mail and its phone. Never another install's.
+ *   - The update copies the four texts 0.2.2 kept in the settings into the install's version 1, once (safe to run
+ *     again; a failure never stops the update, and the next one tries again).
+ */
+export const LEGAL = {
+  kinds: ["legal_notice", "privacy", "terms", "withdrawal_info"],
+  identity: { table: "settings", name: "studio_name", address: ["address_line1", "zip", "city"], email: "email", phone: "phone" },
+  import: { settings: { table: "settings", columns: { legal_notice: "legal_notice", privacy: "privacy", terms: "terms", withdrawal_info: "withdrawal_info" } } },
+};
 
 /** 0.1.x kept its tables unprefixed and in another shape: it cannot be updated in place (MOD-14). */
 export const UPDATES_FROM = ">=0.2.0";
@@ -96,7 +126,7 @@ export function buildManifest(): Record<string, unknown> {
     capabilities: ["file-storage", "email-delivery", "realtime"],
     frontends: [
       { side: "staff", kind: "spa", entry: "index.html", env: ENV, placement: "internal", routes: STAFF_ROUTES, instances: true },
-      { side: "customer", kind: "spa", entry: "index.html", env: ENV, routes: CUSTOMER_ROUTES, instances: true, embed: EMBED },
+      { side: "customer", kind: "spa", entry: "index.html", env: ENV, routes: CUSTOMER_ROUTES, instances: true, embed: EMBED, skin: { contract: SKIN_CONTRACT } },
     ],
     addOns: ADD_ONS,
     navGroups: NAV_GROUPS,
@@ -108,6 +138,7 @@ export function buildManifest(): Record<string, unknown> {
     publicAccess: PUBLIC_ACCESS,
     people: PEOPLE,
     payments: PAYMENTS,
+    legal: LEGAL,
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),
     textTemplates: textTemplates(),

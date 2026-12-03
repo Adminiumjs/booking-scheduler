@@ -24,6 +24,8 @@
  *     pack use's reverse watches it, so a late cancel or a no-show keeps the
  *     use (MON-10, cQ31).
  */
+import { withdrawalsTable } from "@adminiumjs/legal-kit/manifest";
+
 import { GIFT_MESSAGE_MAX, NAME_MAX } from "../limits.ts";
 import { EMAIL_EN } from "./email-en.ts";
 import { KINDS, TEXT_NAMES } from "./outbox.ts";
@@ -317,10 +319,28 @@ const PURCHASE_LIFE = {
 const page = (ref: string, label: string): Column => ({ ref, type: "text", nullable: true, label: l(label), rules: { personal: false } });
 
 /**
- * The studio's own legal pages, as it writes them. The legal notice and the withdrawal information are new; the privacy
- * notice and the terms take the place of the app's own words once written (until then the app's stay readable).
+ * The studio's own legal pages, as 0.2.2 kept them in its settings. From Adminium 0.3.86 the texts are kept by Adminium
+ * for each install (Studio › Legal texts, `legal` in `build.ts`): an update copies these four into the install's version
+ * 1, once, and the pages keep reading them only while Adminium has no text of that kind (the privacy notice and the
+ * terms fall back to the app's own words after that, so they stay readable). Kept as columns, never written by the app.
  */
 const LEGAL_SETTINGS: Column[] = [page("legal_notice", "Legal notice"), page("privacy", "Privacy notice"), page("terms", "Terms"), page("withdrawal_info", "Withdrawal information")];
+
+/**
+ * The legal texts a booking or a purchase was made under (Adminium 0.3.86, `legalVersion`; on a booking from 0.3.87,
+ * which keeps the state the desk saw through the rule's check, so its undo moves and "moved on since" checks hold): the
+ * version the page showed,
+ * kept as Adminium's id of it and written once, only the install's newest (or the one it replaced within two hours);
+ * when the customer accepted it, stamped by Adminium; and whether the page sent none (an install's page from before),
+ * so the newest was taken for it. Staff, rules and imports take the newest, with no acceptance time. The confirmations
+ * print that version's texts (`{{booking.legal.*}}`, `{{purchase.legal.*}}`), never a text published since.
+ */
+export const LEGAL_VERSION_COLUMNS = ["legal_version", "terms_accepted_at", "legal_assumed"] as const;
+const legalVersion = (): Column[] => [
+  { ref: "legal_version", type: "text", maxLength: 30, nullable: true, label: l("Legal texts version"), rules: { legalVersion: { acceptedAt: "terms_accepted_at", assumed: "legal_assumed" } } },
+  at("terms_accepted_at", "Terms accepted", opt),
+  { ref: "legal_assumed", type: "bool", nullable: true, label: l("Legal texts version assumed") },
+];
 
 /** The withdrawal period, in hours (14 days). */
 export const WITHDRAWAL_HOURS = 14 * 24;
@@ -346,6 +366,7 @@ const within14 = (from: string, to: string) => ({ lt: [{ coalesce: [{ hoursBetwe
  *   - for the desk: a deposit kept for a late cancel inside the 14 days, not leisure, is likely owed back.
  */
 const BOOKING_LEGAL: Column[] = [
+  ...legalVersion(),
   { ref: "leisure", type: "bool", nullable: true, label: l("Leisure on a set date"), rules: frozen("service_id", "leisure") },
   // Only ever ticked: the doors take `true` and nothing else. Required where Adminium says (`early_start_needed`): a write
   // without it is refused on this column, so the page says so on the tick.
@@ -411,42 +432,72 @@ const BOOKING_LEGAL: Column[] = [
 ];
 
 /**
- * "Cancel a contract" (§ 356a BGB): what the person typed, as typed, and when Adminium received it. NO LOOKUP of a booking
- * or a purchase: every declaration gets the same answer and the same receipt, and staff link it to what it is about on
- * Today and mark it checked. No booking or purchase row is written from here.
+ * "Cancel a contract" (§ 356a BGB), as legal-kit builds it (`withdrawalsTable`): what the person typed, as typed, and when
+ * Adminium received it; at most 8 digits in the number and 6 in "which part", so a receipt sent to any address never
+ * quotes a phone number. NO LOOKUP of a booking or a purchase: every declaration gets the same answer and the same
+ * receipt, and staff link it to what it is about on Today and mark it checked. No booking or purchase row is written
+ * from here. Bookings' own: the words for what is cancelled (a booking or a purchase, not an order), and the two links
+ * staff set in the kit's one place (`booking_id`, `purchase_id`), with the studio's note kept personal.
  */
-const WITHDRAWALS: Table = {
-  ref: "withdrawals",
-  keep: { law: "contract" },
-  label: l("Cancellation"),
-  labelPlural: l("Cancellations"),
-  keyField: "number",
-  columns: [
-    id,
-    int("number_seq", "Number (running)", { ...opt, rules: { sequence: { gapless: true, start: 1001 } } }),
-    text("number", 16, "Reference", { ...opt, unique: true, rules: { format: { from: "number_seq", prefix: "WD-" } } }),
-    // What was typed, kept as typed.
-    text("name", NAME_MAX, "Name", { semantic: "name" }),
-    // Few digits: what is typed is quoted in a receipt to any address, so it never carries a phone number.
-    text("order_ref", 40, "Booking or order number, as typed", { rules: { personal: false, plainText: { digits: 8, max: 40 } } }),
-    choice("scope", "What is cancelled", { all: "The whole booking or purchase", some: "Part of it" }, { default: "all" }),
-    text("which", 200, "Which part, as typed", { ...opt, rules: { personal: false, plainText: { digits: 6, max: 200 } } }),
-    text("email", 254, "E-mail for the receipt", { semantic: "email", rules: { normalize: "email", validation: { format: "email" } } }),
-    language("language"),
-    // The customer surface it came from: empty until an install has several.
-    text("surface", 40, "Surface", { ...opt, rules: { personal: false } }),
-    text("client_key", 64, "Retry key", { ...opt, unique: true }),
-    // Stamped by Adminium, never the browser's clock.
-    at("received_at", "Received", { ...opt, rules: stamp("now", "create") }),
-    // The staff's side: what it is about, and the check that takes it off Today's list.
-    fk("booking_id", "bookings", "Booking", opt),
-    fk("purchase_id", "purchases", "Purchase", opt),
-    bool("checked", "Checked", false),
-    at("checked_at", "Checked at", { ...opt, rules: stamp("now", onStateBool("checked")) }),
-    text("checked_by", 80, "Checked by", { ...opt, rules: stamp("user-name", onStateBool("checked")) }),
-    text("staff_note", 500, "Note for the studio", { ...opt, rules: { personal: true } }),
-  ],
+const WITHDRAWALS: Table = (() => {
+  const kit = withdrawalsTable({
+    orders: null,
+    labels: { orderRef: l("Booking or order number, as typed"), all: l("The whole booking or purchase"), some: l("Part of it"), which: l("Which part, as typed") },
+  }) as unknown as Table;
+  const columns = kit.columns.flatMap((column): Column[] => {
+    if (column.ref === "checked") return [fk("booking_id", "bookings", "Booking", opt), fk("purchase_id", "purchases", "Purchase", opt), column];
+    if (column.ref === "staff_note") return [{ ...column, label: l("Note for the studio"), rules: { personal: true } }];
+    if (column.ref === "order_ref") return [{ ...column, label: l("Booking or order number, as typed") }];
+    if (column.ref === "scope") return [{ ...column, label: l("What is cancelled") }];
+    return [column];
+  });
+  return { ...kit, label: l("Cancellation"), labelPlural: l("Cancellations"), columns };
+})();
+
+/** Every face a skin may offer, by the theme layer's id (`src/customer/skins/looks.ts`): which a skin allows is the page's to check. */
+const FACE_CHOICES: Record<string, string> = {
+  manrope: "Manrope",
+  system: "The device's own",
+  serif: "Serif",
+  rounded: "Rounded",
+  nunito: "Nunito",
+  pacifico: "Pacifico",
+  fraunces: "Fraunces",
+  "libre-franklin": "Libre Franklin",
+  "instrument-serif": "Instrument Serif",
+  figtree: "Figtree",
 };
+
+/**
+ * The owner's theme over the chosen skin (the desk's Settings › Skin; `src/customer/theme.ts` reads them), each empty
+ * until set, so the skin decides and nothing a guest sees changes on an update. The colours are `#rrggbb`, a light
+ * value and an optional dark one, each held to AA by the page against the worn skin's own text before it is drawn; a
+ * value that is no colour is no colour. The faces come from the worn skin's own list only, never a script face as
+ * text; the corners are square, soft or round. The home page's five sections in the owner's order, a hidden one
+ * marked with a `-` (`hero,services,-team,visit,reviews`). The announcement: one line of plain text above the header
+ * on every page (never in a frame), shown while written unless switched off, with an optional link (one of the
+ * studio's pages by name, `gift-cards`, or an `https:` or `mailto:` address, checked before it is drawn) and the
+ * link's words. The footer's own contact lines, one a line, and its links to the studio's pages elsewhere, one a line
+ * (`Instagram https://…`, `https:` only).
+ */
+const THEME_SETTINGS: Column[] = [
+  text("accent_2", 7, "Second accent", opt),
+  text("accent_2_dark", 7, "Second accent, dark theme", opt),
+  text("page_bg", 7, "Page background", opt),
+  text("page_bg_dark", 7, "Page background, dark theme", opt),
+  text("surface_bg", 7, "Surface colour", opt),
+  text("surface_bg_dark", 7, "Surface colour, dark theme", opt),
+  choice("heading_face", "Heading face", FACE_CHOICES, opt),
+  choice("text_face", "Text face", FACE_CHOICES, opt),
+  choice("shape", "Corners", { square: "Square", soft: "Slightly rounded", round: "Round" }, opt),
+  text("home_sections", 120, "Home page sections", opt),
+  { ref: "announcement_on", type: "bool", nullable: true, label: l("Announcement shown") },
+  text("announcement_text", 160, "Announcement", { ...opt, rules: { personal: false } }),
+  text("announcement_link", 300, "Announcement link", { ...opt, rules: { personal: false } }),
+  text("announcement_link_label", 40, "Announcement link label", { ...opt, rules: { personal: false } }),
+  text("footer_contact", 400, "Footer contact lines", { ...opt, rules: { personal: false } }),
+  text("footer_links", 1000, "Footer links", { ...opt, rules: { personal: false } }),
+];
 
 // ── the tables ──────────────────────────────────────────────────────────────
 
@@ -462,6 +513,14 @@ export const TABLES: Table[] = [
       // Empty until the studio names itself: a sample's row fills only what is empty (MOD-5).
       text("studio_name", 80, "Studio name", { ...opt, rules: { personal: false } }),
       text("tagline", 120, "A line about the studio", { ...opt, rules: { personal: false } }),
+      // The built-in skin the guest pages wear (`src/customer/skins/`): Studio, Bookings' own look, when empty.
+      choice("skin", "Skin", { studio: "Studio", soft: "Soft", editorial: "Editorial", arch: "Arch" }, opt),
+      // The studio's own look on the guest pages: its logo in the header, the footer and the browser tab, and its
+      // accent in each theme, held to AA on the page whatever is typed (`src/customer/brand.ts`). Empty, Studio's own.
+      { ref: "logo", type: "text", maxLength: 64, nullable: true, semantic: "image", label: l("Logo"), rules: { file: { accept: ["png", "jpeg", "webp"], maxBytes: 5242880 } } },
+      text("accent", 7, "Accent colour", opt),
+      text("accent_dark", 7, "Accent colour, dark theme", opt),
+      ...THEME_SETTINGS,
       text("address_line1", 120, "Address", { ...opt, rules: { personal: false } }),
       text("city", 80, "City", { ...opt, rules: { personal: false } }),
       text("region", 40, "State", { ...opt, rules: { personal: false } }),
@@ -1047,6 +1106,8 @@ export const TABLES: Table[] = [
       // For the confirmation e-mail: the pack's name and its visits (a purchase holds one line).
       text("pack_name", 80, "Pack", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", latest: { of: "pack_name", by: "id" } } } }),
       int("pack_uses", "Visits", { ...opt, rules: { rollup: { from: "purchase_lines", via: "purchase_id", latest: { of: "pack_uses", by: "id" } } } }),
+      // The legal texts the gift card or the pack was bought under: a sale carries the right of withdrawal, always.
+      ...legalVersion(),
     ],
   },
   {
@@ -1237,9 +1298,10 @@ export const TABLES: Table[] = [
     columns: [
       id,
       choice("kind", "Kind", MESSAGE_KINDS),
-      choice("status", "Status", { queued: "Going out", sent: "Sent", failed: "Not sent", skipped: "Skipped" }, {
+      // `held`: a cancellation's receipt past the day's cap (Adminium 0.3.86 `dailyCap`), kept until staff let it go.
+      choice("status", "Status", { queued: "Going out", sent: "Sent", failed: "Not sent", skipped: "Skipped", held: "Held: today's limit reached" }, {
         default: "queued",
-        tones: { queued: "info", sent: "pos", failed: "danger", skipped: "neutral" },
+        tones: { queued: "info", sent: "pos", failed: "danger", skipped: "neutral", held: "warn" },
       }),
       text("to_address", 254, "Sent to", { ...opt, semantic: "email" }),
       // Adminium writes it as it sends, in the language the mail was written in.

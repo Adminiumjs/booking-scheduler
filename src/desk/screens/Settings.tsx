@@ -15,11 +15,13 @@ import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import { openSheet, toast, useDesk, type DeskState } from "../store.ts";
 import { instantOf } from "../time.ts";
 import { FieldError, Fig, Switch } from "../ui.tsx";
+import { SkinTab } from "./Skin.tsx";
 import { num, text, type Row } from "../wire.ts";
 
 type Tab = DeskState["settingsTab"];
 const TABS: { id: Tab; word: DeskKey }[] = [
   { id: "studio", word: "settings.studio" },
+  { id: "skin", word: "settings.skin" },
   { id: "rules", word: "settings.rules" },
   { id: "payments", word: "settings.payments" },
   { id: "requests", word: "settings.requests" },
@@ -475,7 +477,34 @@ const LEGAL_TEXTS: { column: string; word: DeskKey; hint: DeskKey }[] = [
   { column: "withdrawal_info", word: "legal.withdrawal", hint: "legal.withdrawalHint" },
 ];
 
+/** Where Adminium keeps the studio's legal texts and its business (0.3.86): Studio, on the same server as the desk. */
+export const STUDIO_LEGAL = "/studio/legal";
+
+/**
+ * The legal pages' tab. On Adminium (0.3.86, the desk read its needs) the texts are kept there, per install, as
+ * numbered versions in Studio › Legal texts, with the business named on them; the four texts 0.2.2 kept here became
+ * version 1 at the update, so the tab says where they are now and opens Studio. Where the desk keeps the studio's own
+ * settings (the demo), it writes them here as before.
+ */
 function LegalTab({ settings }: { settings: Row }) {
+  const t = useDeskT();
+  const data = useData();
+  if (data.legalNeeds !== undefined) {
+    return (
+      <section className="lm-card lm-pad lm-stack-col" data-legal-studio="">
+        <p className="lm-hint">{t("legal.studioLead")}</p>
+        <div>
+          <a className="lm-btn" href={STUDIO_LEGAL} target="_blank" rel="noopener">
+            {t("legal.openStudio")}
+          </a>
+        </div>
+      </section>
+    );
+  }
+  return <LegalSettingsTexts settings={settings} />;
+}
+
+function LegalSettingsTexts({ settings }: { settings: Row }) {
   const t = useDeskT();
   const { busy, run } = useRun();
   const columns = useMemo(() => LEGAL_TEXTS.map((x) => x.column), []);
@@ -510,6 +539,7 @@ export function SettingsScreen() {
   let body: ReactNode = null;
   if (settings !== null) {
     if (tab === "studio") body = <StudioTab settings={settings} />;
+    if (tab === "skin") body = <SkinTab settings={settings} />;
     if (tab === "rules") body = <RulesTab settings={settings} />;
     if (tab === "payments") body = <PaymentsTab settings={settings} />;
     if (tab === "requests") body = <RequestsTab settings={settings} />;

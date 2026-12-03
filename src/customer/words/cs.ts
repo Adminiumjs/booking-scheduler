@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "Načítání",
   tryAgain: "Zkusit znovu",
   somethingWrong: "Něco se nepovedlo. Zkuste to prosím znovu.",
+  termsMoved: "Naše podmínky se právě změnily. Přečtěte si je znovu přes odkazy nad tlačítkem a pak ho stiskněte znovu.",
   offline: "Se studiem se teď nemůžeme spojit. Zkontrolujte připojení a zkuste to znovu.",
 
   // the booking page
@@ -57,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "Storno podmínky",
   reviewsTitle: "Recenze",
   readAll: "Číst všechny recenze",
+  prevReview: "Předchozí recenze",
+  nextReview: "Další recenze",
   fromReviews: "z {n} recenze|ze {n} recenzí|z {n} recenzí",
   starsOf: "{n} z 5",
   googleBoxTitle: "Recenze na Googlu",
@@ -412,6 +415,27 @@ export const WORDS: Words = {
   nfCta: "Přejít na rezervační stránku",
   exTitle: "Platnost odkazu vypršela – najděte svou rezervaci",
   exSub: "Vaše rezervace tu pořád je. Najděte ji pomocí kódu rezervace a e-mailu.",
+
+  // the announcement, and the skin's preview
+  annLabel: "Oznámení",
+  previewBadge: "Náhled: není zveřejněno",
+  previewLine: "Váš neuložený vzhled, jen v této kartě. Hosté dál vidí ten zveřejněný.",
+  previewLive: "Zveřejnit",
+  previewSaving: "Zveřejňuje se…",
+  previewSaved: "Je zveřejněno. Hosté ho teď vidí.",
+  previewFailed: "Zveřejnit se nepodařilo. Zkuste to znovu z recepce.",
+  previewClose: "Zavřít náhled",
+
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "Tyto rezervační stránky jsou zavřené",
+  gateClosedSub: "Studio je prozatím vypnulo. Právní stránky zůstávají otevřené a smlouvu můžete stále zrušit.",
+  gateClosedAloneSub: "Studio je prozatím vypnulo. Zkuste to prosím později, nebo studiu napište e-mail.",
+  gateSignInTitle: "Pro rezervaci se přihlaste",
+  gateSignInSub: "Tyto rezervační stránky jsou pro přihlášené zákazníky studia. Pokračujte přihlášením e-mailem.",
+  gateMemberTitle: "Požádejte studio o pozvání",
+  gateMemberSub: "Tyto rezervační stránky jsou otevřené zákazníkům, které studio pozvalo, a adresa, se kterou jste se přihlásili, mezi ně zatím nepatří.",
+  gateWrite: "Napsat studiu",
+  gateOther: "Přihlásit se jinou adresou",
 
   // in a frame
   frameSignIn: "Přihlásit se",

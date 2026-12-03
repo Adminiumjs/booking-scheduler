@@ -166,6 +166,19 @@ function filesUnder(root: string, into: string, files: Record<string, Buffer>): 
 }
 
 /**
+ * A skin package from a folder of this repo (`skins/fernlight`), its files
+ * changed first by `change` (another key, a hostile file): what an owner
+ * uploads in Studio.
+ */
+export function skinBundle(dir: string, change: (files: Record<string, Buffer>) => void = () => undefined): Bundle & { key: string; version: string } {
+  const files: Record<string, Buffer> = {};
+  filesUnder(join(REPO, dir), "", files);
+  change(files);
+  const manifest = JSON.parse((files["manifest.json"] ?? Buffer.from("{}")).toString("utf8")) as { key: string; version: string };
+  return { ...bundle(files), key: manifest.key, version: manifest.version };
+}
+
+/**
  * An app package: this repo's manifest and sample (or another app's, given),
  * and a page for each side — a placeholder page, or with `built: true` the
  * surfaces `npm run build:surface` made (`dist-surface/<key>/<side>`), as a
@@ -230,7 +243,7 @@ export async function boot(engine: Engine, port: number, now: number, options: B
     ...process.env,
     // An add-on packed from a checkout has no catalogue to vouch for its bytes:
     // a developer's server runs it by name. Ignored in production.
-    ADMINIUM_ADD_ON_DEV_TRUST: "offers,forms,holiday-calendars",
+    ADMINIUM_ADD_ON_DEV_TRUST: "offers,forms,holiday-calendars,pages",
     NODE_ENV: "test",
     E2E_ENGINE: engine,
     E2E_PORT: String(port),
@@ -431,10 +444,12 @@ export const until = async <T>(read: () => Promise<T | undefined>, label: string
  * Add the app's sample and wait for its job to finish: the status route says
  * "loaded" from the first rows on, before every table is in. A job that
  * fails, or fails once and waits to try again, stops the contract with what
- * it said.
+ * it said. `connectionId` names the install when the app has several.
  */
-export async function addSample(caller: Caller, app = "bookings"): Promise<void> {
-  const { jobId } = ok(await caller.post<{ jobId: string }>(`/api/v1/apps/${app}/sample-data`));
+export async function addSample(caller: Caller, app = "bookings", connectionId?: string): Promise<void> {
+  // With the app on several databases, the one the sample goes into is named.
+  const install = connectionId === undefined ? "" : `?connectionId=${encodeURIComponent(connectionId)}`;
+  const { jobId } = ok(await caller.post<{ jobId: string }>(`/api/v1/apps/${app}/sample-data${install}`));
   await until(async () => {
     const job = ok(await caller.get<{ data: { status: string; attempts: number; lastError: string | null } }>(`/api/v1/jobs/${encodeURIComponent(jobId)}`)).data;
     if (job.status === "succeeded") return true;

@@ -89,25 +89,38 @@ const policy = (w: Words): Block => when("booking.free_hours", para("policy", w.
 /** Said only when money came in online, so a visit paid at the studio or covered by a code is promised nothing. */
 const paidPolicy = (w: Words): Block => when("booking.shown_paid", para("paid-policy", w.paidPolicy));
 
+/** A block sent only while a variable is filled (`onlyWith`), or only while it is empty (`onlyWithout`). */
+const onlyWith = (variable: string, block: Block): Block => ({ ...block, data: { ...block.data, onlyWith: variable } });
+const onlyWithout = (variable: string, block: Block): Block => ({ ...block, data: { ...block.data, onlyWithout: variable } });
+
 /**
- * What a contract's confirmation carries below it, as the studio's current texts. Its terms (the app's own
- * short terms while it has written none); the withdrawal information with the EU's model form, or for a leisure
- * booking on a set date the "no right of withdrawal" line, never both; and the record of an early start asked for.
- * Product research, not legal advice.
+ * What a contract's confirmation carries below it, as its row was made: the legal texts of the version the booking or
+ * the sale was made under (Adminium 0.3.86, `{{booking.legal.*}}` / `{{purchase.legal.*}}`), never a text published
+ * since, and which version that is and when the customer accepted it. Its terms (where the version holds none: the
+ * studio's from its settings, else the app's own short terms); the withdrawal information with the EU's model form, or
+ * for a leisure booking on a set date the "no right of withdrawal" line, never both; and the record of an early start
+ * asked for. A sale (a pack, a gift card) always carries the right. Product research, not legal advice.
  */
 function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
   const lw = LEGAL_EMAIL_WORDS[tag];
   const lk = emailLocked(tag);
   const form = emailForm(tag);
-  // A sale (a pack, a gift card) always carries the right; a booking unless it is leisure on a set date.
+  const row = about === "sale" ? "purchase" : "booking";
+  const version = `${row}.legal`;
+  // A sale always carries the right; a booking unless it is leisure on a set date.
   const right = (block: Block) => (about === "sale" ? block : when("booking.withdrawal_right", block));
+  const accepted = lw.acceptedLine.replace("{AT}", `{{${row}.terms_accepted_at.date}}, {{${row}.terms_accepted_at.time}}`);
   return [
     para("keep-it", lw.keepIt),
     subheading("terms-title", lw.termsTitle),
-    when("practice.terms", para("terms", "{{practice.terms}}"), about === "sale" ? lw.appSaleTerms : lw.appTerms),
+    when(`${version}.terms`, para("terms", `{{${version}.terms}}`)),
+    onlyWithout(`${version}.terms`, when("practice.terms", para("terms-own", "{{practice.terms}}"), about === "sale" ? lw.appSaleTerms : lw.appTerms)),
+    when(`${version}.version`, para("terms-version", lw.versionLine.replace("{N}", `{{${version}.version}}`))),
+    when(`${row}.terms_accepted_at`, para("terms-accepted", accepted)),
     ...(about === "booking" ? [when("booking.no_withdrawal", para("no-withdrawal", lk.noWithdrawal))] : []),
     right(subheading("withdraw-title", lw.withdrawTitle)),
-    right(para("withdraw", `{{practice.withdrawal_info|${lw.notWritten}}}`)),
+    about === "sale" ? when(`${version}.withdrawal_info`, para("withdraw", `{{${version}.withdrawal_info}}`)) : onlyWith("booking.withdrawal_right", when(`${version}.withdrawal_info`, para("withdraw", `{{${version}.withdrawal_info}}`))),
+    onlyWithout(`${version}.withdrawal_info`, right(para("withdraw-own", `{{practice.withdrawal_info|${lw.notWritten}}}`))),
     right(subheading("form-title", form.title)),
     right(para("form", form.intro, form.to, ...form.lines, form.note)),
     ...(about === "booking"
@@ -118,6 +131,20 @@ function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
 
 /** The cancellation policy's locked line: the legal right stays, said under the policy of a booking that has it. */
 const rightStays = (tag: Tag): Block => when("booking.withdrawal_right", para("right-stays", emailLocked(tag).rightStays));
+
+/**
+ * The blocks every copy of a confirmation keeps, whoever edited it (Adminium 0.3.86 `mustCarry`): Adminium adds the
+ * app's own back at the end of a sent copy that dropped one or changed what it reads. A booking's: the policy's locked
+ * line, the terms and their version, the "no right of withdrawal" line or the withdrawal information and the form, and
+ * the early-start record. A sale's: its cancellation policy, the terms and their version, the withdrawal information
+ * and the form.
+ */
+export const MUST_CARRY: Partial<Record<Kind, string[]>> = {
+  booked: ["right-stays", "terms", "terms-own", "terms-version", "terms-accepted", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"],
+  deposit_receipt: ["right-stays", "terms", "terms-own", "terms-version", "terms-accepted", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"],
+  pack_bought: ["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"],
+  card_bought: ["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"],
+};
 
 function blocks(kind: Kind, w: Words, tag: Tag): { subject: string; preheader: string; blocks: Block[] } {
   const anyoneLine = when("booking.shown_anyone", para("anyone", w.anyone));
@@ -392,6 +419,7 @@ export function emailTemplates(): unknown[] {
       ...(WITH_CALENDAR.has(kind) ? { calendar: { link: "booking" } } : {}),
       name: of((w) => w.names[kind]),
       vars: varsOf(layout(kind, "en-US")),
+      ...(MUST_CARRY[kind] === undefined ? {} : { mustCarry: MUST_CARRY[kind] }),
       locales: Object.fromEntries(LOCALES.map((tag) => [tag, layout(kind, tag)])),
     })),
     {

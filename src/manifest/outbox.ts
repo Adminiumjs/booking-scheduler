@@ -42,6 +42,8 @@
  * A reply reaches the studio's own address.
  */
 
+import { receiptProducer } from "@adminiumjs/legal-kit/manifest";
+
 export const KINDS = [
   "booked",
   "deposit_receipt",
@@ -203,8 +205,10 @@ export const OUTBOX = {
       holdSeconds: 5,
       dropWhen: [{ column: "state", in: ["paying", "booked", "lapsed", "cancelled"], reason: "no-longer-needed" }],
     },
-    // The receipt of "Cancel a contract", at once, to the address typed, in the language it was sent in.
-    { kind: "withdrawal_receipt", link: "withdrawal_id", onCreate: { table: "withdrawals" }, recipient: { column: "email", name: "name", language: "language" } },
+    // The receipt of "Cancel a contract", at once, to the address typed, in the language it was sent in (legal-kit's
+    // producer): at most 50 a day for the studio; one past it is kept, held, until staff let it go, and the customer is
+    // answered the same. The same mail whether a booking or a purchase of that number exists or not.
+    { ...receiptProducer({ kind: "withdrawal_receipt" }) },
     // A sale paid: its confirmation, to the buyer, with the legal texts. A pack's and a gift card's words differ.
     { kind: "pack_bought", link: "purchase_id", onChange: { table: "purchases", column: "state", to: "paid", where: { column: "pack_paid", eq: 1 } }, recipient: { column: "buyer_email", name: "buyer_name", language: "language" } },
     { kind: "card_bought", link: "purchase_id", onChange: { table: "purchases", column: "state", to: "paid", where: { column: "pack_paid", eq: 0 } }, recipient: { column: "buyer_email", name: "buyer_name", language: "language" } },

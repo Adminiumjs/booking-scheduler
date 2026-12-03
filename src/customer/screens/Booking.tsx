@@ -144,7 +144,7 @@ function Loading() {
   const { t } = useApp();
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 680 }} aria-busy="true" aria-label={t("loading")}>
-      <div className="lm-skel" style={{ height: 320, borderRadius: 20 }} />
+      <div className="lm-skel" style={{ height: 320, borderRadius: "calc(var(--radius-card) + 2px)" }} />
     </main>
   );
 }
@@ -325,7 +325,7 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
         </div>
         <h1 className="lm-title">{title()}</h1>
         {lineText === null ? null : (
-          <p role="status" className="lm-muted" style={{ fontSize: 15, lineHeight: 1.55, maxWidth: 460, textWrap: "pretty" }}>
+          <p role="status" className="lm-muted" style={{ fontSize: "var(--text-base)", lineHeight: 1.55, maxWidth: 460, textWrap: "pretty" }}>
             {lineText}
           </p>
         )}
@@ -334,8 +334,8 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
         <div className="lm-bk-head">
           <Tile icon={category?.icon ?? "sparkles"} size={48} iconSize={22} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 800 }}>{serviceName}</div>
-            <div className="lm-muted" style={{ fontSize: 12.5, marginTop: 2 }}>
+            <div style={{ fontSize: "var(--text-lg)", fontWeight: "var(--weight-heavy)" }}>{serviceName}</div>
+            <div className="lm-muted" style={{ fontSize: "calc(var(--text-xs) + 0.5px)", marginTop: 2 }}>
               {t("code")}{" "}
               <span className="lm-mono6" style={{ color: "var(--fg)" }}>
                 {code}
@@ -375,7 +375,7 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
           </div>
         </dl>
         {policyText === null ? null : (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: "14px 20px 18px", fontSize: 13.5, lineHeight: 1.5 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 9, padding: "14px 20px 18px", fontSize: "calc(var(--text-sm) + 0.5px)", lineHeight: 1.5 }}>
             <Icon name="calendar-check" size={16} />
             <span>{policyText}</span>
           </div>
@@ -385,7 +385,7 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
             <Icon name="info" size={16} />
             <span>
               {t("tooLate")}{" "}
-              <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontWeight: 700 }}>
+              <a href={`mailto:${studio.email}`} dir="ltr" style={{ fontWeight: "var(--weight-bold)" }}>
                 {studio.email}
               </a>
             </span>
@@ -423,7 +423,7 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
             <Icon name="arrow-right" size={15} />
           </button>
           {email === "" ? null : (
-            <p className="lm-muted" style={{ marginTop: 16, textAlign: "center", fontSize: 13.5 }}>
+            <p className="lm-muted" style={{ marginTop: 16, textAlign: "center", fontSize: "calc(var(--text-sm) + 0.5px)" }}>
               {t("emailed", { email })}
             </p>
           )}
@@ -432,7 +432,7 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {actions.includes("pay") ? (
             // Paying for a held time makes the contract; the amount is in the rows above, never on the button.
-            <ContractButton kind="bookPay" size="mid" style={{ flex: "1 1 160px" }} busy={paying} disabled={paying} onClick={() => void startPay()} />
+            <ContractButton kind="bookPay" size="mid" place="grow" busy={paying} onClick={() => void startPay()} />
           ) : null}
           {actions.includes("move") ? (
             <button type="button" className="lm-btn mid" style={{ flex: "1 1 140px" }} onClick={onMove}>
@@ -545,8 +545,8 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
           <div className="lm-empty-mark">
             <Icon name="hourglass" size={24} />
           </div>
-          <h1 style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-.02em", textWrap: "balance" }}>{t("offerGoneTitle")}</h1>
-          <p className="lm-muted" style={{ fontSize: 14, lineHeight: 1.55, maxWidth: 360 }}>
+          <h1 style={{ fontSize: "calc(var(--text-2xl) - 1px)", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", textWrap: "balance" }}>{t("offerGoneTitle")}</h1>
+          <p className="lm-muted" style={{ fontSize: "var(--text-md)", lineHeight: 1.55, maxWidth: 360 }}>
             {t("offerGoneLine", { day })}
           </p>
           <button type="button" className="lm-btn" onClick={() => go(`/book?service=${String(row["service_id"])}`)}>
@@ -558,19 +558,19 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
   }
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 560 }}>
-      <div className="lm-card lm-col" style={{ borderRadius: 22, padding: "clamp(22px,4cqi,30px)", gap: 14 }}>
-        <div className="lm-badge" style={{ width: 52, height: 52, borderRadius: 15 }}>
+      <div className="lm-card lm-col" style={{ borderRadius: "calc(var(--radius-card) + 4px)", padding: "clamp(22px,4cqi,30px)", gap: 14 }}>
+        <div className="lm-badge" style={{ width: 52, height: 52, borderRadius: "calc(var(--radius-card) - 3px)" }}>
           <Icon name="bell-ring" size={24} />
         </div>
         {name === "" ? null : (
-          <div className="lm-muted" style={{ fontSize: 14, fontWeight: 600 }}>
+          <div className="lm-muted" style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-semibold)" }}>
             {t("offerHi", { name })}
           </div>
         )}
-        <h1 style={{ fontSize: "clamp(22px,3.4cqi,28px)", fontWeight: 800, letterSpacing: "-.02em", lineHeight: 1.25, textWrap: "balance" }}>
+        <h1 style={{ fontSize: "clamp(var(--text-2xl), 3.4cqi, calc(var(--text-3xl) + 2px))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", lineHeight: 1.25, textWrap: "balance" }}>
           {person === undefined ? t("offerTitleAnyone", { svc: service?.name ?? "", day, time }) : t("offerTitle", { svc: service?.name ?? "", day, time, who: person.name })}
         </h1>
-        <p className="lm-muted" style={{ fontSize: 14, lineHeight: 1.55 }}>
+        <p className="lm-muted" style={{ fontSize: "var(--text-md)", lineHeight: 1.55 }}>
           {`${t("offerLine")} ${due > 0 ? (full ? t("hold", { n: studio.holdMin }) : t("offerDeposit", { n: studio.holdMin })) : t("offerStudio")} ${t("offerUntil", { when: fmtMoment(clock, String(row["offer_until"])) })}`}
         </p>
         <dl className="lm-dl">
@@ -624,7 +624,7 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
           </div>
         ) : null}
         <AcceptLine leisure={leisure && !askTick} />
-        <ContractButton kind="bookPay" busy={busy} disabled={busy} onClick={() => void take()} />
+        <ContractButton kind="bookPay" busy={busy} onClick={() => void take()} />
       </div>
     </main>
   );

@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "Chargement",
   tryAgain: "Réessayer",
   somethingWrong: "Une erreur s'est produite. Veuillez réessayer.",
+  termsMoved: "Nos conditions viennent de changer. Relisez-les grâce aux liens au-dessus du bouton, puis appuyez de nouveau.",
   offline: "Nous ne parvenons pas à joindre le studio pour le moment. Vérifiez votre connexion et réessayez.",
 
   // the booking page
@@ -57,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "Conditions d'annulation",
   reviewsTitle: "Avis",
   readAll: "Lire tous les avis",
+  prevReview: "Avis précédent",
+  nextReview: "Avis suivant",
   fromReviews: "sur {n} avis|sur {n} avis",
   starsOf: "{n} sur 5",
   googleBoxTitle: "Avis sur Google",
@@ -412,6 +415,27 @@ export const WORDS: Words = {
   nfCta: "Aller à la page de réservation",
   exTitle: "Ce lien a expiré — retrouvez votre réservation",
   exSub: "Votre réservation est toujours là. Retrouvez-la avec votre code de réservation et votre e-mail.",
+
+  // the announcement, and the skin's preview
+  annLabel: "Annonce",
+  previewBadge: "Aperçu : pas en ligne",
+  previewLine: "Votre skin non enregistré, dans cet onglet seulement. Les clients voient toujours celui en ligne.",
+  previewLive: "Mettre en ligne",
+  previewSaving: "Mise en ligne…",
+  previewSaved: "C’est en ligne. Les clients le voient maintenant.",
+  previewFailed: "La mise en ligne a échoué. Réessayez depuis l’accueil du studio.",
+  previewClose: "Fermer l’aperçu",
+
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "Ces pages de réservation sont fermées",
+  gateClosedSub: "Le studio les a désactivées pour le moment. Ses pages légales restent ouvertes, et vous pouvez toujours vous rétracter d'un contrat.",
+  gateClosedAloneSub: "Le studio les a désactivées pour le moment. Réessayez plus tard, ou écrivez au studio.",
+  gateSignInTitle: "Connectez-vous pour réserver",
+  gateSignInSub: "Ces pages de réservation sont réservées aux clients connectés du studio. Connectez-vous avec votre e-mail pour continuer.",
+  gateMemberTitle: "Demandez au studio de vous inviter",
+  gateMemberSub: "Ces pages de réservation sont ouvertes aux clients que le studio a invités, et l'adresse avec laquelle vous vous êtes connecté n'en fait pas encore partie.",
+  gateWrite: "Écrire au studio",
+  gateOther: "Se connecter avec une autre adresse",
 
   // in a frame
   frameSignIn: "Se connecter",

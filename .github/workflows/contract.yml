@@ -6,8 +6,20 @@
 #   the contract   `src/contract/`: this repo's manifest and sample installed on
 #                  a BUILT Adminium on SQLite, Postgres 16 and MySQL 8.4: every
 #                  table, every rule kept, the browser keys and the pages' own
-#                  door, the outbox, the legal duties, and the released 0.2.0
-#                  and 0.2.1 updated in place. It skips without the checkout;
+#                  door, the outbox, the legal duties, the studio's legal
+#                  texts kept by Adminium (published, stamped on a sale,
+#                  printed in the mails, copied in from 0.2.2's settings at
+#                  the update), the released 0.2.0 and 0.2.1 updated in place,
+#                  two studios' own skins (and the hostile ones refused) drawn
+#                  in a real Chromium, the studio's Landing pages drawn
+#                  inside the guest pages at /pages/ (the Landing pages
+#                  add-on attached; a draft is the page's own 404), the
+#                  customer surfaces (a members' one and a switched-off one:
+#                  the gate in a real Chromium, the legal pages and "Cancel a
+#                  contract" open behind it, a sign-in link for another
+#                  surface refused with its address), and two
+#                  studios on one server a release apart, each sent only what
+#                  it takes. It skips without the checkout;
 #                  here `ADMINIUM_REQUIRE_CONTRACT=1` makes a skip a failure, so
 #                  it cannot go quietly green.
 #   the builds     both hosted sides and the website's demo.
@@ -36,7 +48,7 @@ on:
 
 env:
   # The Adminium release this version asks for (its floor), and the add-ons release it was built against.
-  ADMINIUM_REF: v0.3.83
+  ADMINIUM_REF: v0.3.87
   ADD_ONS_REF: v1.0.36
 
 jobs:
@@ -96,6 +108,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The skins and two-studio contracts serve the built customer side (its
+      # skin contract and the skin kit) and draw it in a real Chromium.
+      - name: Both hosted sides
+        run: npm run build:surface
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
       # Pinned to the release the manifest names, so the contract proves what an operator installs.
       - name: Check out Adminium
         uses: actions/checkout@v4
@@ -121,6 +141,9 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm turbo run build --filter="@adminium/e2e..."
 
+      # Every add-on the contract installs: Forms, Offers and Holiday calendars
+      # for the studio, and Landing pages, whose live pages the guest pages
+      # show at /pages/ (the pages contract attaches it).
       - name: Build the add-ons
         run: |
           cd .add-ons

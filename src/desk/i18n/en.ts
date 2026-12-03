@@ -3,6 +3,8 @@
  * plural: one form per plural rule of the language, filled with `{count}`.
  * Sentences name a person, never "her" or "his" (BN-09).
  */
+import { SKIN_EN } from "./skin.ts";
+
 export const en = {
   "nav.today": "Today",
   "nav.calendar": "Calendar",
@@ -606,6 +608,12 @@ export const en = {
   "legal.withdrawalHint": "Your own instructions for withdrawing. The EU model withdrawal form is shown after them. Gift cards, packs and services not marked leisure carry the right.",
   "needs.legalNotice": "Your legal notice is empty. Every booking page needs one. Bookings still go through.",
   "needs.withdrawal": "Your withdrawal information is empty. Gift cards, packs and most services carry a right of withdrawal. Bookings still go through.",
+  "needs.privacy": "Your privacy notice is empty. Your booking page shows the app's own short one until you write yours. Bookings still go through.",
+  "needs.terms": "Your terms are empty. Your booking page shows the app's own short terms until you write yours. Bookings still go through.",
+  "needs.identity": "Your studio names no business yet. Your legal notice, pay page and receipts name no seller until you fill it in. Bookings still go through.",
+  "needs.import": "Your earlier legal texts aren't copied into Adminium yet. The next update tries again, and your booking page shows them meanwhile.",
+  "legal.studioLead": "Your legal notice, privacy notice, terms and withdrawal information are kept by Adminium for this studio, as numbered versions, in Studio › Legal texts, with the business named on them. Your booking page shows the newest version you publish, and each booking and sale keeps the version it was made under. Adminium writes no legal text for you and gives no legal advice.",
+  "legal.openStudio": "Open Legal texts",
   "needs.fill": "Fill it in",
   "needs.withdrawn": "Cancellation {ref} from {name}, received {when}. Booking or order number typed: {typed}.",
   "needs.withdrawnPart": "Part of it: {which}",
@@ -624,4 +632,7 @@ export const en = {
   "service.noWithdrawal": "No withdrawal",
   "service.fourteenDays": "14 days",
   "service.withdrawal": "Withdrawal",
+
+  // Settings › Skin (`skin.ts`)
+  ...SKIN_EN,
 } as const;

@@ -1,5 +1,128 @@
 # Changelog
 
+## 0.2.4
+
+Bookings 0.2.4 keeps your legal texts **in Adminium**, for this studio, as numbered versions, and gives your booking
+page skins, your own colours and faces, an announcement, your Landing pages and customer surfaces. It needs **Adminium
+0.3.87 or later** (0.2.3 needed 0.3.83): update Adminium first. It updates a studio on 0.2.2 or 0.2.3 in place. This
+is not legal advice: have the wording read by someone who knows your country's law.
+
+**Updating**
+
+- **Update every copy of Bookings on one server back to back.** Adminium serves every copy the newest booking page it
+  holds, so a copy still on 0.2.2 or 0.2.3 is already shown this one. It keeps working as before (the Studio look, its
+  legal texts from its settings, nothing new sent with a booking or a sale), and it looks and reads as this release
+  only once it is updated too.
+- **Your legal texts move to Adminium.** The four texts you wrote in **Settings → Legal pages** (legal notice, privacy
+  notice, terms, withdrawal information) are copied once into **Studio → Legal texts** as this studio's **version 1**,
+  and leave the Settings page. Nothing is lost: the booking page keeps showing them, and if the copy fails, the update
+  still goes through, Studio says so, and the next update tries again. Read version 1 once in Studio.
+- **Adminium asks before it updates.** The studio's owner role may now write this studio's legal texts and business in
+  Studio (and no other studio's), and the booking page may show visitors your logo and your skin and its settings.
+  Allow both, or the update stops.
+- **The booking page looks as it did.** The skin stays **Studio**, every home page section shows in its usual order,
+  and every new setting (logo, colours, faces, corners, announcement, footer lines) is added empty. Nothing changes
+  for your customers until you choose it.
+- **Bookings and sales keep going.** One made before the update keeps no legal version, and its confirmation prints
+  your settings' texts as before; every one made after it keeps the version it was made under.
+
+**Your legal texts live in Adminium**
+
+- From now on you write and publish them in **Studio → Legal texts**: write a draft, preview it, and **Publish as
+  version N**. A published version is locked; each booking, gift card and pack keeps the version it was made under.
+  **Settings → Legal pages** on the desk opens Studio for you. The business named on the texts is the one you write in
+  Studio; until you do, your studio's name, address, e-mail and phone from Settings are used.
+
+**What your customers now see**
+
+- **The legal band** links your legal notice only once you have written one. Terms and Privacy are always there (the
+  app's own short pages stand in until yours exist), and so are Withdrawal information and Cancel a contract.
+- **Your texts** may use headings, lists and links (a small Markdown); they are always shown as text.
+- **The fixed legal lines** now come from Adminium's legal kit, one source for every app: the button words, "Cancel a
+  contract" and its confirm button, the early-start request and the "no right of withdrawal" line. The early-start
+  request and the leisure line read slightly differently in some languages.
+- **If you publish new texts while a customer is booking or buying**, their next press is refused once with "Our
+  terms changed a moment ago", the page reads the new texts, and they press again. Nothing is booked or charged twice.
+- **The Book and pay and Buy and pay buttons** keep their place while an order is under way or can't be sent yet:
+  a keyboard or screen-reader user stays on the button, hears that it is busy or why it can't be pressed (online
+  payments paused), and a second press sends nothing.
+- **Cancel a contract** is capped at 2 a day per e-mail address, 3 an hour per visitor and 30 an hour for the studio,
+  and at most 50 receipts a day are sent; one past that waits, marked **Held: today's limit reached** in E-mails and
+  texts, until you let it go. The customer is answered the same either way.
+
+**Confirmations**
+
+- A booking's, a gift card's and a pack's confirmation print the texts of the version it was made under, never one
+  published later, with "The legal texts that apply are version N" and when the customer accepted them. A booking
+  made before the update, or while nothing was published, prints your settings' texts as before.
+- The model withdrawal form names the business Adminium keeps for this studio.
+- **If you edit a confirmation e-mail** in Adminium and drop one of its legal blocks (the policy's line, the terms and
+  their version, the withdrawal information or the "no right of withdrawal" line, the form, the early-start record),
+  Adminium adds the app's own block back at the end of the mail it sends. Your edited copy stays as you wrote it.
+
+**For the desk**
+
+- A booking keeps the version of the legal texts it was made under through every move on the desk, undoing an
+  arrival included.
+- **Today** says what your legal texts still need, as Adminium sees them: a legal notice, a privacy notice, terms,
+  withdrawal information, the business named on them, or earlier texts not copied yet. Bookings still go through.
+
+**Your booking page's skin**
+
+- **Your logo.** Bookings' Settings in Adminium take a logo, shown in the header, the footer and the browser tab.
+  Left empty, the page shows its own mark.
+- **Settings → Skin** on the desk sets how your booking page looks. Pick a skin (**Studio**, as before; **Soft**,
+  **Editorial** or **Arch**), then set its colours (accent, second accent, page background and surface, each with an
+  optional dark-theme value), the faces for headings and text from the skin's own list, and the corners. A colour that
+  would make text hard to read is shown as a nearby one that reads, and the pane says so. Order the home page's
+  sections (welcome, services, team, visit us, reviews) and hide any you don't want: a hidden one leaves the menu too.
+- **An announcement**: one line on every page, with an optional link to one of your pages (gift cards, packs, booking…)
+  or a web or e-mail address. Off, or left empty, nothing shows.
+- **The footer** can carry your own contact lines and links to your pages on Instagram, Facebook, Pinterest, LinkedIn
+  or Mastodon.
+- Nothing changes for your customers until you press **Make it live**. **Preview** opens your booking page in a new tab
+  with your unsaved changes, marked "Preview: not live"; only you see it.
+- A booking frame on your own website takes the colours, faces and corners only: no announcement, and every home page
+  section in its usual order.
+- With a skin package attached in **Studio → Apps**, your colours and corners still apply over it (held so text stays
+  readable); its own faces stay.
+- A skin package written for Bookings may now draw the announcement and the footer's own lines (skin contract 1.1);
+  one written for 1.0 keeps working.
+
+**Your Landing pages on the booking page**
+
+- With the **Landing pages** add-on attached to Bookings and switched on (**Studio → Add-ons**), every live page you
+  made there shows on your booking page at `/pages/<its address>`, inside your header and footer and in your skin. The
+  menu and the footer name each one. A draft, or a page you switched off, is not shown: its address is the booking
+  page's own "this page isn't here". Forms and the page's own footer and cookie banner are left out there.
+- A skin package's own pages show the same way; where one of your Landing pages has the same address, yours wins.
+- Without the add-on nothing changes.
+
+**Several customer pages (customer surfaces)**
+
+- If you add customer surfaces to Bookings in Studio (a page for signed-in customers, one for the customers you invite,
+  or one you switch off), the booking page now says so to the visitor instead of "not connected": **"Sign in to
+  book"** with the sign-in, **"Ask the studio to invite you"** with your e-mail and a way to sign in with another
+  address, or **"These booking pages are closed"**. Your legal pages and **Cancel a contract** stay open on every one,
+  with no sign-in.
+- A sign-in link or code meant for another of your surfaces, used on this one, is refused without being used up and
+  takes the customer to the right one, where the same link works.
+- The link in Adminium's sign-in e-mail now opens the booking page's sign-in.
+
+**Easier to read and to use**
+
+- Text and controls on the booking page now read at 4.5:1 (3:1 for edges): the "Today" chip, the day strip's small
+  words and full days, the team's initials, and the edges of fields, choices, times and days. Links inside running
+  text are underlined.
+- On a phone, each booking step keeps its name for a screen reader, and the legal links in a booking frame's foot sit
+  in a landmark of their own and are large enough to press.
+
+**Fixed**
+
+- **Two copies of Bookings opened on the dashboard's host no longer share** a theme, a language, a signed-in guest or
+  a booking on its way back from the pay page. At `/apps/bookings/<name>/customer/` each copy keeps its own; the bare
+  address and your own domain keep what they kept.
+
 ## 0.2.3
 
 Two fixes to the booking page. It needs **Adminium 0.3.83 or later**, as 0.2.2 did, and asks nothing more of it. Every

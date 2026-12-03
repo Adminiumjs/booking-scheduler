@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "載入中",
   tryAgain: "再試一次",
   somethingWrong: "發生了一點問題，請再試一次。",
+  termsMoved: "我們的條款剛剛有更新。請透過按鈕上方的連結重新閱讀，然後再按一次。",
   offline: "目前無法連線到店家。請檢查網路連線後再試一次。",
 
   // the booking page
@@ -57,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "取消政策",
   reviewsTitle: "評價",
   readAll: "閱讀所有評價",
+  prevReview: "上一則評價",
+  nextReview: "下一則評價",
   fromReviews: "來自 {n} 則評價",
   starsOf: "{n} 分（滿分 5 分）",
   googleBoxTitle: "Google 上的評價",
@@ -412,6 +415,27 @@ export const WORDS: Words = {
   nfCta: "前往預約頁面",
   exTitle: "此連結已過期——請查詢您的預約",
   exSub: "您的預約仍然有效。請用預約代碼與電子郵件查詢。",
+
+  // the announcement, and the skin's preview
+  annLabel: "公告",
+  previewBadge: "預覽：未上線",
+  previewLine: "未儲存的外觀，只在這個分頁中顯示。客人看到的仍是線上的外觀。",
+  previewLive: "上線",
+  previewSaving: "正在上線…",
+  previewSaved: "已上線，客人現在就看得到。",
+  previewFailed: "無法上線。請到櫃台再試一次。",
+  previewClose: "關閉預覽",
+
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "這些預約頁面已關閉",
+  gateClosedSub: "工作室暫時關閉了這些頁面。法律頁面仍然開放，您仍可撤銷合約。",
+  gateClosedAloneSub: "工作室暫時關閉了這些頁面。請稍後再試，或寄電子郵件給工作室。",
+  gateSignInTitle: "登入後預約",
+  gateSignInSub: "這些預約頁面僅供工作室已登入的客戶使用。請用您的電子郵件登入以繼續。",
+  gateMemberTitle: "請工作室邀請您",
+  gateMemberSub: "這些預約頁面只對工作室邀請的客戶開放，您登入所用的地址暫不在其中。",
+  gateWrite: "寫信給工作室",
+  gateOther: "用其他地址登入",
 
   // in a frame
   frameSignIn: "登入",

@@ -7,14 +7,34 @@ import { readFrame, startFrame } from "@adminiumjs/public-client/frame";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { keyOf } from "../browser-keys.ts";
 import { I18nProvider } from "../i18n/index.tsx";
 import "./customer.css";
-import { LumenDoor, type Served, type StudioRows } from "./door.ts";
+import { LumenDoor, pagesOf, type Served, type StudioRows } from "./door.ts";
+import { surfaceOf, type Gate } from "./gate.ts";
+import { servedLegalOf } from "./legal-texts.ts";
 import { FRAMED_SCREENS, LEGAL_SCREENS, mountOf, routeOf } from "./route.ts";
-import { frameEvents, Root } from "./Root.tsx";
+import { startSkinPreview } from "./preview.tsx";
+import { ClosedAlone, frameEvents, Root } from "./Root.tsx";
+import { bootSkin } from "./skin/kit.tsx";
+import { skinOf, wearSkin } from "./skins/index.ts";
 
-/** Where this page was served from, and with which keys. */
-export async function resolveServed(framed: boolean): Promise<Served | null> {
+/** Is this the config's answer for a surface Adminium closed with nothing to serve (`503 SURFACE_CLOSED`)? */
+async function closedAnswer(res: Response): Promise<boolean> {
+  if (res.status !== 503) return false;
+  try {
+    const body = (await res.json()) as { error?: { code?: unknown } } | null;
+    return body?.error?.code === "SURFACE_CLOSED";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Where this page was served from, and with which keys; `"closed"` where Adminium says the surface has nothing to
+ * serve (its key was taken back, or the host names a surface that is gone); null where it is not connected at all.
+ */
+export async function resolveServed(framed: boolean): Promise<Served | "closed" | null> {
   // By name: `vite.config.ts` defines these, and a hosted build defines them empty.
   const baseUrl = import.meta.env.VITE_ADMINIUM_API_BASE_URL;
   const key = import.meta.env.VITE_ADMINIUM_PUBLISHABLE_KEY;
@@ -26,10 +46,16 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
   const mount = mountOf(window.location.pathname);
   try {
     const res = await fetch(`${mount}/surface-config.json${framed ? "?frame=1" : ""}`, { cache: "no-store" });
-    if (!res.ok) return null;
+    if (!res.ok) return (await closedAnswer(res)) ? "closed" : null;
     const doc = (await res.json()) as Record<string, unknown> | null;
     if (doc === null || typeof doc["publishableKey"] !== "string" || doc["publishableKey"] === "") return null;
     const rehearsal = doc["rehearsal"] as { csrfToken?: unknown } | null | undefined;
+    const legal = servedLegalOf(doc["legal"]);
+    // Where this install's live Landing pages are read (Adminium 0.3.83, the Landing pages add-on attached). A frame
+    // shows no page: it lives inside the studio's own website.
+    const pages = framed ? null : pagesOf(doc["pages"]);
+    // The customer surface it was served for (Adminium 0.3.83): who may open it, and whether it is open.
+    const surface = surfaceOf(doc["surface"]);
     return {
       baseUrl: typeof doc["baseUrl"] === "string" && doc["baseUrl"] !== "" ? doc["baseUrl"] : window.location.origin,
       publishableKey: doc["publishableKey"],
@@ -38,9 +64,24 @@ export async function resolveServed(framed: boolean): Promise<Served | null> {
       ...(typeof doc["addOns"] === "object" && doc["addOns"] !== null ? { addOns: doc["addOns"] as Record<string, { present?: boolean }> } : {}),
       ...(Array.isArray(doc["frameOrigins"]) ? { frameOrigins: doc["frameOrigins"] as string[] } : {}),
       ...(typeof rehearsal?.csrfToken === "string" && rehearsal.csrfToken !== "" ? { rehearsalToken: rehearsal.csrfToken } : {}),
+      // A frame is never handed one, and never wears one: it lives inside the studio's own website.
+      ...(framed || doc["skin"] === undefined || doc["skin"] === null ? {} : { skin: doc["skin"] }),
+      // What this install takes of its legal texts (Adminium 0.3.86): absent for an install not updated yet.
+      ...(legal === null ? {} : { legal }),
+      ...(pages === null ? {} : { pages }),
+      ...(surface === null ? {} : { surface }),
     };
   } catch {
     return null;
+  }
+}
+
+/** The origin of an address (the Adminium the page talks to), or the page's own where it is none. */
+function originOf(url: string): string {
+  try {
+    return new URL(url, window.location.href).origin;
+  } catch {
+    return window.location.origin;
   }
 }
 
@@ -61,7 +102,7 @@ function notConnected(mount: HTMLElement): void {
 export async function bootCustomer(mount: HTMLElement): Promise<void> {
   const framed = readFrame();
   try {
-    const stored = localStorage.getItem("lumen-theme");
+    const stored = localStorage.getItem(keyOf("theme"));
     if (framed !== null) document.documentElement.dataset["theme"] = framed.theme;
     else if (stored === "light" || stored === "dark") document.documentElement.dataset["theme"] = stored;
   } catch {
@@ -72,23 +113,55 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
     notConnected(mount);
     return;
   }
+  // Adminium closed this surface with nothing to read by (its key taken back, its host's surface gone): the page says
+  // so, in the visitor's language, and draws nothing else.
+  if (served === "closed") {
+    createRoot(mount).render(
+      <StrictMode>
+        <I18nProvider>
+          <ClosedAlone />
+        </I18nProvider>
+      </StrictMode>,
+    );
+    return;
+  }
   const door = new LumenDoor(served, { framed: framed !== null });
   const base = mountOf(window.location.pathname);
-  let rows: StudioRows;
-  try {
-    rows = await door.studio();
-  } catch {
-    // A surface closed, or for invited customers only, still opens the legal pages and "Cancel a contract", with no
-    // sign-in: the settings are open on every surface, and those pages need nothing else.
+  // A surface the owner switched off asks for nothing but what every surface keeps open.
+  let gate: Gate | null = served.surface?.open === false ? "closed" : null;
+  let rows: StudioRows | null = null;
+  if (gate === null) {
+    try {
+      rows = await door.studio();
+    } catch {
+      // Refused for the surface's own reason (sign in, not invited, closed): the gate, beside what stays open.
+      gate = door.heardGate();
+    }
+  }
+  if (rows === null) {
+    // A surface closed, or for signed-in or invited customers, still opens the legal pages and "Cancel a contract",
+    // with no sign-in: the settings are open on every surface, and those pages need nothing else. A studio that could
+    // not be read for any other reason still opens those pages, and only those.
     const screen = routeOf(window.location.pathname, "", base).screen;
     try {
-      if (!LEGAL_SCREENS.includes(screen)) throw new Error("not a legal page");
+      if (gate === null && !LEGAL_SCREENS.includes(screen)) throw new Error("not a legal page");
       rows = await door.essentials();
     } catch {
       notConnected(mount);
       return;
     }
   }
+  // A tab the desk's Settings › Skin opened as its preview takes the unsaved skin from it, and only from it: the
+  // page's own origin and the Adminium's it talks to, from the served config (`preview.tsx`). Never in a frame.
+  if (framed === null) startSkinPreview([window.location.origin, originOf(served.baseUrl)]);
+  // The built-in skin the studio chose, its sheet in before the first paint (a frame takes its tokens only).
+  await wearSkin(skinOf(rows.settings["skin"]));
+  // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
+  // An open tab asks the config again when it is shown: a skin taken away drops at once. Never in a frame.
+  if (framed === null && served.skin !== undefined) await bootSkin(served.skin, async () => {
+    const again = await resolveServed(false);
+    return again === null || again === "closed" ? null : (again.skin ?? null);
+  });
   const frame = framed === null ? null : startFrame({
           origins: served.frameOrigins ?? [],
           screens: FRAMED_SCREENS,
@@ -101,7 +174,7 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
   createRoot(mount).render(
     <StrictMode>
       <I18nProvider>
-        <Root door={door} rows={rows} base={base} frame={frame} />
+        <Root door={door} rows={rows} base={base} frame={frame} gate={gate} />
       </I18nProvider>
     </StrictMode>,
   );

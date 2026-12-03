@@ -2,16 +2,19 @@
  * The e-mails' words for the legal duties, in the eight languages: the receipt "Cancel a contract" sends,
  * the confirmations of a pack and of a gift card bought, and what a booking's confirmation carries below the booking:
  * the terms, the line that the legal right of withdrawal stays, the withdrawal information with the EU's model
- * form or the "no right of withdrawal" line (one or the other, never both), and the record of an early start asked for.
- * Their own file, so the e-mails' other words stay as they were; the layout (`emails.ts`) reads them beside those.
+ * form or the "no right of withdrawal" line (one or the other, never both), the version of the legal texts it was made
+ * under and when it was accepted, and the record of an early start asked for. Their own file, so the e-mails' other
+ * words stay as they were; the layout (`emails.ts`) reads them beside those.
  *
- * Every legal text is the studio's own, read from its settings (`{{practice.terms}}`, `{{practice.withdrawal_info}}`);
- * the locked lines and the model form are `../legal/texts.ts`. An empty withdrawal text prints the placeholder line
- * (`notWritten`) so the owner sees what to fill; empty terms print the app's own short terms.
+ * Every legal text is the studio's own, kept by Adminium per install (0.3.86): a confirmation prints the texts of the
+ * version its booking or sale was made under (`{{booking.legal.*}}`, `{{purchase.legal.*}}`), never one published
+ * since. Where that version holds no text of a kind (a row made before the update, or while nothing was published), the
+ * texts 0.2.2 kept in the settings stand in, then the app's own short terms, or for the withdrawal information the
+ * placeholder line (`notWritten`) so the owner sees what to fill. The locked lines and the model form are legal-kit's
+ * (`../legal/texts.ts`); the business on the form's first line is the install's own (`{{legal.business.*}}`).
  *
- * The confirmations are the app's own templates, which an owner may edit in Adminium; the legal blocks are part of
- * them, so an edited template that drops them no longer carries them (the CHANGELOG says so; V17's engine `mustCarry`
- * comes later).
+ * The confirmations are the app's own templates, which an owner may edit in Adminium; each names the legal blocks every
+ * copy must keep (`mustCarry`), and Adminium adds the app's own back to a copy that dropped one.
  *
  * Product research, not legal advice. Drafts until a native speaker has read them.
  */
@@ -44,6 +47,10 @@ export interface LegalEmailWords {
   withdrawTitle: string;
   /** In place of a withdrawal text the studio has not written yet. */
   notWritten: string;
+  /** The version of the studio's legal texts the booking or the sale was made under (`{N}` its number). */
+  versionLine: string;
+  /** When the customer accepted them (`{AT}` the moment). */
+  acceptedLine: string;
   earlyTitle: string;
   /** "On {AT} you asked us:", before the tick's own words. */
   earlyAsked: string;
@@ -63,8 +70,12 @@ export interface LegalEmailWords {
   cardPolicy: string;
 }
 
-/** The studio's own name, address and e-mail, as the model form's first line wants them. */
-const TRADER = "{{appName}}, {{practice.address_line1}}, {{practice.city}} {{practice.zip}}, {{practice.email}}";
+/**
+ * The business behind the studio, as the model form's first line wants it: Adminium's for this install (0.3.86), the
+ * owner's in Studio › Legal texts, else the studio's own settings, read live (`legal.identity`); never another
+ * install's. `appName` is that business's name; an empty address or e-mail leaves its part out.
+ */
+const TRADER = "{{appName}}, {{legal.business.address|}}, {{legal.business.email|}}";
 
 /** The model form as an e-mail prints it: the trader's line filled, a translation saying so in its first line. */
 export type EmailForm = Omit<ModelForm, "translation">;
@@ -97,6 +108,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "Cancellation policy",
     withdrawTitle: "Your right of withdrawal",
     notWritten: "The studio has not written this text yet.",
+    versionLine: "The legal texts that apply are version {N}.",
+    acceptedLine: "You accepted them on {AT}.",
     earlyTitle: "You asked us to start early",
     earlyAsked: "On {AT} you asked us:",
     packSubject: "Your pack {{purchase.pack_name}} ({{purchase.code}})",
@@ -134,6 +147,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "Stornierungsbedingungen",
     withdrawTitle: "Ihr Widerrufsrecht",
     notWritten: "Das Studio hat diesen Text noch nicht geschrieben.",
+    versionLine: "Es gilt Version {N} unserer Rechtstexte.",
+    acceptedLine: "Sie haben sie am {AT} akzeptiert.",
     earlyTitle: "Sie haben uns gebeten, früher zu beginnen",
     earlyAsked: "Am {AT} haben Sie uns gebeten:",
     packSubject: "Ihr Paket {{purchase.pack_name}} ({{purchase.code}})",
@@ -171,6 +186,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "Politique d'annulation",
     withdrawTitle: "Votre droit de rétractation",
     notWritten: "Le studio n'a pas encore rédigé ce texte.",
+    versionLine: "La version {N} de nos textes juridiques s'applique.",
+    acceptedLine: "Vous les avez acceptés le {AT}.",
     earlyTitle: "Vous nous avez demandé de commencer plus tôt",
     earlyAsked: "Le {AT}, vous nous avez demandé :",
     packSubject: "Votre forfait {{purchase.pack_name}} ({{purchase.code}})",
@@ -208,6 +225,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "Afbestillingsregler",
     withdrawTitle: "Din fortrydelsesret",
     notWritten: "Studiet har ikke skrevet denne tekst endnu.",
+    versionLine: "Version {N} af vores juridiske tekster gælder.",
+    acceptedLine: "Du accepterede dem den {AT}.",
     earlyTitle: "Du bad os om at begynde tidligere",
     earlyAsked: "Den {AT} bad du os om:",
     packSubject: "Dit klippekort {{purchase.pack_name}} ({{purchase.code}})",
@@ -245,6 +264,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "Storno podmínky",
     withdrawTitle: "Vaše právo na odstoupení od smlouvy",
     notWritten: "Studio tento text zatím nenapsalo.",
+    versionLine: "Platí verze {N} našich právních textů.",
+    acceptedLine: "Přijali jste je dne {AT}.",
     earlyTitle: "Požádali jste nás o dřívější začátek",
     earlyAsked: "Dne {AT} jste nás požádali:",
     packSubject: "Váš balíček {{purchase.pack_name}} ({{purchase.code}})",
@@ -282,6 +303,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "سياسة الإلغاء",
     withdrawTitle: "حقك في الانسحاب",
     notWritten: "لم يكتب الاستوديو هذا النص بعد.",
+    versionLine: "يسري الإصدار {N} من نصوصنا القانونية.",
+    acceptedLine: "قبلتها في {AT}.",
     earlyTitle: "طلبت منا البدء مبكرًا",
     earlyAsked: "في {AT} طلبت منا:",
     packSubject: "باقتك {{purchase.pack_name}} ({{purchase.code}})",
@@ -319,6 +342,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "取消政策",
     withdrawTitle: "您的撤销权",
     notWritten: "工作室尚未撰写此文本。",
+    versionLine: "适用我们法律文本的第 {N} 版。",
+    acceptedLine: "您于 {AT} 接受了这些文本。",
     earlyTitle: "您请求我们提前开始",
     earlyAsked: "您于 {AT} 向我们请求：",
     packSubject: "您的套餐 {{purchase.pack_name}}（{{purchase.code}}）",
@@ -356,6 +381,8 @@ export const LEGAL_EMAIL_WORDS: Record<Tag, LegalEmailWords> = {
     policyTitle: "取消政策",
     withdrawTitle: "您的撤銷權",
     notWritten: "工作室尚未撰寫此文字。",
+    versionLine: "適用我們法律文本的第 {N} 版。",
+    acceptedLine: "您於 {AT} 接受了這些文本。",
     earlyTitle: "您請求我們提前開始",
     earlyAsked: "您於 {AT} 向我們請求：",
     packSubject: "您的套餐 {{purchase.pack_name}}（{{purchase.code}}）",

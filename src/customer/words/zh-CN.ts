@@ -30,6 +30,7 @@ export const WORDS: Words = {
   loading: "正在加载",
   tryAgain: "重试",
   somethingWrong: "出了点问题，请重试。",
+  termsMoved: "我们的条款刚刚有更新。请通过按钮上方的链接重新阅读，然后再按一次。",
   offline: "暂时无法连接到店里。请检查网络后重试。",
 
   // the booking page
@@ -57,6 +58,8 @@ export const WORDS: Words = {
   policyLink: "取消政策",
   reviewsTitle: "评价",
   readAll: "查看全部评价",
+  prevReview: "上一条评价",
+  nextReview: "下一条评价",
   fromReviews: "来自 {n} 条评价",
   starsOf: "{n} 分（满分 5 分）",
   googleBoxTitle: "Google 上的评价",
@@ -412,6 +415,27 @@ export const WORDS: Words = {
   nfCta: "前往预约页面",
   exTitle: "此链接已过期——请查找您的预约",
   exSub: "您的预约仍然有效。请用预约代码和电子邮件查找。",
+
+  // the announcement, and the skin's preview
+  annLabel: "公告",
+  previewBadge: "预览：未上线",
+  previewLine: "未保存的外观，仅在此标签页中显示。客人看到的仍是线上的外观。",
+  previewLive: "上线",
+  previewSaving: "正在上线…",
+  previewSaved: "已上线，客人现在就能看到。",
+  previewFailed: "无法上线。请在前台重试。",
+  previewClose: "关闭预览",
+
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "这些预约页面已关闭",
+  gateClosedSub: "工作室暂时关闭了这些页面。法律页面仍然开放，您仍可撤销合同。",
+  gateClosedAloneSub: "工作室暂时关闭了这些页面。请稍后再试，或发邮件给工作室。",
+  gateSignInTitle: "登录后预约",
+  gateSignInSub: "这些预约页面仅供工作室已登录的客户使用。请用您的电子邮箱登录以继续。",
+  gateMemberTitle: "请工作室邀请您",
+  gateMemberSub: "这些预约页面只对工作室邀请的客户开放，您登录所用的地址暂不在其中。",
+  gateWrite: "写信给工作室",
+  gateOther: "用其他地址登录",
 
   // in a frame
   frameSignIn: "登录",

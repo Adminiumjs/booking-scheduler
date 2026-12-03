@@ -1,0 +1,510 @@
+{
+  "kit": "1.1",
+  "of": {
+    "app": "bookings",
+    "contract": "1.0"
+  },
+  "name": "Fernlight",
+  "defaultLanguage": "en",
+  "tokens": {
+    "light": {
+      "--bg": "#f2ecdf",
+      "--surface": "#fbf8f1",
+      "--surface-2": "#f6f1e6",
+      "--surface-3": "#e9e0cd",
+      "--border": "#ddd3c0",
+      "--border-strong": "#c8baa1",
+      "--border-control": "#7a705c",
+      "--fg": "#16211b",
+      "--fg-muted": "#424d45",
+      "--fg-subtle": "#56605a",
+      "--accent": "#1f4b36",
+      "--accent-fg": "#fbf8f1",
+      "--accent-2": "#d8c299",
+      "--accent-2-fg": "#1a2a20",
+      "--pos": "#1c6a43",
+      "--warn": "#8a5400",
+      "--danger": "#b0281e",
+      "--info": "#235a8c",
+      "--radius-card": "4px",
+      "--radius-control": "6px",
+      "--radius-chip": "3px",
+      "--radius-pill": "999px",
+      "--shadow-color": "rgba(22, 33, 27, .10)",
+      "--shadow": "0 1px 2px var(--shadow-color)",
+      "--shadow-md": "0 1px 2px var(--shadow-color), 0 8px 22px var(--shadow-color)",
+      "--shadow-lg": "0 2px 4px var(--shadow-color), 0 18px 44px var(--shadow-color)",
+      "--font-display": "'DM Serif Display', serif",
+      "--font-heading": "'DM Serif Display', serif",
+      "--font-text": "'Archivo', system-ui, sans-serif",
+      "--font-mono": "'JetBrains Mono', ui-monospace, monospace",
+      "--scrim-photo": "rgba(8, 14, 10, .64)"
+    },
+    "dark": {
+      "--bg": "#0e1611",
+      "--surface": "#152019",
+      "--surface-2": "#1a261e",
+      "--surface-3": "#223028",
+      "--border": "#2a382f",
+      "--border-strong": "#3a4a40",
+      "--border-control": "#7f8e83",
+      "--fg": "#efe9dc",
+      "--fg-muted": "#c4c1b2",
+      "--fg-subtle": "#aaa999",
+      "--accent": "#d2bc8e",
+      "--accent-fg": "#13201a",
+      "--accent-2": "#2f5c45",
+      "--accent-2-fg": "#f2ecdf",
+      "--pos": "#6cc497",
+      "--warn": "#e3ad5a",
+      "--danger": "#ff8b80",
+      "--info": "#8cb9ee",
+      "--shadow-color": "rgba(0, 0, 0, .45)",
+      "--scrim-photo": "rgba(8, 14, 10, .66)"
+    }
+  },
+  "faces": [
+    {
+      "family": "DM Serif Display",
+      "file": "fonts/dm-serif-display.woff2",
+      "weight": "400"
+    },
+    {
+      "family": "Archivo",
+      "file": "fonts/archivo.woff2",
+      "weight": "100 900"
+    }
+  ],
+  "words": {
+    "en": {
+      "open": "Open today: ",
+      "with": "With ",
+      "read": "Read every review"
+    },
+    "de": {
+      "open": "Heute geöffnet: ",
+      "with": "Mit ",
+      "read": "Alle Bewertungen lesen"
+    },
+    "ar": {
+      "open": "مفتوح اليوم: ",
+      "with": "مع ",
+      "read": "اقرأ كل التقييمات"
+    }
+  },
+  "slots": {
+    "header": {
+      "t": "stack",
+      "tag": "header",
+      "cls": "wrap",
+      "c": [
+        {
+          "t": "row",
+          "cls": "bar",
+          "c": [
+            {
+              "t": "link",
+              "to": "home",
+              "cls": "brand",
+              "c": [
+                {
+                  "t": "text",
+                  "inline": true,
+                  "cls": "name",
+                  "text": "{brand.name}"
+                },
+                {
+                  "t": "text",
+                  "inline": true,
+                  "cls": "tag",
+                  "when": "brand.tagline",
+                  "text": "{brand.tagline}"
+                }
+              ]
+            },
+            {
+              "t": "host",
+              "name": "nav",
+              "area": "nav"
+            },
+            {
+              "t": "row",
+              "cls": "tools",
+              "c": [
+                {
+                  "t": "host",
+                  "name": "theme"
+                },
+                {
+                  "t": "host",
+                  "name": "account"
+                },
+                {
+                  "t": "host",
+                  "name": "book"
+                },
+                {
+                  "t": "host",
+                  "name": "menu"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "t": "stack",
+      "tag": "footer",
+      "cls": "ft",
+      "on": "accent",
+      "c": [
+        {
+          "t": "grid",
+          "cls": "in",
+          "c": [
+            {
+              "t": "stack",
+              "cls": "col",
+              "c": [
+                {
+                  "t": "text",
+                  "cls": "name",
+                  "text": "{brand.name}"
+                },
+                {
+                  "t": "stack",
+                  "tag": "address",
+                  "cls": "addr",
+                  "each": "address",
+                  "item": {
+                    "t": "text",
+                    "cls": "line",
+                    "text": "{item}"
+                  }
+                }
+              ]
+            },
+            {
+              "t": "stack",
+              "cls": "col",
+              "c": [
+                {
+                  "t": "heading",
+                  "level": 2,
+                  "cls": "k",
+                  "text": "{t.hours}"
+                },
+                {
+                  "t": "stack",
+                  "tag": "ul",
+                  "cls": "lst",
+                  "each": "hours",
+                  "item": {
+                    "t": "row",
+                    "tag": "li",
+                    "cls": "hr",
+                    "c": [
+                      {
+                        "t": "text",
+                        "inline": true,
+                        "cls": "d",
+                        "text": "{item.day}"
+                      },
+                      {
+                        "t": "text",
+                        "inline": true,
+                        "when": "item.time",
+                        "text": "{item.time}"
+                      },
+                      {
+                        "t": "text",
+                        "inline": true,
+                        "when": "!item.time",
+                        "text": "{t.closed}"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "t": "stack",
+              "tag": "nav",
+              "cls": "col",
+              "label": "{t.nav}",
+              "c": [
+                {
+                  "t": "heading",
+                  "level": 2,
+                  "cls": "k",
+                  "text": "{t.contact}"
+                },
+                {
+                  "t": "link",
+                  "when": "email",
+                  "to": "{email}",
+                  "cls": "a",
+                  "text": "{emailText}"
+                },
+                {
+                  "t": "stack",
+                  "cls": "lst",
+                  "each": "links",
+                  "item": {
+                    "t": "link",
+                    "to": "{item.to}",
+                    "cls": "a",
+                    "text": "{item.label}"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "home.hero": {
+      "t": "stack",
+      "tag": "section",
+      "cls": "hero",
+      "label": "{name}",
+      "c": [
+        {
+          "t": "heading",
+          "level": 1,
+          "cls": "h",
+          "text": "{name}"
+        },
+        {
+          "t": "text",
+          "cls": "tag",
+          "when": "tagline",
+          "text": "{tagline}"
+        },
+        {
+          "t": "text",
+          "cls": "meta",
+          "text": "{address}"
+        },
+        {
+          "t": "text",
+          "cls": "meta",
+          "parts": [
+            {
+              "text": "{w.open}"
+            },
+            {
+              "text": "{today}",
+              "mono": true
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "cls": "acts",
+          "c": [
+            {
+              "t": "link",
+              "to": "book",
+              "cls": "go",
+              "on": "accent",
+              "text": "{t.book}"
+            }
+          ]
+        }
+      ]
+    },
+    "home.services": {
+      "t": "stack",
+      "tag": "section",
+      "cls": "svc",
+      "label": "{t.title}",
+      "c": [
+        {
+          "t": "heading",
+          "level": 2,
+          "cls": "h",
+          "id": "services",
+          "text": "{t.title}"
+        },
+        {
+          "t": "text",
+          "cls": "sub",
+          "text": "{t.sub}"
+        },
+        {
+          "t": "stack",
+          "cls": "groups",
+          "each": "groups",
+          "as": "group",
+          "item": {
+            "t": "stack",
+            "cls": "grp",
+            "c": [
+              {
+                "t": "row",
+                "cls": "gh",
+                "c": [
+                  {
+                    "t": "icon",
+                    "cls": "gi",
+                    "name": "{group.icon}"
+                  },
+                  {
+                    "t": "heading",
+                    "level": 3,
+                    "cls": "gt",
+                    "text": "{group.name}"
+                  }
+                ]
+              },
+              {
+                "t": "grid",
+                "cls": "cards",
+                "each": "group.items",
+                "item": "@service.card"
+              }
+            ]
+          }
+        },
+        {
+          "t": "link",
+          "when": "packs",
+          "to": "{packs.to}",
+          "cls": "packs",
+          "text": "{packs.label}"
+        }
+      ]
+    },
+    "service.card": {
+      "t": "link",
+      "to": "{item.to}",
+      "cls": "card",
+      "label": "{item.label}",
+      "c": [
+        {
+          "t": "row",
+          "cls": "top",
+          "c": [
+            {
+              "t": "icon",
+              "cls": "ic",
+              "name": "{item.icon}"
+            },
+            {
+              "t": "heading",
+              "level": 4,
+              "cls": "nm",
+              "text": "{item.name}"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "cls": "bl",
+          "when": "item.blurb",
+          "text": "{item.blurb}"
+        },
+        {
+          "t": "row",
+          "cls": "meta",
+          "c": [
+            {
+              "t": "text",
+              "inline": true,
+              "text": "{item.duration}"
+            },
+            {
+              "t": "text",
+              "inline": true,
+              "cls": "pr",
+              "text": "{item.price}"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "cls": "on",
+          "when": "item.online",
+          "text": "{item.online}"
+        },
+        {
+          "t": "text",
+          "inline": true,
+          "cls": "bk",
+          "text": "{t.book}"
+        }
+      ]
+    },
+    "review.card": {
+      "t": "stack",
+      "tag": "article",
+      "cls": "rv",
+      "c": [
+        {
+          "t": "row",
+          "cls": "top",
+          "c": [
+            {
+              "t": "text",
+              "inline": true,
+              "cls": "who",
+              "text": "{item.name}"
+            },
+            {
+              "t": "text",
+              "inline": true,
+              "cls": "st",
+              "text": "{item.starsLabel}"
+            }
+          ]
+        },
+        {
+          "t": "text",
+          "cls": "body",
+          "when": "item.body",
+          "text": "{item.body}"
+        },
+        {
+          "t": "text",
+          "cls": "what",
+          "parts": [
+            {
+              "text": "{item.what} · "
+            },
+            {
+              "text": "{item.when}",
+              "mono": true
+            }
+          ]
+        },
+        {
+          "t": "stack",
+          "cls": "reply",
+          "when": "item.reply",
+          "c": [
+            {
+              "t": "text",
+              "cls": "rf",
+              "text": "{item.reply.from}"
+            },
+            {
+              "t": "text",
+              "cls": "rt",
+              "text": "{item.reply.text}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "styles": {
+    "header": "css/header.css",
+    "footer": "css/footer.css",
+    "home.hero": "css/hero.css",
+    "home.services": "css/services.css",
+    "service.card": "css/service-card.css",
+    "review.card": "css/review-card.css"
+  }
+}

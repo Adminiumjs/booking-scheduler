@@ -16,6 +16,7 @@
 import {
   createPublicClient,
   newClientKey,
+  pictureUrl,
   PublicApiError,
   type ForgetMeResult,
   type HeldSession,
@@ -26,8 +27,12 @@ import {
 } from "@adminiumjs/public-client";
 import { frameStore } from "@adminiumjs/public-client/frame";
 
+import { listenForSurface, type Gate, type ServedSurface } from "./gate.ts";
+import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "./legal-texts.ts";
 import type { DoorName } from "./rules.ts";
+import { PAGE_ADDRESS } from "./route.ts";
 import { forgetPurchase } from "./session.ts";
+import { keyOf, sessionKeyOf } from "../browser-keys.ts";
 
 export type { Row };
 
@@ -39,6 +44,72 @@ export interface Served {
   rehearsalToken?: string;
   addOns?: Record<string, { present?: boolean }>;
   frameOrigins?: string[];
+  /** This install's own skin package, as the config's `skin` entry hands it: the kit checks it before anything is drawn. */
+  skin?: unknown;
+  /** What this install takes of its legal texts (Adminium 0.3.86, the config's `legal`); absent: it takes no version. */
+  legal?: ServedLegal;
+  /** Where this install's live Landing pages are read (`_pages/`), while Adminium serves any to it (the config's `pages`). */
+  pages?: { base: string; list: string };
+  /** The customer surface the page was served for (Adminium 0.3.83, the config's `surface`); absent: one, open to all. */
+  surface?: ServedSurface;
+}
+
+/** One of the studio's live Landing pages, as the list of them names it. */
+export interface PageEntry {
+  address: string;
+  title: string;
+  language: string;
+}
+
+/**
+ * A live Landing page as the page's own read serves it: exactly the skin kit's served page document (`{ v: 1, title,
+ * description, language?, picture?, blocks }`), each picture's `file` its address on this site and each link to
+ * another page that page's address. The kit checks it again before drawing.
+ */
+export interface ServedPage {
+  v: 1;
+  title: string;
+  description: string;
+  /** The language the page is written in (a BCP 47 tag), and so its direction. */
+  language?: string;
+  picture?: unknown;
+  blocks: unknown[];
+}
+
+/** The studio's Landing pages the guest pages may show; null where Adminium serves none to this install. */
+export interface StudioPages {
+  /** The live pages, in Adminium's order. Never throws: no answer is none. */
+  list(): Promise<PageEntry[]>;
+  /** One live page, or null for any page that isn't (a draft, switched off, never made: one same answer). */
+  page(address: string): Promise<ServedPage | null>;
+}
+
+/** A path on this site (`/…`, never `//…`): the only place the page reads its Landing pages from. */
+const SITE_PATH = /^\/(?!\/)[^\s?#]*$/;
+
+/** The config's `pages` entry (Adminium 0.3.83): where this install's live Landing pages are read, when it serves any. */
+export function pagesOf(value: unknown): { base: string; list: string } | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const { base, list } = value as Record<string, unknown>;
+  if (typeof base !== "string" || typeof list !== "string" || !SITE_PATH.test(base) || !base.endsWith("/") || !SITE_PATH.test(list)) return null;
+  return { base, list };
+}
+
+/** One entry of the pages list, or nothing for one that isn't. */
+function pageEntry(value: unknown): PageEntry[] {
+  if (value === null || typeof value !== "object") return [];
+  const { address, title, language } = value as Record<string, unknown>;
+  if (typeof address !== "string" || !PAGE_ADDRESS.test(address) || typeof title !== "string" || title.trim() === "") return [];
+  return [{ address, title, language: typeof language === "string" ? language : "" }];
+}
+
+/** A served page as the guest pages read it: the kit's document shape, or null for anything else. The kit checks the rest. */
+export function servedPage(value: unknown): ServedPage | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const doc = value as Record<string, unknown>;
+  if (doc["v"] !== 1 || typeof doc["title"] !== "string" || typeof doc["description"] !== "string" || !Array.isArray(doc["blocks"])) return null;
+  if (doc["language"] !== undefined && typeof doc["language"] !== "string") return null;
+  return doc as unknown as ServedPage;
 }
 
 export interface DoorOptions {
@@ -217,8 +288,8 @@ function tabStore(): Store {
   };
 }
 
-const slot = (purpose: string) => `lumen.session.${purpose}`;
-const PROVED_SLOT = "lumen.proved-at";
+const slot = (purpose: string) => sessionKeyOf(purpose);
+const PROVED_SLOT = () => keyOf("provedAt");
 const FORGET_WITHIN_MS = 9 * 60_000;
 
 function readSession(store: Store, purpose: string): HeldSession | undefined {
@@ -294,6 +365,10 @@ export interface StudioRows {
   timezone: string;
   currency: string;
   now: Date;
+  /** The studio's logo's address, as the public API serves the picture; absent or null while it has none. */
+  logo?: string | null;
+  /** The studio's legal texts as Adminium keeps them for this install (0.3.86); absent or null where it keeps none. */
+  legal?: LegalTexts | null;
 }
 
 export interface ReviewPage {
@@ -326,13 +401,29 @@ export class LumenDoor {
   private linkRefsCache: Promise<LinkRefs> | null = null;
   private provedAt: number | null = null;
 
+  /** The last refusal heard for the surface's own reason (`gate.ts`), and who is told of each. */
+  private gate: Gate | null = null;
+  private onGate: ((gate: Gate) => void) | null = null;
+  /** Where the last sign-in link or code said it opens, when that is another surface's address; taken once. */
+  private elsewhere: string | null = null;
+
   constructor(served: Served, options: DoorOptions = {}) {
     this.served = served;
-    this.fetchImpl = options.fetch ?? ((...args) => globalThis.fetch(...args));
+    // Every answer is listened to for what it says of the customer surface, before the client reads it.
+    this.fetchImpl = listenForSurface(options.fetch, {
+      refused: (gate) => {
+        // A closed surface stays closed.
+        if (this.gate !== "closed") this.gate = gate;
+        this.onGate?.(this.gate);
+      },
+      elsewhere: (home) => {
+        this.elsewhere = home;
+      },
+    });
     this.store = options.framed === true ? frameStore() : tabStore();
     const common = {
       baseUrl: served.baseUrl,
-      ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+      fetch: this.fetchImpl,
       ...(options.humanCheck === undefined ? {} : { humanCheck: options.humanCheck }),
       ...(options.framed === true ? { framed: true } : {}),
       ...(served.rehearsalToken === undefined ? {} : { csrfToken: served.rehearsalToken }),
@@ -373,6 +464,33 @@ export class LumenDoor {
     return this.served.addOns?.[key]?.present === true;
   }
 
+  // ── the customer surface (Adminium 0.3.83) ────────────────────────────────
+
+  /** The surface the page was served for; null where the config names none (one surface, open to all). */
+  surface(): ServedSurface | null {
+    return this.served.surface ?? null;
+  }
+
+  /** Why Adminium last refused this page for the surface's own reason; null while it never has. */
+  heardGate(): Gate | null {
+    return this.gate;
+  }
+
+  /** Told whenever Adminium refuses a request for the surface's own reason; null stops telling. */
+  onSurfaceRefused(listener: ((gate: Gate) => void) | null): void {
+    this.onGate = listener;
+  }
+
+  /**
+   * Where the last sign-in link or code said it opens, when that is another customer surface's address (Adminium
+   * refused it here with `SURFACE_ELSEWHERE`, having spent nothing); taken once. Null: nothing said.
+   */
+  linkElsewhere(): string | null {
+    const home = this.elsewhere;
+    this.elsewhere = null;
+    return home;
+  }
+
   /** A call the client has no word for, with the session and key of the client it goes through. */
   async raw<T>(client: PublicClient, key: string, path: string, init: RequestInit = {}): Promise<T> {
     const session = client.session();
@@ -394,6 +512,46 @@ export class LumenDoor {
       throw new PublicApiError((error?.code ?? "PUBLIC_UPSTREAM_UNAVAILABLE") as never, res.status, error?.message ?? `HTTP ${String(res.status)}`, undefined, error?.params ?? {});
     }
     return body as T;
+  }
+
+  // ── the studio's legal texts (Adminium 0.3.86) ──────────────────────────
+
+  /**
+   * Adminium's legal texts for this install (`GET /public/legal`, open on every surface): the newest published version,
+   * its texts and the business. Null where Adminium keeps none for the studio (an install not yet updated, a read that
+   * failed): the pages then show the settings' own texts. Read once a page; `fresh` reads again.
+   */
+  legalTexts(fresh = false): Promise<LegalTexts | null> {
+    if (fresh || this.legal$ === null) {
+      this.legal$ = this.client.legal().then((data) => legalTextsOf({ data }), () => null);
+    }
+    return this.legal$;
+  }
+  private legal$: Promise<LegalTexts | null> | null = null;
+
+  /** The texts read again, after Adminium said a newer version was published while the customer booked or bought. */
+  rereadLegal(): Promise<LegalTexts | null> {
+    return this.legalTexts(true);
+  }
+
+  /** Where the key's `/public/config` says a create sends the version, by ref (the client's typed `legal`, 0.3.87). */
+  private legalByRef(): Promise<Record<string, string> | null> {
+    return this.client.config().then(
+      (config) => config.legal?.legalVersion ?? null,
+      () => null,
+    );
+  }
+
+  /**
+   * The version of the legal texts this create sends, and in which column: the one the page showed, and only where this
+   * install takes one (`legal-texts.ts`), so a page newer than the install's manifest never sends a column it would
+   * refuse. Null: send nothing.
+   */
+  async legalVersionFor(table: "bookings" | "purchases", ref: string, writable: readonly string[]): Promise<{ column: string; value: string } | null> {
+    const shown = (await this.legalTexts())?.version ?? null;
+    if (shown === null) return null;
+    const byTable = this.served.legal ?? null;
+    return versionToSend(shown, { table, ref, writable }, byTable, byTable === null ? await this.legalByRef() : null);
   }
 
   // ── making a booking ──────────────────────────────────────────────────────
@@ -425,7 +583,14 @@ export class LumenDoor {
     const refs = await this.refs();
     const { no_review: noReview, texts, early, ...sent } = values;
     const config = await this.client.config();
-    const write = { ...sent, ...boxesFor(config.refs[refs.doors[door]]?.writable ?? [], { noReview, texts: texts === true && sent.phone !== undefined, early }), client_key: clientKey };
+    const writable = config.refs[refs.doors[door]]?.writable ?? [];
+    const legal = await this.legalVersionFor("bookings", refs.doors[door], writable);
+    const write = {
+      ...sent,
+      ...boxesFor(writable, { noReview, texts: texts === true && sent.phone !== undefined, early }),
+      ...(legal === null ? {} : { [legal.column]: legal.value }),
+      client_key: clientKey,
+    };
     const kids = {
       ...(children?.codes !== undefined && children.codes.length > 0 ? { booking_codes: children.codes.map((typed) => ({ values: { typed } })) } : {}),
       ...(children?.card ? { payments: [{ values: { card_code: children.card } }] } : {}),
@@ -484,6 +649,7 @@ export class LumenDoor {
     const config = await this.client.config().catch(() => null);
     return {
       settings: settings[0] ?? {},
+      logo: config === null ? null : this.logoOf(config, refs.settings, settings[0]),
       categories: [],
       services: [],
       team: [],
@@ -496,6 +662,38 @@ export class LumenDoor {
       timezone: config?.timezone ?? "UTC",
       currency: config?.currency ?? "USD",
       now: new Date(),
+      legal: await this.legalTexts(),
+    };
+  }
+
+  // ── the studio's Landing pages (Adminium 0.3.83, the Landing pages add-on) ──
+
+  /** The studio's live Landing pages, read beside the page (`_pages/`) as plain data with the page's own cookies only. */
+  pages(): StudioPages | null {
+    const where = this.served.pages;
+    if (where === undefined) return null;
+    const get = (url: string) => this.fetchImpl(url, { credentials: "same-origin", cache: "no-store" });
+    return {
+      list: async () => {
+        try {
+          const res = await get(where.list);
+          if (!res.ok) return [];
+          const doc = (await res.json()) as { pages?: unknown };
+          return Array.isArray(doc.pages) ? doc.pages.flatMap(pageEntry) : [];
+        } catch {
+          return [];
+        }
+      },
+      page: async (address) => {
+        if (!PAGE_ADDRESS.test(address)) return null;
+        try {
+          const res = await get(`${where.base}${encodeURIComponent(address)}`);
+          if (!res.ok) return null;
+          return servedPage(await res.json());
+        } catch {
+          return null;
+        }
+      },
     };
   }
 
@@ -511,7 +709,7 @@ export class LumenDoor {
         return [];
       }
     };
-    const [settings, categories, services, team, teamServices, hours, closures, giftAmounts, packs, payments] = await Promise.all([
+    const [settings, categories, services, team, teamServices, hours, closures, giftAmounts, packs, payments, legal] = await Promise.all([
       all(refs.settings, 1),
       all(refs.categories),
       all(refs.services),
@@ -522,6 +720,7 @@ export class LumenDoor {
       quiet(refs.giftAmounts),
       quiet(refs.packs),
       this.client.payments.available().catch(() => ({ online: false })),
+      this.legalTexts(),
     ]);
     return {
       settings: settings[0] ?? {},
@@ -534,10 +733,18 @@ export class LumenDoor {
       giftAmounts,
       packs,
       paymentsOnline: payments.online,
+      legal,
       timezone: config.timezone,
       currency: config.currency ?? "USD",
       now: await this.client.now(),
+      logo: this.logoOf(config, refs.settings, settings[0]),
     };
+  }
+
+  /** The address of the studio's logo, where its settings row has one and the key shows it. */
+  private logoOf(config: PublicConfig, ref: string, row: Row | undefined): string | null {
+    if (row === undefined || row["id"] === undefined || row["id"] === null) return null;
+    return pictureUrl(this.served.baseUrl, config, ref, String(row["id"]), "logo", row["logo"]);
   }
 
   /** The client and ref to read free times through: a move by its link reads them on the link, so its own time is left out. */
@@ -571,8 +778,9 @@ export class LumenDoor {
     return result;
   }
 
-  async openSignInLink(token: string) {
-    const opened = await this.client.openLink(token);
+  async openSignInLink(token: string): Promise<boolean> {
+    // The client answers the surface the session is on (0.3.87); the page reads where to go from the refusal itself.
+    const opened = (await this.client.openLink(token)) !== false;
     if (opened) this.markProved();
     return opened;
   }
@@ -582,14 +790,14 @@ export class LumenDoor {
    * anything is cancelled, so a refused delete has changed nothing. A minute short, for the time the cancels take.
    */
   mayForget(): boolean {
-    const at = this.provedAt ?? Number(this.store.get(PROVED_SLOT) ?? 0);
+    const at = this.provedAt ?? Number(this.store.get(PROVED_SLOT()) ?? 0);
     return at > 0 && Date.now() - at < FORGET_WITHIN_MS;
   }
 
   /** Held in memory too: a browser may refuse the tab's storage, and that must not bar someone from deleting their details. */
   private markProved(): void {
     this.provedAt = Date.now();
-    this.store.set(PROVED_SLOT, String(this.provedAt));
+    this.store.set(PROVED_SLOT(), String(this.provedAt));
   }
 
   signedIn(): boolean {
@@ -599,7 +807,7 @@ export class LumenDoor {
   /** Ends every session this tab holds: the person's, and any booking's or sale's own link, so the next person at this screen has none. */
   async signOut(): Promise<void> {
     this.provedAt = null;
-    this.store.remove(PROVED_SLOT);
+    this.store.remove(PROVED_SLOT());
     forgetPurchase();
     await Promise.allSettled([this.client.signOut(), this.linkClient?.signOut(), this.saleClient?.signOut()]);
   }
@@ -838,16 +1046,23 @@ export class LumenDoor {
 
   // ── gift cards and packs ──────────────────────────────────────────────────
 
+  /** A sale's own values: the buyer, the retry key, and the legal texts' version where this install takes one. */
+  private async saleValues(ref: string, buyer: Row, clientKey: string): Promise<Row> {
+    const config = await this.client.config();
+    const legal = await this.legalVersionFor("purchases", ref, config.refs[ref]?.writable ?? []);
+    return { ...buyer, client_key: clientKey, ...(legal === null ? {} : { [legal.column]: legal.value }) };
+  }
+
   async buyCard(line: Row, buyer: Row, clientKey: string): Promise<{ row: Row; payUrl: string | null }> {
     const refs = await this.refs();
-    const made = await this.client.createTree<Row>(refs.buyCard!, { values: { ...buyer, client_key: clientKey }, children: { purchase_lines: [{ values: line }] } });
+    const made = await this.client.createTree<Row>(refs.buyCard!, { values: await this.saleValues(refs.buyCard!, buyer, clientKey), children: { purchase_lines: [{ values: line }] } });
     this.holdLink(made.link, this.saleClient);
     return { row: made.data, payUrl: made.payUrl };
   }
 
   async buyPack(packId: string, buyer: Row, clientKey: string): Promise<{ row: Row; payUrl: string | null }> {
     const refs = await this.refs();
-    const made = await this.client.createTree<Row>(refs.buyPack!, { values: { ...buyer, client_key: clientKey }, children: { purchase_lines: [{ values: { pack_id: packId } }] } });
+    const made = await this.client.createTree<Row>(refs.buyPack!, { values: await this.saleValues(refs.buyPack!, buyer, clientKey), children: { purchase_lines: [{ values: { pack_id: packId } }] } });
     this.holdLink(made.link, this.saleClient);
     return { row: made.data, payUrl: made.payUrl };
   }
@@ -910,8 +1125,12 @@ export class LumenDoor {
   }
 }
 
-/** What the customer pages use of a door: the real one above, or anything else that answers the same. */
-export type CustomerDoor = Pick<
+/**
+ * What the customer pages use of a door: the real one above, or anything else that answers the same. A door that keeps
+ * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`;
+ * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`.
+ */
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

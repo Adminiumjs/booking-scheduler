@@ -33,6 +33,7 @@ export const EN = {
   loading: "Loading",
   tryAgain: "Try again",
   somethingWrong: "Something went wrong. Please try again.",
+  termsMoved: "Our terms changed a moment ago. Please read them again using the links above the button, then press it again.",
   offline: "We can't reach the studio right now. Check your connection and try again.",
 
   // the booking page
@@ -60,6 +61,8 @@ export const EN = {
   policyLink: "Cancellation policy",
   reviewsTitle: "Reviews",
   readAll: "Read all reviews",
+  prevReview: "Previous review",
+  nextReview: "Next review",
   fromReviews: "from {n} review|from {n} reviews",
   starsOf: "{n} out of 5",
   googleBoxTitle: "Reviews on Google",
@@ -415,6 +418,27 @@ export const EN = {
   nfCta: "Go to the booking page",
   exTitle: "This link has expired — find your booking",
   exSub: "Your booking is still there. Find it with your booking code and e-mail.",
+
+  // the announcement, and the skin's preview
+  annLabel: "Announcement",
+  previewBadge: "Preview: not live",
+  previewLine: "Your unsaved skin, in this tab only. Guests still see the live one.",
+  previewLive: "Make it live",
+  previewSaving: "Making it live…",
+  previewSaved: "It is live. Guests see it now.",
+  previewFailed: "It could not be made live. Try again from the desk.",
+  previewClose: "Close preview",
+
+  // a customer surface the studio keeps from the visitor (closed, for signed-in or invited customers)
+  gateClosedTitle: "These booking pages are closed",
+  gateClosedSub: "The studio has switched them off for now. Its legal pages stay open, and you can still cancel a contract.",
+  gateClosedAloneSub: "The studio has switched them off for now. Please try again later, or e-mail the studio.",
+  gateSignInTitle: "Sign in to book",
+  gateSignInSub: "These booking pages are for the studio's signed-in customers. Sign in with your e-mail to go on.",
+  gateMemberTitle: "Ask the studio to invite you",
+  gateMemberSub: "These booking pages are open to the customers the studio invited, and the address you signed in with isn't one of them yet.",
+  gateWrite: "Write to the studio",
+  gateOther: "Sign in with another address",
 
   // in a frame
   frameSignIn: "Sign in",

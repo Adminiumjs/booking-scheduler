@@ -1,0 +1,51 @@
+{
+  "kind": "add-on",
+  "manifestVersion": 1,
+  "key": "local-fernlight-skin",
+  "name": "Fernlight",
+  "version": "1.0.0",
+  "publisher": {
+    "id": "local",
+    "name": "Fernlight Studio"
+  },
+  "license": "MIT",
+  "description": {
+    "key": "addon.local-fernlight-skin.description",
+    "fallback": "Fernlight’s own look for its Bookings pages: deep green and warm sand, a serif display face."
+  },
+  "categories": [
+    "skin"
+  ],
+  "compatibility": {
+    "minAdminiumVersion": "0.3.83"
+  },
+  "addOn": {
+    "attaches": [
+      {
+        "app": "bookings"
+      }
+    ],
+    "connect": {
+      "kind": "none"
+    },
+    "skin": {
+      "of": {
+        "app": "bookings",
+        "contract": "1.0"
+      },
+      "data": "skin.json",
+      "assets": [
+        "css/footer.css",
+        "css/header.css",
+        "css/hero.css",
+        "css/review-card.css",
+        "css/service-card.css",
+        "css/services.css",
+        "fonts/dm-serif-display.woff2",
+        "fonts/archivo.woff2",
+        "fonts/OFL-DMSerifDisplay.txt",
+        "fonts/OFL-Archivo.txt"
+      ]
+    }
+  }
+}

@@ -6,7 +6,7 @@
  * Controls follow the person's grants (§7), never a role's name. What is shown
  * here is a courtesy: Adminium refuses the write whatever a screen offers.
  */
-import type { Clash, DeskData, Person, Slot } from "./door.ts";
+import type { Clash, DeskData, LegalNeed, Person, Slot } from "./door.ts";
 import { addDays, dayIn, dayStartIn, instantOf, minuteOfDay, weekdayOf } from "./time.ts";
 import { num, same, text, type Id, type Row } from "./wire.ts";
 
@@ -260,8 +260,13 @@ export type Need =
   | { kind: "withdrawal"; row: Row; booking: Row | undefined; sale: boolean; receiptFailed: boolean }
   | { kind: "owedBack"; booking: Row };
 
-/** The legal pages every studio needs: the legal notice, and the withdrawal information (gift cards, packs and most services carry the right). */
-export type LegalGap = "legalNotice" | "withdrawal";
+/**
+ * What the studio's legal pages still need. From Adminium 0.3.86 it is Adminium's own read (`DeskData.legalNeeds`, the
+ * texts kept in Studio › Legal texts, the business named on them, earlier texts copied in). Read from the studio's own
+ * settings only where Adminium answers none (the demo, a test): the legal notice, and the withdrawal information (gift
+ * cards, packs and most services carry the right).
+ */
+export type LegalGap = LegalNeed;
 
 export function legalGaps(settings: Row | null): LegalGap[] {
   if (settings === null) return [];
@@ -339,7 +344,8 @@ export function needsOf(data: DeskData, who: Person, now: number, zone: string, 
   const toRead = data.reviews?.reviews.filter((review) => review["state"] === "waiting").length ?? 0;
   if (toRead > 0) out.push({ kind: "reviews", count: toRead });
   // Never a pause. Whoever writes the settings is told what the booking page still needs.
-  if (who.can("settings", "update")) for (const gap of legalGaps(data.settings)) out.push({ kind: "legal", gap });
+  if (data.legalNeeds !== undefined) for (const gap of data.legalNeeds) out.push({ kind: "legal", gap });
+  else if (who.can("settings", "update")) for (const gap of legalGaps(data.settings)) out.push({ kind: "legal", gap });
   // "Cancellations to check": every one not checked yet, for whoever may check it.
   if (who.can("withdrawals", "update")) {
     for (const row of data.withdrawals) {

@@ -15,6 +15,7 @@ import { createRoot } from "react-dom/client";
 import customerCss from "../customer/customer.css?inline";
 import deskCss from "../desk/desk.css?inline";
 
+import { stopPreview } from "../customer/preview.tsx";
 import { Root } from "../customer/Root.tsx";
 import { DeskApp } from "../desk/DeskApp.tsx";
 import { DeskProvider, reload, type DeskEnv } from "../desk/env.tsx";
@@ -25,6 +26,7 @@ import { resolveLocale } from "../i18n/locales.ts";
 import { BASE, demoAdminium, useDemo } from "./adminium.ts";
 import { PAY_MARK } from "./guest.ts";
 import { payHandOff } from "./shortcuts.ts";
+import { demoGate } from "./surface.ts";
 import { Website } from "./website.tsx";
 
 /** The card's language, once it has said one. */
@@ -76,11 +78,13 @@ function GuestSide() {
   const rows = useMemo(() => demo.guest.rows(), [demo, page]);
   const clockNow = useMemo(() => () => demo.world.now, [demo]);
   if (view === "web") return <Website key={`w${String(page)}`} door={demo.guest} rows={rows} clockNow={clockNow} />;
-  return <Root key={`${String(generation)}:${String(page)}`} door={demo.guest} rows={rows} base={BASE} frame={null} clockNow={clockNow} />;
+  return <Root key={`${String(generation)}:${String(page)}`} door={demo.guest} rows={rows} base={BASE} frame={null} clockNow={clockNow} gate={demoGate()} />;
 }
 
 function DeskSide() {
   const generation = useDemo((s) => s.generation);
+  // Back at the desk, a preview of the skin (Settings › Skin) is over: the guest side is the live one again.
+  useEffect(() => stopPreview(), []);
   const env = useMemo<DeskEnv>(
     () => ({ door: demoAdminium().desk }),
     // A fresh world is a new door.
