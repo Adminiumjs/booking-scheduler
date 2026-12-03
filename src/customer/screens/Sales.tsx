@@ -360,7 +360,7 @@ export function Packs() {
               </div>
               <div className="lm-col" style={{ padding: "16px 18px 18px", gap: 8, flex: 1 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-                  <span style={{ fontSize: "calc(var(--text-lg) + 1px)", fontWeight: "var(--weight-heavy)" }}>{String(p["name"] ?? "")}</span>
+                  <span id={`lm-pack-${String(p["id"])}`} style={{ fontSize: "calc(var(--text-lg) + 1px)", fontWeight: "var(--weight-heavy)" }}>{String(p["name"] ?? "")}</span>
                   <span className="lm-mono6" style={{ fontSize: "var(--text-lg)" }}>
                     {fmtMoney(clock, p["price"])}
                   </span>
@@ -374,7 +374,7 @@ export function Packs() {
                     {t("buySignIn")}
                   </button>
                 ) : (
-                  <ContractButton kind="buyPay" size="" style={{ marginTop: "auto" }} about={String(p["name"] ?? "")} busy={busy === String(p["id"])} disabled={!canPay || busy !== null} onClick={() => void buy(p)} />
+                  <ContractButton kind="buyPay" size="" place="end" about={`lm-pack-${String(p["id"])}`} busy={busy === String(p["id"])} disabled={!canPay || busy !== null} onClick={() => void buy(p)} />
                 )}
               </div>
             </div>

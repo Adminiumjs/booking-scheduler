@@ -4,6 +4,7 @@
  * so the pages mirror in Arabic.
  */
 @import "./tokens.css";
+@import "@adminiumjs/skin-kit/contract.css";
 
 .lm-root {
   container-type: inline-size;
@@ -1657,8 +1658,36 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   text-decoration: underline;
   font-weight: var(--weight-semibold);
 }
+/*
+ * The contract button (the skin kit's `ContractButton`, `kit-contract`): Studio's primary button. Its corner is the
+ * kit's `--app-contract-radius`, which a skin's guard pins, so each size sets its own here; its colours are the
+ * `--app-contract-*` tokens (`tokens.css`). Busy, a spinner beside the words (they are only words, never a child).
+ */
 .lm-contract {
+  --app-contract-radius: var(--radius-control);
   font-size: calc(var(--text-base) + 0.5px);
+}
+.lm-contract.large {
+  --app-contract-radius: calc(var(--radius-control) + 2px);
+}
+.lm-contract.mid {
+  --app-contract-radius: calc(var(--radius-control) + 1px);
+}
+.lm-contract-end {
+  margin-top: auto;
+}
+.lm-contract-grow {
+  flex: 1 1 160px;
+}
+.lm-contract[aria-busy="true"]::before {
+  content: "";
+  inline-size: 15px;
+  block-size: 15px;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: lm-spin 0.9s linear infinite;
 }
 .lm-total {
   display: flex;

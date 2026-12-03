@@ -266,22 +266,22 @@ const STATES: State[] = [
   {
     id: "book-pay-studio",
     drive: checkoutStudio,
-    proof: '[data-contract="bookPay"]',
-    at: '[data-contract="bookPay"]',
+    proof: '.kit-contract.lm-contract-bookPay',
+    at: '.kit-contract.lm-contract-bookPay',
     more: [DARK, PHONE, PHONE_AR, look("light", 390, "de-DE")],
   },
   {
     id: "book-tick-error",
     drive: async (p) => {
       await checkoutStudio(p);
-      await p.locator('[data-contract="bookPay"]').click();
+      await p.locator('.kit-contract.lm-contract-bookPay').click();
     },
     proof: "#lm-early-err",
     at: "#lm-early",
     more: [PHONE_AR],
   },
-  { id: "book-pay-deposit", drive: checkoutDeposit, proof: '[data-contract="bookPay"]', at: '[data-contract="bookPay"]', more: [DARK, PHONE] },
-  { id: "book-pack-visit", drive: checkoutPack, proof: '[data-contract="book"]', at: '[data-contract="book"]', more: [PHONE] },
+  { id: "book-pay-deposit", drive: checkoutDeposit, proof: '.kit-contract.lm-contract-bookPay', at: '.kit-contract.lm-contract-bookPay', more: [DARK, PHONE] },
+  { id: "book-pack-visit", drive: checkoutPack, proof: '.lm-contract-book', at: '.lm-contract-book', more: [PHONE] },
 
   // A visit (`/b`): just booked, Ava's next (inside and outside the free window), her last.
   { id: "booked", drive: (p) => go(p, "booked"), proof: "#lm-main h1" },
@@ -292,7 +292,7 @@ const STATES: State[] = [
   // Back from the pay page (`/paid`).
   { id: "pay-checking", drive: (p) => go(p, "paying"), proof: ".lm-pay-card" },
   { id: "pay-confirming", drive: (p) => shortcut(p, "bank"), proof: ".lm-pay-card .lm-badge.warn" },
-  { id: "pay-failed", drive: (p) => shortcut(p, "didnt"), proof: '.lm-pay-card [data-contract="bookPay"]' },
+  { id: "pay-failed", drive: (p) => shortcut(p, "didnt"), proof: '.lm-pay-card .kit-contract.lm-contract-bookPay' },
   { id: "pay-let-go", drive: (p) => shortcut(p, "letgo"), proof: ".lm-pay-card .lm-badge.mute" },
 
   // Finding a visit, signing in, the visits page.
@@ -307,12 +307,12 @@ const STATES: State[] = [
   { id: "review-sent-5", drive: (p) => shortcut(p, "rate5"), proof: '.lm-pay-card[role="status"]' },
 
   // Gift cards (`/gift-cards`) and packs (`/packs`), each bought through the demo's pay step.
-  { id: "gift", drive: giftFilled, proof: '[data-contract="buyPay"]', at: '[data-contract="buyPay"]', more: [DARK, PHONE, PHONE_AR] },
+  { id: "gift", drive: giftFilled, proof: '.kit-contract.lm-contract-buyPay', at: '.kit-contract.lm-contract-buyPay', more: [DARK, PHONE, PHONE_AR] },
   {
     id: "gift-refused",
     drive: async (p) => {
       await go(p, "gifts");
-      await p.locator('[data-contract="buyPay"]').click();
+      await p.locator('.kit-contract.lm-contract-buyPay').click();
     },
     proof: '#lm-g-to[aria-invalid="true"]',
   },
@@ -320,7 +320,7 @@ const STATES: State[] = [
     id: "gift-done",
     drive: async (p) => {
       await giftFilled(p);
-      await p.locator('[data-contract="buyPay"]').click();
+      await p.locator('.kit-contract.lm-contract-buyPay').click();
     },
     proof: "[data-sale-reference]",
   },
@@ -331,7 +331,7 @@ const STATES: State[] = [
       await signedIn(p);
       await nav(p, "/packs");
     },
-    proof: '[data-contract="buyPay"]',
+    proof: '.kit-contract.lm-contract-buyPay',
     more: [DARK, PHONE],
   },
   {
@@ -339,7 +339,7 @@ const STATES: State[] = [
     drive: async (p) => {
       await signedIn(p);
       await nav(p, "/packs");
-      await p.locator('[data-contract="buyPay"]').first().click();
+      await p.locator('.kit-contract.lm-contract-buyPay').first().click();
     },
     proof: "[data-sale-reference]",
     more: [PHONE_AR],
@@ -475,6 +475,26 @@ for (const state of STATES) {
           found.filter((f) => !allowed(f.rule, f.target, state.id, l.theme)).map((f) => `${f.rule} (${f.impact}): ${f.target}`),
           `${name}: axe found violations not in ALLOWED`,
         ).toEqual([]);
+
+        // The contract button (the skin kit's checks, `contractButtonProblems`, run on the drawn page): both of the kit's
+        // marks, outside every slot, never the amount, in the app's own text face; a pack-paid visit's "Book" is none.
+        const contract = await page.evaluate(() => {
+          const out: string[] = [];
+          // A family list as written: no quotes, no spaces (the browser drops the quotes a single word does not need).
+          const plain = (v: string) => v.replace(/["'\s]/g, "");
+          const face = plain(getComputedStyle(document.documentElement).getPropertyValue("--app-font-text"));
+          for (const b of Array.from(document.querySelectorAll<HTMLElement>("[data-kit-contract], .kit-contract"))) {
+            const words = (b.textContent ?? "").trim();
+            if (!b.classList.contains("kit-contract") || !b.hasAttribute("data-kit-contract")) out.push(`"${words}": one of the kit's two marks is missing`);
+            if (b.closest("[data-kit-slot], [data-slot]") !== null) out.push(`"${words}": inside a slot`);
+            if (Array.from(b.classList).some((c) => c.startsWith("sk-"))) out.push(`"${words}": a skin class`);
+            if (words === "" || /\p{Nd}|\p{Sc}/u.test(words)) out.push(`"${words}": carries the amount, or no words`);
+            if (plain(getComputedStyle(b).fontFamily) !== face) out.push(`"${words}": not in the app's text face`);
+          }
+          for (const b of Array.from(document.querySelectorAll(".lm-contract-book"))) if (b.matches(".kit-contract, [data-kit-contract]")) out.push("a pack-paid visit's Book is a contract button");
+          return out;
+        });
+        expect(contract, "the contract button").toEqual([]);
 
         expect(outside, "the page reached outside the static server").toEqual([]);
       });

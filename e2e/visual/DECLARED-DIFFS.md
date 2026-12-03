@@ -104,3 +104,16 @@ frame's foot) are deleted; the two left are the demo's stand-in website's.
 The run also waits for the card's own press of Thursday's 10 AM before step 4
 (`checkoutStudio`), where it could press the first time itself and draw another
 visit (seen once in book-tick-error 390-ar).
+
+## 6. The contract button is the skin kit's
+
+"Book and pay" and "Buy and pay" (every press that creates a duty to pay: a
+booking, paid at the studio too; the press again after a payment failed; a gift
+card; a pack) are the kit's locked `ContractButton` (`kit-contract`,
+`data-kit-contract`), in Studio's own face and colours (`--app-contract-*`),
+outside every slot, never the amount. A pack-paid visit's "Book" stays the app's
+own primary button (comp map O3). The run checks every drawn contract button
+with the kit's rules (both marks, outside every slot, no figure or currency,
+the app's text face) and that "Book" is none.
+
+**States moved: none** (100 of 100 identical with no tolerance).

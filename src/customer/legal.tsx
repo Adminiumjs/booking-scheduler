@@ -2,17 +2,18 @@
  * The customer pages' legal parts: the contract button, the line above it, the legal band on every page
  * and its links in a frame's foot, and the studio's own texts as written.
  *
- *   - THE CONTRACT BUTTON is one locked component: its words are `../legal/texts.ts`'s, the same in every
- *     look, never the amount (the total sits above it in mono). Every press that creates a duty to pay is one: a booking
- *     ("Book and pay", pay at the studio too), a gift card or a pack ("Buy and pay"); a visit paid from a pack creates
- *     none, and says "Book".
+ *   - THE CONTRACT BUTTON is the skin kit's locked component: its words are `../legal/texts.ts`'s, the same in
+ *     every look, never the amount (the total sits above it in mono), drawn outside every slot. Every press that
+ *     creates a duty to pay is one: a booking ("Book and pay", pay at the studio too, and again after a payment
+ *     failed), a gift card or a pack ("Buy and pay"); a visit paid from a pack creates none, and says "Book".
  *   - THE LEGAL BAND is the studio's own and is drawn after the footer on every page, never a slot: the legal notice,
  *     terms, privacy, the withdrawal information and "Cancel a contract", which Bookings shows always, with no
  *     sign-in. In a frame the same links sit in the frame's own foot and open in a new tab.
  *
  * Product research, not legal advice (`workplan/84-research/F-law-per-app.md`).
  */
-import { Fragment, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { ContractButton as KitContractButton } from "@adminiumjs/skin-kit/react";
+import { Fragment, type ReactNode } from "react";
 
 import type { LocaleTag } from "../i18n/locales.ts";
 import { lockedFor, modelFormFor, type Locked } from "../legal/texts.ts";
@@ -28,17 +29,53 @@ export function useLegal(): { l: (word: LegalWord, params?: Record<string, strin
 
 export type ContractKind = "bookPay" | "buyPay" | "book";
 
+/** The app's own layout classes a contract button may take beside its size. */
+export type ContractPlace = "end" | "grow";
+
 /**
- * The contract button: the law's words, locked, in the app's own face. `busy` draws the spinner beside them; `about`
- * names what it buys for a screen reader, after the words (the name starts with what is seen).
+ * The button that makes the booking or the purchase, in the law's words, locked (`../legal/texts.ts`), never the
+ * amount (the total sits above it in mono):
+ *
+ *   - "Book and pay" (a booking, paid at the studio too, and the press again after a payment failed) and "Buy and pay"
+ *     (a gift card, a pack) create a duty to pay: each is the skin kit's `ContractButton`, which no skin rule reaches,
+ *     in the app's own text face and colours (`--app-contract-*`, `tokens.css`);
+ *   - "Book", a visit paid from a pack, creates none (comp map O3): the app's own primary button, the same look.
+ *
+ * `busy` disables it and draws the spinner beside the words (`aria-busy`); `about` names what it buys for a screen
+ * reader, read after the words (`aria-describedby`, the id of the element that names it).
  */
-export function ContractButton({ kind, busy = false, size = "large", about, className = "", ...rest }: { kind: ContractKind; busy?: boolean; size?: "large" | "mid" | ""; about?: string } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label">) {
+export function ContractButton({
+  kind,
+  busy = false,
+  size = "large",
+  place,
+  about,
+  type = "button",
+  disabled = false,
+  onClick,
+}: {
+  kind: ContractKind;
+  busy?: boolean;
+  size?: "large" | "mid" | "";
+  place?: ContractPlace;
+  about?: string;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  onClick?: () => void;
+}) {
   const { locked } = useLegal();
+  const className = ["lm-btn", "primary", size, "lm-contract", `lm-contract-${kind}`, place === undefined ? "" : `lm-contract-${place}`].filter((c) => c !== "").join(" ");
+  if (kind === "book") {
+    return (
+      <button type={type} className={className} disabled={disabled || busy} {...(busy ? { "aria-busy": true } : {})} {...(about === undefined ? {} : { "aria-describedby": about })} {...(onClick === undefined ? {} : { onClick })}>
+        {locked.book}
+      </button>
+    );
+  }
   return (
-    <button type="button" {...rest} {...(about === undefined ? {} : { "aria-label": `${locked[kind]}, ${about}` })} className={`lm-btn primary ${size} lm-contract ${className}`.replace(/\s+/g, " ").trim()} data-contract={kind}>
-      {busy ? <Icon name="loader-circle" size={17} className="lm-spin" /> : null}
-      <span>{locked[kind]}</span>
-    </button>
+    <KitContractButton type={type} className={className} disabled={disabled} busy={busy} {...(about === undefined ? {} : { "aria-describedby": about })} {...(onClick === undefined ? {} : { onClick })}>
+      {locked[kind]}
+    </KitContractButton>
   );
 }
 

@@ -137,13 +137,16 @@ const allowed = (d: Declaration) => ALLOWED.some((a) => (a.file === "*" || a.fil
 function problem(d: Declaration): string | null {
   if (allowed(d)) return null;
   const { prop, value } = d;
+  // The contract button's own tokens, which the kit's guard reads (a size sets its corner): on tokens too.
+  if (prop === "--app-contract-radius") return TOKEN.radius(value) ? null : "the contract button's corner not on --radius-*";
+  if (/^--app-contract-(bg|fg|edge|ring)$/.test(prop)) return COLOUR.test(value) ? "a colour not on a token" : null;
+  if (prop.startsWith("--")) return "a custom property: give it its value in src/customer/tokens.css";
   if (prop === "border-radius") return words(value).every((v) => FREE.has(v) || TOKEN.radius(v)) ? null : "a radius not on --radius-*";
   if (prop.endsWith("radius")) return "a radius longhand: write border-radius on --radius-*";
   if (prop === "font-size") return FREE.has(value) || TOKEN.size(value) || sizeClamp(value) ? null : "a size not on --text-*";
   if (prop === "font-weight") return FREE.has(value) || TOKEN.weight(value) ? null : "a weight not on --weight-*";
   if (prop === "font-family") return FREE.has(value) || TOKEN.face(value) ? null : "a face not on --font-* or --app-font-*";
   if (prop === "font") return value === "inherit" ? null : "the font shorthand: set its parts on tokens";
-  if (prop.startsWith("--")) return "a custom property: give it its value in src/customer/tokens.css";
   if (COLOUR.test(value)) return "a colour not on a token";
   return null;
 }
@@ -202,6 +205,9 @@ describe("the guard itself", () => {
     expect(check("background", "linear-gradient(white, var(--bg))")).not.toBeNull();
     expect(check("box-shadow", "0 1px 2px rgba(0, 0, 0, 0.4)")).not.toBeNull();
     expect(check("--tint", "#8b9096")).not.toBeNull();
+    expect(check("--tint", "var(--accent)")).not.toBeNull();
+    expect(check("--app-contract-radius", "13px")).not.toBeNull();
+    expect(check("--app-contract-bg", "#007167")).not.toBeNull();
   });
   it("lets the tokens and the free values through", () => {
     expect(check("border-radius", "var(--radius-card) var(--radius-card) 0 0")).toBeNull();
@@ -214,6 +220,7 @@ describe("the guard itself", () => {
     expect(check("color", "color-mix(in srgb, var(--tint, var(--accent)) 72%, var(--fg))")).toBeNull();
     expect(check("border", "1px solid transparent")).toBeNull();
     expect(check("white-space", "nowrap")).toBeNull();
+    expect(check("--app-contract-radius", "calc(var(--radius-control) + 2px)")).toBeNull();
   });
   it("reads an inline style's number as the px or the weight React draws", () => {
     const file = "src/customer/screens/Home.tsx";
