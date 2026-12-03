@@ -224,3 +224,40 @@ nothing (the demo's settings carry every new column, empty), the announcement
 and the footer's own lines draw nothing while empty, and a team member's held
 tint is the sample's own (each reads at 4.5:1 as it is). The 205 earlier shots
 compared in the same runs: Mac 227 passed, PC 227 passed.
+
+## 12. The studio's pages and the customer surface's gate (A5, F4)
+
+The studio's Landing pages drawn inside the guest pages at `/pages/<address>`
+(`src/customer/screens/Page.tsx`, the skin kit's page renderer), and the
+customer surface's gate drawn in place of a screen the visitor may not see
+(`src/customer/screens/Gate.tsx`). The demo serves its one Landing page ("Our
+story", `src/demo/pages.ts`) only when opened with `?pages=on`, and draws a gate
+only with `?gate=closed|sign-in|not-member` (`src/demo/surface.ts`): opened
+plainly it is the install with no Landing pages add-on and one open surface, so
+no earlier state names a page or moves.
+
+**New: 23 shots**, made in the Playwright image on the PC:
+
+- `page` ("Our story" at `/pages/our-story`, the nav naming it as the page
+  showing, the footer naming it first): 1280 light and dark, 390 light, 390
+  Arabic (the page's own `lang`/`dir` inside the right-to-left page); and
+  wearing each built-in skin at 1280 light and 390 dark (`soft-`, `editorial-`,
+  `arch-page`);
+- `page-draft` (`/pages/visiting`, a draft: the page's own 404, the nav still
+  naming the live page): 1280 light;
+- `gate-closed` (a surface switched off, in place of the home page: the header
+  with the theme switch only, the footer naming the policy, privacy and terms,
+  no hours, the legal band with "Cancel a contract"): 1280 light and dark, 390
+  light, 390 Arabic; and inside each built-in skin's header and footer at 1280
+  light;
+- `gate-closed-terms` (the terms behind the closed gate, as on any surface):
+  1280 light;
+- `gate-sign-in` (a surface for signed-in customers: "Sign in to book" with the
+  sign-in, the header keeping Sign in): 1280 and 390;
+- `gate-not-member` (signed in, not invited: "Ask the studio to invite you",
+  "Write to the studio", "Sign in with another address"): 1280 and 390.
+
+**States moved: none.** The nav, the phone menu and the footer name pages only
+while some are served, the footer drops its hours only behind a gate, and the
+hosts hide only behind one. The 227 earlier shots compared in the same runs:
+Mac 250 passed, PC 250 passed. `linux/` 18 MB, 250 PNGs.
