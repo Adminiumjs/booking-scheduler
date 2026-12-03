@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.3.83** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.3.86** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -103,6 +103,14 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to the next release
+
+It needs Adminium 0.3.86. Your legal notice, privacy notice, terms and withdrawal information move into Adminium,
+for this studio, as numbered versions: the texts you wrote in Settings become version 1 at the update, and from then on
+you write and publish them in Studio → Legal texts. Each booking and sale keeps the version it was made under, and its
+confirmation prints it. If one server holds several copies of Bookings, update them back to back:
+[`CHANGELOG.md`](CHANGELOG.md) says what changes.
 
 ## Updating to 0.2.2
 

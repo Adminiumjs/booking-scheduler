@@ -1,5 +1,53 @@
 # Changelog
 
+## Unreleased
+
+The next release keeps your legal texts **in Adminium**, for this studio, as numbered versions, and needs **Adminium
+0.3.86 or later**. Update Adminium first. If one server holds several copies of Bookings, update every copy back to
+back: until a copy is updated, its booking page keeps working as before and sends nothing new. This is not legal
+advice: have the wording read by someone who knows your country's law.
+
+**What happens when you update**
+
+- The four texts you wrote in **Settings → Legal pages** (legal notice, privacy notice, terms, withdrawal
+  information) are copied once into **Studio → Legal texts** as this studio's **version 1**. Nothing is lost: the
+  booking page keeps showing them, and if the copy fails, the update still goes through, Studio says so, and the next
+  update tries again.
+- From then on you write and publish them in **Studio → Legal texts**: write a draft, preview it, and **Publish as
+  version N**. A published version is locked; each booking, gift card and pack keeps the version it was made under.
+  **Settings → Legal pages** on the desk opens Studio for you. The business named on the texts is the one you write in
+  Studio; until you do, your studio's name, address, e-mail and phone from Settings are used.
+- The studio's owner role may now write this studio's legal texts and business in Studio, and no other studio's.
+
+**What your customers now see**
+
+- **The legal band** links your legal notice only once you have written one. Terms and Privacy are always there (the
+  app's own short pages stand in until yours exist), and so are Withdrawal information and Cancel a contract.
+- **Your texts** may use headings, lists and links (a small Markdown); they are always shown as text.
+- **The fixed legal lines** now come from Adminium's legal kit, one source for every app: the button words, "Cancel a
+  contract" and its confirm button, the early-start request and the "no right of withdrawal" line. The early-start
+  request and the leisure line read slightly differently in some languages.
+- **If you publish new texts while a customer is booking or buying**, their next press is refused once with "Our
+  terms changed a moment ago", the page reads the new texts, and they press again. Nothing is booked or charged twice.
+- **Cancel a contract** is capped at 2 a day per e-mail address, 3 an hour per visitor and 30 an hour for the studio,
+  and at most 50 receipts a day are sent; one past that waits, marked **Held: today's limit reached** in E-mails and
+  texts, until you let it go. The customer is answered the same either way.
+
+**Confirmations**
+
+- A booking's, a gift card's and a pack's confirmation print the texts of the version it was made under, never one
+  published later, with "The legal texts that apply are version N" and when the customer accepted them. A booking
+  made before the update, or while nothing was published, prints your settings' texts as before.
+- The model withdrawal form names the business Adminium keeps for this studio.
+- **If you edit a confirmation e-mail** in Adminium and drop one of its legal blocks (the policy's line, the terms and
+  their version, the withdrawal information or the "no right of withdrawal" line, the form, the early-start record),
+  Adminium adds the app's own block back at the end of the mail it sends. Your edited copy stays as you wrote it.
+
+**For the desk**
+
+- **Today** says what your legal texts still need, as Adminium sees them: a legal notice, a privacy notice, terms,
+  withdrawal information, the business named on them, or earlier texts not copied yet. Bookings still go through.
+
 ## 0.2.2
 
 Bookings 0.2.2 brings the legal duties of selling bookings, gift cards and packs online to consumers in the EU into
