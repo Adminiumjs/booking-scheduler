@@ -49,6 +49,26 @@ advice: have the wording read by someone who knows your country's law.
 - **Today** says what your legal texts still need, as Adminium sees them: a legal notice, a privacy notice, terms,
   withdrawal information, the business named on them, or earlier texts not copied yet. Bookings still go through.
 
+**Your booking page's skin**
+
+- **Settings → Skin** on the desk sets how your booking page looks. Pick a skin (**Studio**, as before; **Soft**,
+  **Editorial** or **Arch**), then set its colours (accent, second accent, page background and surface, each with an
+  optional dark-theme value), the faces for headings and text from the skin's own list, and the corners. A colour that
+  would make text hard to read is shown as a nearby one that reads, and the pane says so. Order the home page's
+  sections (welcome, services, team, visit us, reviews) and hide any you don't want: a hidden one leaves the menu too.
+- **An announcement**: one line on every page, with an optional link to one of your pages (gift cards, packs, booking…)
+  or a web or e-mail address. Off, or left empty, nothing shows.
+- **The footer** can carry your own contact lines and links to your pages on Instagram, Facebook, Pinterest, LinkedIn
+  or Mastodon.
+- Nothing changes for your customers until you press **Make it live**. **Preview** opens your booking page in a new tab
+  with your unsaved changes, marked "Preview: not live"; only you see it.
+- A booking frame on your own website takes the colours, faces and corners only: no announcement, and every home page
+  section in its usual order.
+- With a skin package attached in **Studio → Apps**, your colours and corners still apply over it (held so text stays
+  readable); its own faces stay.
+- A skin package written for Bookings may now draw the announcement and the footer's own lines (skin contract 1.1);
+  one written for 1.0 keeps working.
+
 ## 0.2.2
 
 Bookings 0.2.2 brings the legal duties of selling bookings, gift cards and packs online to consumers in the EU into
