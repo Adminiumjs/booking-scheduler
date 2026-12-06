@@ -64,6 +64,8 @@
    */
   --radius-card: 18px;
   --radius-control: 11px;
+  /* A box that is no control (skin-kit 0.3.91's `--radius-block`): the control's corner, at most 14px, as the kit derives it. */
+  --radius-block: min(var(--radius-control), 14px);
   --radius-chip: 8px;
   --radius-pill: 999px;
 

@@ -11,16 +11,19 @@
  *     privacy (the app's own words stand in until the studio's exist), and the withdrawal information and "Cancel a
  *     contract", which Bookings shows always, with no sign-in. In a frame the same links sit in the frame's own foot
  *     and open in a new tab.
+ *   - "HOW YOUR CONTRACT IS MADE" (legal-kit's `contractSteps`; § 312i(1) Nr. 2 BGB, Art. 246c EGBGB): folded to its
+ *     title above the total of every press that makes a duty to pay, and open on the terms page (owner ruling
+ *     2026-12-04). The kit's words; the studio gives facts only (below, `stepsOf`).
  *   - THE STUDIO'S TEXTS are Adminium's for this install (0.3.86), drawn through legal-kit's small Markdown as text,
  *     never as HTML; the model form names the business Adminium keeps for the install.
  *
  * Product research, not legal advice (`workplan/84-research/F-law-per-app.md`).
  */
-import { parse, type Inline } from "@adminiumjs/legal-kit";
+import { contractSteps, localeOf, parse, type ContractSteps, type Inline } from "@adminiumjs/legal-kit";
 import { ContractButton as KitContractButton } from "@adminiumjs/skin-kit/react";
 import { Fragment, type ReactNode } from "react";
 
-import type { LocaleTag } from "../i18n/locales.ts";
+import { LOCALE_TAGS, type LocaleTag } from "../i18n/locales.ts";
 import { lockedFor, modelFormFor, type Locked } from "../legal/texts.ts";
 import { A, useApp, type Studio } from "./app.tsx";
 import { Icon } from "./parts.tsx";
@@ -237,6 +240,45 @@ export function OwnerText({ text }: { text: string }) {
         }
       })}
     </div>
+  );
+}
+
+/** What a press makes: a booking ("Book and pay") or a purchase of a gift card or a pack ("Buy and pay"). */
+export type StepsKind = "book" | "buy";
+
+/**
+ * "How your contract is made" from the studio's facts, and nothing it cannot stand behind: the kit's own steps for the
+ * kind and the press in the button's words; the studio keeps every booking and sale (`stored`); every confirmation of
+ * a booking, a deposit, a pack or a gift card carries the terms and their version (`emails.ts`' `mustCarry`), so the
+ * e-mail is said and is the last step; the site speaks each customer's own of the eight languages; no code of conduct.
+ */
+export function stepsOf(kind: StepsKind, locale: LocaleTag): ContractSteps {
+  return contractSteps(kind, localeOf(locale), { stored: true, email: true, languages: LOCALE_TAGS.map((tag) => localeOf(tag)), codes: [] });
+}
+
+/** Folded to its title above the total of a contract button, opened with one press. */
+export function StepsFold({ kind }: { kind: StepsKind }) {
+  const { locale } = useApp();
+  const steps = stepsOf(kind, locale);
+  return (
+    <details className="lm-steps lm-steps-fold" data-legal="contract-steps">
+      <summary className="lm-steps-sum">{steps.title}</summary>
+      <OwnerText text={steps.markdown} />
+    </details>
+  );
+}
+
+/** Open, its title a heading of its own: the terms page, after the terms. */
+export function StepsSection({ kind = "book" }: { kind?: StepsKind }) {
+  const { locale } = useApp();
+  const steps = stepsOf(kind, locale);
+  return (
+    <section className="lm-steps" data-legal="contract-steps" aria-labelledby="lm-steps-h">
+      <h2 id="lm-steps-h" className="lm-steps-h">
+        {steps.title}
+      </h2>
+      <OwnerText text={steps.markdown} />
+    </section>
   );
 }
 

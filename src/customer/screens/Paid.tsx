@@ -11,7 +11,7 @@ import { takePayReturn } from "@adminiumjs/public-client/frame";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useApp } from "../app.tsx";
-import { ContractButton } from "../legal.tsx";
+import { ContractButton, StepsFold } from "../legal.tsx";
 import type { Row } from "../door.ts";
 import { fmtMoney, fmtWhen } from "../format.ts";
 import { Blank, Icon, Rows } from "../parts.tsx";
@@ -134,6 +134,8 @@ function PayCard({ row, view, stopped, signedIn }: { row: Row | null; view: PayV
             {t("confirmingSub")}
           </p>
         ) : null}
+        {/* The press again makes the contract: how it is made, folded above what is paid. */}
+        {view === "failed" ? <StepsFold kind="book" /> : null}
         {row !== null && b !== null ? (
           <Rows
             rows={[

@@ -1963,3 +1963,34 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
     display: none !important;
   }
 }
+
+/* "How your contract is made" (legal-kit's `contractSteps`): folded above a contract button's total, open on the terms
+   page. The app's own block, outside every slot. */
+.lm-steps {
+  margin-block: 20px 0;
+}
+.lm-steps-h {
+  margin: 0 0 10px;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+}
+.lm-steps-fold {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.lm-steps-fold .lm-owner-text {
+  margin-block-start: 8px;
+  gap: 8px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.lm-steps-sum {
+  display: list-item;
+  min-block-size: 24px;
+  cursor: pointer;
+  font-weight: var(--weight-heavy);
+  color: var(--fg);
+}
