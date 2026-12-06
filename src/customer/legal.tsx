@@ -261,9 +261,11 @@ export function StepsFold({ kind }: { kind: StepsKind }) {
   const { locale } = useApp();
   const steps = stepsOf(kind, locale);
   return (
-    <details className="lm-steps lm-steps-fold" data-legal="contract-steps">
-      <summary className="lm-steps-sum">{steps.title}</summary>
-      <OwnerText text={steps.markdown} />
+    <details className="lm-made lm-made-fold" data-legal="contract-steps">
+      <summary className="lm-made-sum">{steps.title}</summary>
+      <div className="lm-made-body">
+        <OwnerText text={steps.markdown} />
+      </div>
     </details>
   );
 }
@@ -273,8 +275,8 @@ export function StepsSection({ kind = "book" }: { kind?: StepsKind }) {
   const { locale } = useApp();
   const steps = stepsOf(kind, locale);
   return (
-    <section className="lm-steps" data-legal="contract-steps" aria-labelledby="lm-steps-h">
-      <h2 id="lm-steps-h" className="lm-steps-h">
+    <section className="lm-made" data-legal="contract-steps" aria-labelledby="lm-made-h">
+      <h2 id="lm-made-h" className="lm-made-h">
         {steps.title}
       </h2>
       <OwnerText text={steps.markdown} />

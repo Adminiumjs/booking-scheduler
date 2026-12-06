@@ -976,7 +976,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
             </div>
             {/* How the contract is made, folded above the price; none for a visit a pack pays, which makes no duty to pay. */}
             {coveredByPack ? null : (
-              <div className="lm-summary-steps">
+              <div className="lm-summary-made">
                 <StepsFold kind="book" />
               </div>
             )}

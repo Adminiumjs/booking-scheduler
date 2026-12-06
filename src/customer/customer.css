@@ -1966,28 +1966,32 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
 
 /* "How your contract is made" (legal-kit's `contractSteps`): folded above a contract button's total, open on the terms
    page. The app's own block, outside every slot. */
-.lm-steps {
+.lm-made {
   margin-block: 20px 0;
 }
-.lm-steps-h {
+.lm-made-h {
   margin: 0 0 10px;
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   line-height: 1.3;
 }
-.lm-steps-fold {
+.lm-made-fold {
   margin: 0;
   font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--fg-muted);
 }
-.lm-steps-fold .lm-owner-text {
+/* In the booking's summary card: the card's own side padding. */
+.lm-summary-made {
+  padding: 12px 20px 0;
+}
+.lm-made-fold .lm-owner-text {
   margin-block-start: 8px;
   gap: 8px;
   font-size: var(--text-xs);
   line-height: 1.5;
 }
-.lm-steps-sum {
+.lm-made-sum {
   display: list-item;
   min-block-size: 24px;
   cursor: pointer;
