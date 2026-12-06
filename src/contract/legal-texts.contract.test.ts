@@ -64,6 +64,8 @@ const RELEASES = [
   { version: "0.2.2", commit: "470d126" },
   { version: "0.2.3", commit: "297ba02" },
 ] as const;
+/** The last release, its texts already in Studio: the update this build is to whoever runs it now. */
+const LAST = { version: "0.2.4", commit: "1dc6a6b" } as const;
 const releasedManifest = (commit: string) => execFileSync("git", ["-C", REPO, "show", `${commit}:manifest.json`], { encoding: "utf8", maxBuffer: 16_000_000 });
 /** This build, as the release that ships it. */
 const NEXT = (JSON.parse(MANIFEST_TEXT) as { version: string }).version;
@@ -78,7 +80,7 @@ interface PublicLegal {
 describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per install${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
-      const ports = PORT_BASE + index * PORTS_PER_ENGINE * (1 + RELEASES.length);
+      const ports = PORT_BASE + index * PORTS_PER_ENGINE * (2 + RELEASES.length);
 
       /** Studio › Legal texts for the one install on `stand`, as the owner writes it. */
       const studio = (stand: Stand) => {
@@ -345,6 +347,50 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           expect(atTwoMail.text).toContain(TERMS_2);
           expect(atTwoMail.text).toContain("The legal texts that apply are version 2.");
           expect(atTwoMail.text).not.toContain(TERMS_3);
+        });
+      });
+
+      describe(`C. a studio on the last release, ${LAST.version}, its texts in Studio, updated to this build`, () => {
+        let stand: Stand;
+        let before: Row;
+
+        beforeAll(async () => {
+          const released = releasedManifest(LAST.commit);
+          expect((JSON.parse(released) as Row)["version"]).toBe(LAST.version);
+          stand = await standUp(engine as Engine, ports + (1 + RELEASES.length) * PORTS_PER_ENGINE, "texts_last", { manifest: released });
+          for (const kind of KINDS) await studio(stand).draft(kind, `${kind}, version one.`);
+          expect(await studio(stand).publish(1)).toBe(1);
+          const door = tabOn(stand, await servedOf(stand));
+          const services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
+          const made = await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-17"), "Last"), retryKey("last-1"));
+          before = await stand.row("bookings", made.row["id"]);
+          expect(String(before["legal_version"])).toMatch(/^lgv_/);
+        }, 900_000);
+
+        afterAll(async () => {
+          await stand?.server.stop();
+        });
+
+        it("updates in place, asking nothing the last release had not been allowed", async () => {
+          const next = appBundle({ manifest: MANIFEST_TEXT });
+          expect(next.version).toBe(NEXT);
+          ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
+          const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
+          expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
+          const updated = await stand.staff.post<{ from: string; to: string }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`, { planChecksum: plan.checksum });
+          expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
+          expect([updated.body.from, updated.body.to]).toEqual([LAST.version, NEXT]);
+        });
+
+        it("keeps the booking's legal texts version, the texts as published, and books on under them", async () => {
+          const after = await stand.row("bookings", before["id"]);
+          expect([after["legal_version"], after["terms_accepted_at"] ?? null]).toEqual([before["legal_version"], before["terms_accepted_at"] ?? null]);
+          expect((await studio(stand).state()).number).toBe(1);
+          const door = tabOn(stand, await servedOf(stand));
+          expect((await door.studio()).legal?.version).toBe(1);
+          const services = Object.fromEntries((await stand.rows("services")).map((s) => [String(s["name"]), s]));
+          const made = await door.book("studio", values(services, "Gel Manicure", await free(door, services, "Gel Manicure", "2026-09-22"), "Again"), retryKey("last-2"));
+          expect((await stand.row("bookings", made.row["id"]))["legal_version"]).toBe(before["legal_version"]);
         });
       });
 
