@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { A, useApp, type Service } from "../app.tsx";
 import type { Booked, Held, Row } from "../door.ts";
 import { addDays, dayNumber, dayOf, firstName, fmtDay, fmtMoney, fmtRange, fmtTime, hhmm, initials, momentOf, monthShort, weekdayShort } from "../format.ts";
-import { AcceptLine, ContractButton, useLegal } from "../legal.tsx";
+import { AcceptLine, ContractButton, StepsFold, useLegal } from "../legal.tsx";
 import { Blank, Err, Icon, Rows } from "../parts.tsx";
 import { doorFor, dueNow, letGoLine, looksLikeEmail, nearestTimes, nextFreeDay, partOf, refusalOf, usesLeft, type DayPart, type Refusal, type StripDay } from "../rules.ts";
 import { NAME_MAX } from "../../limits.ts";
@@ -974,6 +974,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
             <div className="lm-summary-h">
               <span className="lm-eyebrow">{t("sumTitle")}</span>
             </div>
+            {/* How the contract is made, folded above the price; none for a visit a pack pays, which makes no duty to pay. */}
+            {coveredByPack ? null : (
+              <div className="lm-summary-made">
+                <StepsFold kind="book" />
+              </div>
+            )}
             <dl>
               <div>
                 <dt>{t("rSvc")}</dt>

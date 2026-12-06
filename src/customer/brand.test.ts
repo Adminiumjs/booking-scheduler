@@ -108,7 +108,7 @@ describe("the studio's theme over every built-in skin, in both themes", () => {
     const css = brandCss(TYPED.at(-1)![1], LOOKS.editorial)!;
     const declared = [...css.matchAll(/\{([^{}]*)\}/g)].flatMap((b) => [...b[1]!.matchAll(/([\w-]+)\s*:/g)].map((d) => d[1]!));
     expect(declared.length).toBeGreaterThan(0);
-    for (const name of declared) expect(name).toMatch(/^--(accent(-light|-dark|-fg|-2|-2-fg)?|bg|surface(-2|-3)?|font-(display|heading|text)|radius-(card|control|chip|pill))$/);
+    for (const name of declared) expect(name).toMatch(/^--(accent(-light|-dark|-fg|-2|-2-fg)?|bg|surface(-2|-3)?|font-(display|heading|text)|radius-(card|control|chip|pill|block))$/);
     expect(css).not.toMatch(/url\(|expression|javascript|@import/i);
   });
 });

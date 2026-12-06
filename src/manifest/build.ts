@@ -16,7 +16,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.4";
+export const VERSION = "0.2.5";
 
 /**
  * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
@@ -26,9 +26,11 @@ export const VERSION = "0.2.4";
  * Studio › Legal texts), stamps the version a sale was made under, prints it in the confirmations, keeps the legal
  * lines in an edited e-mail (`mustCarry`) and holds a cancellation's receipt past its daily cap (`dailyCap`). Earlier
  * floors: 0.3.83 opens a public entry on every customer surface (`everySurface`), so the legal pages and "Cancel a
- * contract" need no sign-in on a closed or members' surface; 0.3.76 sends texts.
+ * contract" need no sign-in on a closed or members' surface; 0.3.76 sends texts. 0.3.91 is the floor the plan's
+ * apps share: its legal kit words "How your contract is made" (`contractSteps`, from 0.3.88) as the pages draw it,
+ * and its server offers a staff row only to who holds its `requires` (from 0.3.89; the Settings row).
  */
-export const MIN_ADMINIUM = "0.3.87";
+export const MIN_ADMINIUM = "0.3.91";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

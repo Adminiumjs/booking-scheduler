@@ -8,7 +8,7 @@ import { rememberPayReturn } from "@adminiumjs/public-client/frame";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { A, useApp } from "../app.tsx";
-import { AcceptLine, ContractButton, useLegal } from "../legal.tsx";
+import { AcceptLine, ContractButton, StepsFold, useLegal } from "../legal.tsx";
 import { addDays, dayOf, fmtDay, fmtMoney } from "../format.ts";
 import { Err, Icon } from "../parts.tsx";
 import { GIFT_MESSAGE_MAX, NAME_MAX } from "../../limits.ts";
@@ -273,6 +273,8 @@ export function GiftCards() {
               {problem}
             </div>
           )}
+          {/* How the contract is made, folded above the total. */}
+          <StepsFold kind="buy" />
           {/* The total in mono directly above the locked button, which never carries it. No VAT words. */}
           <div className="lm-total">
             <span>{legal.l("total")}</span>
@@ -333,7 +335,13 @@ export function Packs() {
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 1000, paddingBlock: "clamp(24px,4cqi,44px)" }}>
       <h1 className="lm-title">{t("packsTitle")}</h1>
       <p className="lm-sub">{t("packsIntro")}</p>
-      {me !== null ? <AcceptLine buying /> : null}
+      {me !== null ? (
+        <div className="lm-col" style={{ gap: 8, marginBottom: 12 }}>
+          {/* How the contract is made, folded above the packs and their prices. */}
+          <StepsFold kind="buy" />
+          <AcceptLine buying />
+        </div>
+      ) : null}
       {!canPay ? (
         <div id="lm-packs-off" className="lm-note warn" style={{ marginBottom: 16 }}>
           <Icon name="info" size={16} />

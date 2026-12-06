@@ -21,6 +21,8 @@
  *   once on Members' domain, and the studio reads there;
  * - on Shut the studio is refused `403 SURFACE_CLOSED`, heard as closed; the
  *   settings and the legal texts still read, and "Cancel a contract" is taken;
+ * - Adminium's sidebar offers the Settings row (the skin's tab with it) to the owner and to no copy of the
+ *   front desk's role (the row's `requires`);
  * - in a real browser on each domain: Shut draws "these booking pages are
  *   closed" in place of the home page, with the legal band, and its terms as
  *   on any surface; Members asks a stranger to sign in;
@@ -136,6 +138,31 @@ describe.skipIf(why !== null)(`several customer surfaces, on a built Adminium${w
         const manifest = JSON.parse(MANIFEST_TEXT) as { publicAccess: { table: string; methods: string[]; everySurface?: true }[] };
         expect(manifest.publicAccess.filter((e) => e.everySurface === true).map((e) => `${e.methods.join()} ${e.table}`).sort()).toEqual(["GET settings", "POST withdrawals"]);
       });
+
+      // Adminium (0.3.89 on) reads a staff row's `requires`: Settings, where the skin is chosen, is offered in its sidebar
+      // only to who may change the studio's settings, as the desk's own sidebar decides. The desk's own roles open the
+      // app's screens alone, so the other reader is a dashboard role made as a copy of the front desk's rights.
+      it("offers the Settings row in Adminium's sidebar to who may change the settings, every other desk row to both", async () => {
+        const roles = ok(await stand.staff.get<{ roles?: { id: string; slug: string }[] }>("/api/v1/roles")).roles ?? [];
+        const roleId = (slug: string) => roles.find((r) => r.slug === slug)!.id;
+        const desk = ok(await stand.staff.post<{ id: string }>("/api/v1/roles", { name: `Reception ${engine}`, cloneFromRoleId: roleId("bookings-front-desk") }), 201);
+        const rowsOf = async (id: string, who: string): Promise<string[]> => {
+          const email = `${who}.${engine}@sidebar.lumen-guests.dev`;
+          const password = `contract-${who}-sidebar-Aa1!`;
+          const invited = ok(await stand.staff.post<{ invite: { token: string } }>("/api/v1/users", { email, name: who, roleIds: [id] }), 201);
+          ok(await new Caller(stand.server.base).post("/api/v1/auth/password/reset", { token: invited.invite.token, newPassword: password }));
+          const caller = new Caller(stand.server.base);
+          ok(await caller.post("/api/v1/auth/login", { email, password }));
+          const boot = ok(await caller.get<{ data: { appSections?: { appKey: string; staff?: { items?: { id: string }[] } | null }[] } }>("/api/v1/bootstrap")).data;
+          return (boot.appSections ?? []).find((section) => section.appKey === "bookings")?.staff?.items?.map((item) => item.id) ?? [];
+        };
+        const owner = await rowsOf(roleId("bookings-owner"), "owner");
+        const reception = await rowsOf(desk.id, "reception");
+        expect(owner).toContain("settings");
+        expect(reception).not.toContain("settings");
+        expect(reception.length).toBeGreaterThan(0);
+        expect(owner.filter((id) => id !== "settings")).toEqual(reception);
+      }, 300_000);
 
       it("names each surface in its config, and serves the switched-off one", async () => {
         expect(surfaceOf((await pageOn(MEMBERS)).doc["surface"])).toEqual({ id: "members", name: "Members", audience: "group", open: true, primary: MEMBERS });

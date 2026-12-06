@@ -1875,6 +1875,13 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
 .lm-owner-text h4.lm-owner-h {
   font-size: var(--text-lg);
 }
+/* A legal text's lists keep their numbers and bullets (the page's reset takes every list's markers away). */
+.lm-owner-text ol {
+  list-style: decimal;
+}
+.lm-owner-text ul {
+  list-style: disc;
+}
 .lm-owner-text ul,
 .lm-owner-text ol {
   margin: 0;
@@ -1962,4 +1969,39 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
   body[data-print="form"] .lm-root main > :not([data-model-form]) {
     display: none !important;
   }
+}
+
+/* "How your contract is made" (legal-kit's `contractSteps`): folded above a contract button's total, open on the terms
+   page. The app's own block, outside every slot. */
+.lm-made {
+  margin-block: 20px 0;
+}
+.lm-made-h {
+  margin: 0 0 10px;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+}
+.lm-made-fold {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+/* In the booking's summary card: the card's own side padding. */
+.lm-summary-made {
+  padding: 12px 20px 0;
+}
+.lm-made-fold .lm-owner-text {
+  margin-block-start: 8px;
+  gap: 8px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.lm-made-sum {
+  display: list-item;
+  min-block-size: 24px;
+  cursor: pointer;
+  font-weight: var(--weight-heavy);
+  color: var(--fg);
 }

@@ -48,7 +48,7 @@ on:
 
 env:
   # The Adminium release this version asks for (its floor), and the add-ons release it was built against.
-  ADMINIUM_REF: v0.3.87
+  ADMINIUM_REF: v0.3.91
   ADD_ONS_REF: v1.0.36
 
 jobs:

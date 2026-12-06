@@ -9,7 +9,7 @@ import { rememberPayReturn } from "@adminiumjs/public-client/frame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useApp, yes } from "../app.tsx";
-import { AcceptLine, ContractButton, useLegal } from "../legal.tsx";
+import { AcceptLine, ContractButton, StepsFold, useLegal } from "../legal.tsx";
 import type { Row } from "../door.ts";
 import { dayOf, firstName, fmtDay, fmtMoment, fmtMoney, fmtTime, fmtWhen, minutesOf } from "../format.ts";
 import { Blank, Err, Icon, Tile } from "../parts.tsx";
@@ -344,6 +344,8 @@ function Card({ row, signedIn, isNew, onChange, onMove, onReview }: { row: Row; 
           </div>
           <span className={`lm-status ${status}`}>{t(statusWord[status])}</span>
         </div>
+        {/* Paying for a held time makes the contract: how it is made, folded above what is paid. */}
+        {!fresh && actions.includes("pay") ? <StepsFold kind="book" /> : null}
         <dl className="lm-bk-rows">
           {name !== "" && !fresh ? (
             <div>
@@ -573,6 +575,8 @@ function Offer({ row, signedIn, onChange }: { row: Row; signedIn: boolean; onCha
         <p className="lm-muted" style={{ fontSize: "var(--text-md)", lineHeight: 1.55 }}>
           {`${t("offerLine")} ${due > 0 ? (full ? t("hold", { n: studio.holdMin }) : t("offerDeposit", { n: studio.holdMin })) : t("offerStudio")} ${t("offerUntil", { when: fmtMoment(clock, String(row["offer_until"])) })}`}
         </p>
+        {/* Taking the offered time makes the contract: how it is made, folded above the price. */}
+        <StepsFold kind="book" />
         <dl className="lm-dl">
           <div>
             <dt>{t("rLen")}</dt>

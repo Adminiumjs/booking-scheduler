@@ -5,7 +5,7 @@
  */
 import { useApp } from "../app.tsx";
 import { fmtMoney } from "../format.ts";
-import { OwnerText, PrintButton, useLegal } from "../legal.tsx";
+import { OwnerText, PrintButton, StepsSection, useLegal } from "../legal.tsx";
 import type { Screen } from "../route.ts";
 import { doorFor } from "../rules.ts";
 import { PageTextPoint } from "../skin/points.tsx";
@@ -35,6 +35,7 @@ export default function Docs({ page }: { page: Extract<Screen, "help" | "policy"
           <PrintButton label={legal.l("print")} />
         </div>
         <OwnerText text={own} />
+        {page === "terms" ? <StepsSection /> : null}
       </main>
     );
   }
@@ -82,6 +83,7 @@ export default function Docs({ page }: { page: Extract<Screen, "help" | "policy"
           {studio.email}
         </a>
       </p>
+      {page === "terms" ? <StepsSection /> : null}
     </main>
   );
 }
