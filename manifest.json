@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.87",
+    "minAdminiumVersion": "0.3.91",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -19385,7 +19385,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "Formulaire de rétractation",
+                "text": "Modèle de formulaire de rétractation",
                 "level": 2
               },
               "showWhen": {
@@ -20980,7 +20980,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "示範撤銷表格",
+                "text": "撤銷表格範本",
                 "level": 2
               },
               "showWhen": {
@@ -20992,7 +20992,7 @@
               "id": "form",
               "data": {
                 "paras": [
-                  "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
+                  "歐盟範本表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
                   "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
@@ -22147,7 +22147,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "Formulaire de rétractation",
+                "text": "Modèle de formulaire de rétractation",
                 "level": 2
               },
               "showWhen": {
@@ -23972,7 +23972,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "示範撤銷表格",
+                "text": "撤銷表格範本",
                 "level": 2
               },
               "showWhen": {
@@ -23984,7 +23984,7 @@
               "id": "form",
               "data": {
                 "paras": [
-                  "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
+                  "歐盟範本表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
                   "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
@@ -34304,7 +34304,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "Formulaire de rétractation",
+                "text": "Modèle de formulaire de rétractation",
                 "level": 2
               }
             },
@@ -35234,7 +35234,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "示範撤銷表格",
+                "text": "撤銷表格範本",
                 "level": 2
               }
             },
@@ -35243,7 +35243,7 @@
               "id": "form",
               "data": {
                 "paras": [
-                  "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
+                  "歐盟範本表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
                   "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
@@ -35819,7 +35819,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "Formulaire de rétractation",
+                "text": "Modèle de formulaire de rétractation",
                 "level": 2
               }
             },
@@ -36709,7 +36709,7 @@
               "block": "email.heading",
               "id": "form-title",
               "data": {
-                "text": "示範撤銷表格",
+                "text": "撤銷表格範本",
                 "level": 2
               }
             },
@@ -36718,7 +36718,7 @@
               "id": "form",
               "data": {
                 "paras": [
-                  "歐盟示範表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
+                  "歐盟範本表格的譯文，僅供參考。 （僅在您希望撤銷合約時，才填寫並寄回此表格）",
                   "致 {{appName}}, {{legal.business.address|}}, {{legal.business.email|}}：",
                   "本人/我們（*）特此通知，本人/我們（*）撤銷本人/我們（*）關於購買以下商品（*）/提供以下服務（*）的合約",
                   "訂購日期（*）/收貨日期（*）",
