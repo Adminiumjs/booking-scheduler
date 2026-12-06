@@ -8,6 +8,9 @@
  */
 import { contractSteps, type Locale } from "@adminiumjs/legal-kit";
 import { contractButtonProblems } from "@adminiumjs/skin-kit/testing";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act } from "react";
 import { createRoot, type Root as ReactRoot } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -82,5 +85,12 @@ describe("how your contract is made", () => {
     expect(block.querySelector("h2")?.textContent).toBe("How your contract is made");
     expect(block.textContent).toContain("We keep the text of your contract after it is made.");
     expect(block.textContent).toContain("Press “Book and pay”.");
+    expect(block.querySelectorAll("ol li").length).toBe(stepsOf("book", "en-US").steps.length);
+  });
+
+  it("keeps a legal text's numbers and bullets: the sheet gives its lists their markers back after the page's reset", () => {
+    const css = readFileSync(join(process.cwd(), "src", "customer", "customer.css"), "utf8");
+    expect(css).toMatch(/\.lm-owner-text ol \{\s*list-style: decimal;/);
+    expect(css).toMatch(/\.lm-owner-text ul \{\s*list-style: disc;/);
   });
 });

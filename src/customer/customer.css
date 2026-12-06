@@ -1875,6 +1875,13 @@ html[data-adminium-frame="inline"] .lm-phone-bar {
 .lm-owner-text h4.lm-owner-h {
   font-size: var(--text-lg);
 }
+/* A legal text's lists keep their numbers and bullets (the page's reset takes every list's markers away). */
+.lm-owner-text ol {
+  list-style: decimal;
+}
+.lm-owner-text ul {
+  list-style: disc;
+}
 .lm-owner-text ul,
 .lm-owner-text ol {
   margin: 0;
