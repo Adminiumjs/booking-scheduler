@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.5
+
+Bookings 0.2.5 needs **Adminium 0.3.91 or later** (0.2.4 needed 0.3.87): update Adminium first. It updates a studio on
+0.2.2, 0.2.3 or 0.2.4 in place; from 0.2.4 it changes no table and asks nothing new. This is not legal advice.
+
+- **"How your contract is made"** above the price and total of every press that makes a duty to pay: a booking
+  ("Book and pay"), a held time paid, an offered time taken, the press again after a payment failed, a gift card and
+  a pack ("Buy and pay"). It is folded to its title and opens with one press; on the terms page it is open after your
+  terms. The words are Adminium's legal kit's, in every language the page speaks: the steps to the contract and the
+  button's own words, that the studio keeps every booking and sale, that the confirmation e-mail carries the terms,
+  how to correct an entry before the press, the languages, and that the studio follows no code of conduct. A visit a
+  pack pays makes no duty to pay and shows none.
+- **The Settings row in Adminium's sidebar**, where the skin is chosen, is offered only to people who may change the
+  studio's settings, as the desk's own sidebar already did. Settings still opens by its address.
+- The withdrawal form's title in French and Traditional Chinese in the confirmations follows Adminium's legal kit
+  ("Modèle de formulaire de rétractation", "撤銷表格範本").
+
 ## 0.2.4
 
 Bookings 0.2.4 keeps your legal texts **in Adminium**, for this studio, as numbered versions, and gives your booking
