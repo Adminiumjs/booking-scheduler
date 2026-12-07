@@ -5,7 +5,9 @@
  *
  *   - The skin (Studio, Soft, Editorial, Arch), each thumbnail drawn in the
  *     owner's own colours and corners, and the skin package worn over it, when
- *     one is (it is attached in Studio › Apps, CD61).
+ *     one is (it is chosen in Studio › Skins, CD61; or by the server's admin
+ *     for every install, N14), with a link to Studio › Skins for someone who
+ *     may open it.
  *   - The colours: the accent, a second accent, the page background and the
  *     surface, each a light value and an optional dark one. Hex values only:
  *     one that is not can't be saved. A colour that would make text hard to read
@@ -37,7 +39,7 @@ import { createPreviewHost, type PreviewHost } from "@adminiumjs/skin-kit/previe
 import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, Contrast, ExternalLink, Info, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { useEnv, useRun } from "../env.tsx";
+import { useEnv, useRun, useSystemActions } from "../env.tsx";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import { changedParts, draftOf, hasProblems, ownerOf, previewOf, problemsOf, saveOf, takes, withSkin, type SkinDraft } from "../skin.ts";
 import type { Row } from "../wire.ts";
@@ -45,6 +47,8 @@ import { ANNOUNCEMENT_ROUTES, COLOUR_COLUMNS, COLOURS, hexOf, MAX, NETWORKS, PRE
 import { FACE_CATALOGUE, FACES, LOOKS, SKIN_IDS, type FaceId, type SkinId } from "../../customer/skins/looks.ts";
 import { Switch } from "../ui.tsx";
 
+/** Studio's Skins, where a skin package is chosen: linked only for someone who holds `manifests.manage` (N14). */
+const STUDIO_SKINS = "/studio/add-ons#skins";
 const NOTE: Record<SkinId, DeskKey> = { studio: "skin.note.studio", soft: "skin.note.soft", editorial: "skin.note.editorial", arch: "skin.note.arch" };
 const NAME: Record<SkinId, DeskKey> = { studio: "skin.name.studio", soft: "skin.name.soft", editorial: "skin.name.editorial", arch: "skin.name.arch" };
 const COLOUR_NAME: Record<Colour, DeskKey> = { accent: "skin.colour.accent", accent2: "skin.colour.accent2", bg: "skin.colour.bg", surface: "skin.colour.surface" };
@@ -229,10 +233,11 @@ export function SkinTab({ settings }: { settings: Row }) {
   const live = useRef({ draft, base });
   live.current = { draft, base };
 
-  const [pkg, setPkg] = useState<string | null>(null);
+  const [pkg, setPkg] = useState<{ name: string; server: boolean } | null>(null);
+  const actions = useSystemActions();
   useEffect(() => {
     let on = true;
-    void door.skinPackage?.().then((name) => on && setPkg(name));
+    void door.skinPackage?.().then((worn) => on && setPkg(worn));
     return () => {
       on = false;
     };
@@ -343,9 +348,19 @@ export function SkinTab({ settings }: { settings: Row }) {
           ))}
         </div>
         {pkg === null ? null : (
-          <p className="lm-skin-note">
+          <p className="lm-skin-note" data-skin-package={pkg.server ? "server" : "worn"}>
             <Package size={16} aria-hidden="true" />
-            <span>{t("skin.package", { name: pkg })}</span>
+            <span>
+              {t(pkg.server ? "skin.packageServer" : "skin.package", { name: pkg.name })}
+              {actions.includes("manifests.manage") ? (
+                <>
+                  {" "}
+                  <a className="lm-link" href={STUDIO_SKINS} target="_blank" rel="noopener">
+                    {t("skin.packageStudio")}
+                  </a>
+                </>
+              ) : null}
+            </span>
           </p>
         )}
       </section>

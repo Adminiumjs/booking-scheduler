@@ -291,8 +291,11 @@ export interface DeskDoor {
   embeds(): Promise<EmbedFacts | null>;
   /** The guest pages beside this desk (`/apps/bookings[/<slug>]/customer/`), where Settings › Skin's Preview opens; null where it can't be told. */
   customerAddress?(): string | null;
-  /** The studio's own skin package the guest pages wear, by its name, read as a guest's page reads it; null for none. */
-  skinPackage?(): Promise<string | null>;
+  /**
+   * The studio's own skin package the guest pages wear, by its name, read as a guest's page reads it; null for none.
+   * `server` when the server's admin chose it for every install (the served skin entry's `set: "server"`).
+   */
+  skinPackage?(): Promise<{ name: string; server: boolean } | null>;
   /** The demo only: its own guest side shows the unsaved skin, in the page, with "Make it live" saving it here. */
   previewHere?(values: PreviewValues, makeLive: () => Promise<boolean>): void;
 }

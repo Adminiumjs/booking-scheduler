@@ -22,6 +22,8 @@ const held = vi.hoisted(() => ({
   previews: [] as unknown[],
   customer: null as string | null,
   demo: true,
+  pkg: null as { name: string; server: boolean } | null,
+  actions: [] as string[],
 }));
 
 vi.mock("../env.tsx", () => ({
@@ -32,10 +34,11 @@ vi.mock("../env.tsx", () => ({
         return {};
       },
       customerAddress: () => held.customer,
-      skinPackage: async () => null,
+      skinPackage: async () => held.pkg,
       ...(held.demo ? { previewHere: (values: unknown) => held.previews.push(values) } : {}),
     },
   }),
+  useSystemActions: () => held.actions,
   useRun: () => ({
     busy: false,
     run: async (work: (door: { saveSettings: (row: unknown, v: Record<string, unknown>) => Promise<unknown> }) => Promise<unknown>) => {
@@ -76,6 +79,8 @@ afterEach(() => {
   held.previews = [];
   held.customer = null;
   held.demo = true;
+  held.pkg = null;
+  held.actions = [];
 });
 
 const $ = <T extends Element = HTMLElement>(sel: string) => host.querySelector<T>(sel)!;
@@ -93,6 +98,38 @@ async function type(el: HTMLInputElement, value: string): Promise<void> {
 const click = async (el: Element) => act(async () => (el as HTMLElement).click());
 
 describe("the skin pane", () => {
+  it("names no skin package when none is worn", async () => {
+    await draw();
+    expect(host.querySelector("[data-skin-package]")).toBeNull();
+  });
+
+  it("names the package worn over the skin, linking Studio › Skins only for someone who manages it", async () => {
+    held.pkg = { name: "Fernlight", server: false };
+    await draw();
+    const note = $("[data-skin-package]");
+    expect(note.getAttribute("data-skin-package")).toBe("worn");
+    expect(note.textContent).toBe(en["skin.package"].replace("{name}", "Fernlight"));
+    expect(note.querySelector("a")).toBeNull();
+    act(() => root?.unmount());
+    host.remove();
+    held.actions = ["manifests.manage"];
+    await draw();
+    const link = $<HTMLAnchorElement>("[data-skin-package] a");
+    expect(link.textContent).toBe(en["skin.packageStudio"]);
+    expect(link.getAttribute("href")).toBe("/studio/add-ons#skins");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener");
+  });
+
+  it("says a package the server's admin chose for every studio is theirs to change", async () => {
+    held.pkg = { name: "Fernlight", server: true };
+    await draw();
+    const note = $("[data-skin-package]");
+    expect(note.getAttribute("data-skin-package")).toBe("server");
+    expect(note.textContent).toBe(en["skin.packageServer"].replace("{name}", "Fernlight"));
+    expect(note.querySelector("a")).toBeNull();
+  });
+
   it("is live and has nothing to make live while nothing changed", async () => {
     await draw();
     expect(bar()).toBe(en["skin.bar.live"]);

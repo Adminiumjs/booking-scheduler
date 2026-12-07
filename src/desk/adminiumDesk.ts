@@ -663,16 +663,19 @@ export class AdminiumDesk implements DeskDoor {
     return m === null ? null : `${window.location.origin}${m[1]!}customer/`;
   }
 
-  /** The skin package the guest pages' config hands out, by its key: what a guest's page reads (`surface-config.json`). */
-  async skinPackage(): Promise<string | null> {
+  /**
+   * The skin package the guest pages' config hands out, by its name (else its key): what a guest's page reads
+   * (`surface-config.json`). `server` when Studio's every-install switch chose it (`set: "server"`).
+   */
+  async skinPackage(): Promise<{ name: string; server: boolean } | null> {
     const at = this.customerAddress();
     if (at === null) return null;
     try {
       const res = await fetch(`${at}surface-config.json`, { credentials: "same-origin", cache: "no-store" });
       if (!res.ok) return null;
-      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown } | null }).skin;
+      const skin = ((await res.json()) as { skin?: { key?: unknown; name?: unknown; set?: unknown } | null }).skin;
       const name = typeof skin?.name === "string" && skin.name !== "" ? skin.name : skin?.key;
-      return typeof name === "string" && name !== "" ? name : null;
+      return typeof name === "string" && name !== "" ? { name, server: skin?.set === "server" } : null;
     } catch {
       return null;
     }
