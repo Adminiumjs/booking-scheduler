@@ -18,6 +18,7 @@ import { webLink } from "../safeLink.ts";
 import { brandOf, type Brand } from "./brand.ts";
 import { shownTexts, type LegalIdentity, type LegalTexts } from "./legal-texts.ts";
 import { previewed, usePreview } from "./preview.tsx";
+import { withServedLook } from "./skins/served.ts";
 
 export interface Service {
   id: string;
@@ -280,8 +281,10 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
 
   const value = useMemo<AppValue>(() => {
     const t: T = (word: Word, params?: Params) => say(words, locale, word, params);
-    // A preview the desk opened shows its unsaved skin over the live rows, read as a saved row is (`preview.tsx`).
-    const shown = preview === null ? rows : { ...rows, settings: previewed(rows.settings, preview) };
+    // A preview the desk opened shows its unsaved skin over the live rows, read as a saved row is (`preview.tsx`); a
+    // served config's look (a preview or throwaway server's) stands in for the saved skin, under the preview's.
+    const live = withServedLook(rows.settings);
+    const shown = preview === null ? (live === rows.settings ? rows : { ...rows, settings: live }) : { ...rows, settings: previewed(live, preview) };
     const studio = studioOf(legal === shown.legal ? shown : { ...shown, legal });
     return {
       door,

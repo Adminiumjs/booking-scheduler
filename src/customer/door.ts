@@ -32,6 +32,7 @@ import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "
 import type { DoorName } from "./rules.ts";
 import { PAGE_ADDRESS } from "./route.ts";
 import { forgetPurchase } from "./session.ts";
+import type { SkinId } from "./skins/looks.ts";
 import { keyOf, sessionKeyOf } from "../browser-keys.ts";
 
 export type { Row };
@@ -46,6 +47,11 @@ export interface Served {
   frameOrigins?: string[];
   /** This install's own skin package, as the config's `skin` entry hands it: the kit checks it before anything is drawn. */
   skin?: unknown;
+  /**
+   * One of the built-in skins, by id, as a preview or throwaway server names it (the config's `look`, plan 86 K2):
+   * worn for this page load instead of the studio's choice, stored nowhere (`skins/served.ts`). A package draws over it.
+   */
+  look?: SkinId;
   /** What this install takes of its legal texts (Adminium 0.3.86, the config's `legal`); absent: it takes no version. */
   legal?: ServedLegal;
   /** Where this install's live Landing pages are read (`_pages/`), while Adminium serves any to it (the config's `pages`). */

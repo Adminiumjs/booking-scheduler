@@ -18,6 +18,7 @@ import { startSkinPreview } from "./preview.tsx";
 import { ClosedAlone, frameEvents, Root } from "./Root.tsx";
 import { bootSkin } from "./skin/kit.tsx";
 import { skinOf, wearSkin } from "./skins/index.ts";
+import { servedLookOf, takeServedLook, withServedLook } from "./skins/served.ts";
 
 /** Is this the config's answer for a surface Adminium closed with nothing to serve (`503 SURFACE_CLOSED`)? */
 async function closedAnswer(res: Response): Promise<boolean> {
@@ -56,6 +57,8 @@ export async function resolveServed(framed: boolean): Promise<Served | "closed" 
     const pages = framed ? null : pagesOf(doc["pages"]);
     // The customer surface it was served for (Adminium 0.3.83): who may open it, and whether it is open.
     const surface = surfaceOf(doc["surface"]);
+    // A preview or throwaway server's built-in skin (plan 86 K2): one of the page's own ids, or nothing.
+    const look = servedLookOf(doc["look"]);
     return {
       baseUrl: typeof doc["baseUrl"] === "string" && doc["baseUrl"] !== "" ? doc["baseUrl"] : window.location.origin,
       publishableKey: doc["publishableKey"],
@@ -70,6 +73,7 @@ export async function resolveServed(framed: boolean): Promise<Served | "closed" 
       ...(legal === null ? {} : { legal }),
       ...(pages === null ? {} : { pages }),
       ...(surface === null ? {} : { surface }),
+      ...(look === null ? {} : { look }),
     };
   } catch {
     return null;
@@ -154,8 +158,11 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
   // A tab the desk's Settings › Skin opened as its preview takes the unsaved skin from it, and only from it: the
   // page's own origin and the Adminium's it talks to, from the served config (`preview.tsx`). Never in a frame.
   if (framed === null) startSkinPreview([window.location.origin, originOf(served.baseUrl)]);
+  // A preview or throwaway server's built-in skin, worn for this page load only (stored nowhere): it stands in for the
+  // studio's choice; a preview tab's unsaved skin still wins over it, and a package still draws over it.
+  takeServedLook(served.look);
   // The built-in skin the studio chose, its sheet in before the first paint (a frame takes its tokens only).
-  await wearSkin(skinOf(rows.settings["skin"]));
+  await wearSkin(skinOf(withServedLook(rows.settings)["skin"]));
   // The install's own skin, when it has one: loaded within the kit's budget or not at all, before the first paint.
   // An open tab asks the config again when it is shown: a skin taken away drops at once. Never in a frame.
   if (framed === null && served.skin !== undefined) await bootSkin(served.skin, async () => {
