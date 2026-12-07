@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.3.91** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.3.93** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -239,7 +239,7 @@ public/fonts/  the app's fonts (woff2)
 
 [AGPL-3.0](LICENSE) © 2026 Booking Scheduler. A demo shipped with Adminium.
 
-Skins that use only the published skin contract may be under any licence (an additional permission under AGPL § 7, in [LICENSE](LICENSE)); each built-in skin's token, face-list and word files are MIT.
+Skins that use only the published skin contract may be under any licence (an additional permission under AGPL section 7, in [LICENSE](LICENSE)); each built-in skin's token, face-list and word files are MIT.
 
 ## Building on this app with a coding agent
 
