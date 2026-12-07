@@ -42,7 +42,7 @@ function drawn(css: string | null, look: HoldLook, theme: Theme): Record<string,
 }
 
 /** Every pair the page draws, held: what fails, as `pair: ratio`. */
-function failures(t: Record<string, string>, _theme: Theme): string[] {
+function failures(t: Record<string, string>, theme: Theme): string[] {
   const out: string[] = [];
   const need = (what: string, ratio: number, min: number) => {
     if (ratio < min) out.push(`${what} ${ratio.toFixed(2)}`);
@@ -53,8 +53,8 @@ function failures(t: Record<string, string>, _theme: Theme): string[] {
     need(`--accent on ${ground}`, contrast(t["--accent"]!, t[ground]!), 4.5);
   }
   need("--accent-fg on --accent", contrast(t["--accent-fg"]!, t["--accent"]!), 4.5);
-  // The contract's own derived fill (`--accent-soft`: the accent at 10% over `--surface`), as the page draws it.
-  need("--accent on its soft fill", contrast(t["--accent"]!, mix(t["--accent"]!, t["--surface"]!, 10)), 4.5);
+  // The contract's own derived fill (`--accent-soft`: the accent over `--surface`, 10% light and 20% dark), as the page draws it.
+  need("--accent on its soft fill", contrast(t["--accent"]!, mix(t["--accent"]!, t["--surface"]!, theme === "light" ? 10 : 20)), 4.5);
   if (t["--accent-2"] !== undefined) need("--accent-2-fg on --accent-2", contrast(t["--accent-2-fg"]!, t["--accent-2"]!), 4.5);
   return out;
 }

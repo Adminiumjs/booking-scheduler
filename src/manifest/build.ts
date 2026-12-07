@@ -28,15 +28,17 @@ export const VERSION = "0.2.5";
  * floors: 0.3.83 opens a public entry on every customer surface (`everySurface`), so the legal pages and "Cancel a
  * contract" need no sign-in on a closed or members' surface; 0.3.76 sends texts. 0.3.91 is the floor the plan's
  * apps share: its legal kit words "How your contract is made" (`contractSteps`, from 0.3.88) as the pages draw it,
- * and its server offers a staff row only to who holds its `requires` (from 0.3.89; the Settings row).
+ * and its server offers a staff row only to who holds its `requires` (from 0.3.89; the Settings row). 0.3.93 is the
+ * floor of skin contract 1.2: its skin kit (kit 1.2) reads a page title's heading level and a derived share per theme,
+ * and serves the skin entry's `set: "server"` that Settings › Skin names.
  */
-export const MIN_ADMINIUM = "0.3.91";
+export const MIN_ADMINIUM = "0.3.93";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
  * own skin package written for it is served to this install's pages. Adminium reads it from 0.3.82.
  */
-export const SKIN_CONTRACT = "1.1";
+export const SKIN_CONTRACT = "1.2";
 
 /**
  * The studio's legal texts, kept by Adminium for each install from 0.3.86 (Studio › Legal texts), numbered as versions.

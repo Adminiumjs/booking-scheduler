@@ -214,7 +214,7 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         const page = async (which: "next" | "last", path: string) => (await fetch(`${server.base}${mount[which]}${path}`)).text();
         for (const which of ["next", "last"] as const) {
           expect(await page(which, ""), which).not.toContain('data-app="bookings-customer"');
-          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.1");
+          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.2");
         }
       });
 

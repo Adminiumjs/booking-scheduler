@@ -46,7 +46,7 @@ describe("the guest pages' skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.1", "1.1"]);
+    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.2", "1.2"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -146,7 +146,7 @@ describe("the guest pages' skin contract", () => {
 
   it("shows pages at /pages/, as kit 1.1 reads it, and resolves a page's route id to its own address", () => {
     expect(parseContract(contract).pages).toEqual({ prefix: "/pages/" });
-    expect(contract.kit).toBe("1.1");
+    expect(contract.kit).toBe("1.2");
     // A page is a free screen of the router's: `/pages/<address>`, its address read from the path; a bad one is no page.
     expect(routeOf("/apps/bookings/customer/pages/our-story", "", "/apps/bookings/customer")).toMatchObject({ screen: "page", address: "our-story" });
     for (const bad of ["/pages/Our-Story", "/pages/-a", "/pages/a/b", "/pages/", `/pages/${"a".repeat(81)}`, "/pages/a%2Fb"]) expect(routeOf(bad, "", "").screen, bad).toBe("notFound");
@@ -198,6 +198,25 @@ describe("the guest pages' skin contract", () => {
     expect(checkSkin(read("skin-contracts/1.0.json") as SkinContract, skin, files).ok).toBe(false);
   });
 
+  it("names the help page's title its one level-1 heading, and the fill's share per theme, from 1.2 (kit 1.2)", () => {
+    expect(contract.slots["page.text"]!.props["title"]).toEqual({ kind: "text", heading: 1 });
+    expect(contract.derived).toEqual({ "--accent-soft": ["--accent", "--surface", { light: 10, dark: 20 }] });
+    // 1.1, as released, has neither, and Fernlight (written for 1.0) still fits: it draws no help page.
+    const released = read("skin-contracts/1.1.json") as SkinContract;
+    expect(released.slots["page.text"]!.props["title"]).toEqual({ kind: "text" });
+    // A skin that draws the title must draw it alone, as a level-1 heading.
+    const files = (read("skins/fernlight/manifest.json") as { addOn: { skin: { assets: string[] } } }).addOn.skin.assets;
+    const skin = structuredClone(read("skins/fernlight/skin.json")) as { of: { app: string; contract: string }; slots: Record<string, unknown> };
+    skin.of = { app: "bookings", contract: "1.2" };
+    const page = (title: unknown) => ({ t: "stack", c: [title, { t: "text", text: "{intro}", when: "intro" }] });
+    skin.slots["page.text"] = page({ t: "heading", level: 1, text: "{title}" });
+    expect(checkSkin(contract, skin, files).problems).toEqual([]);
+    for (const wrong of [{ t: "heading", level: 2, text: "{title}" }, { t: "text", text: "{title}" }, { t: "heading", level: 1, text: "Help: {title}" }]) {
+      skin.slots["page.text"] = page(wrong);
+      expect(checkSkin(contract, skin, files).ok, JSON.stringify(wrong)).toBe(false);
+    }
+  });
+
   it("is released as it is, and only adds within a major", () => {
     expect(read(`skin-contracts/${contract.contract}.json`)).toEqual(contract);
     for (const file of readdirSync(join(root, "skin-contracts"))) {
@@ -211,6 +230,6 @@ describe("the guest pages' skin contract", () => {
     expect(SKIN_CONTRACT).toBe(contract.contract);
     expect(manifest.frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: contract.contract });
     expect(manifest.frontends.find((f) => f.side === "staff")?.skin).toBeUndefined();
-    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.1" });
+    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.2" });
   });
 });
