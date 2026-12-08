@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.6
+
+Bookings 0.2.6 needs **Adminium 0.3.93 or later** (0.2.5 needed 0.3.91): update Adminium first. It updates a studio on
+0.2.5 in place, changes no table and asks nothing new.
+
+- **Skins that use only the published contract may be under any licence.** The licence says so now in plain words
+  (AGPL section 7 permission). The files of the skins built into Bookings are MIT, so a copy may reuse them.
+- **The Skin pane says who chose the skin.** When a skin package is worn, or was chosen by the server's admin for
+  every studio, the pane names it and, for people who may manage add-ons, links to Studio, Skins.
+- **The skin contract is 1.2**, with a heading slot on the page title.
+- **The built-in looks are listed in the skin contract** (Studio, Soft, Editorial, Arch), so a copy of Bookings can
+  be asked to wear one by name for a single visit. Nothing is stored by that.
+
 ## 0.2.5
 
 Bookings 0.2.5 needs **Adminium 0.3.91 or later** (0.2.4 needed 0.3.87): update Adminium first. It updates a studio on

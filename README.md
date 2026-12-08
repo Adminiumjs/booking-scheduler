@@ -130,6 +130,11 @@ tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
 
+## Updating to 0.2.6
+
+0.2.6 needs Adminium 0.3.93: update Adminium first. It updates a studio on 0.2.5 in place, changes no table and asks
+nothing new; bookings, sales, their legal texts versions and your skin stay as they were.
+
 ## Updating to 0.2.5
 
 0.2.5 needs Adminium 0.3.91: update Adminium first. It updates a studio on 0.2.2, 0.2.3 or 0.2.4 in place; from 0.2.4
