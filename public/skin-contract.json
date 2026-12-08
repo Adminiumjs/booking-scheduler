@@ -10,6 +10,28 @@
     "IBM Plex Sans Arabic",
     "Noto Sans Arabic"
   ],
+  "looks": [
+    {
+      "id": "studio",
+      "name": "Studio",
+      "author": "the Bookings authors"
+    },
+    {
+      "id": "soft",
+      "name": "Soft",
+      "author": "the Bookings authors"
+    },
+    {
+      "id": "editorial",
+      "name": "Editorial",
+      "author": "the Bookings authors"
+    },
+    {
+      "id": "arch",
+      "name": "Arch",
+      "author": "the Bookings authors"
+    }
+  ],
   "derived": {
     "--accent-soft": [
       "--accent",
