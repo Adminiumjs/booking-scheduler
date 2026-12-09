@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.7
+
+Bookings 0.2.7 needs **Adminium 0.3.96 or later** (0.2.6 needed 0.3.93): update Adminium first. It updates a studio on
+0.2.6 in place, changes no table and asks nothing new.
+
+- **Landing pages in the site page format.** The guest pages ask Adminium for the pages the studio makes with Landing
+  pages in the new site page format, and draw them with the renderer Adminium draws its own pages with. A server that
+  still sends the older page format is drawn as before, so the pages keep showing whichever one Adminium serves.
+- **The skin contract is 1.3**, and it only adds: the guest pages take their Landing pages in the site format (kit
+  1.3). A skin written for 1.0, 1.1 or 1.2 works unchanged, and a skin's own pages may now be written in the site
+  format too.
+- A page may show any of the site format's icons, the arrows, menu, search, bag, cutlery, coffee, scissors, camera,
+  music, gift, home and info among them.
+
 ## 0.2.6
 
 Bookings 0.2.6 needs **Adminium 0.3.93 or later** (0.2.5 needed 0.3.91): update Adminium first. It updates a studio on

@@ -16,7 +16,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.6";
+export const VERSION = "0.2.7";
 
 /**
  * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
