@@ -46,7 +46,9 @@ export async function resolveServed(framed: boolean): Promise<Served | "closed" 
   }
   const mount = mountOf(window.location.pathname);
   try {
-    const res = await fetch(`${mount}/surface-config.json${framed ? "?frame=1" : ""}`, { cache: "no-store" });
+    // `?pages=2`: the page reads its Landing pages in the site format (kit 1.3), so a server with sites names them. A
+    // frame shows no page, and asks only for itself.
+    const res = await fetch(`${mount}/surface-config.json${framed ? "?frame=1" : "?pages=2"}`, { cache: "no-store" });
     if (!res.ok) return (await closedAnswer(res)) ? "closed" : null;
     const doc = (await res.json()) as Record<string, unknown> | null;
     if (doc === null || typeof doc["publishableKey"] !== "string" || doc["publishableKey"] === "") return null;

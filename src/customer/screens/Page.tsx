@@ -13,25 +13,40 @@
  * only through the page (`pictureUrl`, `SkinLink`). Never in a frame
  * (`FRAMED_SCREENS`), and with no Landing pages add-on the screen is the 404.
  */
+import { shopPageHead } from "@adminiumjs/skin-kit";
 import { PageView, SkinPage } from "@adminiumjs/skin-kit/react";
 import "@adminiumjs/skin-kit/page.css";
 import {
+  ArrowLeft,
+  ArrowRight,
   Calendar,
+  Camera,
   Check,
+  ChevronRight,
   Clock,
+  Coffee,
+  Gift,
   Heart,
+  Home,
+  Info,
   Leaf,
   Lock,
   Mail,
   MapPin,
+  Menu,
   Move,
+  Music,
   Phone,
+  Scissors,
+  Search,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Star,
   ThumbsUp,
   Truck,
   Users,
+  Utensils,
   VolumeX,
   Wind,
   Wrench,
@@ -48,7 +63,7 @@ import { SkinLink } from "../skin/kit.tsx";
 import { SkinPagesContext } from "../skin/pages.ts";
 import { pageRoute } from "../skin/routes.ts";
 
-/** A page's feature icons: the kit's closed list, each one of the page's own. */
+/** A page's icons: the kit's closed list (the site format's thirty-four), each one of the page's own. */
 const PAGE_ICONS: Readonly<Record<string, LucideIcon>> = {
   check: Check,
   star: Star,
@@ -70,6 +85,21 @@ const PAGE_ICONS: Readonly<Record<string, LucideIcon>> = {
   wrench: Wrench,
   "thumbs-up": ThumbsUp,
   lock: Lock,
+  // The site format's own, after the Landing pages' twenty.
+  "arrow-right": ArrowRight,
+  "arrow-left": ArrowLeft,
+  "chevron-right": ChevronRight,
+  menu: Menu,
+  search: Search,
+  "shopping-bag": ShoppingBag,
+  utensils: Utensils,
+  coffee: Coffee,
+  scissors: Scissors,
+  camera: Camera,
+  music: Music,
+  gift: Gift,
+  home: Home,
+  info: Info,
 };
 
 function pageIcon(name: string, className: string | undefined): ReactNode {
@@ -108,7 +138,7 @@ export default function Page() {
   }, [address, door]);
 
   // The page's title in the tab while it shows, where the tab is the page's own.
-  const title = read.state === "found" ? read.page.title : null;
+  const title = read.state === "found" ? (shopPageHead(read.page)?.title ?? null) : null;
   useEffect(() => {
     if (frame !== null || title === null) return;
     document.title = title;

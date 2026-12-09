@@ -68,11 +68,11 @@ export interface PageEntry {
 }
 
 /**
- * A live Landing page as the page's own read serves it: exactly the skin kit's served page document (`{ v: 1, title,
- * description, language?, picture?, blocks }`), each picture's `file` its address on this site and each link to
- * another page that page's address. The kit checks it again before drawing.
+ * A live Landing page as a server without sites serves it (and every Adminium before 0.3.96): the skin kit's version 1
+ * served page document (`{ v: 1, title, description, language?, picture?, blocks }`), each picture's `file` its address
+ * on this site and each link to another page that page's address. The kit checks it again before drawing.
  */
-export interface ServedPage {
+export interface ServedPageV1 {
   v: 1;
   title: string;
   description: string;
@@ -81,6 +81,24 @@ export interface ServedPage {
   picture?: unknown;
   blocks: unknown[];
 }
+
+/**
+ * A live Landing page in the site page format (Adminium 0.3.96 with sites, kit 1.3): a one-page site document, its
+ * words by language, each picture's `src` its address on this site and each link to another page that page's address.
+ * The kit reads the rest, and checks it, before drawing.
+ */
+export interface ServedSitePage {
+  v: 2;
+  rev?: number;
+  defaultLanguage: string;
+  languages: string[];
+  /** The one page. */
+  pages: unknown[];
+  words: Record<string, Record<string, string>>;
+}
+
+/** A live Landing page as the page's own read serves it: the site format, or version 1 where the server still serves that. */
+export type ServedPage = ServedPageV1 | ServedSitePage;
 
 /** The studio's Landing pages the guest pages may show; null where Adminium serves none to this install. */
 export interface StudioPages {
@@ -92,12 +110,17 @@ export interface StudioPages {
 
 /** A path on this site (`/…`, never `//…`): the only place the page reads its Landing pages from. */
 const SITE_PATH = /^\/(?!\/)[^\s?#]*$/;
+/** The list's path, which names the site format (`?v=2`) on a server with sites. */
+const LIST_PATH = /^\/(?!\/)[^\s?#]*(?:\?v=2)?$/;
 
-/** The config's `pages` entry (Adminium 0.3.83): where this install's live Landing pages are read, when it serves any. */
+/**
+ * The config's `pages` entry (Adminium 0.3.83): where this install's live Landing pages are read, when it serves any.
+ * The page asks for it in the site format (`?pages=2`); a server with sites names it only then.
+ */
 export function pagesOf(value: unknown): { base: string; list: string } | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const { base, list } = value as Record<string, unknown>;
-  if (typeof base !== "string" || typeof list !== "string" || !SITE_PATH.test(base) || !base.endsWith("/") || !SITE_PATH.test(list)) return null;
+  if (typeof base !== "string" || typeof list !== "string" || !SITE_PATH.test(base) || !base.endsWith("/") || !LIST_PATH.test(list)) return null;
   return { base, list };
 }
 
@@ -109,10 +132,20 @@ function pageEntry(value: unknown): PageEntry[] {
   return [{ address, title, language: typeof language === "string" ? language : "" }];
 }
 
-/** A served page as the guest pages read it: the kit's document shape, or null for anything else. The kit checks the rest. */
+/**
+ * A served page as the guest pages read it, or null for anything else: a one-page site document (the site format,
+ * asked for with `?v=2`), or the kit's version 1 document, which a server without sites still sends. The kit checks
+ * the rest before drawing.
+ */
 export function servedPage(value: unknown): ServedPage | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const doc = value as Record<string, unknown>;
+  if (doc["v"] === 2) {
+    const { defaultLanguage, languages, pages, words } = doc;
+    if (typeof defaultLanguage !== "string" || !Array.isArray(languages) || !Array.isArray(pages) || pages.length !== 1) return null;
+    if (words === null || typeof words !== "object" || Array.isArray(words)) return null;
+    return doc as unknown as ServedPage;
+  }
   if (doc["v"] !== 1 || typeof doc["title"] !== "string" || typeof doc["description"] !== "string" || !Array.isArray(doc["blocks"])) return null;
   if (doc["language"] !== undefined && typeof doc["language"] !== "string") return null;
   return doc as unknown as ServedPage;
@@ -674,7 +707,10 @@ export class LumenDoor {
 
   // ── the studio's Landing pages (Adminium 0.3.83, the Landing pages add-on) ──
 
-  /** The studio's live Landing pages, read beside the page (`_pages/`) as plain data with the page's own cookies only. */
+  /**
+   * The studio's live Landing pages, read beside the page (`_pages/`) as plain data with the page's own cookies only. A
+   * page is asked for in the site format (`?v=2`); a server without sites reads that as nothing and sends version 1.
+   */
   pages(): StudioPages | null {
     const where = this.served.pages;
     if (where === undefined) return null;
@@ -693,7 +729,7 @@ export class LumenDoor {
       page: async (address) => {
         if (!PAGE_ADDRESS.test(address)) return null;
         try {
-          const res = await get(`${where.base}${encodeURIComponent(address)}`);
+          const res = await get(`${where.base}${encodeURIComponent(address)}?v=2`);
           if (!res.ok) return null;
           return servedPage(await res.json());
         } catch {
