@@ -171,10 +171,13 @@ export interface Stand {
 
 const tableName = (ref: string) => (ref.includes("_") && /^(offers|forms)_/.test(ref) ? ref : `${PREFIX}${ref}`);
 
-/** Boot, install with its add-ons, set San Francisco's clock and dollars, add the sample (unless asked not to), and open the shop. */
-export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; addOns?: readonly string[]; manifest?: string; built?: boolean } = {}): Promise<Stand> {
+/**
+ * Boot, install with its add-ons, set San Francisco's clock and dollars, add the sample (unless asked not to), and open
+ * the shop. `env`: more of the server's environment, such as a switch its e2e boot reads.
+ */
+export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; addOns?: readonly string[]; manifest?: string; built?: boolean; env?: NodeJS.ProcessEnv } = {}): Promise<Stand> {
   const clock = options.clock ?? CLOCK;
-  const server = await boot(engine, port, clock - 60_000, { database: dbName(name, engine) });
+  const server = await boot(engine, port, clock - 60_000, { database: dbName(name, engine), ...(options.env === undefined ? {} : { env: options.env }) });
   try {
     const staff = new Caller(server.base, { origin: server.base });
     await staff.signIn(ADMIN.email, ADMIN.password);
