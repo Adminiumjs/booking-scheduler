@@ -139,8 +139,8 @@ describe.skipIf(why !== null)(`a studio's own skin on a built Adminium${why === 
         expect((await read(`${fern!.base}manifest.json`)).status).toBe(404);
         // The customer build carries the contract Adminium read it from.
         const contract = (await (await read(`${at("fern")}skin-contract.json`)).json()) as Json;
-        // 1.2 since kit 1.2 (the help page's title, the fill's share per theme): Fernlight, written for 1.0, is worn on it.
-        expect([contract["app"], contract["contract"]]).toEqual(["bookings", "1.2"]);
+        // 1.3 since kit 1.3 (the studio's Landing pages in the site page format): Fernlight, written for 1.0, is worn on it.
+        expect([contract["app"], contract["contract"]]).toEqual(["bookings", "1.3"]);
       });
 
       it("says in Studio which studio wears which skin", async () => {
