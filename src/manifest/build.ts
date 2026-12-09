@@ -30,9 +30,11 @@ export const VERSION = "0.2.6";
  * apps share: its legal kit words "How your contract is made" (`contractSteps`, from 0.3.88) as the pages draw it,
  * and its server offers a staff row only to who holds its `requires` (from 0.3.89; the Settings row). 0.3.93 is the
  * floor of skin contract 1.2: its skin kit (kit 1.2) reads a page title's heading level and a derived share per theme,
- * and serves the skin entry's `set: "server"` that Settings › Skin names.
+ * and serves the skin entry's `set: "server"` that Settings › Skin names. 0.3.96's skin kit (kit 1.3) reads the
+ * contract's 1.3 minor, and on a server with sites serves the studio's Landing pages in the site page format to a page
+ * that asks for it (`?pages=2`); an older one refuses a kit 1.3 contract.
  */
-export const MIN_ADMINIUM = "0.3.93";
+export const MIN_ADMINIUM = "0.3.96";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
