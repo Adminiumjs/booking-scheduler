@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
 import { untranslated } from "./labels.ts";
 import { GIFT_MESSAGE_MAX, NAME_MAX } from "../limits.ts";
-import { BOOKING_SELECT, MADE_SELECT, PUBLIC_ACCESS } from "./public.ts";
+import { validateManifest } from "../testing/manifest/index.ts";
+import { BOOKING_SELECT, COUNTED_SERVICES, MADE_SELECT, PUBLIC_ACCESS } from "./public.ts";
 import { BOOKING_CODE_READS, GIFT_CARD_READS, NOT_THE_SPECIALISTS, PAYMENT_READS, ROLES, SPECIALIST_BOOKING_READS, VOUCHER_READS } from "./roles.ts";
 import { HOLDS_TIME, TABLES } from "./tables.ts";
 
@@ -96,6 +97,23 @@ describe("the tables, as ruled", () => {
 describe("the public doors, as ruled", () => {
   it("never shows a staff note, a retry key or a link's code", () => {
     for (const entry of ENTRIES) for (const name of ["staff_note", "client_key", "link_token"]) expect(entry.select ?? [], `${entry.table}.${name}`).not.toContain(name);
+  });
+
+  it("counts a look at one service for the Visitors tab, and nothing else", () => {
+    const shipped = JSON.parse(manifestText()) as { publicAccess: Entry[] };
+    const counted = shipped.publicAccess.filter((e) => e["counted"] !== undefined);
+    expect(counted.map((e) => [e["key"] ?? "customer", e.table, e["counted"]])).toEqual([["customer", "services", COUNTED_SERVICES]]);
+    expect(COUNTED_SERVICES).toBe("Services");
+    // Only an entry anyone reads, that only reads: never a guest's own booking, sale or card.
+    expect(counted[0]!["methods"]).toEqual(["GET"]);
+    for (const word of ["claim", "claimedBy", "visibleWith", "level", "kind"]) expect(counted[0]![word], word).toBeUndefined();
+  });
+
+  it("counts from Adminium 0.3.97: the validator refuses the word at an older floor", () => {
+    const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
+    expect(validateManifest(shipped).ok).toBe(true);
+    const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.3.96" } });
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringContaining("counted")]);
   });
 
   it("answers a create with nothing personal", () => {

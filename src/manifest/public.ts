@@ -87,6 +87,13 @@ export const MADE_SELECT = BOOKING_SELECT.filter((c) => !["team_id", "name", "em
 /** A change's answer: the page reads the person again through a read that keeps "Anyone" unsaid. */
 export const CHANGED_SELECT = BOOKING_SELECT.filter((c) => c !== "team_id");
 
+/**
+ * What a look at one of the studio's services is counted under on the owner's Visitors tab ("Services: views", "Top:
+ * Services", Adminium 0.3.97): a read of one service's row, when the guest picks it to book, and never a list. Nothing
+ * else the pages read is a look at something for sale: a booking, a sale, a person or a gift card never is.
+ */
+export const COUNTED_SERVICES = "Services";
+
 export const SERVICE_SELECT = ["id", "name", "category_id", "blurb", "minutes", "price", "online", "deposit", "pays_online", "bring", "position", "leisure"];
 export const TEAM_SELECT = ["id", "name", "role_title", "tint", "position"];
 export const SETTINGS_SELECT = [
@@ -136,13 +143,15 @@ const PUBLIC_FACE = [
   // Its logo is a picture every visitor's browser loads.
   { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: ["logo"], everySurface: true },
   { table: "categories", methods: ["GET"], select: ["id", "name", "icon", "position"] },
-  // BOOK-12: a service switched off for online booking is gone from here, and refused at every door.
+  // BOOK-12: a service switched off for online booking is gone from here, and refused at every door. A look at one
+  // service is counted for the owner's Visitors tab (Adminium 0.3.97).
   {
     table: "services",
     methods: ["GET"],
     select: SERVICE_SELECT,
     filters: [...IS_ON, { column: "bookable_online", op: "eq", value: true }],
     pagination: { defaultLimit: 60, maxLimit: 100, order: "position.asc" },
+    counted: COUNTED_SERVICES,
   },
   {
     table: "team",

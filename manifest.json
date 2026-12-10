@@ -16160,7 +16160,8 @@
         "defaultLimit": 60,
         "maxLimit": 100,
         "order": "position.asc"
-      }
+      },
+      "counted": "Services"
     },
     {
       "table": "team",
