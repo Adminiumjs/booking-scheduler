@@ -503,6 +503,26 @@ export class LumenDoor {
     return this.served.addOns?.[key]?.present === true;
   }
 
+  // ── visit counting (Adminium 0.3.97) ──────────────────────────────────────
+
+  /**
+   * The guest is shown one of the studio's screens, by the name the manifest's customer `routes` give it, for the
+   * owner's Visitors tab. Adminium decides whether it is counted; nothing waits for it, nothing throws.
+   */
+  seen(screen: string): void {
+    this.client.pageSeen(screen);
+  }
+
+  /**
+   * The guest picked a service to book: its one row is read, which is what Adminium counts as a look at it (a list
+   * never is). Its answer is not needed; nothing throws.
+   */
+  looked(serviceId: string): void {
+    void this.refs()
+      .then((refs) => this.client.get(refs.services, serviceId))
+      .catch(() => undefined);
+  }
+
   // ── the customer surface (Adminium 0.3.83) ────────────────────────────────
 
   /** The surface the page was served for; null where the config names none (one surface, open to all). */
@@ -1170,9 +1190,10 @@ export class LumenDoor {
 /**
  * What the customer pages use of a door: the real one above, or anything else that answers the same. A door that keeps
  * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`;
- * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`.
+ * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`; one that counts no visits (the
+ * demo) has no `seen` or `looked`.
  */
-export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere">> & Pick<
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

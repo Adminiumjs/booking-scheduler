@@ -93,6 +93,10 @@ export const CUSTOMER_ROUTES = {
   legalNotice: "/legal-notice",
   withdrawal: "/withdrawal",
   withdraw: "/withdraw",
+  // The screens the pages count for the owner's Visitors tab by these names (Adminium 0.3.97), beside those above: an
+  // expired link, and one of the studio's pages (`/pages/<address>`; `/pages` alone names no page, as before).
+  expired: "/expired",
+  page: "/pages",
 };
 
 /**

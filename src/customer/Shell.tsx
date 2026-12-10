@@ -16,6 +16,7 @@ import { isRulesScreen, LumenSkin } from "./skin/kit.tsx";
 import { skinFor, useWornSkin } from "./skins/index.ts";
 import { useWornLook } from "./worn.ts";
 import { AnnouncementPoint, FooterPoint, HeaderPoint } from "./skin/points.tsx";
+import { useSeenScreen } from "./visits.ts";
 
 /** A frame's own small foot, a landmark of its own: the frame draws no footer, and the legal links must be found. */
 function FrameFoot() {
@@ -35,10 +36,12 @@ function FrameFoot() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, frame, toastText, liveText, studio, drawn } = useApp();
+  const { t, frame, toastText, liveText, studio, drawn, door, route } = useApp();
   useEffect(() => {
     document.title = studio.name;
   }, [studio.name]);
+  // Each screen the guest is shown, told to Adminium once a change (the owner's Visitors tab).
+  useSeenScreen(door, drawn, route);
   // The built-in skin the studio chose (`skins/`), worn in a frame too, where only its tokens reach; the studio's
   // theme over it, every colour held to AA (`brand.ts`), over a studio's own skin package too, held to the package's
   // colours; and, with the tab to itself, its logo as the tab's icon. A frame takes the theme's tokens and nothing else.

@@ -19,6 +19,7 @@ import { NAME_MAX } from "../../limits.ts";
 import { lookAtPhone, textsPossible } from "../phone.ts";
 import { keepBooking } from "../session.ts";
 import { useTint } from "../worn.ts";
+import { useLookedService } from "../visits.ts";
 import type { Word } from "../words/index.ts";
 
 /** The withdrawal period: a visit less than this after the booking asks for the early-start tick. */
@@ -133,6 +134,8 @@ export default function Book({ move }: { move?: MoveTarget }) {
   const teamId = who === ANYONE ? null : who;
   const exclude = move?.id;
   const viaLink = moving && !move.signedIn;
+  // A service picked to book is a look at it, counted on the owner's Visitors tab; moving a booking looks at none.
+  useLookedService(door, moving ? null : (service?.id ?? null));
   const { days: strip, setDays: setStrip, failed: stripFailed, retry: retryStrip } = useStrip(step >= 3 && service !== null ? service.id : null, teamId, exclude, from, viaLink);
 
   useEffect(() => {

@@ -95,7 +95,9 @@
         "review": "/review",
         "legalNotice": "/legal-notice",
         "withdrawal": "/withdrawal",
-        "withdraw": "/withdraw"
+        "withdraw": "/withdraw",
+        "expired": "/expired",
+        "page": "/pages"
       },
       "instances": true,
       "embed": {
