@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.3.96** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.3.97** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,

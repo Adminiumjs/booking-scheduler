@@ -32,9 +32,11 @@ export const VERSION = "0.2.7";
  * floor of skin contract 1.2: its skin kit (kit 1.2) reads a page title's heading level and a derived share per theme,
  * and serves the skin entry's `set: "server"` that Settings › Skin names. 0.3.96's skin kit (kit 1.3) reads the
  * contract's 1.3 minor, and on a server with sites serves the studio's Landing pages in the site page format to a page
- * that asks for it (`?pages=2`); an older one refuses a kit 1.3 contract.
+ * that asks for it (`?pages=2`); an older one refuses a kit 1.3 contract. 0.3.97 counts visits where the owner
+ * turns it on: a look at one service (`counted`), each screen the customer side names (`pageSeen`), and the visit
+ * banner and "Visit counting" link its skin kit draws; an older one refuses `counted`.
  */
-export const MIN_ADMINIUM = "0.3.96";
+export const MIN_ADMINIUM = "0.3.97";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
