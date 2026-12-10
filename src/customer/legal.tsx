@@ -21,6 +21,7 @@
  */
 import { contractSteps, localeOf, parse, type ContractSteps, type Inline } from "@adminiumjs/legal-kit";
 import { ContractButton as KitContractButton } from "@adminiumjs/skin-kit/react";
+import { VisitCountingLink } from "@adminiumjs/skin-kit/visits";
 import { Fragment, type ReactNode } from "react";
 
 import { LOCALE_TAGS, type LocaleTag } from "../i18n/locales.ts";
@@ -148,7 +149,7 @@ export const bandLinks = (studio: Studio): typeof BAND_LINKS => BAND_LINKS.filte
 /** On every page after the footer, outside every slot: the legal pages and "Cancel a contract", always. */
 export function LegalBand() {
   const { l, locked } = useLegal();
-  const { route, studio } = useApp();
+  const { route, studio, door, locale } = useApp();
   const here = (screen: string) => (route.screen === screen ? { "aria-current": "page" as const } : {});
   return (
     <nav className="lm-band" data-legal-band="" data-kit-band="" aria-label={l("bandLabel")}>
@@ -158,6 +159,8 @@ export function LegalBand() {
             {l(link.word)}
           </A>
         ))}
+        {/* "Visit counting", beside the legal links, where Adminium counts more than page views or holds an answer. */}
+        <VisitCountingLink client={door.client ?? null} language={locale} className="lm-band-link" />
         <A to="/withdraw" className="lm-band-cancel" data-band-cancel="" {...here("withdraw")}>
           <Icon name="file-x" size={14} />
           {locked.cancelContract}
@@ -170,7 +173,7 @@ export function LegalBand() {
 /** The same links in a frame's small foot: none of them is framed, so each opens in a new tab. */
 export function FrameLegal() {
   const { l, locked } = useLegal();
-  const { studio } = useApp();
+  const { studio, door, locale } = useApp();
   return (
     <div className="lm-frame-links lm-frame-legal" data-legal-band="">
       {bandLinks(studio).map((link) => (
@@ -178,6 +181,7 @@ export function FrameLegal() {
           {l(link.word)}
         </A>
       ))}
+      <VisitCountingLink client={door.client ?? null} language={locale} />
       <A to="/withdraw" data-band-cancel="">
         {locked.cancelContract}
       </A>

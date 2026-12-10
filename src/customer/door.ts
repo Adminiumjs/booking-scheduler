@@ -1191,9 +1191,9 @@ export class LumenDoor {
  * What the customer pages use of a door: the real one above, or anything else that answers the same. A door that keeps
  * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`;
  * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`; one that counts no visits (the
- * demo) has no `seen` or `looked`.
+ * demo) has no `seen` or `looked`, and no `client` for the visit banner, which then draws nothing.
  */
-export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked">> & Pick<
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked" | "client">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

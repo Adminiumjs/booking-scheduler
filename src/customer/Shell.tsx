@@ -1,10 +1,11 @@
 /**
  * The page around every screen: the header and the footer (skin slots, drawn by
  * the look: `skin/`), the legal band after the footer (never a slot), the toast,
- * the live region and the one confirm sheet. In a frame there is no header or
+ * the live region, the one confirm sheet and the visit banner (never a slot). In a frame there is no header or
  * footer: the frame's own small foot instead, with the links to what opens
  * outside the frame, the legal links and the studio's name (L1b-F15).
  */
+import { VisitBanner } from "@adminiumjs/skin-kit/visits";
 import { useEffect, type ReactNode } from "react";
 
 import { A, useApp } from "./app.tsx";
@@ -36,7 +37,7 @@ function FrameFoot() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, frame, toastText, liveText, studio, drawn, door, route } = useApp();
+  const { t, frame, toastText, liveText, studio, drawn, door, route, locale } = useApp();
   useEffect(() => {
     document.title = studio.name;
   }, [studio.name]);
@@ -94,6 +95,8 @@ export function Shell({ children }: { children: ReactNode }) {
             <FrameFoot />
           )}
         </div>
+        {/* The visit banner, once, outside every slot: what Adminium asks this visitor, in its words (0.3.97). */}
+        <VisitBanner client={door.client ?? null} language={locale} />
       </div>
     </LumenSkin>
   );
