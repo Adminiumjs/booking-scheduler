@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.8 (December 2026)
+
+Bookings 0.2.8 needs **Adminium 0.3.98 or later** (0.2.7 needed 0.3.96): update Adminium first. It updates a studio on
+0.2.7 in place and changes no table.
+
+- **The guest pages tell Adminium which screen a guest is shown**, by the screen's name (home, book, find, account, a
+  legal page, one of the studio's pages and so on), for the owner's Visitors tab. Adminium decides whether any of it
+  is counted; the pages keep no consent of their own.
+- **A look at one service is counted under "Services".** When a guest picks a service to book, its row is read once,
+  so the Visitors tab can show which services guests look at. Lists, bookings, sales, people and gift cards are never
+  counted.
+- **Adminium's visit banner and a "Visit counting" link** are drawn on the guest pages: the banner once, outside every
+  skin slot, and the link in the legal band and in a frame's small foot. The demo draws neither.
+
 ## 0.2.7
 
 Bookings 0.2.7 needs **Adminium 0.3.96 or later** (0.2.6 needed 0.3.93): update Adminium first. It updates a studio on
