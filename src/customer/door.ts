@@ -503,7 +503,7 @@ export class LumenDoor {
     return this.served.addOns?.[key]?.present === true;
   }
 
-  // ── visit counting (Adminium 0.3.97) ──────────────────────────────────────
+  // ── visit counting (Adminium 0.3.98) ──────────────────────────────────────
 
   /**
    * The guest is shown one of the studio's screens, by the name the manifest's customer `routes` give it, for the

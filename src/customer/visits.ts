@@ -1,5 +1,5 @@
 /**
- * What the studio's pages tell Adminium for the owner's Visitors tab (Adminium 0.3.97): the screen the guest is shown,
+ * What the studio's pages tell Adminium for the owner's Visitors tab (Adminium 0.3.98): the screen the guest is shown,
  * by the name the manifest's customer `routes` give it, and a look at one service, by reading its row.
  *
  * Once a change, never a render: each is an effect keyed on plain values (the screen's name and which page, the

@@ -89,7 +89,7 @@ export const CHANGED_SELECT = BOOKING_SELECT.filter((c) => c !== "team_id");
 
 /**
  * What a look at one of the studio's services is counted under on the owner's Visitors tab ("Services: views", "Top:
- * Services", Adminium 0.3.97): a read of one service's row, when the guest picks it to book, and never a list. Nothing
+ * Services", Adminium 0.3.98): a read of one service's row, when the guest picks it to book, and never a list. Nothing
  * else the pages read is a look at something for sale: a booking, a sale, a person or a gift card never is.
  */
 export const COUNTED_SERVICES = "Services";
@@ -144,7 +144,7 @@ const PUBLIC_FACE = [
   { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: ["logo"], everySurface: true },
   { table: "categories", methods: ["GET"], select: ["id", "name", "icon", "position"] },
   // BOOK-12: a service switched off for online booking is gone from here, and refused at every door. A look at one
-  // service is counted for the owner's Visitors tab (Adminium 0.3.97).
+  // service is counted for the owner's Visitors tab (Adminium 0.3.98).
   {
     table: "services",
     methods: ["GET"],

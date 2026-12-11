@@ -95,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <FrameFoot />
           )}
         </div>
-        {/* The visit banner, once, outside every slot: what Adminium asks this visitor, in its words (0.3.97). */}
+        {/* The visit banner, once, outside every slot: what Adminium asks this visitor, in its words (0.3.98). */}
         <VisitBanner client={door.client ?? null} language={locale} />
       </div>
     </LumenSkin>

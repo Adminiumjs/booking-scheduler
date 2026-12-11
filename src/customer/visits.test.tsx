@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * VISIT COUNTING (Adminium 0.3.97, `visits.ts`):
+ * VISIT COUNTING (Adminium 0.3.98, `visits.ts`):
  *
  *   - every screen the router draws is named by a key of the manifest's customer `routes`, or by nothing (the gate,
  *     an address that names nothing);

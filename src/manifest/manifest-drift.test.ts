@@ -33,7 +33,7 @@ describe("manifest.json", () => {
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
   it("is Lumen 0.2.7, on the engine that keeps the studio's legal texts, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.7", "0.3.97", ">=0.2.0"]);
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.7", "0.3.98", ">=0.2.0"]);
   });
 });
 
@@ -109,7 +109,7 @@ describe("the public doors, as ruled", () => {
     for (const word of ["claim", "claimedBy", "visibleWith", "level", "kind"]) expect(counted[0]![word], word).toBeUndefined();
   });
 
-  it("counts from Adminium 0.3.97: the validator refuses the word at an older floor", () => {
+  it("counts from Adminium 0.3.98: the validator refuses the word at an older floor", () => {
     const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
     expect(validateManifest(shipped).ok).toBe(true);
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.3.96" } });

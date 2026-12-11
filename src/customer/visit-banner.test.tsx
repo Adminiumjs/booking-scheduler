@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * THE VISIT BANNER (the skin kit's, Adminium 0.3.97):
+ * THE VISIT BANNER (the skin kit's, Adminium 0.3.98):
  *
  *   - mounted once in the page's layout, outside every slot, and "Visit counting" in the legal band beside the legal
  *     links, both on the door's public client, asked once, in the page's language;

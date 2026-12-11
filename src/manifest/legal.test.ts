@@ -279,7 +279,7 @@ describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () =
   const doc = buildManifest() as { legal?: Record<string, unknown>; compatibility: { minAdminiumVersion: string } };
 
   it("names all four kinds, always needed, the studio's business, and the settings texts 0.2.2 kept", () => {
-    expect(doc.compatibility.minAdminiumVersion).toBe("0.3.97");
+    expect(doc.compatibility.minAdminiumVersion).toBe("0.3.98");
     expect(doc.legal).toEqual({
       kinds: ["legal_notice", "privacy", "terms", "withdrawal_info"],
       identity: { table: "settings", name: "studio_name", address: ["address_line1", "zip", "city"], email: "email", phone: "phone" },
