@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.9 (December 2026)
+
+Bookings 0.2.9 needs **Adminium 0.3.99 or later** (0.2.8 needed 0.3.98): update Adminium first. It updates a studio on
+0.2.8 in place and changes no table; bookings, sales, your Landing pages and your skin stay as they were.
+
+- **Every word of the booking pages and the desk can now be changed on the server**, in Studio › Translations, for
+  this studio or for every install, and so can the dashboard's labels for Bookings. A change stays across updates.
+- **Languages the server adds are offered** on the booking pages (in the guest's browser language) and at the desk
+  (in the dashboard's language). A word nobody has written in that language yet shows in English.
+- **Some words cannot be changed**, in the eight languages Bookings ships: the text-message box a guest ticks when
+  booking (with the line under it and "Optional"), the box that asks for no review request after the visit, and the
+  two lines on paying for a service before the withdrawal period ends. Adminium keeps their wording with each yes.
+  The legal buttons, "Cancel a contract", the early-start lines and the model withdrawal form stay the law's own
+  words; in a language the server adds they read what was written there, else English.
+- **A counted word has one form for each plural form of its language** in Studio › Translations (French three, Czech
+  four, Arabic six). The pages and the desk read the same as before.
+- **The "From the waiting list" column** on a booking keeps its own French wording, apart from the waiting-list link.
+
 ## 0.2.8 (December 2026)
 
 Bookings 0.2.8 needs **Adminium 0.3.98 or later** (0.2.7 needed 0.3.96): update Adminium first. It updates a studio on
