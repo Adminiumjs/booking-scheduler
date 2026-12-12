@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.3.98** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.3.99** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -196,6 +196,50 @@ what changes:
   The front desk and specialists cannot.
 - **The Help and Privacy pages** say when the studio texts.
 
+## This app's words
+
+Every word the booking pages and the desk show is in `translations/`, the folder Adminium
+reads from 0.3.99 (format `adminium-translations/1`), in eight languages: English (US),
+German, French, Danish, Czech, Arabic (Egypt) and Chinese (Simplified and Traditional). On a
+server, the people who run it can change any of these words, add a language of their own,
+and switch one off; the app reads what they wrote over its own words, opens in the server's
+languages (the guest's browser language on the booking pages, the dashboard's language at
+the desk), and shows English for a word nobody wrote in a language. Update Adminium first:
+an older one never names a change, and the app's own words stand.
+
+- **The parts.** The desk's words are in `translations/staff/`, the booking pages' in
+  `customer/` (their Help, Policy, Privacy and Terms pages under `docs.`, the legal lines
+  under `law.`). `manifest/` holds the dashboard's labels for this app, keyed by their
+  English. Each key is in one part only; no word is shown on both sides, so there is no
+  `shared/`.
+- **A new word.** Add its key and English to the English file of its part, and its words to
+  each other language's file of that part. `npm run words -- --check` says whether the folder
+  is in order, and the tests run it. A language that lacks a word is listed as partial in
+  `translations/index.json` and shows the English for it.
+- **Changing a word.** Edit it in its language's file and run `npm test`. The build writes
+  `manifest.json`'s labels from `translations/manifest` (`npm run manifest`), and a test
+  fails when the two differ.
+- **Holes and plurals.** `{hours}`, `{deposits}` and the like are filled in by the page. A
+  word that counts is written `{n} review|{n} reviews`: one form for each of the language's
+  plural categories as `Intl` names them, in the order zero, one, two, few, many, other.
+  English, German and Danish take two forms, French three, Czech four, Arabic six and
+  Chinese one. A Help or Policy line that reads differently when no service takes a deposit
+  has two keys, `….deposits` and `….none`.
+- **Locked words.** The text-message box a guest ticks at booking (its label, the line under
+  it and "Optional"), the box that asks for no review request after the visit, and the two lines on paying for a
+  service before the withdrawal period ends are listed in `locked` in
+  `translations/index.json`: Adminium's consent log keeps their wording with each yes, so no
+  server may change them in the eight languages the app ships.
+- **The legal kit's words** are the kit's, not in the folder: the "Book and pay" and "Buy
+  and pay" buttons, "Cancel a contract" and its confirm, the early-start lines, the line on
+  services with no right of withdrawal and the model withdrawal form (`src/legal/texts.ts`).
+  They are locked in the kit's eight languages. In a language the server added they read the
+  words written there for the kit, else the English; "How your contract is made" reads
+  English there.
+- **These stay where they are:** the e-mails' and texts' words (`src/manifest/email*.ts`,
+  `src/manifest/texts.ts`, written into `manifest.json` with the templates), and the demo
+  card's (`src/demo/card.ts`).
+
 ## Local development
 
 ```bash
@@ -238,6 +282,7 @@ seeds/         the Lumen Studio sample
 skin-contracts/ every released skin contract (the newest is served as skin-contract.json)
 skins/         an example skin package (Fernlight)
 e2e/visual/    the screenshot and axe run, and its Linux baselines
+translations/  every word the pages and the desk show, and the dashboard's labels
 src/
   manifest/    the tables and rules, pages, roles, public doors and e-mails
   customer/    the guest's booking pages, their skins and the skin start-up
