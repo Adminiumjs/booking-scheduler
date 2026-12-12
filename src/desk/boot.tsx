@@ -16,7 +16,7 @@ import { createRoot } from "react-dom/client";
 import "../styles/tokens.css";
 import "./desk.css";
 
-import { I18nProvider, useI18n } from "../i18n/index.tsx";
+import { I18nProvider, preloadChangedWords, useI18n } from "../i18n/index.tsx";
 import { resolveLocale } from "../i18n/locales.ts";
 import { AdminiumDesk, APP_KEY } from "./adminiumDesk.ts";
 import { DeskApp } from "./DeskApp.tsx";
@@ -91,6 +91,9 @@ export async function bootDesk(mount: HTMLElement): Promise<void> {
     onPath: (path) => sync.applyPath(path),
   });
   useDesk.subscribe(sync.reflect);
+  // The words people changed in Adminium for the language the desk opens in (the dashboard's, once it said one), before
+  // the first frame (none asked when the config names no folder).
+  await preloadChangedWords(hostLocale === null ? undefined : resolveLocale([hostLocale]));
 
   createRoot(mount).render(
     <StrictMode>

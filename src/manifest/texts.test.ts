@@ -4,14 +4,15 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { EN, type Words } from "../customer/words/en.ts";
-import { WORDS as AR } from "../customer/words/ar.ts";
-import { WORDS as CS } from "../customer/words/cs.ts";
-import { WORDS as DA } from "../customer/words/da.ts";
-import { WORDS as DE } from "../customer/words/de.ts";
-import { WORDS as FR } from "../customer/words/fr.ts";
-import { WORDS as ZH_CN } from "../customer/words/zh-CN.ts";
-import { WORDS as ZH_TW } from "../customer/words/zh-TW.ts";
+import ar from "../../translations/customer/ar-EG.json" with { type: "json" };
+import cs from "../../translations/customer/cs-CZ.json" with { type: "json" };
+import da from "../../translations/customer/da-DK.json" with { type: "json" };
+import de from "../../translations/customer/de-DE.json" with { type: "json" };
+import en from "../../translations/customer/en-US.json" with { type: "json" };
+import fr from "../../translations/customer/fr-FR.json" with { type: "json" };
+import index from "../../translations/index.json" with { type: "json" };
+import zhCN from "../../translations/customer/zh-CN.json" with { type: "json" };
+import zhTW from "../../translations/customer/zh-TW.json" with { type: "json" };
 import { asksForYes, checkTextTemplate } from "../testing/manifest/text-messages.ts";
 import { buildManifest } from "./build.ts";
 import { LOCALES, type Tag } from "./labels.ts";
@@ -27,7 +28,7 @@ const column = (ref: string) => (bookings["columns"] as Doc[]).find((c) => c["re
 const doors = (doc["publicAccess"] as Doc[]).filter((e) => e["table"] === "bookings" && (e["methods"] as string[]).includes("POST"));
 
 /** The page's words for the box, by the manifest's language tags. */
-const PAGE: Record<Tag, Words> = { "en-US": EN, "de-DE": DE, "fr-FR": FR, "da-DK": DA, "cs-CZ": CS, "ar-EG": AR, "zh-CN": ZH_CN, "zh-TW": ZH_TW };
+const PAGE: Record<Tag, Readonly<Record<string, string>>> = { "en-US": en, "de-DE": de, "fr-FR": fr, "da-DK": da, "cs-CZ": cs, "ar-EG": ar, "zh-CN": zhCN, "zh-TW": zhTW };
 
 /** The counter's two tables (Adminium's `length.ts`): 160 / 153 in the GSM set, 70 / 67 otherwise. */
 const GSM = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà^{}\\[~]|€";
@@ -146,11 +147,15 @@ describe("the box for texts in booking step 4", () => {
     expect(wording["version"]).toBe(1);
     for (const tag of LOCALES) {
       const page = PAGE[tag];
-      expect([page.textBox, page.textBoxSub, page.textBoxOptional], tag).toEqual([TEXT_BOX[tag].label, TEXT_BOX[tag].sub, TEXT_BOX[tag].optional]);
+      expect([page["textBox"], page["textBoxSub"], page["textBoxOptional"]], tag).toEqual([TEXT_BOX[tag].label, TEXT_BOX[tag].sub, TEXT_BOX[tag].optional]);
       expect(wording["text"][tag]).toBe(textBoxWording(tag));
       expect(wording["text"][tag]).toContain(TEXT_BOX[tag].sub);
       expect(asksForYes(wording["text"][tag])).toBe(false);
     }
+  });
+
+  it("locks the box's words in translations/, so no server makes the page say other words than the log keeps", () => {
+    expect(index.locked).toEqual(expect.arrayContaining(["textBox", "textBoxSub", "textBoxOptional", "noReview"]));
   });
 
   it("carries the words A5 gives, as written", () => {
@@ -159,13 +164,13 @@ describe("the box for texts in booking step 4", () => {
       sub: "A reminder before your visit, and any waiting-list opening you asked for.",
       optional: "Optional. You can stop at any time; each text tells you how.",
     });
-    expect(EN.textBoxChina).toBe("We can't send texts to numbers in mainland China. Everything else works as usual.");
+    expect(en.textBoxChina).toBe("We can't send texts to numbers in mainland China. Everything else works as usual.");
     expect(TEXT_BOX["ar-EG"].label).toBe("أرسلوا لي رسائل عن حجزي");
     expect(TEXT_BOX["zh-TW"].sub).toBe("到訪前提醒，以及您候補的空檔通知。");
   });
 
-  it("asks for Adminium 0.3.98, a release that sends texts (0.3.76 and later)", () => {
-    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.3.98");
+  it("asks for Adminium 0.3.99, a release that sends texts (0.3.76 and later)", () => {
+    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.3.99");
     expect(doc["textReplies"]).toBe("on");
   });
 });

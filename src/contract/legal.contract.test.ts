@@ -26,7 +26,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LumenDoor, type Row, type Served } from "../customer/door.ts";
 import { refusalOf } from "../customer/rules.ts";
-import { LOCKED, MODEL_FORM } from "../legal/texts.ts";
+import { LOCKED } from "../legal/locked.ts";
+import { MODEL_FORM } from "../legal/texts.ts";
 import { ADMINIUM_REPO, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
 import { ADD_ONS, ADMIN, dbName, inbox, isCodeMail, num, retryKey, standUp, yes, type Mail, type Stand } from "./stand.ts";

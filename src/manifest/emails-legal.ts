@@ -18,7 +18,8 @@
  *
  * Product research, not legal advice. Drafts until a native speaker has read them.
  */
-import { LOCKED, MODEL_FORM, type Locked, type ModelForm } from "../legal/texts.ts";
+import { LOCKED } from "../legal/locked.ts";
+import { MODEL_FORM, type Locked, type ModelForm } from "../legal/texts.ts";
 import type { Tag } from "./labels.ts";
 
 export interface LegalEmailWords {

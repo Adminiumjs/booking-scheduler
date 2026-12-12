@@ -9,7 +9,7 @@
  * is read by the Vite config.
  */
 import type { SurfaceNavEntry } from "../surface-types.ts";
-import type { en } from "./i18n/en.ts";
+import type en from "../../translations/staff/en-US.json";
 
 /** Who is offered the Settings row (and its Skin tab) in Adminium's sidebar: whoever may change the studio's settings. */
 export const SETTINGS_REQUIRES = "table:@settings:update";

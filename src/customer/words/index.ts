@@ -1,49 +1,68 @@
 /**
- * The customer pages' words: English in the bundle, every other language loaded
- * when it is asked for. A message with `|` has one form per plural category of
- * the language, in CLDR order; `{n}` picks the form.
+ * The customer pages' words, from `translations/customer/`: English in the
+ * bundle, every other language the app ships loaded when it is asked for. The
+ * pages' own words, the legal band's and pages' (`law.*`) and the four text
+ * pages' (`docs.*`, `docs.ts`) are all here.
+ *
+ * Where a word comes from, first to last:
+ *   1. the word people changed in Adminium for this language (`../../i18n/served.ts`,
+ *      from Adminium 0.3.99), unless the folder locks it and the app ships the
+ *      language (the box for texts, and Bookings' own legal lines);
+ *   2. the word this app ships in that language;
+ *   3. English. A key is never shown.
+ *
+ * A message with `|` has one form per plural category of its language, in
+ * CLDR's order (`../../i18n/plural.ts`); `{n}` picks the form.
  */
-import type { LocaleTag } from "../../i18n/locales.ts";
-import { EN, type Word, type Words } from "./en.ts";
+import EN from "../../../translations/customer/en-US.json" with { type: "json" };
+import INDEX from "../../../translations/index.json" with { type: "json" };
+import { isShippedTag, type LocaleTag, type ShippedTag } from "../../i18n/locales.ts";
+import { pluralForm } from "../../i18n/plural.ts";
 
-export type { Word, Words };
+/** A key of the customer pages' words: typed off the English, so a typo is a compile error. */
+export type Word = keyof typeof EN;
+/** One language's words, by key. */
+export type Words = Readonly<Record<string, string>>;
+
 export { EN };
 
-const PLURAL_ORDER: Record<LocaleTag, Intl.LDMLPluralRule[]> = {
-  "en-US": ["one", "other"],
-  "de-DE": ["one", "other"],
-  "fr-FR": ["one", "other"],
-  "da-DK": ["one", "other"],
-  "cs-CZ": ["one", "few", "other"],
-  "zh-CN": ["other"],
-  "zh-TW": ["other"],
-  "ar-EG": ["zero", "one", "two", "few", "many", "other"],
+const LOADERS: Partial<Record<ShippedTag, () => Promise<Words>>> = {
+  "de-DE": () => import("../../../translations/customer/de-DE.json").then((m) => m.default),
+  "fr-FR": () => import("../../../translations/customer/fr-FR.json").then((m) => m.default),
+  "da-DK": () => import("../../../translations/customer/da-DK.json").then((m) => m.default),
+  "cs-CZ": () => import("../../../translations/customer/cs-CZ.json").then((m) => m.default),
+  "ar-EG": () => import("../../../translations/customer/ar-EG.json").then((m) => m.default),
+  "zh-CN": () => import("../../../translations/customer/zh-CN.json").then((m) => m.default),
+  "zh-TW": () => import("../../../translations/customer/zh-TW.json").then((m) => m.default),
 };
 
-const LOADERS: Partial<Record<LocaleTag, () => Promise<Words>>> = {
-  "de-DE": () => import("./de.ts").then((m) => m.WORDS),
-  "fr-FR": () => import("./fr.ts").then((m) => m.WORDS),
-  "da-DK": () => import("./da.ts").then((m) => m.WORDS),
-  "cs-CZ": () => import("./cs.ts").then((m) => m.WORDS),
-  "ar-EG": () => import("./ar.ts").then((m) => m.WORDS),
-  "zh-CN": () => import("./zh-CN.ts").then((m) => m.WORDS),
-  "zh-TW": () => import("./zh-TW.ts").then((m) => m.WORDS),
-};
+/** A language's shipped words; English for English and for a language the server added. */
+export const loadWords = async (locale: LocaleTag): Promise<Words> => (isShippedTag(locale) ? await LOADERS[locale]?.() : undefined) ?? EN;
 
-export const loadWords = async (locale: LocaleTag): Promise<Words> => (await LOADERS[locale]?.()) ?? EN;
+/** The keys nobody may change on a server in a language the app ships (`translations/index.json`). */
+const LOCKED: ReadonlySet<string> = new Set(INDEX.locked);
 
 export type Params = Record<string, string | number>;
 export type T = (word: Word, params?: Params) => string;
 
-/** A message in a language, with its values in and its plural form picked by `n`. */
-export function say(words: Words, locale: LocaleTag, word: Word, params: Params = {}): string {
-  let text: string = words[word] ?? EN[word];
-  if (text.includes("|")) {
-    const forms = text.split("|");
-    const n = Number(params["n"] ?? 0);
-    const category = new Intl.PluralRules(locale).select(n);
-    const at = PLURAL_ORDER[locale].indexOf(category);
-    text = forms[at === -1 ? forms.length - 1 : at] ?? forms[forms.length - 1]!;
-  }
+/** A word as written, and the language it is written in (its plural forms are that language's); null for no word. */
+export function lookUp(words: Words, locale: LocaleTag, word: string, changed: Words = {}): { raw: string; tag: LocaleTag } | null {
+  const edited = changed[word];
+  if (edited !== undefined && edited !== "" && !(LOCKED.has(word) && isShippedTag(locale))) return { raw: edited, tag: locale };
+  const own = words === EN ? undefined : words[word];
+  if (own !== undefined && own !== "") return { raw: own, tag: locale };
+  const english = (EN as Words)[word];
+  return english === undefined ? null : { raw: english, tag: "en-US" };
+}
+
+/**
+ * A message in a language (`words` are its shipped words, `changed` what people wrote over them), with its values in
+ * and its plural form picked by `n`.
+ */
+export function say(words: Words, locale: LocaleTag, word: Word, params: Params = {}, changed: Words = {}): string {
+  const found = lookUp(words, locale, word, changed);
+  if (found === null) return "";
+  let text = found.raw;
+  if (text.includes("|")) text = pluralForm(text, Number(params["n"] ?? 0), found.tag);
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
 }

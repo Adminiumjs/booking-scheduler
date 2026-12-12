@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/index.tsx";
 import type { PersonCalendar } from "../door.ts";
-import { en } from "../i18n/en.ts";
+import { en } from "../i18n/index.ts";
 import { CalendarPart } from "./Team.tsx";
 
 const held = vi.hoisted(() => ({ calendar: {} as unknown, userId: "" }));

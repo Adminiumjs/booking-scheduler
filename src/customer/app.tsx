@@ -144,7 +144,13 @@ export interface AppValue {
   studio: Studio;
   clock: Clock;
   locale: LocaleTag;
+  /** A word of the customer pages, in the page's language, with what people changed for it in Adminium laid over. */
   t: T;
+  /**
+   * The legal kit's words written in Adminium for this language (by the kit's ids), for `kitSetIn`: empty in the kit's
+   * own languages, where its words are locked, and wherever nobody wrote any.
+   */
+  kitWritten: Readonly<Record<string, string>>;
   route: Route;
   base: string;
   frame: FrameLink | null;
@@ -185,7 +191,7 @@ export function useApp(): AppValue {
 const screenOfPath = (path: string, base: string): Screen => routeOf(path.split("?")[0]!.split("#")[0]!, "", base).screen;
 
 export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate = null, children }: { door: CustomerDoor; rows: StudioRows; base: string; frame: FrameLink | null; clockNow?: () => number; gate?: Gate | null; children: ReactNode }) {
-  const { locale } = useI18n();
+  const { locale, changed } = useI18n();
   const [words, setWords] = useState<Words>(EN);
   const [route, setRoute] = useState<Route>(() => routeOf(window.location.pathname, window.location.search, base));
   // The surface's gate: as the start found it, and whenever Adminium refuses a request for the surface's own reason
@@ -280,7 +286,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
   );
 
   const value = useMemo<AppValue>(() => {
-    const t: T = (word: Word, params?: Params) => say(words, locale, word, params);
+    const t: T = (word: Word, params?: Params) => say(words, locale, word, params, changed.screens);
     // A preview the desk opened shows its unsaved skin over the live rows, read as a saved row is (`preview.tsx`); a
     // served config's look (a preview or throwaway server's) stands in for the saved skin, under the preview's.
     const live = withServedLook(rows.settings);
@@ -292,6 +298,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
       clock: { locale, timezone: rows.timezone, currency: rows.currency },
       locale,
       t,
+      kitWritten: changed.legal,
       route,
       base,
       frame,
@@ -317,7 +324,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
       gate,
       drawn: drawnScreen(route.screen, gate),
     };
-  }, [door, rows, preview, legal, words, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate]);
+  }, [door, rows, preview, legal, words, changed, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

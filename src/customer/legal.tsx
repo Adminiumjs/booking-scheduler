@@ -25,15 +25,22 @@ import { VisitCountingLink } from "@adminiumjs/skin-kit/visits";
 import { Fragment, type ReactNode } from "react";
 
 import { LOCALE_TAGS, type LocaleTag } from "../i18n/locales.ts";
-import { lockedFor, modelFormFor, type Locked } from "../legal/texts.ts";
+import { lockedIn, modelFormIn, type Locked } from "../legal/texts.ts";
 import { A, useApp, type Studio } from "./app.tsx";
 import { Icon } from "./parts.tsx";
-import { sayLegal, type LegalWord } from "./words/legal.ts";
+import type { Word } from "./words/index.ts";
 
-/** The legal words in the page's language, and the locked lines. */
+/** A legal word of the customer pages: their `law.*` keys, without the `law.`. */
+export type LegalWord = { [K in Word]: K extends `law.${infer W}` ? W : never }[Word];
+
+/**
+ * The legal words in the page's language (the pages' own `law.*` words), and the locked lines: the kit's through
+ * `kitSetIn`, with the words written on the server for a language the kit does not ship, and Bookings' own two.
+ */
 export function useLegal(): { l: (word: LegalWord, params?: Record<string, string | number>) => string; locked: Locked; locale: LocaleTag } {
-  const { locale } = useApp();
-  return { l: (word, params) => sayLegal(locale, word, params), locked: lockedFor(locale), locale };
+  const { locale, t, kitWritten } = useApp();
+  const locked = lockedIn(locale, { earlyRequired: t("law.earlyRequired"), rightStays: t("law.rightStays") }, kitWritten);
+  return { l: (word, params) => t(`law.${word}`, params), locked, locale };
 }
 
 export type ContractKind = "bookPay" | "buyPay" | "book";
@@ -316,9 +323,9 @@ export function PrintButton({ part = "page", label }: { part?: "page" | "form"; 
  * the studio's settings), never another install's; the studio's own settings where Adminium names none.
  */
 export function ModelForm() {
-  const { studio, locale } = useApp();
+  const { studio, locale, kitWritten } = useApp();
   const { l } = useLegal();
-  const form = modelFormFor(locale);
+  const form = modelFormIn(locale, kitWritten);
   const who = studio.business;
   const parts = who === null ? [studio.name, studio.address, studio.email] : [who.name, who.address?.split("\n").join(", ") ?? "", who.email ?? ""];
   const trader = parts.filter((p) => p.trim() !== "").join(", ");

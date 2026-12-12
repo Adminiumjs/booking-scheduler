@@ -9,14 +9,14 @@ import { OwnerText, PrintButton, StepsSection, useLegal } from "../legal.tsx";
 import type { Screen } from "../route.ts";
 import { doorFor } from "../rules.ts";
 import { PageTextPoint } from "../skin/points.tsx";
-import { docWords } from "../words/docs.ts";
+import { docOf } from "../words/text-pages.ts";
 
 export default function Docs({ page }: { page: Extract<Screen, "help" | "policy" | "privacy" | "terms"> }) {
-  const { t, locale, clock, studio } = useApp();
+  const { t, clock, studio } = useApp();
   const legal = useLegal();
   const takes = studio.services.filter((s) => doorFor(s, studio.ownerSwitch, studio.rows.paymentsOnline) === "money");
   const deposits = takes.map((s) => `${s.name} (${fmtMoney(clock, s.online === "full" ? s.price : s.deposit)})`).join(", ");
-  const doc = docWords(locale)[page]({
+  const doc = docOf(t, page, {
     hours: studio.cancelHours,
     hold: studio.holdMin,
     notice: Math.round(studio.noticeMin / 60),

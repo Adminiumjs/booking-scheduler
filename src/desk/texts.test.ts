@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { en } from "./i18n/en.ts";
+import { en } from "./i18n/index.ts";
 import { isTextKind, textOutcome } from "./texts.ts";
 
 describe("a text's line on the desk", () => {

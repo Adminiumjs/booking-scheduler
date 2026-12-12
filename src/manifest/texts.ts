@@ -14,9 +14,16 @@
  *
  * Review requests stay e-mail only (A5).
  */
-import type { Tag } from "./labels.ts";
+import ar from "../../translations/customer/ar-EG.json" with { type: "json" };
+import cs from "../../translations/customer/cs-CZ.json" with { type: "json" };
+import da from "../../translations/customer/da-DK.json" with { type: "json" };
+import de from "../../translations/customer/de-DE.json" with { type: "json" };
+import en from "../../translations/customer/en-US.json" with { type: "json" };
+import fr from "../../translations/customer/fr-FR.json" with { type: "json" };
+import zhCN from "../../translations/customer/zh-CN.json" with { type: "json" };
+import zhTW from "../../translations/customer/zh-TW.json" with { type: "json" };
+import { l, LOCALES, type Tag } from "./labels.ts";
 import { templateKey, TEXT_NAMES, type TextKind } from "./outbox.ts";
-import { WORDS } from "./words.ts";
 
 /** Staff may read a guest's answer, such as "running ten minutes late". The owner can turn it off in Adminium. */
 export const TEXT_REPLIES = "on";
@@ -65,7 +72,7 @@ export const TEXT_WORDS: Record<TextKind, Record<Tag, string>> = {
 export function textTemplates(): Record<string, unknown>[] {
   return (Object.keys(TEXT_WORDS) as TextKind[]).map((kind) => ({
     key: templateKey(kind),
-    name: { "en-US": TEXT_NAMES[kind], ...WORDS[TEXT_NAMES[kind]] },
+    name: l(TEXT_NAMES[kind]),
     locales: Object.fromEntries(Object.entries(TEXT_WORDS[kind]).map(([locale, body]) => [locale, { body: fill(body) }])),
   }));
 }
@@ -75,48 +82,15 @@ export function textTemplates(): Record<string, unknown>[] {
  * consent log keeps the same three as the wording the guest saw, with its version. A change of words is a new version.
  */
 export const TEXT_BOX_VERSION = 1;
-export const TEXT_BOX: Record<Tag, { label: string; sub: string; optional: string }> = {
-  "en-US": {
-    label: "Text me about my booking",
-    sub: "A reminder before your visit, and any waiting-list opening you asked for.",
-    optional: "Optional. You can stop at any time; each text tells you how.",
-  },
-  "de-DE": {
-    label: "SMS zu meiner Buchung",
-    sub: "Eine Erinnerung vor Ihrem Termin und frei gewordene Termine von Ihrer Warteliste.",
-    optional: "Freiwillig. Sie können jederzeit abbestellen; jede SMS sagt Ihnen, wie.",
-  },
-  "fr-FR": {
-    label: "M'envoyer des SMS sur ma réservation",
-    sub: "Un rappel avant votre visite, et tout créneau libéré sur la liste d'attente que vous avez demandée.",
-    optional: "Facultatif. Vous pouvez arrêter à tout moment ; chaque SMS vous dit comment.",
-  },
-  "da-DK": {
-    label: "Send mig sms'er om min booking",
-    sub: "En påmindelse før dit besøg, og ledige tider fra den venteliste, du har skrevet dig på.",
-    optional: "Valgfrit. Du kan stoppe når som helst; hver sms fortæller dig hvordan.",
-  },
-  "cs-CZ": {
-    label: "Posílat mi SMS o mé rezervaci",
-    sub: "Připomínku před návštěvou a uvolněné termíny z pořadníku, o které jste požádali.",
-    optional: "Nepovinné. Můžete kdykoli přestat; každá SMS vám řekne jak.",
-  },
-  "ar-EG": {
-    label: "أرسلوا لي رسائل عن حجزي",
-    sub: "تذكير قبل موعدك، وأي موعد يتوفر من قائمة الانتظار.",
-    optional: "اختياري. يمكنك الإيقاف في أي وقت، وكل رسالة توضح لك الطريقة.",
-  },
-  "zh-CN": {
-    label: "通过短信告知我预约信息",
-    sub: "到访前提醒，以及您候补的空档通知。",
-    optional: "可选。您可随时退订，每条短信都会说明退订方式。",
-  },
-  "zh-TW": {
-    label: "以簡訊通知我預約資訊",
-    sub: "到訪前提醒，以及您候補的空檔通知。",
-    optional: "可選。您可隨時退訂，每則簡訊都會說明退訂方式。",
-  },
-};
+/**
+ * The box's three lines are the customer pages' own words (`textBox`, `textBoxSub`, `textBoxOptional` in
+ * `translations/customer/`), which the folder locks: no server may change them in the eight languages, so what the
+ * page shows is what the log keeps.
+ */
+const PAGES: Record<Tag, Readonly<Record<string, string>>> = { "en-US": en, "de-DE": de, "fr-FR": fr, "da-DK": da, "cs-CZ": cs, "ar-EG": ar, "zh-CN": zhCN, "zh-TW": zhTW };
+export const TEXT_BOX: Record<Tag, { label: string; sub: string; optional: string }> = Object.fromEntries(
+  LOCALES.map((tag) => [tag, { label: PAGES[tag]["textBox"]!, sub: PAGES[tag]["textBoxSub"]!, optional: PAGES[tag]["textBoxOptional"]! }]),
+) as Record<Tag, { label: string; sub: string; optional: string }>;
 
 /** What the consent log keeps: the three lines as the page shows them, one after the other. */
 export const textBoxWording = (tag: Tag): string => {

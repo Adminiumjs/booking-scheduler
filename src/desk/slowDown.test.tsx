@@ -6,7 +6,7 @@ import { I18nProvider } from "../i18n/index.tsx";
 import { DeskApp } from "./DeskApp.tsx";
 import type { DeskDoor } from "./door.ts";
 import { DeskProvider } from "./env.tsx";
-import { en } from "./i18n/en.ts";
+import { en } from "./i18n/index.ts";
 import type { DeskState } from "./store.ts";
 
 const shown = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));

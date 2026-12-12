@@ -8,7 +8,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { keyOf } from "../browser-keys.ts";
-import { I18nProvider } from "../i18n/index.tsx";
+import { I18nProvider, preloadChangedWords } from "../i18n/index.tsx";
+import { setServedWords } from "../i18n/served.ts";
 import "./customer.css";
 import { LumenDoor, pagesOf, type Served, type StudioRows } from "./door.ts";
 import { surfaceOf, type Gate } from "./gate.ts";
@@ -51,6 +52,8 @@ export async function resolveServed(framed: boolean): Promise<Served | "closed" 
     const res = await fetch(`${mount}/surface-config.json${framed ? "?frame=1" : "?pages=2"}`, { cache: "no-store" });
     if (!res.ok) return (await closedAnswer(res)) ? "closed" : null;
     const doc = (await res.json()) as Record<string, unknown> | null;
+    // Where the words people changed are read, and the server's own languages (Adminium 0.3.99).
+    if (doc !== null && typeof doc === "object") setServedWords(doc, "customer");
     if (doc === null || typeof doc["publishableKey"] !== "string" || doc["publishableKey"] === "") return null;
     const rehearsal = doc["rehearsal"] as { csrfToken?: unknown } | null | undefined;
     const legal = servedLegalOf(doc["legal"]);
@@ -119,6 +122,9 @@ export async function bootCustomer(mount: HTMLElement): Promise<void> {
     notConnected(mount);
     return;
   }
+  // The words people changed in Adminium for the language the page opens in, before the first frame (none asked when
+  // the config names no folder).
+  await preloadChangedWords();
   // Adminium closed this surface with nothing to read by (its key taken back, its host's surface gone): the page says
   // so, in the visitor's language, and draws nothing else.
   if (served === "closed") {

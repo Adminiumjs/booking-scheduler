@@ -2,14 +2,17 @@
  * The legal duties as the manifest declares them. What a built Adminium does with them is
  * `src/contract/legal.contract.test.ts`; this holds the declarations to what was ruled. Product research, not legal advice.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { boxesFor } from "../customer/door.ts";
-import { LEGAL as CUSTOMER_LEGAL } from "../customer/words/legal.ts";
 import { BUTTON_WORDS, EARLY_START_REQUEST, MODEL_FORM as KIT_FORM, NO_WITHDRAWAL, WITHDRAWAL_BUTTONS } from "@adminiumjs/legal-kit";
 import { receiptProducer, withdrawalPeopleCopies, withdrawalsTable, withdrawEntry } from "@adminiumjs/legal-kit/manifest";
 
-import { LOCKED, MODEL_FORM } from "../legal/texts.ts";
+import { LOCKED } from "../legal/locked.ts";
+import { MODEL_FORM } from "../legal/texts.ts";
 import { buildManifest, CUSTOMER_ROUTES } from "./build.ts";
 import { emailTemplates } from "./emails.ts";
 import { LOCALES } from "./labels.ts";
@@ -67,11 +70,17 @@ describe("the contract buttons' words (§ 312j(3) BGB)", () => {
 describe("the customer pages' legal words", () => {
   it("are in every language, with the same blanks", () => {
     const blanks = (text: string) => [...(text.match(/\{\w+\}/g) ?? [])].sort().join();
-    const en = CUSTOMER_LEGAL["en-US"];
+    // The customer pages' legal words are their `law.*` keys, in `translations/customer/`.
+    const legalOf = (tag: string): Record<string, string> => {
+      const all = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "translations", "customer", `${tag}.json`), "utf8")) as Record<string, string>;
+      return Object.fromEntries(Object.entries(all).filter(([key]) => key.startsWith("law.")));
+    };
+    const en = legalOf("en-US");
+    expect(Object.keys(en).length).toBeGreaterThan(50);
     for (const tag of LOCALES) {
-      const words = CUSTOMER_LEGAL[tag];
+      const words = legalOf(tag);
       expect(Object.keys(words).sort(), tag).toEqual(Object.keys(en).sort());
-      for (const key of Object.keys(en) as (keyof typeof en)[]) expect(blanks(words[key]), `${tag} ${key}`).toBe(blanks(en[key]));
+      for (const key of Object.keys(en)) expect(blanks(words[key]!), `${tag} ${key}`).toBe(blanks(en[key]!));
     }
   });
 });
@@ -279,7 +288,7 @@ describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () =
   const doc = buildManifest() as { legal?: Record<string, unknown>; compatibility: { minAdminiumVersion: string } };
 
   it("names all four kinds, always needed, the studio's business, and the settings texts 0.2.2 kept", () => {
-    expect(doc.compatibility.minAdminiumVersion).toBe("0.3.98");
+    expect(doc.compatibility.minAdminiumVersion).toBe("0.3.99");
     expect(doc.legal).toEqual({
       kinds: ["legal_notice", "privacy", "terms", "withdrawal_info"],
       identity: { table: "settings", name: "studio_name", address: ["address_line1", "zip", "city"], email: "email", phone: "phone" },
