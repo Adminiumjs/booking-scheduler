@@ -14,10 +14,12 @@
  * label has one word per language (a second one needs a place,
  * `English#table:orders`, which a person writes).
  *
- * Unless the config says `firstWins`: for an app whose labels were looked up
- * module by module (`WORDS[en] ?? LEGAL_WORDS[en] ?? …`), a label's whole
- * entry is the first module's that names it, and a later module's entry for
- * it, never shown, is left out (and listed in `shadowed`).
+ * When two modules each word one English for a place of their own, the config
+ * names the place of the later one (`places`, by module:
+ * `{ "src/manifest/words-legal.ts": { "From the waiting list": "table:bookings.shown_from_list" } }`),
+ * and that module's label is keyed `English#place`, as Adminium keys a label
+ * that differs where it sits. The manifest asks for it at that place
+ * (`l(english, place)`), so each place keeps its own word and none is hidden.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +32,16 @@ import { ENGLISH } from './folder.mjs';
  * modules is there any more (the words are in `translations/` already).
  * `modules` is `[{ file, name }]`: a module and the export that holds its words.
  */
-export async function read(appDir, { modules, firstWins = false }) {
+/** The place of an Adminium label that differs where it sits: `nav:`, `group:`, `link:`, `part:`, `table:` or `rule:`, and an id. */
+export const PLACE = /^(?:nav|group|link|part|table|rule):[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/** The key a label is written under: its English, or `English#place` for one placed. */
+export const labelKey = (english, place) => (place === undefined ? english : `${english}#${place}`);
+
+/** A label's English from its key: the key without its place (`Name#table:orders` → `Name`). */
+export const englishOfKey = (key) => key.replace(/#(?:nav|group|link|part|table|rule):[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, '');
+
+export async function read(appDir, { modules, places = {} }) {
   const present = modules.filter(({ file }) => existsSync(join(appDir, file)));
   if (present.length === 0) return null;
   if (present.length !== modules.length) {
@@ -38,26 +49,27 @@ export async function read(appDir, { modules, firstWins = false }) {
     throw new Error(`Some manifest word modules are gone (${gone.join(', ')}) and some are not: move them all at once.`);
   }
   const words = { [ENGLISH]: {} };
-  const shadowed = [];
   for (const { file, name } of modules) {
     const module = await import(pathToFileURL(join(appDir, file)).href);
     const table = module[name];
     if (table === null || typeof table !== 'object') throw new Error(`${file} exports no ${name}.`);
+    const placed = places[file] ?? {};
+    for (const [english, place] of Object.entries(placed)) {
+      if (!PLACE.test(place)) throw new Error(`${file}: "${english}" is placed at "${place}", which is not a place Adminium reads.`);
+      if (!(english in table)) throw new Error(`${file}: "${english}" is placed, and the module has no such label.`);
+    }
     for (const [english, byTag] of Object.entries(table)) {
       if (english.trim() === '') throw new Error(`${file}: a label is keyed by its English, and one is empty.`);
-      if (firstWins && english in words[ENGLISH]) {
-        shadowed.push(`${file}: "${english}"`);
-        continue;
-      }
-      words[ENGLISH][english] = english;
+      const key = labelKey(english, placed[english]);
+      if (key !== english && key in words[ENGLISH]) throw new Error(`${file}: "${key}" is placed twice.`);
+      words[ENGLISH][key] = english;
       for (const [tag, text] of Object.entries(byTag)) {
         if (typeof text !== 'string') throw new Error(`${file}: "${english}" is not a string in ${tag}.`);
-        const held = words[tag]?.[english];
-        if (held !== undefined && held !== text) throw new Error(`${file}: "${english}" (${tag}) is "${held}" in an earlier module, and "${text}" here.`);
-        (words[tag] ??= {})[english] = text;
+        const held = words[tag]?.[key];
+        if (held !== undefined && held !== text) throw new Error(`${file}: "${english}" (${tag}) is "${held}" in an earlier module, and "${text}" here: name a place for one of them.`);
+        (words[tag] ??= {})[key] = text;
       }
     }
   }
-  Object.defineProperty(words, 'shadowed', { value: shadowed, enumerable: false });
   return words;
 }

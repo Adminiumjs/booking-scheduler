@@ -28,7 +28,7 @@ import { read as readStatus, statusFiles } from "../../scripts/words/status.mjs"
 // @ts-expect-error — as above.
 import { read as readAreas } from "../../scripts/words/area-modules.mjs";
 // @ts-expect-error — as above.
-import { read as readLabels } from "../../scripts/words/manifest-labels.mjs";
+import { englishOfKey, labelKey, read as readLabels } from "../../scripts/words/manifest-labels.mjs";
 // @ts-expect-error — as above.
 import { read as readPerLanguage } from "../../scripts/words/per-language.mjs";
 // @ts-expect-error — as above.
@@ -479,17 +479,29 @@ export const docWords = (tag) => SETS[tag];
   });
 });
 
-describe("label modules read in order, the first naming a label winning (`firstWins`)", () => {
-  it("takes the first module's whole entry for a label, and lists the later one it leaves out", async () => {
-    const dir = app("first-wins", {
-      "src/manifest/a.ts": `export const A = { "Name": { "fr-FR": "Nom" } };\n`,
-      "src/manifest/b.ts": `export const B = { "Name": { "fr-FR": "Le nom", "cs-CZ": "Jméno" }, "Other": { "fr-FR": "Autre" } };\n`,
-    });
-    const modules = [{ file: "src/manifest/a.ts", name: "A" }, { file: "src/manifest/b.ts", name: "B" }];
-    await expect(readLabels(dir, { modules })).rejects.toThrow('"Name" (fr-FR) is "Nom" in an earlier module');
-    const got = (await readLabels(dir, { modules, firstWins: true })) as Record<string, Record<string, string>> & { shadowed: string[] };
-    expect(got["fr-FR"]).toEqual({ Name: "Nom", Other: "Autre" });
-    expect(got["cs-CZ"]).toBeUndefined();
-    expect(got.shadowed).toEqual(['src/manifest/b.ts: "Name"']);
+describe("one English worded twice, once for a place of its own (`places`)", () => {
+  const FILES = {
+    "src/manifest/a.ts": `export const A = { "Name": { "fr-FR": "Nom" } };\n`,
+    "src/manifest/b.ts": `export const B = { "Name": { "fr-FR": "Le nom", "cs-CZ": "Jméno" }, "Other": { "fr-FR": "Autre" } };\n`,
+  };
+  const modules = [{ file: "src/manifest/a.ts", name: "A" }, { file: "src/manifest/b.ts", name: "B" }];
+
+  it("refuses two words for one English, and says to name a place", async () => {
+    await expect(readLabels(app("places-clash", FILES), { modules })).rejects.toThrow('"Name" (fr-FR) is "Nom" in an earlier module, and "Le nom" here: name a place for one of them');
+  });
+
+  it("keys the placed module's label `English#place`, hiding neither word", async () => {
+    const got = (await readLabels(app("places", FILES), { modules, places: { "src/manifest/b.ts": { Name: "table:people.full_name" } } })) as Record<string, Record<string, string>>;
+    expect(got["en-US"]).toEqual({ Name: "Name", "Name#table:people.full_name": "Name", Other: "Other" });
+    expect(got["fr-FR"]).toEqual({ Name: "Nom", "Name#table:people.full_name": "Le nom", Other: "Autre" });
+    expect(got["cs-CZ"]).toEqual({ "Name#table:people.full_name": "Jméno" });
+    expect(englishOfKey("Name#table:people.full_name")).toBe("Name");
+    expect(labelKey("Name", undefined)).toBe("Name");
+  });
+
+  it("refuses a place Adminium does not read, and one for a label the module lacks", async () => {
+    const dir = app("places-bad", FILES);
+    await expect(readLabels(dir, { modules, places: { "src/manifest/b.ts": { Name: "column:full_name" } } })).rejects.toThrow("not a place Adminium reads");
+    await expect(readLabels(dir, { modules, places: { "src/manifest/b.ts": { Gone: "part:x" } } })).rejects.toThrow('"Gone" is placed, and the module has no such label');
   });
 });

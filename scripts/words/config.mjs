@@ -89,13 +89,13 @@ export default {
   areaParts: { areas: { customer: 'customer', legal: 'customer', docs: 'customer', desk: 'staff' }, other: 'shared' },
 
   /**
-   * The manifest's labels before the folder: modules keyed by the English label (layout `english-keyed`), looked up
-   * in this order with the first module naming a label winning (`labels.ts` read `WORDS[en] ?? LEGAL_WORDS[en] ??
-   * THEME_WORDS[en]`).
+   * The manifest's labels before the folder: modules keyed by the English label (layout `english-keyed`). The legal
+   * module words "From the waiting list" for the bookings' own formula column (`shown_from_list`), which the
+   * general module words for the waiting-list link: it is keyed by that place, and the column asks for it there.
    */
   manifest: {
     layout: 'english-keyed',
-    firstWins: true,
+    places: { 'src/manifest/words-legal.ts': { 'From the waiting list': 'table:bookings.shown_from_list' } },
     modules: [
       { file: 'src/manifest/words.ts', name: 'WORDS' },
       { file: 'src/manifest/words-legal.ts', name: 'LEGAL_WORDS' },

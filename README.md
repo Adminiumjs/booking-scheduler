@@ -210,8 +210,10 @@ an older one never names a change, and the app's own words stand.
 - **The parts.** The desk's words are in `translations/staff/`, the booking pages' in
   `customer/` (their Help, Policy, Privacy and Terms pages under `docs.`, the legal lines
   under `law.`). `manifest/` holds the dashboard's labels for this app, keyed by their
-  English. Each key is in one part only; no word is shown on both sides, so there is no
-  `shared/`.
+  English; one English worded differently where it sits is keyed `English#place`
+  (`From the waiting list#table:bookings.shown_from_list`) and asked for there with
+  `l(english, place)`. Each key is in one part only; no word is shown on both sides, so
+  there is no `shared/`.
 - **A new word.** Add its key and English to the English file of its part, and its words to
   each other language's file of that part. `npm run words -- --check` says whether the folder
   is in order, and the tests run it. A language that lacks a word is listed as partial in

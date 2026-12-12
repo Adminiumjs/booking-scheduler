@@ -403,7 +403,7 @@ const BOOKING_LEGAL: Column[] = [
   { ref: "no_withdrawal", type: "int", nullable: true, label: l("No right of withdrawal (for the e-mails)"), rules: { formula: { if: [{ and: [LEISURE, { isNull: "early_start" }] }, 1, NOTHING] } } },
   { ref: "withdrawal_right", type: "int", nullable: true, label: l("Right of withdrawal (for the e-mails)"), rules: { formula: { if: [{ and: [LEISURE, { isNull: "early_start" }] }, NOTHING, 1] } } },
   // 1 for a booking that came from the waiting list (an offer taken online), else 0: what a formula can count with.
-  { ref: "shown_from_list", type: "int", nullable: true, label: l("From the waiting list"), rules: { formula: { if: [{ isNull: "waitlist_id" }, 0, 1] } } },
+  { ref: "shown_from_list", type: "int", nullable: true, label: l("From the waiting list", "table:bookings.shown_from_list"), rules: { formula: { if: [{ isNull: "waitlist_id" }, 0, 1] } } },
   {
     ref: "owed_back",
     type: "int",

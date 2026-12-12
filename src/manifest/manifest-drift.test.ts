@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { buildManifest, manifestText, MIN_ADMINIUM, UPDATES_FROM, VERSION } from "./build.ts";
-import { untranslated } from "./labels.ts";
+import { unplaced, untranslated } from "./labels.ts";
 import { GIFT_MESSAGE_MAX, NAME_MAX } from "../limits.ts";
 import { validateManifest } from "../testing/manifest/index.ts";
 import { BOOKING_SELECT, COUNTED_SERVICES, MADE_SELECT, PUBLIC_ACCESS } from "./public.ts";
@@ -24,6 +24,18 @@ const ENTRIES = PUBLIC_ACCESS as unknown as Entry[];
 describe("manifest.json", () => {
   it("is what the modules and translations/ write — run `npm run manifest` after changing either", () => {
     expect(readFileSync(new URL("../../manifest.json", import.meta.url), "utf8")).toBe(manifestText());
+  });
+
+  it("asks for every place-keyed label at its place, so each place gets its own word", () => {
+    const doc = buildManifest() as unknown as { requiredSchema: { tables: { ref: string; columns: { ref: string; label: Record<string, string> }[] }[] } };
+    expect(unplaced()).toEqual([]);
+    const bookings = doc.requiredSchema.tables.find((t) => t.ref === "bookings")!;
+    const label = (ref: string) => bookings.columns.find((c) => c.ref === ref)!.label;
+    // One English, two words in French: the waiting-list link's, and the legal formula column's own.
+    expect(label("waitlist_id")["fr-FR"]).toBe("Depuis la liste d'attente");
+    expect(label("shown_from_list")["fr-FR"]).toBe("Depuis la liste d’attente");
+    expect(label("shown_from_list")["en-US"]).toBe("From the waiting list");
+    expect(label("shown_from_list")["de-DE"]).toBe("Von der Warteliste");
   });
 
   it("lists every label still in English", () => {

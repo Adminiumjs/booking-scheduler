@@ -10,6 +10,11 @@
  * folder. A label with no entry there is written in English alone and listed
  * by `untranslated()`; the drift test holds that list to what it was, so a new
  * label cannot slip in untranslated once the words are in.
+ *
+ * One English may need a different word where it sits: the folder keys that
+ * one `English#place` (`From the waiting list#table:bookings.shown_from_list`),
+ * as Adminium reads a label that differs by place, and the manifest asks for
+ * it there (`l(english, place)`). Each place gets its own word.
  */
 import ar from "../../translations/manifest/ar-EG.json" with { type: "json" };
 import cs from "../../translations/manifest/cs-CZ.json" with { type: "json" };
@@ -36,19 +41,35 @@ const WORDS: Readonly<Record<Exclude<Tag, "en-US">, Words>> = { "de-DE": de, "fr
 /** English labels asked for while writing that have no translation yet. */
 const missing = new Set<string>();
 
-/** One label in every language it has. */
-export function l(label: string): Labels {
-  if (ENGLISH[label] === undefined) {
+/** The places the manifest asked for a label at, by the folder's key (`English#place`). */
+const placed = new Set<string>();
+
+/**
+ * One label in every language it has; at `place` (`table:bookings.shown_from_list`), the words the folder keys
+ * `English#place`, which must be there.
+ */
+export function l(label: string, place?: string): Labels {
+  const key = place === undefined ? label : `${label}#${place}`;
+  if (place !== undefined) {
+    if (ENGLISH[key] !== label) throw new Error(`translations/manifest has no "${key}" for "${label}".`);
+    placed.add(key);
+  }
+  if (ENGLISH[key] === undefined) {
     missing.add(label);
     return { "en-US": label };
   }
   const out: Labels = { "en-US": label };
   for (const tag of LOCALES) {
     if (tag === "en-US") continue;
-    const word = WORDS[tag][label];
+    const word = WORDS[tag][key];
     if (word !== undefined) out[tag] = word;
   }
   return out;
+}
+
+/** The folder's place-keyed labels the manifest never asked for at their place, sorted: each is a word nobody sees. */
+export function unplaced(): string[] {
+  return Object.keys(ENGLISH).filter((key) => ENGLISH[key] !== key && !placed.has(key)).sort();
 }
 
 /** A page's other seven titles, keyed as `titles` wants them. */
