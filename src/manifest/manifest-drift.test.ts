@@ -1,6 +1,7 @@
 /**
- * `manifest.json` is what the modules write, the labels left in English are
- * the ones listed, and the rules T12 ruled stay in the file: a test that reads
+ * `manifest.json` is what the modules and the words in `translations/manifest/`
+ * write (`npm run manifest`, which `build` and `build:surface` run first), the
+ * labels left in English are the ones listed, and the rules T12 ruled stay in the file: a test that reads
  * the manifest as a stranger would.
  */
 import { readFileSync } from "node:fs";
@@ -21,7 +22,7 @@ type Entry = Record<string, unknown> & { table: string; select?: string[]; writa
 const ENTRIES = PUBLIC_ACCESS as unknown as Entry[];
 
 describe("manifest.json", () => {
-  it("is what the modules write", () => {
+  it("is what the modules and translations/ write — run `npm run manifest` after changing either", () => {
     expect(readFileSync(new URL("../../manifest.json", import.meta.url), "utf8")).toBe(manifestText());
   });
 
@@ -33,7 +34,7 @@ describe("manifest.json", () => {
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
   it("is Lumen 0.2.8, on the engine that keeps the studio's legal texts, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.8", "0.3.98", ">=0.2.0"]);
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.8", "0.3.99", ">=0.2.0"]);
   });
 });
 

@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.98",
+    "minAdminiumVersion": "0.3.99",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",

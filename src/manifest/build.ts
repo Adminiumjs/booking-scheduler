@@ -34,9 +34,13 @@ export const VERSION = "0.2.8";
  * contract's 1.3 minor, and on a server with sites serves the studio's Landing pages in the site page format to a page
  * that asks for it (`?pages=2`); an older one refuses a kit 1.3 contract. 0.3.98 counts visits where the owner
  * turns it on: a look at one service (`counted`), each screen the customer side names (`pageSeen`), and the visit
- * banner and "Visit counting" link its skin kit draws; an older one refuses `counted`.
+ * banner and "Visit counting" link its skin kit draws; an older one refuses `counted`. 0.3.99 reads the words people
+ * changed in Adminium for this app over its own (the config's `translations: { v, base }` and
+ * `_words/<part>/<tag>.json`), offers the server's own languages on both sides (the config's `languages`), and serves
+ * the legal kit's words written there in a language the kit does not ship (`_words/legal`, read through the kit's
+ * `kitSetIn`).
  */
-export const MIN_ADMINIUM = "0.3.98";
+export const MIN_ADMINIUM = "0.3.99";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
