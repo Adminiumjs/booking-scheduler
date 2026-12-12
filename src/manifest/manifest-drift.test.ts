@@ -1,7 +1,7 @@
 /**
  * `manifest.json` is what the modules and the words in `translations/manifest/`
  * write (`npm run manifest`, which `build` and `build:surface` run first), the
- * labels left in English are the ones listed, and the rules T12 ruled stay in the file: a test that reads
+ * labels left in English are the ones listed, and the ruled rules stay in the file: a test that reads
  * the manifest as a stranger would.
  */
 import { readFileSync } from "node:fs";
