@@ -380,6 +380,9 @@ export interface WithdrawalValues {
 }
 
 /** What it answers: the reference and the moment Adminium received it, nothing else. */
+/** Whether "Cancel a contract" can be sent from this page (`LumenDoor.withdrawState`). */
+export type WithdrawState = "open" | "none" | "unreachable";
+
 export interface WithdrawalReceipt {
   number: string | null;
   receivedAt: string | null;
@@ -681,12 +684,19 @@ export class LumenDoor {
 
   // ── "Cancel a contract" ─────────────────────────────────────────
 
-  /** Whether this install takes "Cancel a contract" (an install from before it has no door for it). */
-  async canWithdraw(): Promise<boolean> {
+  /**
+   * Whether "Cancel a contract" can be sent from here: `open`; `none` on an install from before it, which has no door
+   * for it; or `unreachable` when the studio's config could not be read just now. The page says the last apart from the
+   * second, since a slow network must never read as "no online cancellation here" (§ 356a BGB keeps the button there for
+   * the whole period). A failed read is not kept, so "Try again" reads it afresh.
+   */
+  async withdrawState(): Promise<WithdrawState> {
+    const asked = this.refs();
     try {
-      return (await this.refs()).withdraw !== null;
+      return (await asked).withdraw === null ? "none" : "open";
     } catch {
-      return false;
+      if (this.refsCache === asked) this.refsCache = null;
+      return "unreachable";
     }
   }
 
@@ -1200,5 +1210,5 @@ export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "on
   | "myBookings" | "myWaitlist" | "leaveList" | "held" | "forgetMe" | "cancelBooking" | "moveBooking" | "startPaying"
   | "payState" | "pressedGoogle" | "takeOffer" | "reviews" | "googlePlace" | "readReviewLink" | "sendReviewLink"
   | "reviewState" | "sendReview" | "buyCard" | "buyPack" | "payPurchase" | "purchaseState" | "joinList" | "openLink"
-  | "linkBooking" | "linkCalendar" | "takesTick" | "takesOfferTick" | "canWithdraw" | "withdraw" | "essentials"
+  | "linkBooking" | "linkCalendar" | "takesTick" | "takesOfferTick" | "withdrawState" | "withdraw" | "essentials"
 >;

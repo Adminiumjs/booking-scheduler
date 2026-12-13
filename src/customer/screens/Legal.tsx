@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { NAME_MAX } from "../../limits.ts";
 import { useApp } from "../app.tsx";
-import type { WithdrawalReceipt } from "../door.ts";
+import type { WithdrawalReceipt, WithdrawState } from "../door.ts";
 import { dayOf, fmtDayYear, fmtTime, minutesOf } from "../format.ts";
 import { ModelForm, OwnerText, PrintButton, useLegal } from "../legal.tsx";
 import { Err, Icon, Rows } from "../parts.tsx";
@@ -128,7 +128,8 @@ const describedBy = (id: string, hint: boolean, error: string | undefined) => [h
 export function WithdrawPage() {
   const { door, me, clock, studio, locale, announce } = useApp();
   const { l, locked } = useLegal();
-  const [open, setOpen] = useState<boolean | null>(null);
+  const [open, setOpen] = useState<WithdrawState | null>(null);
+  const [asking, setAsking] = useState(0);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [v, setV] = useState<Typed>({ name: String(me?.["name"] ?? ""), ref: "", scope: "all", which: "", email: String(me?.["email"] ?? "") });
   const [errors, setErrors] = useState<Errors>({});
@@ -140,13 +141,13 @@ export function WithdrawPage() {
 
   useEffect(() => {
     let on = true;
-    void door.canWithdraw().then((yes) => {
-      if (on) setOpen(yes);
+    void door.withdrawState().then((state) => {
+      if (on) setOpen(state);
     });
     return () => {
       on = false;
     };
-  }, [door]);
+  }, [door, asking]);
 
   // Each step starts at its heading, and a wrong field takes the focus.
   useEffect(() => {
@@ -232,11 +233,36 @@ export function WithdrawPage() {
     />
   );
 
-  if (open === false) {
+  // No door on this install, or the studio not reached just now: never "not open here" for a slow network. Both give the
+  // e-mail way, which cancels as well; only the second can be tried again.
+  if (open === "none" || open === "unreachable") {
     return (
       <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
-        <h1 className="lm-title">{locked.cancelContract}</h1>
-        <p className="lm-note info">{l("wdUnavailable", { email: studio.email })}</p>
+        <h1 id="lm-wd-h" className="lm-title" tabIndex={-1}>
+          {locked.cancelContract}
+        </h1>
+        {open === "none" ? (
+          <p className="lm-note info">{l("wdUnavailable", { email: studio.email })}</p>
+        ) : (
+          <>
+            <p className="lm-note warn" role="alert">
+              {l("wdUnreachable", { email: studio.email })}
+            </p>
+            <div className="lm-legal-actions">
+              <button
+                type="button"
+                className="lm-btn large"
+                onClick={() => {
+                  setOpen(null);
+                  setAsking((n) => n + 1);
+                }}
+              >
+                <Icon name="rotate-ccw" size={15} />
+                {l("wdRetry")}
+              </button>
+            </div>
+          </>
+        )}
       </main>
     );
   }

@@ -119,7 +119,7 @@ export class DemoGuest implements CustomerDoor {
 
   takesTick: CustomerDoor["takesTick"] = () => Promise.resolve(true);
 
-  canWithdraw: CustomerDoor["canWithdraw"] = () => Promise.resolve(true);
+  withdrawState: CustomerDoor["withdrawState"] = () => Promise.resolve("open" as const);
 
   private withdrawn = 1000;
 
