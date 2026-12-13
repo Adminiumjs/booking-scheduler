@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.10 (December 2026)
+
+Bookings 0.2.10 needs **Adminium 0.3.99 or later**, as 0.2.9 did. It updates a studio on 0.2.9 in place and changes
+no table.
+
+- **"Cancel a contract" never says it isn't open when the studio only can't be reached.** If the page can't reach the
+  studio just then, it says so, offers **Try again**, and gives the e-mail way: the guest's name, the booking or order
+  number, and what they cancel. An e-mail counts as the cancellation. Before, a slow network read as "Cancelling a
+  contract online isn't open here yet", though the law keeps the button there for the whole period.
+- **An install with no "Cancel a contract" door** now says the page can't take one, with the same e-mail way, in the
+  eight languages Bookings ships.
+
 ## 0.2.9 (December 2026)
 
 Bookings 0.2.9 needs **Adminium 0.3.99 or later** (0.2.8 needed 0.3.98): update Adminium first. It updates a studio on
