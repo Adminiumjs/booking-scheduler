@@ -339,7 +339,8 @@ function blocks(kind: Kind, w: Words, tag: Tag): { subject: string; preheader: s
           links("stars", ...[1, 2, 3, 4, 5].map((n) => ({ label: `${String(n)} ${w.star}`, url: `{{reviewLink}}&star=${String(n)}` }))),
           para("hint", w.starsHint),
           button("write", w.reviewButton, "{{reviewLink}}"),
-          para("alike", w.reviewAlike),
+          // Only while the site shows reviews: a studio that keeps them to itself publishes none (`reviews_shown`).
+          when("practice.reviews_shown", para("alike", w.reviewAlike)),
           when("stopLink", links("stop", { label: w.reviewStop, url: "{{stopLink}}" })),
           when("stopLink", para("stop-note", w.reviewStopNote)),
         ],

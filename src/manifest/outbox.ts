@@ -80,12 +80,15 @@ const onBooking = (column: string, to: unknown, where?: Record<string, unknown>)
 const WENT_THROUGH_PAYING = { column: "link_until", isNull: false };
 const NEVER_PAYING = { column: "link_until", isNull: true };
 
-/** Both review mails hear the same move and leave the same way (cQ23: `arrived` counts, so a forgotten "Done" still asks). */
+/**
+ * Both review mails hear the same move and leave the same way (cQ23: `arrived` counts, so a forgotten "Done" still asks),
+ * only for a visit whose guest was told about them: made on a guest page, or ticked at the desk (`review_ask`).
+ */
 const reviewMail = (kind: Kind, date: string, days: number | { setting: { table: string; column: string } }) => ({
   kind,
   link: "booking_id",
   gate: { setting: { table: "settings", column: "reviews_on" } },
-  ...onBooking("state", ["arrived", "done"]),
+  ...onBooking("state", ["arrived", "done"], { column: "review_ask", eq: 1 }),
   due: { date, days, at: "10:00" },
   // One for each time the visit is marked arrived: an arrival taken back drops the waiting mail, and the real one asks again.
   repeatBy: "arrived_at",

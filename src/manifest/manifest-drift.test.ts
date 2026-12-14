@@ -174,8 +174,9 @@ describe("no gate on reviews (REV-13)", () => {
   });
 
   it("opens a visit to review whatever it went like: arrived or done, and a typed e-mail's link reviews nothing", () => {
-    const word = manifest.requiredSchema.tables.find((t) => t.ref === "bookings")!.review as { when: { in: string[] }; proved: string[] };
-    expect(word.when.in).toEqual(["arrived", "done"]);
+    const word = manifest.requiredSchema.tables.find((t) => t.ref === "bookings")!.review as { when: { path: string[]; in: number[] }; proved: string[] };
+    // Arrived or done, with the guest told about the review e-mail: `review_ask` holds both (`reviews.test.ts`).
+    expect(word.when).toEqual({ path: ["review_ask"], in: [1] });
     expect(word.proved).toEqual(["customer_proved"]);
   });
 });

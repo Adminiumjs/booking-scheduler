@@ -336,11 +336,8 @@
   "errStars": "Vyberte 1 až 5 hvězdiček.",
   "fewWords": "Pár slov (nepovinné)",
   "shownAs": "Zobrazí se jako",
-  "reviewPromise": "Každou recenzi si před zveřejněním přečteme. Zveřejňujeme dobré i špatné.",
   "send": "Odeslat",
   "stopAsking": "Přestat mi posílat žádosti o recenzi",
-  "thanksGoogle": "Děkujeme. Ohodnotili byste nás také na Googlu?",
-  "thanksPlain": "Děkujeme. Každou recenzi si před zveřejněním přečteme.",
   "notNow": "Teď ne",
   "alreadyReviewed": "O této návštěvě jste nám už napsali – děkujeme",
   "reviewExpired": "Platnost tohoto odkazu na recenzi vypršela",
@@ -518,5 +515,13 @@
   "docs.terms.items.2.0": "Zálohy",
   "docs.terms.items.2.1": "Platí se na stránce platební služby. Vaši kartu nikdy nevidíme.",
   "docs.terms.items.3.0": "Lhůta pro rezervaci",
-  "docs.terms.items.3.1": "Rezervovat můžete od {notice} hodin předem až po {window} pracovních dnů předem. V dnech, které studio uvádí jako dny uzavření, máme zavřeno."
+  "docs.terms.items.3.1": "Rezervovat můžete od {notice} hodin předem až po {window} pracovních dnů předem. V dnech, které studio uvádí jako dny uzavření, máme zavřeno.",
+  "promisePrivate": "Přečte si to jen náš tým. Na našem webu se to neobjeví.",
+  "promiseChecked": "Každou recenzi nejdřív čteme. Pokud se objeví na našem webu, bude pod jménem „{name}“.",
+  "promiseNow": "Hned se objeví na našem webu, pod jménem „{name}“.",
+  "takeDown": "Chcete ji později odstranit? Napište na {email}.",
+  "thanksTitle": "Děkujeme za vaši recenzi",
+  "thanksPublished": "Už je na našem webu.",
+  "thanksWaiting": "Než se objeví, zkontrolujeme ji.",
+  "alsoGoogle": "Ohodnotili byste nás také na Googlu?"
 }

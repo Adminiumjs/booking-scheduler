@@ -62,6 +62,7 @@ function BookSheet({ draft }: { draft: BookingDraft }) {
   const [adding, setAdding] = useState(false);
   const [add, setAdd] = useState({ name: "", email: "", phone: "" });
   const [depositLink, setDepositLink] = useState(false);
+  const [told, setTold] = useState(false);
   const [walkIn, setWalkIn] = useState(false);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [strip, setStrip] = useState<DayCount[]>([]);
@@ -115,6 +116,10 @@ function BookSheet({ draft }: { draft: BookingDraft }) {
   const farEnough = start !== null && start - now >= 4 * 3_600_000;
   const amount = row?.["online"] === "full" ? row["price"] : row?.["deposit"];
   const whoFirst = firstName(chosen?.["name"] ?? add.name) || t("book.theClient");
+  // A booking made here is asked for a review only once staff told the guest, reading out the sentence (LEG-6).
+  const asksReviews = data.settings?.["reviews_on"] !== false && door.facts().addOns.includes("forms");
+  // The sentence promises a way to say no by writing to the studio: with no address to name, there is no tick to give.
+  const studioEmail = (text(data.settings?.["email"]) ?? "").trim() || null;
   const holdHours = num(data.settings?.["link_hold_hours"]) ?? 24;
 
   const submit = () => {
@@ -142,7 +147,7 @@ function BookSheet({ draft }: { draft: BookingDraft }) {
       }
     }
     setMoveError(null);
-    const what = JSON.stringify({ service, person, at, customer, adding, add: adding ? add : null, link: depositLink && asks && farEnough });
+    const what = JSON.stringify({ service, person, at, customer, adding, add: adding ? add : null, link: depositLink && asks && farEnough, told: told && asksReviews });
     if (retry.current?.what !== what) retry.current = { what, key: key() };
     const retryKey = retry.current.key;
     void run(async (d) => {
@@ -164,6 +169,7 @@ function BookSheet({ draft }: { draft: BookingDraft }) {
         startsAt: at,
         customer: { id: who!.id, name: text(who!["name"]) ?? "", email: text(who!["email"]), phone: text(who!["phone"]), language: text(who!["language"]) },
         depositLink: depositLink && asks && farEnough,
+        told: told && asksReviews && studioEmail !== null,
         key: retryKey,
       });
       closeSheet();
@@ -425,6 +431,16 @@ function BookSheet({ draft }: { draft: BookingDraft }) {
         ) : (
           <span className="lm-hint">{t("pay.atStudioLine")}</span>
         ))}
+      {moving === undefined && asksReviews && studioEmail === null && <span className="lm-hint">{t("book.toldNoEmail")}</span>}
+      {moving === undefined && asksReviews && studioEmail !== null && (
+        <label className="lm-check">
+          <input type="checkbox" checked={told} onChange={(e) => setTold(e.target.checked)} />
+          <span>
+            <strong>{t("book.told")}</strong>
+            <small>{t("book.toldSay", { email: studioEmail })}</small>
+          </span>
+        </label>
+      )}
     </Frame>
   );
 }
@@ -1184,6 +1200,66 @@ function HideSheet({ reviewId }: { reviewId: Id }) {
   );
 }
 
+// ── Delete a review ─────────────────────────────────────────────────────────
+
+/** For good, with a reason from the hide list: off the site and out of the totals, and its visit never reviewed again. */
+function DeleteReviewSheet({ reviewId }: { reviewId: Id }) {
+  const data = useData();
+  const t = useDeskT();
+  const { busy, run } = useRun();
+  const [why, setWhy] = useState<string | null>(null);
+  const [err, setErr] = useState(false);
+  const review = data.reviews?.reviews.find((r) => same(r.id, reviewId));
+  if (review === undefined) return null;
+  return (
+    <Frame
+      title={t("del.title")}
+      foot={
+        <>
+          <button type="button" className="lm-btn lm-btn--big" onClick={closeSheet}>
+            {t("common.cancel")}
+          </button>
+          <button
+            type="button"
+            className="lm-btn lm-btn--danger lm-btn--big"
+            disabled={busy}
+            onClick={() => {
+              if (why === null) {
+                setErr(true);
+                document.querySelector<HTMLInputElement>('input[name="lm-del-why"]')?.focus();
+                return;
+              }
+              void run(async (d) => {
+                await d.deleteReview(review, why);
+                closeSheet();
+                return t("toast.deleted");
+              });
+            }}
+          >
+            {t("del.go")}
+          </button>
+        </>
+      }
+    >
+      {/* The guest's name and the service kept in their own direction inside a sentence in another (Arabic around a Latin name). */}
+      <p>{t("del.lead", { name: `\u2068${text(review["shown_name"]) ?? ""}\u2069`, service: `\u2068${text(review["about_name"]) ?? ""}\u2069` })}</p>
+      <p className="lm-hint">
+        <strong>{t("del.cantUndo")}</strong>
+      </p>
+      <fieldset className="lm-fieldset" aria-describedby={err ? "lm-del-err" : undefined}>
+        <legend>{t("del.why")}</legend>
+        {HIDE_REASONS.map((r) => (
+          <label key={r.value} className={`lm-check lm-check--box${why === r.value ? " is-on" : ""}${err ? " is-bad" : ""}`}>
+            <input type="radio" name="lm-del-why" checked={why === r.value} onChange={() => { setWhy(r.value); setErr(false); }} />
+            <span>{t(r.word)}</span>
+          </label>
+        ))}
+      </fieldset>
+      {err && <FieldError id="lm-del-err">{t("del.err")}</FieldError>}
+    </Frame>
+  );
+}
+
 function ClosureSheet() {
   const { door } = useEnv();
   const t = useDeskT();
@@ -1286,6 +1362,8 @@ export function Sheets({ sections }: { sections: readonly string[] }) {
       return <TimeOffSheet teamId={overlay.teamId} />;
     case "service":
       return <ServiceSheet serviceId={overlay.serviceId} />;
+    case "deleteReview":
+      return <DeleteReviewSheet reviewId={overlay.reviewId} />;
     case "hide":
       return <HideSheet reviewId={overlay.reviewId} />;
     case "closure":

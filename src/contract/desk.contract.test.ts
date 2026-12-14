@@ -110,6 +110,8 @@ describe.skipIf(why !== null)(`the desk on a built Adminium${why === null ? "" :
         callers.desk = desk.caller;
         callers.noor = noor.caller;
         // A sample cannot bring Forms' reviews (T12), and only a customer can leave one: signed in, on their own visits.
+        // The studio checks each one first, so they wait for the desk.
+        await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], { reviews_publish: "check" });
         const rows = await stand.rows("bookings");
         const done = rows.filter((b) => b["state"] === "done" && (b["reviewed_at"] === null || b["reviewed_at"] === undefined));
         const customers = await stand.rows("customers");

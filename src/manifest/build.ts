@@ -117,7 +117,13 @@ const EMBED = {
 };
 
 /** The one row a new studio starts with. No opening hours: those are the studio's to set (MOD-5). */
-const SEEDS = [{ table: "settings", rows: [{ grid_min: 15 }] }];
+/**
+ * The studio's one row, written at install. A new studio's reviews go up at once, holding the ones the filter flags,
+ * with no note about the change (an updated studio reads the columns' defaults: check each first, and the note).
+ * "Show reviews on our site" is named though it is the column's default: the row's formula over it (`reviews_shown`)
+ * is worked out from what the row is written with.
+ */
+const SEEDS = [{ table: "settings", rows: [{ grid_min: 15, reviews_public: true, reviews_publish: "hold", reviews_publish_note: false }] }];
 
 export function buildManifest(): Record<string, unknown> {
   return {

@@ -12,13 +12,13 @@
  */
 import { newClientKey, PublicApiError, type ForgetMeResult, type VerifyCodeResult } from "@adminiumjs/public-client";
 
-import type { Booked, BookingValues, CustomerDoor, Held, ReviewLink, ReviewPage, Row, Served, StudioPages, StudioRows } from "../customer/door.ts";
+import type { Booked, BookingValues, CustomerDoor, Held, ReviewLink, ReviewPage, ReviewSent, Row, Served, StudioPages, StudioRows } from "../customer/door.ts";
 import { usesLeft, type DoorName } from "../customer/rules.ts";
 import { same, type Id } from "../desk/wire.ts";
 import { DEMO_LOCALES } from "../demo-types.ts";
 import { googleNote } from "./card.ts";
 import { demoPages } from "./pages.ts";
-import { DemoRefusal, type LumenWorld } from "./world.ts";
+import { DemoRefusal, reviewAsks, type LumenWorld } from "./world.ts";
 
 /** The address a "pay page" is: a mark in the fragment, so nothing leaves the page. */
 export const PAY_MARK = "#lumen-pay";
@@ -374,6 +374,8 @@ export class DemoGuest implements CustomerDoor {
   reviews(limit: number, offset = 0): Promise<ReviewPage | null> {
     return run(() => {
       if (this.world.settings()["reviews_on"] === false) return null;
+      // The site shows no reviews: Adminium reads none through the studio's keys.
+      if (this.world.settings()["reviews_public"] === false) return null;
       const all = this.published();
       const count = all.length;
       const sum = all.reduce((s, r) => s + n(r["stars"]), 0);
@@ -392,7 +394,7 @@ export class DemoGuest implements CustomerDoor {
   }
 
   private reviewOpen(row: Row): boolean {
-    return (row["state"] === "arrived" || row["state"] === "done") && Date.parse(String(row["link_expires"])) > this.world.now;
+    return reviewAsks(row) && Date.parse(String(row["link_expires"])) > this.world.now;
   }
 
   private shownName(row: Row): string {
@@ -423,8 +425,14 @@ export class DemoGuest implements CustomerDoor {
     });
   }
 
-  private writeReview(row: Row, stars: number, body: string): void {
+  /**
+   * As Adminium takes one: by the studio's settings when it is sent. Checked first, or sent while the site shows no
+   * reviews, it waits; otherwise it goes up at once (the demo's words are never flagged).
+   */
+  private writeReview(row: Row, stars: number, body: string): ReviewSent {
     if (row["reviewed_at"] !== null) throw new DemoRefusal(409, "PUBLIC_WRITE_REFUSED", "Already reviewed.");
+    const settings = this.world.settings();
+    const state: ReviewSent = settings["reviews_public"] !== false && settings["reviews_publish"] !== "check" ? "published" : "waiting";
     const person = this.world.get("team", row["team_id"]);
     this.world.insert("reviews", {
       app: "bookings",
@@ -438,7 +446,7 @@ export class DemoGuest implements CustomerDoor {
       title: null,
       body: body.trim() === "" ? null : body.trim(),
       shown_name: this.shownName(row),
-      state: "waiting",
+      state,
       hide_reason: null,
       reply: null,
       replied_at: null,
@@ -446,9 +454,10 @@ export class DemoGuest implements CustomerDoor {
     });
     row["reviewed_at"] = this.world.nowIso();
     this.world.changed();
+    return state;
   }
 
-  sendReviewLink(token: string, stars: number, body: string): Promise<unknown> {
+  sendReviewLink(token: string, stars: number, body: string): Promise<ReviewSent> {
     return run(() => this.writeReview(this.byReviewToken(token), stars, body));
   }
 
@@ -459,7 +468,7 @@ export class DemoGuest implements CustomerDoor {
     });
   }
 
-  sendReview(id: unknown, _signedIn: boolean, stars: number, body: string): Promise<void> {
+  sendReview(id: unknown, _signedIn: boolean, stars: number, body: string): Promise<ReviewSent> {
     return run(() => this.writeReview(this.world.booking(id), stars, body));
   }
 

@@ -33,6 +33,7 @@ export type Overlay =
   | { kind: "timeOff"; teamId: Id }
   | { kind: "service"; serviceId: Id | null }
   | { kind: "hide"; reviewId: Id }
+  | { kind: "deleteReview"; reviewId: Id }
   | { kind: "closure" }
   | { kind: "more" }
   | null;

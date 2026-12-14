@@ -367,12 +367,16 @@ describe.skipIf(why !== null)(`the e-mails${why === null ? "" : ` — skipped: $
         await new Promise((resolve) => setTimeout(resolve, 2_000));
         await desk.moveBooking(undone, "arrived");
 
+        // A review request goes only with its link to say no, which needs the server's public https address.
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
+        ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: "https://studio.lumen-guests.dev" }));
         await stand.server.setClock(at(plus(1), "10:05"));
         const request = await mailTo(address("rita"), /How was your/);
         clean(request);
         expect(request.text).toContain("We publish good and bad reviews alike.");
         expect(request.text).toContain("&star=5");
-        expect(request.text).not.toContain(EN.reviewStop);
+        expect(request.text).toMatch(/Stop review requests: https:\/\/studio\.lumen-guests\.dev\/m\//);
+        expect(request.text).toContain(EN.reviewStopNote);
         const token = linkIn(request.text, "/review");
         expect(token).toBeTruthy();
         const reader = tab();
@@ -387,9 +391,11 @@ describe.skipIf(why !== null)(`the e-mails${why === null ? "" : ` — skipped: $
         const again = await mailTo(address("sam"), /One last question/);
         clean(again);
         expect((await to(address("rita"))).filter((m) => /One last question/.test(m.subject))).toEqual([]);
+        await stand.staff.signIn(ADMIN.email, ADMIN.password);
+        ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: stand.server.base }));
       });
 
-      it("with a public https address the review mail also carries its stop link, and without one it says nothing of it", async () => {
+      it("without a public https address no review request goes, and the outbox says why", async () => {
         await stand.staff.signIn(ADMIN.email, ADMIN.password);
         const first = await free("Gel Manicure", "2026-10-06", "Ivy", "10:00");
         const day = new Date(Date.parse(first) - 7 * 3_600_000).toISOString().slice(0, 10);
@@ -400,18 +406,11 @@ describe.skipIf(why !== null)(`the e-mails${why === null ? "" : ` — skipped: $
         await stand.server.setClock(at(day, "19:00"));
         await deskAgain();
         await desk.moveBooking(made as never, "arrived");
+        await stand.server.setClock(at(next, "10:05"));
         await stand.staff.signIn(ADMIN.email, ADMIN.password);
-        ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: "https://studio.lumen-guests.dev" }));
-        try {
-          await stand.server.setClock(at(next, "10:05"));
-          const mail = await mailTo(address("stella"), /How was your/);
-          clean(mail);
-          expect(mail.text).toMatch(/Stop review requests: https:\/\/studio\.lumen-guests\.dev\/m\//);
-          expect(mail.text).toContain(EN.reviewStopNote);
-        } finally {
-          await stand.staff.signIn(ADMIN.email, ADMIN.password);
-          ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: stand.server.base }));
-        }
+        const skipped = await until(async () => (await stand.rows("messages")).find((m) => String(m["booking_id"]) === String(made["id"]) && m["kind"] === "review_request" && m["status"] === "skipped"), "the skipped request", 120_000);
+        expect(String(skipped["error"] ?? skipped["skip_reason"])).toMatch(/public https address/);
+        expect((await to(address("stella"))).filter((m) => /How was your/.test(m.subject))).toEqual([]);
       });
       it("a time paid for after its free window says so, gets no reminder, and cash is not promised back", async () => {
         await stand.staff.signIn(ADMIN.email, ADMIN.password);

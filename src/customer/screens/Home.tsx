@@ -27,7 +27,7 @@ export default function Home() {
   // The studio's own order and choice of sections (Settings › Skin). A frame draws the page's own structure, every
   // section in Studio's order: no part of the studio's layout reaches inside one (comp map CD48).
   const sections: readonly HomeSection[] = frame === null ? shownSections(studio.rows.settings["home_sections"]) : HOME_SECTIONS;
-  const wantsReviews = studio.reviewsOn && sections.includes("reviews");
+  const wantsReviews = studio.reviewsOn && studio.reviewsPublic && sections.includes("reviews");
 
   useEffect(() => {
     if (!wantsReviews) return;

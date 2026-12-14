@@ -336,11 +336,8 @@
   "errStars": "Choisissez de 1 à 5 étoiles.",
   "fewWords": "Quelques mots (facultatif)",
   "shownAs": "Affiché comme",
-  "reviewPromise": "Nous lisons chaque avis avant sa publication. Nous publions aussi bien les bons que les mauvais.",
   "send": "Envoyer",
   "stopAsking": "Ne plus m'envoyer de demandes d'avis",
-  "thanksGoogle": "Merci. Voulez-vous aussi nous laisser un avis sur Google ?",
-  "thanksPlain": "Merci. Nous lisons chaque avis avant sa publication.",
   "notNow": "Pas maintenant",
   "alreadyReviewed": "Vous nous avez déjà donné votre avis sur cette visite — merci",
   "reviewExpired": "Ce lien d'avis a expiré",
@@ -518,5 +515,13 @@
   "docs.terms.items.2.0": "Acomptes",
   "docs.terms.items.2.1": "Ils se paient sur la page du service de paiement. Nous ne voyons jamais votre carte.",
   "docs.terms.items.3.0": "Période de réservation",
-  "docs.terms.items.3.1": "Vous pouvez réserver de {notice} heures à l'avance jusqu'à {window} jours ouvrés à l'avance. Nous sommes fermés les jours que le studio indique comme jours de fermeture."
+  "docs.terms.items.3.1": "Vous pouvez réserver de {notice} heures à l'avance jusqu'à {window} jours ouvrés à l'avance. Nous sommes fermés les jours que le studio indique comme jours de fermeture.",
+  "promisePrivate": "Seule notre équipe le lira. Il ne sera pas publié sur notre site.",
+  "promiseChecked": "Nous lisons chaque avis d'abord. S'il paraît sur notre site, ce sera sous le nom « {name} ».",
+  "promiseNow": "Il paraît maintenant sur notre site, sous le nom « {name} ».",
+  "takeDown": "Vous voudrez le faire retirer plus tard ? Écrivez à {email}.",
+  "thanksTitle": "Merci pour votre avis",
+  "thanksPublished": "Il est maintenant sur notre site.",
+  "thanksWaiting": "Nous le vérifierons avant qu'il paraisse.",
+  "alsoGoogle": "Voulez-vous aussi nous laisser un avis sur Google ?"
 }

@@ -31,6 +31,7 @@ import type {
   PaymentPanel,
   Person,
   PersonCalendar,
+  ReviewHold,
   ReviewRows,
   Slot,
   StaffPayments,
@@ -61,13 +62,13 @@ export const MOMENTS: Readonly<Partial<Record<string, readonly string[]>>> = {
 
 /** The yes/no columns each table holds: SQLite and MySQL hand back 0 or 1. */
 export const YES_NO: Readonly<Partial<Record<string, readonly string[]>>> = {
-  settings: ["online_booking", "reviews_on"],
+  settings: ["online_booking", "reviews_on", "reviews_public", "reviews_publish_note"],
   opening_hours: ["open"],
   closures: ["active"],
   services: ["bookable_online", "active", "leisure"],
   team: ["active", "bookable_online"],
   customers: ["review_requests"],
-  bookings: ["picked_by_anyone", "customer_proved", "ask_online", "deposit_link", "pay_started", "late_cancel", "link_stopped", "google_pressed", "leisure", "early_start"],
+  bookings: ["picked_by_anyone", "customer_proved", "ask_online", "deposit_link", "pay_started", "late_cancel", "link_stopped", "google_pressed", "leisure", "early_start", "told_reviews"],
   withdrawals: ["checked"],
 };
 
@@ -310,7 +311,24 @@ export class AdminiumDesk implements DeskDoor {
     const where = { column: "app", op: "eq", value: APP_KEY };
     const [reviews, totals] = await Promise.all([this.listAddOn("forms", "reviews", { where, order: "submitted_at.desc" }), this.listAddOn("forms", "review_totals", { where })]);
     if (reviews === null) return null;
-    return { reviews, totals: totals ?? [] };
+    return { reviews, totals: totals ?? [], holds: await this.holds(reviews.filter((r) => r["state"] === "waiting").map((r) => String(r.id))) };
+  }
+
+  /** Why each waiting review waits, a hundred at a time (Adminium 0.4.0-rc.5); none from a server that keeps no reasons. */
+  private async holds(ids: string[]): Promise<Record<string, ReviewHold>> {
+    const out: Record<string, ReviewHold> = {};
+    if (ids.length === 0) return out;
+    try {
+      const table = await this.t.tableId(this.realAddOn("forms", "reviews"));
+      for (let i = 0; i < ids.length; i += 100) {
+        const got = await this.t.get<{ data: (ReviewHold & { id: string })[] }>(`/api/v1/reviews/${encodeURIComponent(await this.conn())}/${encodeURIComponent(table)}/holds?ids=${ids.slice(i, i + 100).map(encodeURIComponent).join(",")}`);
+        for (const { id, ...hold } of got.data) out[id] = hold;
+      }
+    } catch (error) {
+      if (absent(error)) return out;
+      throw error;
+    }
+    return out;
   }
 
   /** Packs held and gift cards, joined to a client by their e-mail. Never a card's code: the last characters at most. */
@@ -461,6 +479,7 @@ export class AdminiumDesk implements DeskDoor {
         ...(input.customer.language ? { language: input.customer.language } : {}),
         starts_at: input.startsAt,
         channel: "desk",
+        ...(input.told === true ? { told_reviews: true } : {}),
         ...(input.depositLink ? { state: "paying", ask_online: true, deposit_link: true } : {}),
       }, input.key),
     );
@@ -572,6 +591,14 @@ export class AdminiumDesk implements DeskDoor {
         const real = this.realAddOn("forms", "reviews");
         const path = await this.path(real, `/${encodeURIComponent(String(review.id))}`);
         return this.row("reviews", (await this.t.mutate<{ data: Row }>(path, "PATCH", { values })).data);
+      }),
+    );
+  }
+  deleteReview(review: Row, reason: string): Promise<void> {
+    return this.run(() =>
+      this.writing("reviews", async () => {
+        const table = await this.t.tableId(this.realAddOn("forms", "reviews"));
+        await this.t.mutate(`/api/v1/reviews/${encodeURIComponent(await this.conn())}/${encodeURIComponent(table)}/${encodeURIComponent(String(review.id))}/delete`, "POST", { reason });
       }),
     );
   }

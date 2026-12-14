@@ -336,11 +336,8 @@
   "errStars": "Vælg fra 1 til 5 stjerner.",
   "fewWords": "Et par ord (valgfrit)",
   "shownAs": "Vises som",
-  "reviewPromise": "Vi læser hver anmeldelse, før den bliver vist. Vi offentliggør både gode og dårlige.",
   "send": "Send",
   "stopAsking": "Send mig ikke flere anmodninger om anmeldelser",
-  "thanksGoogle": "Tak. Vil du også anmelde os på Google?",
-  "thanksPlain": "Tak. Vi læser hver anmeldelse, før den bliver vist.",
   "notNow": "Ikke nu",
   "alreadyReviewed": "Du har allerede fortalt os om dette besøg – tak",
   "reviewExpired": "Dette link til anmeldelse er udløbet",
@@ -518,5 +515,13 @@
   "docs.terms.items.2.0": "Depositum",
   "docs.terms.items.2.1": "Betales på betalingstjenestens egen side. Vi ser aldrig dit kort.",
   "docs.terms.items.3.0": "Bookingvindue",
-  "docs.terms.items.3.1": "Du kan booke fra {notice} timer frem og op til {window} hverdage frem. Vi har lukket de dage, salonen angiver som lukkedage."
+  "docs.terms.items.3.1": "Du kan booke fra {notice} timer frem og op til {window} hverdage frem. Vi har lukket de dage, salonen angiver som lukkedage.",
+  "promisePrivate": "Kun vores team læser dette. Det kommer ikke på vores side.",
+  "promiseChecked": "Vi læser hver anmeldelse først. Kommer den på vores side, står den som ”{name}”.",
+  "promiseNow": "Den kommer på vores side nu, som ”{name}”.",
+  "takeDown": "Vil du have den fjernet senere? Skriv til {email}.",
+  "thanksTitle": "Tak for din anmeldelse",
+  "thanksPublished": "Den er på vores side nu.",
+  "thanksWaiting": "Vi tjekker den, før den kommer op.",
+  "alsoGoogle": "Vil du også anmelde os på Google?"
 }

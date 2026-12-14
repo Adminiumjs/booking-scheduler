@@ -261,3 +261,34 @@ no earlier state names a page or moves.
 while some are served, the footer drops its hours only behind a gate, and the
 hosts hide only behind one. The 227 earlier shots compared in the same runs:
 Mac 250 passed, PC 250 passed. `linux/` 18 MB, 250 PNGs.
+
+## 13. How reviews go out, and who is asked (Bookings 0.2.11, Adminium 0.4.0-rc.5)
+
+The review page tells the guest what happens to their review, as the studio's
+settings say (the demo publishes at once and holds flagged ones), and how to
+have it taken down; its thanks say whether it is on the site now. The desk's
+Reviews screen gains the card "How reviews go out" (the site switch and the
+three modes), a Delete button for the Super Admin and the Admin (the demo's
+owner holds it), and the delete sheet; New booking gains the "Told about the
+review e-mail" tick with its sentence to read out.
+
+**States moved: 2**, both on the review page at 1280 light:
+
+- `review`: the line under the box is now "It goes on our site now, as
+  "Ava R."." with the studio's address to have it taken down, and the "Shown
+  as" row is gone (it is said only when the review stays private);
+- `review-sent-5`: "Thank you for your review" over "It's on our site now.
+  Would you also review us on Google?".
+
+**New: 6 shots**, made in the Playwright image on the PC:
+
+- `desk-reviews` (To read, with the card "How reviews go out" beside it):
+  1280 light and dark, 390 Arabic;
+- `desk-review-delete` (the delete sheet: why, from the five reasons, and
+  "This can't be undone"): 1280 light, 390 Arabic;
+- `desk-book-told` (New booking with the review tick and its sentence): 1280
+  light.
+
+Axe sweeps each new desk state's own pane: the page for the Reviews screen,
+the sheet for the other two. The 250 earlier shots compared in the same run on
+the PC: 248 passed, the two above moved.

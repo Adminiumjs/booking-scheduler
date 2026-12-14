@@ -72,6 +72,15 @@ interface Local {
   minute: number;
 }
 
+/**
+ * Whether a visit is asked for a review, and may be reviewed, as the manifest's `review_ask` says: arrived or done, and
+ * made on a guest page or ticked "Told about the review e-mail" at the desk.
+ */
+export function reviewAsks(row: Readonly<Record<string, unknown>>): boolean {
+  if (row["state"] !== "arrived" && row["state"] !== "done") return false;
+  return row["made_from"] === "online" || row["told_reviews"] === true;
+}
+
 export interface NewVisit {
   service: Id;
   /** Null means Anyone: the world picks by the service's rule. */
@@ -88,6 +97,8 @@ export interface NewVisit {
   /** The box for texts, ticked. */
   texts?: boolean;
   depositLink?: boolean;
+  /** The desk told the guest about the review e-mail. */
+  told?: boolean;
   customerId?: Id | null;
   /** Made signed in, or at the desk. */
   proved: boolean;
@@ -434,6 +445,8 @@ export class LumenWorld {
       no_review_request: input.noReview === true,
       texts_ok: input.texts === true && (input.phone ?? "") !== "",
       channel: input.channel,
+      made_from: guest ? "online" : "desk",
+      told_reviews: !guest && input.told === true,
       made_at: this.nowIso(),
       time_set_at: this.nowIso(),
       waitlist_id: null,
@@ -719,6 +732,8 @@ export class LumenWorld {
       no_review_request: false,
       texts_ok: false,
       channel: "desk",
+      made_from: "desk",
+      told_reviews: false,
       made_at: this.nowIso(),
       time_set_at: this.nowIso(),
       waitlist_id: entry.id,
@@ -872,7 +887,7 @@ export class LumenWorld {
           if (row["texts_ok"] === true) this.text("reminder_text", row, String(row["remind_at"]));
         }
       }
-      if (askReviews && row["state"] === "done" && due(row["review_from"]) && row["no_review_request"] !== true && !this.mailed("review_request", row.id)) {
+      if (askReviews && row["state"] === "done" && reviewAsks(row) && due(row["review_from"]) && row["no_review_request"] !== true && !this.mailed("review_request", row.id)) {
         const customer = this.get("customers", row["customer_id"]);
         if (customer?.["review_requests"] !== false) this.mail("review_request", row, String(row["review_from"]));
       }

@@ -12,9 +12,10 @@
  * Tests only; nothing that ships imports it.
  */
 import { randomBytes } from "node:crypto";
-import { rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { addOnBundle, addSample, appBundle, boot, Caller, ok, solve, until, type Engine, type Server } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
@@ -173,9 +174,9 @@ const tableName = (ref: string) => (ref.includes("_") && /^(offers|forms)_/.test
 
 /**
  * Boot, install with its add-ons, set San Francisco's clock and dollars, add the sample (unless asked not to), and open
- * the shop. `env`: more of the server's environment, such as a switch its e2e boot reads.
+ * the shop. `manifest` installs another release's manifest, and `sampleText` its own sample. `env`: more of the server's environment, such as a switch its e2e boot reads.
  */
-export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; addOns?: readonly string[]; manifest?: string; built?: boolean; env?: NodeJS.ProcessEnv } = {}): Promise<Stand> {
+export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; addOns?: readonly string[]; manifest?: string; sampleText?: string; built?: boolean; env?: NodeJS.ProcessEnv } = {}): Promise<Stand> {
   const clock = options.clock ?? CLOCK;
   const server = await boot(engine, port, clock - 60_000, { database: dbName(name, engine), ...(options.env === undefined ? {} : { env: options.env }) });
   try {
@@ -195,7 +196,8 @@ export async function standUp(engine: Engine, port: number, name: string, option
       const staged = await staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer);
       if (![200, 201].includes(staged.status)) throw new Error(`${addOn.key} upload: ${JSON.stringify(staged.body).slice(0, 600)}`);
     }
-    const app = appBundle({ manifest: options.manifest ?? MANIFEST_TEXT, built: options.built === true });
+    // An earlier release installs with its own sample, as it shipped (`sampleText`): this build's names columns it has not.
+    const app = appBundle({ manifest: options.manifest ?? MANIFEST_TEXT, built: options.built === true, ...(options.sampleText === undefined ? {} : { sample: options.sampleText }) });
     const staged = await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
     if (![200, 201].includes(staged.status)) throw new Error(`upload: ${JSON.stringify(staged.body).slice(0, 1500)}`);
     const body = { key: app.key, version: app.version, connectionId };
@@ -275,6 +277,22 @@ export async function standUp(engine: Engine, port: number, name: string, option
     await server.stop();
     throw error;
   }
+}
+
+/**
+ * This build's sample as a release before 0.2.11 can take it: its bookings without where each was made and whether the
+ * guest was told about the review e-mail, columns those releases have not. Everything else is the sample as it is.
+ */
+export function sampleBeforeTold(): string {
+  const sample = JSON.parse(readFileSync(join(fileURLToPath(new URL("../..", import.meta.url)), "seeds", "bookings.sample.json"), "utf8")) as { tables: { ref: string; rows: Row[] }[] };
+  for (const table of sample.tables) {
+    if (table.ref !== "bookings") continue;
+    for (const row of table.rows) {
+      delete row["made_from"];
+      delete row["told_reviews"];
+    }
+  }
+  return JSON.stringify(sample);
 }
 
 export const num = (value: unknown) => Number(value);

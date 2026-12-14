@@ -546,6 +546,8 @@ interface DeskState {
   proof: string;
   looks: Look[];
   at?: string;
+  /** What axe sweeps: the tab's panel unless named. */
+  pane?: string;
 }
 
 const DESK_STATES: DeskState[] = [
@@ -574,6 +576,20 @@ const DESK_STATES: DeskState[] = [
     proof: '.lm-skin-bar[data-tone="danger"]',
     looks: [BASE, PHONE],
   },
+  // Reviews: how they go out (the site switch and the three modes), beside the reviews waiting.
+  { id: "desk-reviews", drive: (p) => go(p, "dreviews"), proof: "#lm-rv-how", pane: ".lm-page", looks: [BASE, DARK, PHONE_AR] },
+  {
+    id: "desk-review-delete",
+    drive: async (p) => {
+      await go(p, "dreviews");
+      await p.locator('button[data-act="delete"]').first().click();
+    },
+    proof: 'input[name="lm-del-why"]',
+    pane: '[role="dialog"], [role="alertdialog"]',
+    looks: [BASE, PHONE_AR],
+  },
+  // New booking: the review tick, with the sentence to read out.
+  { id: "desk-book-told", drive: (p) => go(p, "new"), proof: "text=Told about the review e-mail", at: ".lm-sheet-foot", pane: '[role="dialog"], [role="alertdialog"]', looks: [BASE] },
 ];
 
 // ── axe ─────────────────────────────────────────────────────────────────────
@@ -722,7 +738,7 @@ function shootDesk(state: DeskState, l: Look): void {
     await expect(page).toHaveScreenshot(`${name}.png`);
 
     const result = await new AxeBuilder({ page })
-      .include('[role="tabpanel"]')
+      .include(state.pane ?? '[role="tabpanel"]')
       .withTags(TAGS)
       .options({ rules: { "color-contrast": { enabled: true }, "target-size": { enabled: true } } })
       .analyze();

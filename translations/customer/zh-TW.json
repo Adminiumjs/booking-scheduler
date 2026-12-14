@@ -336,11 +336,8 @@
   "errStars": "請選擇 1 到 5 顆星。",
   "fewWords": "寫幾句話（選填）",
   "shownAs": "顯示為",
-  "reviewPromise": "每則評價發布前我們都會閱讀。好評與差評我們一視同仁地發布。",
   "send": "送出",
   "stopAsking": "不要再寄評價邀請給我",
-  "thanksGoogle": "謝謝您。您願意也在 Google 上評價我們嗎？",
-  "thanksPlain": "謝謝您。每則評價發布前我們都會閱讀。",
   "notNow": "以後再說",
   "alreadyReviewed": "您已經評價過這次到店了，謝謝您",
   "reviewExpired": "此評價連結已過期",
@@ -518,5 +515,13 @@
   "docs.terms.items.2.0": "訂金",
   "docs.terms.items.2.1": "在支付服務自己的頁面上支付，我們不會看到您的信用卡資料。",
   "docs.terms.items.3.0": "預約時間範圍",
-  "docs.terms.items.3.1": "您可以提前 {notice} 小時至提前 {window} 個工作日預約。店家列為公休的日期，我們不營業。"
+  "docs.terms.items.3.1": "您可以提前 {notice} 小時至提前 {window} 個工作日預約。店家列為公休的日期，我們不營業。",
+  "promisePrivate": "只有我們的團隊會閱讀，不會發布在我們的網站上。",
+  "promiseChecked": "每則評價我們都會先閱讀。如果發布在我們的網站上，將顯示為「{name}」。",
+  "promiseNow": "它現在就會發布在我們的網站上，顯示為「{name}」。",
+  "takeDown": "日後想刪除？請寫信至 {email}。",
+  "thanksTitle": "感謝您的評價",
+  "thanksPublished": "它已發布在我們的網站上。",
+  "thanksWaiting": "發布前我們會先查看。",
+  "alsoGoogle": "您願意也在 Google 上評價我們嗎？"
 }

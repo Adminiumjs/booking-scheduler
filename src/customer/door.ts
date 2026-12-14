@@ -423,6 +423,12 @@ export interface ReviewPage {
   next: number | null;
 }
 
+/** Where a sent review is, as Adminium answered: on the site now, or waiting to be checked (never why). */
+export type ReviewSent = "published" | "waiting";
+type TakenReply = { data?: { state?: unknown } } | undefined;
+/** The reply's `state` (Adminium 0.4.0-rc.5); a server without it, or any other word, waits. */
+export const sentOf = (reply: TakenReply): ReviewSent => (reply?.data?.state === "published" ? "published" : "waiting");
+
 export interface ReviewLink {
   open: boolean;
   reviewedAt: string | null;
@@ -1084,8 +1090,8 @@ export class LumenDoor {
     return this.raw<{ data: ReviewLink }>(this.client, this.served.publishableKey, "/api/v1/public/review-link", { method: "POST", body: JSON.stringify({ token }) }).then((r) => r.data);
   }
 
-  sendReviewLink(token: string, stars: number, body: string) {
-    return this.raw(this.client, this.served.publishableKey, "/api/v1/public/review-link/take", { method: "POST", body: JSON.stringify({ token, stars, body: body.trim() === "" ? null : body.trim() }) });
+  async sendReviewLink(token: string, stars: number, body: string): Promise<ReviewSent> {
+    return sentOf(await this.raw<TakenReply>(this.client, this.served.publishableKey, "/api/v1/public/review-link/take", { method: "POST", body: JSON.stringify({ token, stars, body: body.trim() === "" ? null : body.trim() }) }));
   }
 
   private reviewPath(ref: string, id: unknown) {
@@ -1105,15 +1111,14 @@ export class LumenDoor {
     }
   }
 
-  async sendReview(id: unknown, signedIn: boolean, stars: number, body: string): Promise<void> {
+  async sendReview(id: unknown, signedIn: boolean, stars: number, body: string): Promise<ReviewSent> {
     const payload = JSON.stringify({ stars, body: body.trim() === "" ? null : body.trim() });
     if (signedIn) {
       const refs = await this.refs();
-      await this.raw(this.client, this.served.publishableKey, this.reviewPath(refs.myBookings[0]!, id), { method: "POST", body: payload });
-      return;
+      return sentOf(await this.raw<TakenReply>(this.client, this.served.publishableKey, this.reviewPath(refs.myBookings[0]!, id), { method: "POST", body: payload }));
     }
     const refs = await this.linkRefs();
-    await this.raw(this.linkClient!, this.served.publicKeys!["link"]!, this.reviewPath(refs.read, id), { method: "POST", body: payload });
+    return sentOf(await this.raw<TakenReply>(this.linkClient!, this.served.publicKeys!["link"]!, this.reviewPath(refs.read, id), { method: "POST", body: payload }));
   }
 
   // ── gift cards and packs ──────────────────────────────────────────────────

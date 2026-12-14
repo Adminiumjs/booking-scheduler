@@ -40,7 +40,7 @@ import { refusalOf } from "../customer/rules.ts";
 import { MODEL_FORM } from "../legal/texts.ts";
 import { appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
-import { ADD_ONS, ADMIN, inbox, num, retryKey, standUp, yes, type Mail, type Stand } from "./stand.ts";
+import { ADD_ONS, ADMIN, inbox, num, retryKey, sampleBeforeTold, standUp, yes, type Mail, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the legal texts contract must run here, and cannot: ${why}`);
@@ -357,7 +357,7 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
         beforeAll(async () => {
           const released = releasedManifest(LAST.commit);
           expect((JSON.parse(released) as Row)["version"]).toBe(LAST.version);
-          stand = await standUp(engine as Engine, ports + (1 + RELEASES.length) * PORTS_PER_ENGINE, "texts_last", { manifest: released });
+          stand = await standUp(engine as Engine, ports + (1 + RELEASES.length) * PORTS_PER_ENGINE, "texts_last", { manifest: released, sampleText: sampleBeforeTold() });
           for (const kind of KINDS) await studio(stand).draft(kind, `${kind}, version one.`);
           expect(await studio(stand).publish(1)).toBe(1);
           const door = tabOn(stand, await servedOf(stand));
@@ -371,13 +371,19 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           await stand?.server.stop();
         });
 
-        it("updates in place, asking nothing the last release had not been allowed", async () => {
+        it("updates in place, asking only to show visitors whether the studio shows reviews and how they go out", async () => {
           const next = appBundle({ manifest: MANIFEST_TEXT });
           expect(next.version).toBe(NEXT);
           ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
           const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
           expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
-          const updated = await stand.staff.post<{ from: string; to: string }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`, { planChecksum: plan.checksum });
+          const where = `/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`;
+          // The guest pages now read the settings' "Show reviews on our site" and how reviews go out, and nothing more.
+          const asked = await stand.staff.post(where, { planChecksum: plan.checksum });
+          expect([asked.status, asked.details["reason"]], JSON.stringify(asked.body).slice(0, 1500)).toEqual([422, "PUBLIC_WIDER"]);
+          const wider = (asked.details["publicWider"] ?? []) as { columns: string[] }[];
+          expect(wider.flatMap((w) => w.columns).sort()).toEqual(["reviews_public", "reviews_publish"]);
+          const updated = await stand.staff.post<{ from: string; to: string }>(where, { planChecksum: plan.checksum, publicWider: true });
           expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
           expect([updated.body.from, updated.body.to]).toEqual([LAST.version, NEXT]);
         });
@@ -407,7 +413,7 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           beforeAll(async () => {
             const released = releasedManifest(commit);
             expect((JSON.parse(released) as Row)["version"]).toBe(RELEASED);
-            stand = await standUp(engine as Engine, ports + (1 + nth) * PORTS_PER_ENGINE, `texts_update${nth === 0 ? "" : RELEASED.replaceAll(".", "")}`, { manifest: released });
+            stand = await standUp(engine as Engine, ports + (1 + nth) * PORTS_PER_ENGINE, `texts_update${nth === 0 ? "" : RELEASED.replaceAll(".", "")}`, { manifest: released, sampleText: sampleBeforeTold() });
             await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], SETTINGS_TEXTS);
             const next = appBundle({ manifest: MANIFEST_TEXT });
             expect(next.version).toBe(NEXT);

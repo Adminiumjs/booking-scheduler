@@ -122,6 +122,9 @@ export const SETTINGS_SELECT = [
   "online_payments",
   "reviews_on",
   "google_review_link",
+  // What the review page tells the guest will happen to their review (an install a release behind serves neither).
+  "reviews_public",
+  "reviews_publish",
   // The studio's own legal pages. Empty until it writes them; privacy and terms fall back to the app's own words.
   "legal_notice",
   "privacy",

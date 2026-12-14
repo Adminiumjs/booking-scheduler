@@ -9,16 +9,25 @@
 import { PublicApiError } from "@adminiumjs/public-client";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
-import { useApp } from "../app.tsx";
-import type { ReviewLink } from "../door.ts";
+import { useApp, type Studio } from "../app.tsx";
+import type { ReviewLink, ReviewSent } from "../door.ts";
 import { firstName, fmtDay } from "../format.ts";
 import { Blank, Err, Icon } from "../parts.tsx";
 import { starOf, tokenOf } from "../route.ts";
 
 type View = "loading" | "form" | "thanks" | "already" | "expired";
 
+/** What the page promises, from the studio's settings as it is shown: only the team reads it, every one is read first, or it goes up now. */
+export type ReviewPromise = "private" | "checked" | "now";
+export const promiseOf = (studio: Pick<Studio, "reviewsPublic" | "reviewsMode">): ReviewPromise =>
+  !studio.reviewsPublic ? "private" : studio.reviewsMode === "hold" || studio.reviewsMode === "open" ? "now" : "checked";
+const PROMISE_WORD = { private: "promisePrivate", checked: "promiseChecked", now: "promiseNow" } as const;
+
 function Form({ what, shownAs, onSend, onStop, chosen = 0 }: { what: string; shownAs: string; onSend: (stars: number, body: string) => Promise<void>; onStop: (() => Promise<void>) | null; chosen?: number }) {
-  const { t, toast } = useApp();
+  const { t, toast, studio } = useApp();
+  const promise = promiseOf(studio);
+  // No name to show: the page's own word, in the reader's language.
+  const name = shownAs === "" ? t("aCustomer") : shownAs;
   const [stars, setStars] = useState(chosen);
   const [text, setText] = useState("");
   const [err, setErr] = useState<"stars" | "address" | "failed" | null>(null);
@@ -89,17 +98,24 @@ function Form({ what, shownAs, onSend, onStop, chosen = 0 }: { what: string; sho
         </fieldset>
         <div className="lm-field">
           <label htmlFor="lm-rate-text">{t("fewWords")}</label>
-          <textarea id="lm-rate-text" className="lm-input" dir="auto" style={{ minHeight: 110 }} rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea id="lm-rate-text" className="lm-input" dir="auto" style={{ minHeight: 110 }} rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
           {err === "address" ? <Err>{t("reviewNoAddress")}</Err> : null}
         </div>
-        {shownAs === "" ? null : (
+        {/* A review the site will show names its name once, in the promise; a private one says it here. */}
+        {shownAs === "" || promise !== "private" ? null : (
           <div className="lm-muted" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--text-sm)" }}>
             <Icon name="user" size={15} />
             {t("shownAs")} <strong style={{ color: "var(--fg)" }}>{shownAs}</strong>
           </div>
         )}
         <p className="lm-muted" style={{ fontSize: "var(--text-sm)", lineHeight: 1.55 }}>
-          {t("reviewPromise")}
+          {t(PROMISE_WORD[promise], { name })}
+          {studio.email === "" ? null : (
+            <>
+              {" "}
+              {t("takeDown", { email: studio.email })}
+            </>
+          )}
         </p>
         {err === "failed" ? (
           <div role="alert" className="lm-note danger">
@@ -129,14 +145,20 @@ function Form({ what, shownAs, onSend, onStop, chosen = 0 }: { what: string; sho
   );
 }
 
-function Thanks({ onPressed }: { onPressed?: () => void }) {
+/** Thanks, and where the review is, as Adminium answered: on the site now, waiting to be checked, or for the team only. */
+function Thanks({ sent, onPressed }: { sent: ReviewSent; onPressed?: () => void }) {
   const { t, studio, go } = useApp();
+  const where = promiseOf(studio) === "private" ? t("promisePrivate") : sent === "published" ? t("thanksPublished") : t("thanksWaiting");
   return (
     <div role="status" className="lm-pay-card">
       <div className="lm-badge pos">
         <Icon name="heart" size={28} />
       </div>
-      <h1 style={{ fontSize: "clamp(var(--text-2xl), 3.6cqi, var(--text-3xl))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", lineHeight: 1.3, textWrap: "balance" }}>{studio.googleLink === null ? t("thanksPlain") : t("thanksGoogle")}</h1>
+      <h1 style={{ fontSize: "clamp(var(--text-2xl), 3.6cqi, var(--text-3xl))", fontWeight: "var(--weight-heavy)", letterSpacing: "-.02em", lineHeight: 1.3, textWrap: "balance" }}>{t("thanksTitle")}</h1>
+      <p className="lm-muted" style={{ fontSize: "var(--text-md)", lineHeight: 1.5, textWrap: "balance" }}>
+        {where}
+        {studio.googleLink === null ? null : ` ${t("alsoGoogle")}`}
+      </p>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
         {studio.googleLink === null ? null : (
           <a className="lm-btn primary mid" href={studio.googleLink} target="_blank" rel="noopener noreferrer" {...(onPressed === undefined ? {} : { onClick: onPressed })}>
@@ -171,6 +193,7 @@ function Other({ word, icon }: { word: "alreadyReviewed" | "reviewExpired"; icon
 export default function ReviewForm({ bookingId, signedIn, serviceId, teamId, day, onBack }: { bookingId: unknown; signedIn: boolean; serviceId: string; teamId: string | null; day: string; onBack: () => void }) {
   const { t, door, studio, clock, me, setMe } = useApp();
   const [view, setView] = useState<View>("loading");
+  const [sent, setSent] = useState<ReviewSent>("waiting");
   const [shownAs, setShownAs] = useState("");
   const service = studio.services.find((s) => s.id === serviceId);
   const person = studio.team.find((p) => p.id === teamId);
@@ -204,7 +227,7 @@ export default function ReviewForm({ bookingId, signedIn, serviceId, teamId, day
           what={what}
           shownAs={shownAs}
           onSend={async (stars, body) => {
-            await door.sendReview(bookingId, signedIn, stars, body);
+            setSent(await door.sendReview(bookingId, signedIn, stars, body));
             setView("thanks");
           }}
           onStop={
@@ -217,7 +240,7 @@ export default function ReviewForm({ bookingId, signedIn, serviceId, teamId, day
           }
         />
       ) : null}
-      {view === "thanks" ? <Thanks onPressed={() => void door.pressedGoogle(bookingId, signedIn)} /> : null}
+      {view === "thanks" ? <Thanks sent={sent} onPressed={() => void door.pressedGoogle(bookingId, signedIn)} /> : null}
       {view === "already" ? <Other word="alreadyReviewed" icon="badge-check" /> : null}
       {view === "expired" ? <Other word="reviewExpired" icon="link-2-off" /> : null}
     </main>
@@ -232,6 +255,7 @@ export function ReviewLinkPage() {
   // A star pressed in the mail opens the form with it chosen, and nothing is saved until it is sent (FIL-12).
   const [chosen] = useState(() => starOf(window.location.hash));
   const [link, setLink] = useState<ReviewLink | null>(null);
+  const [sent, setSent] = useState<ReviewSent>("waiting");
 
   useEffect(() => {
     if (token !== null) window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
@@ -263,13 +287,13 @@ export function ReviewLinkPage() {
           shownAs={link?.shownName ?? ""}
           chosen={chosen}
           onSend={async (stars, body) => {
-            await door.sendReviewLink(token, stars, body);
+            setSent(await door.sendReviewLink(token, stars, body));
             setView("thanks");
           }}
           onStop={null}
         />
       ) : null}
-      {view === "thanks" ? <Thanks /> : null}
+      {view === "thanks" ? <Thanks sent={sent} /> : null}
       {view === "already" ? <Other word="alreadyReviewed" icon="badge-check" /> : null}
       {view === "expired" ? <Other word="reviewExpired" icon="link-2-off" /> : null}
     </main>

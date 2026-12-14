@@ -50,7 +50,7 @@ import { announcementOf, contactLinesOf, footerLinksOf, HOME_SECTIONS, NEW_THEME
 import { draftOf, saveOf, takes, withSkin } from "../desk/skin.ts";
 import { ADMINIUM_REPO, addOnBundle, addSample, appBundle, boot, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, skinBundle, solve, until, type Engine, type Server } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
-import { ADD_ONS, ADMIN, CLOCK, dbName, inbox, isCodeMail, num, retryKey, type Row } from "./stand.ts";
+import { ADD_ONS, ADMIN, CLOCK, dbName, inbox, isCodeMail, num, retryKey, sampleBeforeTold, type Row } from "./stand.ts";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const built = existsSync(join(REPO, "dist-surface", "bookings", "customer", "skin-contract.json"));
@@ -162,7 +162,8 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         const addOns = ADD_ONS.map((key) => addOnBundle(key));
         for (const addOn of addOns) ok(await staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer));
         // Both studios on the last release, each with Lumen Studio's sample.
-        const released = appBundle({ manifest: releasedManifest() });
+        // The release installs with the sample as it shipped: this build's names columns it has not.
+        const released = appBundle({ manifest: releasedManifest(), sample: sampleBeforeTold() });
         expect(released.version).toBe(RELEASED);
         ok(await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(released.integrity)}`, released.buffer));
         for (const which of ["next", "last"] as const) {

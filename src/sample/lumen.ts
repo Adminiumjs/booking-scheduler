@@ -162,6 +162,9 @@ function bookingRow(b: WorldBooking): Row {
     email: customer.email,
     language: "en-US",
     channel: b.channel,
+    // Where it was made, as a live save stamps it; the studio told the guests it booked at the desk about the review e-mail.
+    made_from: b.channel === "desk" ? "desk" : "online",
+    told_reviews: b.channel === "desk",
     // Already announced: moving a sample visit back to booked tells nobody.
     specialist_told_at: b.state === "paying" ? null : passed(b.made),
     made_at: b.state === "paying" ? { "@ago": "PT6M" } : passed(b.made),

@@ -1446,6 +1446,126 @@
             }
           },
           {
+            "ref": "reviews_public",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Show reviews on our site",
+              "de-DE": "Bewertungen auf unserer Seite zeigen",
+              "fr-FR": "Afficher les avis sur notre site",
+              "da-DK": "Vis anmeldelser på vores side",
+              "cs-CZ": "Zobrazovat recenze na našem webu",
+              "ar-EG": "اعرض التقييمات على موقعنا",
+              "zh-CN": "在我们的网站上展示评价",
+              "zh-TW": "在我們的網站上展示評價"
+            }
+          },
+          {
+            "ref": "reviews_publish",
+            "type": "enum",
+            "enum": [
+              "check",
+              "hold",
+              "open"
+            ],
+            "label": {
+              "en-US": "New reviews",
+              "de-DE": "Neue Bewertungen",
+              "fr-FR": "Nouveaux avis",
+              "da-DK": "Nye anmeldelser",
+              "cs-CZ": "Nové recenze",
+              "ar-EG": "التقييمات الجديدة",
+              "zh-CN": "新评价",
+              "zh-TW": "新評價"
+            },
+            "default": "check",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "check": {
+                    "en-US": "Check each one first",
+                    "de-DE": "Jede zuerst prüfen",
+                    "fr-FR": "Vérifier chacun d'abord",
+                    "da-DK": "Tjek hver enkelt først",
+                    "cs-CZ": "Nejdřív zkontrolovat každou",
+                    "ar-EG": "راجع كل تقييم أولًا",
+                    "zh-CN": "每条先审核",
+                    "zh-TW": "每則先審核"
+                  },
+                  "hold": {
+                    "en-US": "Publish at once, hold flagged ones",
+                    "de-DE": "Sofort veröffentlichen, markierte zurückhalten",
+                    "fr-FR": "Publier aussitôt, retenir ceux signalés",
+                    "da-DK": "Udgiv straks, hold markerede tilbage",
+                    "cs-CZ": "Zveřejnit hned, označené podržet",
+                    "ar-EG": "انشر فورًا، واحجز المُعلَّم منها",
+                    "zh-CN": "立即发布，暂扣被标记的",
+                    "zh-TW": "立即發布，暫扣被標記的"
+                  },
+                  "open": {
+                    "en-US": "Publish at once, no filter",
+                    "de-DE": "Sofort veröffentlichen, ohne Filter",
+                    "fr-FR": "Publier aussitôt, sans filtre",
+                    "da-DK": "Udgiv straks, uden filter",
+                    "cs-CZ": "Zveřejnit hned, bez filtru",
+                    "ar-EG": "انشر فورًا، بلا تصفية",
+                    "zh-CN": "立即发布，不过滤",
+                    "zh-TW": "立即發布，不過濾"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "reviews_publish_note",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "Show the note about how reviews go out",
+              "de-DE": "Hinweis zur Veröffentlichung von Bewertungen zeigen",
+              "fr-FR": "Afficher la note sur la publication des avis",
+              "da-DK": "Vis noten om, hvordan anmeldelser udgives",
+              "cs-CZ": "Zobrazit poznámku o zveřejňování recenzí",
+              "ar-EG": "اعرض الملاحظة عن طريقة نشر التقييمات",
+              "zh-CN": "显示关于评价发布方式的提示",
+              "zh-TW": "顯示關於評價發布方式的提示"
+            }
+          },
+          {
+            "ref": "reviews_shown",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Reviews shown on the site",
+              "de-DE": "Bewertungen auf der Seite gezeigt",
+              "fr-FR": "Avis affichés sur le site",
+              "da-DK": "Anmeldelser vist på siden",
+              "cs-CZ": "Recenze zobrazené na webu",
+              "ar-EG": "التقييمات معروضة على الموقع",
+              "zh-CN": "网站上展示评价",
+              "zh-TW": "網站上展示評價"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "reviews_public",
+                      true
+                    ]
+                  },
+                  1,
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
             "ref": "event_detail",
             "type": "enum",
             "enum": [
@@ -3948,11 +4068,10 @@
           },
           "when": {
             "path": [
-              "state"
+              "review_ask"
             ],
             "in": [
-              "arrived",
-              "done"
+              1
             ]
           },
           "person": [
@@ -3964,7 +4083,17 @@
           "shownName": {
             "full": "name"
           },
-          "stamp": "reviewed_at"
+          "stamp": "reviewed_at",
+          "publish": {
+            "mode": {
+              "table": "settings",
+              "column": "reviews_publish"
+            },
+            "site": {
+              "table": "settings",
+              "column": "reviews_public"
+            }
+          }
         },
         "states": {
           "column": "state",
@@ -4691,6 +4820,77 @@
                   }
                 }
               }
+            }
+          },
+          {
+            "ref": "made_from",
+            "type": "enum",
+            "enum": [
+              "online",
+              "desk"
+            ],
+            "label": {
+              "en-US": "Made from",
+              "de-DE": "Angelegt über",
+              "fr-FR": "Créée depuis",
+              "da-DK": "Oprettet fra",
+              "cs-CZ": "Vytvořeno z",
+              "ar-EG": "أُنشئ من",
+              "zh-CN": "创建来源",
+              "zh-TW": "建立來源"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false,
+              "stamp": {
+                "set": {
+                  "byOrigin": {
+                    "public": "online",
+                    "staff": "desk"
+                  }
+                },
+                "on": "create",
+                "strict": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "online": {
+                    "en-US": "A guest page",
+                    "de-DE": "Eine Gästeseite",
+                    "fr-FR": "Une page client",
+                    "da-DK": "En gæsteside",
+                    "cs-CZ": "Stránka pro hosty",
+                    "ar-EG": "صفحة للضيوف",
+                    "zh-CN": "客人页面",
+                    "zh-TW": "客人頁面"
+                  },
+                  "desk": {
+                    "en-US": "Staff",
+                    "de-DE": "Mitarbeitende",
+                    "fr-FR": "L'équipe",
+                    "da-DK": "Personalet",
+                    "cs-CZ": "Personál",
+                    "ar-EG": "الموظفون",
+                    "zh-CN": "工作人员",
+                    "zh-TW": "工作人員"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "told_reviews",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Told about the review e-mail",
+              "de-DE": "Über die Bewertungs-E-Mail informiert",
+              "fr-FR": "Informé de l'e-mail de demande d'avis",
+              "da-DK": "Fortalt om anmeldelses-e-mailen",
+              "cs-CZ": "Informován o e-mailu s žádostí o recenzi",
+              "ar-EG": "أُبلغ برسالة التقييم",
+              "zh-CN": "已告知评价邮件",
+              "zh-TW": "已告知評價郵件"
             }
           },
           {
@@ -6800,6 +7000,82 @@
               "zh-TW": "評價時間"
             },
             "nullable": true
+          },
+          {
+            "ref": "review_ask",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Asked for a review",
+              "de-DE": "Um Bewertung gebeten",
+              "fr-FR": "Avis demandé",
+              "da-DK": "Bedt om anmeldelse",
+              "cs-CZ": "Požádáno o recenzi",
+              "ar-EG": "طُلب تقييم",
+              "zh-CN": "已邀请评价",
+              "zh-TW": "已邀請評價"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "state",
+                          "arrived"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "done"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "made_from",
+                              "online"
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "told_reviews",
+                              true
+                            ]
+                          }
+                        ]
+                      },
+                      1,
+                      {
+                        "if": [
+                          {
+                            "isNull": "made_from"
+                          },
+                          {
+                            "if": [
+                              {
+                                "isNull": "door"
+                              },
+                              0,
+                              1
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
           },
           {
             "ref": "google_pressed",
@@ -11372,7 +11648,10 @@
       "table": "settings",
       "rows": [
         {
-          "grid_min": 15
+          "grid_min": 15,
+          "reviews_public": true,
+          "reviews_publish": "hold",
+          "reviews_publish_note": false
         }
       ]
     }
@@ -13318,6 +13597,26 @@
                 },
                 {
                   "column": "channel"
+                },
+                {
+                  "column": "told_reviews",
+                  "control": "toggle-row",
+                  "help": {
+                    "en-US": "Read it out: “After this we'll e-mail you to ask for a review, with one reminder. You can say no at any time, at no charge: use the link in that e-mail or write to us.”",
+                    "de-DE": "Vorlesen: „Danach bitten wir Sie per E-Mail um eine Bewertung, mit einer Erinnerung. Sie können jederzeit ohne Kosten widersprechen: über den Link in dieser E-Mail oder per Nachricht an uns.“",
+                    "fr-FR": "À lire : « Ensuite, nous vous demanderons un avis par e-mail, avec un rappel. Vous pouvez refuser à tout moment, sans frais : avec le lien de cet e-mail ou en nous écrivant. »",
+                    "da-DK": "Læs op: ”Bagefter skriver vi og beder om en anmeldelse, med én påmindelse. Du kan til enhver tid sige nej, uden beregning: brug linket i den e-mail, eller skriv til os.”",
+                    "cs-CZ": "Přečtěte nahlas: „Potom vás e-mailem požádáme o recenzi a jednou to připomeneme. Kdykoli to můžete bez poplatku odmítnout: odkazem v tom e-mailu nebo napsáním nám.“",
+                    "ar-EG": "اقرأها بصوت عالٍ: «بعد ذلك سنراسلك لنطلب تقييمك، مع تذكير واحد. يمكنك الرفض في أي وقت دون رسوم: عبر الرابط في تلك الرسالة أو بالكتابة إلينا.»",
+                    "zh-CN": "请念出：“之后我们会发邮件请您评价，并提醒一次。您可随时拒绝，不收费：使用该邮件中的链接，或写信给我们。”",
+                    "zh-TW": "請唸出：「之後我們會寄郵件請您評價，並提醒一次。您可隨時拒絕，不收費：使用該郵件中的連結，或寫信給我們。」"
+                  },
+                  "showWhen": {
+                    "field": "channel",
+                    "in": [
+                      "desk"
+                    ]
+                  }
                 }
               ]
             },
@@ -14226,6 +14525,19 @@
                   "column": "event_detail"
                 }
               ]
+            },
+            {
+              "id": "s5",
+              "fields": [
+                {
+                  "column": "reviews_public",
+                  "control": "toggle-row"
+                },
+                {
+                  "column": "reviews_publish",
+                  "control": "segmented"
+                }
+              ]
             }
           ]
         }
@@ -14735,6 +15047,7 @@
             "note",
             "staff_note",
             "channel",
+            "told_reviews",
             "client_key",
             "waitlist_id",
             "starts_at",
@@ -14973,6 +15286,7 @@
             "note",
             "staff_note",
             "channel",
+            "told_reviews",
             "client_key",
             "waitlist_id",
             "starts_at",
@@ -15207,6 +15521,8 @@
             "note",
             "staff_note",
             "channel",
+            "made_from",
+            "told_reviews",
             "made_at",
             "waitlist_id",
             "starts_at",
@@ -15234,6 +15550,7 @@
             "late_cancel",
             "lapsed_by",
             "reviewed_at",
+            "review_ask",
             "google_pressed",
             "google_pressed_at",
             "legal_version",
@@ -16105,6 +16422,8 @@
         "online_payments",
         "reviews_on",
         "google_review_link",
+        "reviews_public",
+        "reviews_publish",
         "legal_notice",
         "privacy",
         "terms",
@@ -18342,7 +18661,11 @@
           "to": [
             "arrived",
             "done"
-          ]
+          ],
+          "where": {
+            "column": "review_ask",
+            "eq": 1
+          }
         },
         "due": {
           "date": "starts_at",
@@ -18383,7 +18706,11 @@
           "to": [
             "arrived",
             "done"
-          ]
+          ],
+          "where": {
+            "column": "review_ask",
+            "eq": 1
+          }
         },
         "due": {
           "date": "review_from",
@@ -31391,6 +31718,9 @@
                 "paras": [
                   "We publish good and bad reviews alike."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -31495,6 +31825,9 @@
                 "paras": [
                   "Wir veröffentlichen gute und schlechte Bewertungen gleichermaßen."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -31599,6 +31932,9 @@
                 "paras": [
                   "Nous publions les bons comme les mauvais avis."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -31703,6 +32039,9 @@
                 "paras": [
                   "Vi offentliggør både gode og dårlige anmeldelser."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -31807,6 +32146,9 @@
                 "paras": [
                   "Zveřejňujeme dobré i špatné recenze."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -31911,6 +32253,9 @@
                 "paras": [
                   "ننشر التقييمات الجيدة والسيئة على حد سواء."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32015,6 +32360,9 @@
                 "paras": [
                   "好评和差评我们都会同样发布。"
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32119,6 +32467,9 @@
                 "paras": [
                   "好評和負評我們都會同樣發布。"
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32253,6 +32604,9 @@
                 "paras": [
                   "We publish good and bad reviews alike."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32357,6 +32711,9 @@
                 "paras": [
                   "Wir veröffentlichen gute und schlechte Bewertungen gleichermaßen."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32461,6 +32818,9 @@
                 "paras": [
                   "Nous publions les bons comme les mauvais avis."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32565,6 +32925,9 @@
                 "paras": [
                   "Vi offentliggør både gode og dårlige anmeldelser."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32669,6 +33032,9 @@
                 "paras": [
                   "Zveřejňujeme dobré i špatné recenze."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32773,6 +33139,9 @@
                 "paras": [
                   "ننشر التقييمات الجيدة والسيئة على حد سواء."
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32877,6 +33246,9 @@
                 "paras": [
                   "好评和差评我们都会同样发布。"
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {
@@ -32981,6 +33353,9 @@
                 "paras": [
                   "好評和負評我們都會同樣發布。"
                 ]
+              },
+              "showWhen": {
+                "var": "practice.reviews_shown"
               }
             },
             {

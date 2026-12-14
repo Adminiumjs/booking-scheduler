@@ -339,7 +339,9 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
           const state = (await ava.reviewState(row["id"], true))!;
           expect([state.open, state.reviewedAt]).toEqual([true, null]);
           expect(state.shownName).toBe("Ava R.");
-          await ava.sendReview(row["id"], true, 2, "The colour was not what I asked for.");
+          // The studio checks each one first: the review waits, and Adminium says so.
+          await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], { reviews_publish: "check" });
+          expect(await ava.sendReview(row["id"], true, 2, "The colour was not what I asked for.")).toBe("waiting");
           await expect(ava.sendReview(row["id"], true, 5, "Again")).rejects.toThrow();
           expect((await ava.reviewState(row["id"], true))!.reviewedAt).not.toBeNull();
           expect((await tab().reviews(10))?.count ?? 0).toBe(0);

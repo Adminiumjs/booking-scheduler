@@ -51,6 +51,19 @@ export interface StaffPayments {
 export interface ReviewRows {
   reviews: Row[];
   totals: Row[];
+  /** Why each waiting review waits, by its id, as Adminium kept it when it was taken; absent where it keeps none. */
+  holds?: Record<string, ReviewHold>;
+}
+
+/** What the filter found in a review, as codes, and whether it may ever go on the site (Adminium 0.4.0-rc.5). */
+export interface ReviewHold {
+  reasons: string[];
+  /** Never published: sent while the site showed no reviews. */
+  private: "site-off" | "not-allowed" | null;
+  /** How reviews went out when it was sent. */
+  mode: "check" | "hold" | "open";
+  /** Kept waiting for what the filter found ("publish at once, hold flagged ones"). */
+  held: boolean;
 }
 
 export type ConnectionState = "connecting" | "connected" | "partial" | "reconnect" | "disconnecting" | "setup";
@@ -223,6 +236,8 @@ export interface NewBooking {
   customer: { id: Id | null; name: string; email: string | null; phone: string | null; language?: string | null };
   /** Send a deposit link: the booking is held as being paid until it is paid or let go. */
   depositLink: boolean;
+  /** Staff told the guest about the review e-mail, reading out its sentence: only then is a booking made here asked. */
+  told?: boolean;
   /** A retry of the same press carries the same key, so it cannot book twice (cT18). */
   key: string;
 }
@@ -269,6 +284,8 @@ export interface DeskDoor {
   offerTime(input: { entry: Row; person: Id; startsAt: string; key: string }): Promise<Row>;
   closeWaiting(entry: Row): Promise<Row>;
   saveReview(review: Row, values: Record<string, unknown>): Promise<Row>;
+  /** A review deleted for good, with one of the hide reasons: out of the totals, and its visit never reviewed again. */
+  deleteReview(review: Row, reason: string): Promise<void>;
   saveSettings(settings: Row, values: Record<string, unknown>): Promise<Row>;
   /** A "Cancel a contract" linked to what it is about, or marked checked. What the customer typed is never written. */
   saveWithdrawal(row: Row, values: { booking_id?: Id | null; checked?: boolean; staff_note?: string | null }): Promise<Row>;

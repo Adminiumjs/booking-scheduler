@@ -3,8 +3,9 @@
  * each write made the way the real server makes it. Signed in as Selma Okonjo,
  * who owns the studio, so every screen is open (D20).
  *
- * The console's own pages are not in the demo (C1), so `systemActions` is
- * empty: a link to them is not drawn.
+ * The console's own pages are not in the demo (C1), so `systemActions` holds
+ * none of theirs and a link to them is not drawn. It holds `reviews.delete`,
+ * as the Admin the owner is would: the Reviews screen offers Delete.
  *
  * DEMO BUILD ONLY: nothing in a real build imports it.
  */
@@ -52,7 +53,7 @@ export class DemoDesk implements DeskDoor {
   }
 
   async systemActions(): Promise<readonly string[]> {
-    return [];
+    return ["reviews.delete"];
   }
 
   payments(): StaffPayments {
@@ -143,6 +144,7 @@ export class DemoDesk implements DeskDoor {
           channel: "desk",
           door: "desk",
           depositLink: input.depositLink,
+          told: input.told === true,
           customerId: input.customer.id,
           proved: true,
           key: input.key,
@@ -280,6 +282,14 @@ export class DemoDesk implements DeskDoor {
   saveReview(review: Row, values: Record<string, unknown>): Promise<Row> {
     const reply = typeof values["reply"] === "string" ? { replied_at: this.world.nowIso() } : {};
     return this.save("reviews", review.id, { ...values, ...reply });
+  }
+
+  /** As Adminium deletes one: the row goes, the visit keeps its stamp, so it is never reviewed again. */
+  deleteReview(review: Row, _reason: string): Promise<void> {
+    return run(() => {
+      this.world.remove("reviews", review.id);
+      this.world.changed();
+    });
   }
 
   saveSettings(settings: Row, values: Record<string, unknown>): Promise<Row> {

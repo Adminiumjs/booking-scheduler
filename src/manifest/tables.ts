@@ -147,6 +147,26 @@ const REMINDS = [
   { gte: [{ coalesce: [{ hoursBetween: ["booked_at", "remind_at"] }, -1] }, 0] },
   { gte: [{ coalesce: [{ hoursBetween: ["booked_at", "starts_at"] }, 0] }, 24] },
 ];
+/**
+ * Whether a visit is asked for a review (`bookings.review_ask`), and may be reviewed: arrived or done, and the guest was
+ * told about the review e-mail. A booking made on a guest page was (the booking form says so, with its box); one made by
+ * staff only when they ticked "Told them about the review e-mail" (LEG-6). A booking from before 0.2.11 has no
+ * `made_from`: it counts as made online when a guest page's door made it (only a door writes `door`). Nested, since a
+ * formula has no "not", and the state inside it, since the review word's `when` reads one path.
+ */
+const REVIEW_ASK = {
+  if: [
+    { or: [{ eq: ["state", "arrived"] }, { eq: ["state", "done"] }] },
+    {
+      if: [
+        { or: [{ eq: ["made_from", "online"] }, { eq: ["told_reviews", true] }] },
+        1,
+        { if: [{ isNull: "made_from" }, { if: [{ isNull: "door" }, 0, 1] }, 0] },
+      ],
+    },
+    0,
+  ],
+};
 /** The outbox's kinds, by the words the desk and the console show them in. */
 const MESSAGE_KINDS: Record<string, string> = { ...Object.fromEntries(KINDS.map((kind) => [kind, EMAIL_EN.names[kind]])), ...TEXT_NAMES };
 /** The deposit or the whole price, by how the service is paid, less what a code or a pack covered. */
@@ -197,6 +217,8 @@ export const HOLDS_TIME = ["paying", "booked", "arrived", "done"];
 export const OPEN_STATES = ["booked", "paying"];
 
 export const PAY_MODES: Record<string, string> = { none: "At the studio", deposit: "Deposit online", full: "In full online" };
+/** How a new review goes out, in the engine's three words (`review.publish.mode`). */
+export const PUBLISH_MODES: Record<string, string> = { check: "Check each one first", hold: "Publish at once, hold flagged ones", open: "Publish at once, no filter" };
 export const CHANNELS: Record<string, string> = { page: "Booking page", embed: "Your website", desk: "Front desk" };
 
 /** The line every calendar entry carries (cQ9). */
@@ -546,6 +568,16 @@ export const TABLES: Table[] = [
       bool("reviews_on", "Ask for reviews", true),
       int("review_reminder_days", "Remind about a review after (days)", { default: 4, rules: { validation: { min: 1, max: 14 } } }),
       text("google_review_link", 300, "Google review link", { ...opt, rules: { validation: { format: "url" } } }),
+      // "Show reviews on our site". Off, Adminium reads no review and no total through the app's keys, nothing can be
+      // published, and a review sent meanwhile stays private for good. On for an updated studio, which showed them before.
+      bool("reviews_public", "Show reviews on our site", true),
+      // How a new review goes out (`review.publish`). An updated studio starts on "check each one first", as every review
+      // went before; a new install's row is seeded "hold". A change applies to reviews sent after it.
+      choice("reviews_publish", "New reviews", PUBLISH_MODES, { default: "check" }),
+      // The one-time note on Reviews offering "publish at once" after the update: a new install's row is seeded without it.
+      bool("reviews_publish_note", "Show the note about how reviews go out", true),
+      // 1 while the site shows reviews: the review e-mails say "good and bad alike" only then.
+      { ref: "reviews_shown", type: "int", nullable: true, label: l("Reviews shown on the site"), rules: { formula: { if: [{ eq: ["reviews_public", true] }, 1, NOTHING] } } },
       // What a booking's event says in a person's own calendar (cQ19).
       choice("event_detail", "Calendar events show", { name: "First name and initial", service: "The service only" }, { default: "name" }),
       ...LEGAL_SETTINGS,
@@ -823,12 +855,15 @@ export const TABLES: Table[] = [
       by: { addOn: "forms" },
       needs: "reviews",
       about: { link: "service_id", name: ["service_id", "name"], detail: ["team_id", "name"] },
-      when: { path: ["state"], in: ["arrived", "done"] },
+      // Arrived or done, and told about the review e-mail (`review_ask`).
+      when: { path: ["review_ask"], in: [1] },
       person: ["customer_id"],
       // A typed address proves nothing: a booking's own link reviews only a proved booking (§0.2).
       proved: ["customer_proved"],
       shownName: { full: "name" },
       stamp: "reviewed_at",
+      // How a new review goes out, and whether the site shows any (Adminium 0.4.0-rc.5): the studio's two settings.
+      publish: { mode: setting("reviews_publish"), site: setting("reviews_public") },
     },
     states: BOOKING_LIFE,
     columns: [
@@ -872,6 +907,11 @@ export const TABLES: Table[] = [
       bool("texts_ok", "Texts about this booking", false),
       // A statistic only: nothing may branch on it (MOD-16).
       choice("channel", "Booked through", CHANNELS, { default: "desk" }),
+      // Where it was made, written once by Adminium from who made it: a guest page, or staff (the desk, Adminium's own
+      // form). What the review request branches on; empty on a booking made before 0.2.11.
+      choice("made_from", "Made from", { online: "A guest page", desk: "Staff" }, { ...opt, rules: { personal: false, stamp: { set: { byOrigin: { public: "online", staff: "desk" } }, on: "create", strict: true } } }),
+      // Staff told the guest, when they made the booking, that a review request will follow (and read them the sentence).
+      bool("told_reviews", "Told about the review e-mail", false),
       at("made_at", "Made", { ...opt, rules: stamp("now", "create") }),
       text("client_key", 64, "Retry key", { ...opt, unique: true }),
       fk("waitlist_id", "waitlist", "From the waiting list", opt),
@@ -1042,6 +1082,8 @@ export const TABLES: Table[] = [
       // Thirty days after the visit, so the review request and its reminder still open it.
       at("link_expires", "Link works until", { ...opt, rules: stamp({ moment: { column: "starts_at", plus: { days: 30 } } }, { columns: ["starts_at"] }) }),
       at("reviewed_at", "Reviewed", opt),
+      // 1 while the visit is asked for a review and may be reviewed (`REVIEW_ASK`).
+      { ref: "review_ask", type: "int", nullable: true, label: l("Asked for a review"), rules: { formula: REVIEW_ASK } },
       // Pressed "Review us on Google", through the booking's own session: the Overview's count (REV-14).
       bool("google_pressed", "Pressed the Google link", false),
       at("google_pressed_at", "Pressed the Google link at", { ...opt, rules: stamp("now", onStateBool("google_pressed")) }),

@@ -58,6 +58,10 @@ export interface Studio {
   onlineBooking: boolean;
   ownerSwitch: "on" | "off";
   reviewsOn: boolean;
+  /** "Show reviews on our site": an install a release behind serves no such column, and showed them. */
+  reviewsPublic: boolean;
+  /** How a new review goes out (`check`, `hold`, `open`): what the review page promises. Empty reads as "check". */
+  reviewsMode: string;
   googleLink: string | null;
   categories: Category[];
   services: Service[];
@@ -106,6 +110,8 @@ export function studioOf(rows: StudioRows): Studio {
     onlineBooking: s["online_booking"] === undefined ? true : yes(s["online_booking"]),
     ownerSwitch: s["online_payments"] === "on" ? "on" : "off",
     reviewsOn: s["reviews_on"] === undefined ? true : yes(s["reviews_on"]),
+    reviewsPublic: s["reviews_public"] === undefined || s["reviews_public"] === null ? true : yes(s["reviews_public"]),
+    reviewsMode: typeof s["reviews_publish"] === "string" ? s["reviews_publish"] : "check",
     googleLink: webLink(s["google_review_link"]),
     categories: rows.categories.map((c) => ({ id: String(c["id"]), name: String(c["name"] ?? ""), icon: String(c["icon"] ?? "sparkles") })),
     services: rows.services.map((v) => ({

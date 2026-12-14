@@ -116,6 +116,9 @@ function bookingRow(b: WorldBooking): Row {
     staff_note: null,
     no_review_request: false,
     channel: b.channel,
+    // The sample studio's desk tells each guest about the review e-mail when it books them.
+    made_from: b.channel === "desk" ? "desk" : "online",
+    told_reviews: b.channel === "desk",
     made_at: madeAt,
     time_set_at: madeAt,
     waitlist_id: null,
@@ -340,6 +343,10 @@ export function sampleTables(): Tables {
         online_payments: "on",
         reviews_on: true,
         review_reminder_days: 4,
+        reviews_public: true,
+        // A new studio's: reviews go up at once, the flagged ones held, and no note about the change.
+        reviews_publish: "hold",
+        reviews_publish_note: false,
         event_detail: "name",
         // The studio's skin and its theme over it, each empty (Settings › Skin): Lumen wears Studio as shipped.
         ...Object.fromEntries(["skin", "logo", ...THEME_COLUMNS].map((column) => [column, null])),

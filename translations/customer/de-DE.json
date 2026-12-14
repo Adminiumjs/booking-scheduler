@@ -336,11 +336,8 @@
   "errStars": "Wählen Sie 1 bis 5 Sterne.",
   "fewWords": "Ein paar Worte (optional)",
   "shownAs": "Angezeigt als",
-  "reviewPromise": "Wir lesen jede Bewertung, bevor sie veröffentlicht wird. Wir veröffentlichen gute und schlechte gleichermaßen.",
   "send": "Senden",
   "stopAsking": "Keine Bewertungsanfragen mehr senden",
-  "thanksGoogle": "Vielen Dank. Möchten Sie uns auch auf Google bewerten?",
-  "thanksPlain": "Vielen Dank. Wir lesen jede Bewertung, bevor sie veröffentlicht wird.",
   "notNow": "Jetzt nicht",
   "alreadyReviewed": "Sie haben uns bereits von diesem Besuch berichtet – vielen Dank",
   "reviewExpired": "Dieser Bewertungslink ist abgelaufen",
@@ -518,5 +515,13 @@
   "docs.terms.items.2.0": "Anzahlungen",
   "docs.terms.items.2.1": "Sie werden auf der Seite des Zahlungsdienstes bezahlt. Wir sehen Ihre Karte nie.",
   "docs.terms.items.3.0": "Buchungszeitraum",
-  "docs.terms.items.3.1": "Sie können ab {notice} Stunden im Voraus bis {window} Werktage im Voraus buchen. An den Tagen, die das Studio als Schließtage angibt, haben wir geschlossen."
+  "docs.terms.items.3.1": "Sie können ab {notice} Stunden im Voraus bis {window} Werktage im Voraus buchen. An den Tagen, die das Studio als Schließtage angibt, haben wir geschlossen.",
+  "promisePrivate": "Nur unser Team liest das. Es erscheint nicht auf unserer Website.",
+  "promiseChecked": "Wir lesen jede Bewertung zuerst. Erscheint sie auf unserer Website, steht sie dort als „{name}“.",
+  "promiseNow": "Sie erscheint jetzt auf unserer Website, als „{name}“.",
+  "takeDown": "Soll sie später entfernt werden? Schreiben Sie an {email}.",
+  "thanksTitle": "Danke für Ihre Bewertung",
+  "thanksPublished": "Sie steht jetzt auf unserer Website.",
+  "thanksWaiting": "Wir sehen sie uns an, bevor sie erscheint.",
+  "alsoGoogle": "Möchten Sie uns auch auf Google bewerten?"
 }

@@ -141,13 +141,16 @@ const OFFERS_READ = [
 export const PAYMENT_READS = allBut("payments", "card_code");
 export const BOOKING_CODE_READS = allBut("booking_codes", "typed");
 
+/** What staff say when they make a booking, and never change afterwards: that they told the guest about the review e-mail. */
+export const TOLD_AT_BOOKING = ["told_reviews"];
+
 /** What the desk writes when it makes a booking. The state's moves are held to the table's own. */
 const DESK_BOOKING_MAKES = typed("bookings", ...NOT_TYPED_ON_A_BOOKING);
 /**
  * What it may change afterwards. Never the service (it would copy a new price and deposit), who the customer is, whether money
  * is asked, or the waiting-list row: those are fixed when the booking is made (MON-2, L2a-F13).
  */
-const DESK_BOOKING_WRITES = DESK_BOOKING_MAKES.filter((c) => !["service_id", "customer_id", "ask_online", "deposit_link", "waitlist_id", "channel"].includes(c));
+const DESK_BOOKING_WRITES = DESK_BOOKING_MAKES.filter((c) => !["service_id", "customer_id", "ask_online", "deposit_link", "waitlist_id", "channel", ...TOLD_AT_BOOKING].includes(c));
 
 /**
  * "Cancel a contract": made only by the customer's own door, kept by law, never deleted. Staff link it to what it

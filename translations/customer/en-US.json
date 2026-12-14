@@ -336,11 +336,8 @@
   "errStars": "Pick from 1 to 5 stars.",
   "fewWords": "A few words (optional)",
   "shownAs": "Shown as",
-  "reviewPromise": "We read every review before it goes up. We publish good and bad ones alike.",
   "send": "Send",
   "stopAsking": "Stop sending me review requests",
-  "thanksGoogle": "Thank you. Would you also review us on Google?",
-  "thanksPlain": "Thank you. We read every review before it goes up.",
   "notNow": "Not now",
   "alreadyReviewed": "You've already told us about this visit — thank you",
   "reviewExpired": "This review link has expired",
@@ -518,5 +515,13 @@
   "docs.terms.items.2.0": "Deposits",
   "docs.terms.items.2.1": "Paid on the payment service's own page. We never see your card.",
   "docs.terms.items.3.0": "Booking window",
-  "docs.terms.items.3.1": "You can book from {notice} hours ahead to {window} working days ahead. We are closed on the days the studio lists as closures."
+  "docs.terms.items.3.1": "You can book from {notice} hours ahead to {window} working days ahead. We are closed on the days the studio lists as closures.",
+  "promisePrivate": "Only our team will read this. It won't go on our site.",
+  "promiseChecked": "We read every review first. If it goes on our site, it shows as “{name}”.",
+  "promiseNow": "It goes on our site now, as “{name}”.",
+  "takeDown": "Want it taken down later? Write to {email}.",
+  "thanksTitle": "Thank you for your review",
+  "thanksPublished": "It's on our site now.",
+  "thanksWaiting": "We'll check it before it goes up.",
+  "alsoGoogle": "Would you also review us on Google?"
 }

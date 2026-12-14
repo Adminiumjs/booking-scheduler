@@ -37,6 +37,21 @@ interface PageSpec {
   config: Record<string, unknown>;
 }
 
+/**
+ * The sentence staff read out before they tick "Told about the review e-mail", as the tick's help in each language
+ * (Adminium 0.4.0-rc.5; 200 characters each). The desk's own form says the studio's address instead of "us".
+ */
+export const TOLD_HELP: Record<string, string> = {
+  "en-US": "Read it out: “After this we'll e-mail you to ask for a review, with one reminder. You can say no at any time, at no charge: use the link in that e-mail or write to us.”",
+  "de-DE": "Vorlesen: „Danach bitten wir Sie per E-Mail um eine Bewertung, mit einer Erinnerung. Sie können jederzeit ohne Kosten widersprechen: über den Link in dieser E-Mail oder per Nachricht an uns.“",
+  "fr-FR": "À lire : « Ensuite, nous vous demanderons un avis par e-mail, avec un rappel. Vous pouvez refuser à tout moment, sans frais : avec le lien de cet e-mail ou en nous écrivant. »",
+  "da-DK": "Læs op: ”Bagefter skriver vi og beder om en anmeldelse, med én påmindelse. Du kan til enhver tid sige nej, uden beregning: brug linket i den e-mail, eller skriv til os.”",
+  "cs-CZ": "Přečtěte nahlas: „Potom vás e-mailem požádáme o recenzi a jednou to připomeneme. Kdykoli to můžete bez poplatku odmítnout: odkazem v tom e-mailu nebo napsáním nám.“",
+  "ar-EG": "اقرأها بصوت عالٍ: «بعد ذلك سنراسلك لنطلب تقييمك، مع تذكير واحد. يمكنك الرفض في أي وقت دون رسوم: عبر الرابط في تلك الرسالة أو بالكتابة إلينا.»",
+  "zh-CN": "请念出：“之后我们会发邮件请您评价，并提醒一次。您可随时拒绝，不收费：使用该邮件中的链接，或写信给我们。”",
+  "zh-TW": "請唸出：「之後我們會寄郵件請您評價，並提醒一次。您可隨時拒絕，不收費：使用該郵件中的連結，或寫信給我們。」",
+};
+
 const SPECS: PageSpec[] = [
   {
     ref: "bookings-overview",
@@ -56,7 +71,16 @@ const SPECS: PageSpec[] = [
     table: "bookings",
     config: form(
       [title("code"), f("state", { control: "segmented" }), ref("service_id"), ref("team_id"), when("starts_at")],
-      [f("name"), f("email", { control: "email" }), f("phone"), ref("customer_id"), f("language"), f("channel")],
+      [
+        f("name"),
+        f("email", { control: "email" }),
+        f("phone"),
+        ref("customer_id"),
+        f("language"),
+        f("channel"),
+        // Only on a booking staff make: the sentence to read out under it (LEG-6).
+        { ...toggle("told_reviews"), help: TOLD_HELP, showWhen: { field: "channel", in: ["desk"] } },
+      ],
       [wide("note"), wide("staff_note")],
       [money("price"), f("pay_mode"), money("deposit"), money("paid"), money("pay_due"), money("refunded")],
     ),
@@ -199,6 +223,7 @@ const SPECS: PageSpec[] = [
       [f("code_prefix"), f("grid_min", { control: "stepper" }), f("notice_min", { control: "stepper" }), f("window_days", { control: "stepper" }), f("cancel_hours", { control: "stepper" })],
       [f("hold_min", { control: "stepper" }), f("link_hold_hours", { control: "stepper" }), f("offer_hours", { control: "stepper" }), toggle("online_booking"), toggle("online_payments")],
       [toggle("reviews_on"), f("review_reminder_days", { control: "stepper" }), f("google_review_link"), f("event_detail")],
+      [toggle("reviews_public"), f("reviews_publish", { control: "segmented" })],
       // The studio's legal pages are written in Studio › Legal texts (Adminium 0.3.86), per install, as numbered
       // versions; the four texts 0.2.2 kept here became version 1 there at the update.
     ),
