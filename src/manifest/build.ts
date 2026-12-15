@@ -38,9 +38,16 @@ export const VERSION = "0.2.10";
  * changed in Adminium for this app over its own (the config's `translations: { v, base }` and
  * `_words/<part>/<tag>.json`), offers the server's own languages on both sides (the config's `languages`), and serves
  * the legal kit's words written there in a language the kit does not ship (`_words/legal`, read through the kit's
- * `kitSetIn`).
+ * `kitSetIn`). 0.4.0-rc.5 sends reviews out as the studio's settings say (the review word's `publish`: check each
+ * first, publish at once and hold flagged ones, or publish at once; the site switch binds the public read and Publish),
+ * keeps the filter's reasons for the Reviews screen, lets an Admin delete a review for good, and reads a form field's
+ * help in each language and a field shown on a condition (the "told them" tick on the dashboard's booking form).
+ * 0.4.0-rc.7 asks to allow public access when the app's page is connected (an updated studio whose Forms & surveys
+ * was already there for another app, so the guests can read its published reviews). 0.4.0-rc.8 answers the Reviews
+ * screen's held reasons and Delete for the reviews table by its real name, and 0.4.0-rc.9 to a staff account that
+ * opens only the app's own screens (the front desk reads why a review waits).
  */
-export const MIN_ADMINIUM = "0.3.99";
+export const MIN_ADMINIUM = "0.4.0-rc.9";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

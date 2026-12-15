@@ -28,6 +28,7 @@
  */
 import { LEGAL_EDIT_GRANT, LEGAL_FLOOR } from './legal.ts';
 import { LEAVE_MIN, LEAVE_TEAM_MIN } from './leave-shape.ts';
+import { DESK_MIN } from './desk-shape.ts';
 import { OUTBOX_PRODUCERS_BEFORE } from './outbox.ts';
 import { placeholdersIn } from './placeholders.ts';
 
@@ -57,6 +58,13 @@ export const SMS_WORDS_FLOOR = '0.3.76';
  * (`publicAccess[].consent.confirm`). If the release number moves, this line moves.
  */
 export const CONSENT_CONFIRM_FLOOR = '0.3.83';
+
+/**
+ * The first Adminium that reads the words of moderated reviews: how a review goes out (`review.publish`), whether
+ * a row's person was signed in when it was made (`stamp.set.proved`), and a form field's help in each language
+ * and its condition. The release round sets the real version here, in this one edit.
+ */
+export const REVIEW_MODERATION_FLOOR = '0.4.0-rc.5';
 
 /** The top-level blocks an add-on shares with an app since the install floor. */
 export const ADD_ON_INSTALL_BLOCKS = [
@@ -145,6 +153,8 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'belongs.identity',
   'table.leave',
   'table.leave.absenceByTeam',
+  'table.desk',
+  'roles.desk',
   'staffAccounts',
   'personImport',
   'roles.invitedByApp',
@@ -392,6 +402,10 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'table.review',
   // Whether a reviewed row's person proved who they are: a row's own link reviews only a proved one.
   'table.review.proved',
+  // How a review goes out (checked first, at once with the filter, at once), the site's switch, and a person's own yes.
+  'table.review.publish',
+  // Whether a row's person was the one signed in when it was made: what `proved` reads.
+  'stamp.proved',
   // A booking's clean-up time, the times a person is away, how "anyone" is given a person, whose hours cap whose, and who the window holds.
   'table.booking.buffer',
   'table.booking.busy',
@@ -419,8 +433,13 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   // the app check reads the sample files and holds the floor to them.
   'sampleData.addOns.assets',
   'sampleData.productAssets',
+  // A sample that ships a PDF into a column of one download (a help article's manual).
+  'sampleData.pdfAssets',
   // A form's reference picker narrowed by another field of the same form (an order line among the chosen order's).
   'form.referenceScope',
+  // A form field's help in each language, and a field shown only while another holds a value.
+  'form.helpByLocale',
+  'form.showWhen',
   // A stamp that never moves its date earlier than the one the column holds.
   'stamp.notEarlier',
   // Other states a new row may be made in (an order made already waiting for its payment).
@@ -809,8 +828,11 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   // gives a sample's file to a picture column only.
   'sampleData.addOns.assets': '0.3.51',
   'sampleData.productAssets': '0.3.51',
+  'sampleData.pdfAssets': '0.4.0',
   // A release before drops the key at install, and the picker offers every row.
   'form.referenceScope': '0.3.53',
+  'form.helpByLocale': REVIEW_MODERATION_FLOOR,
+  'form.showWhen': REVIEW_MODERATION_FLOOR,
   // A release before refuses the key.
   'stamp.notEarlier': '0.3.53',
   // A release before refuses the key (and a new row made outside `initial`), or the value list.
@@ -853,6 +875,8 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'automations.words': '0.3.68',
   'table.review': '0.3.68',
   'table.review.proved': '0.3.70',
+  'table.review.publish': REVIEW_MODERATION_FLOOR,
+  'stamp.proved': REVIEW_MODERATION_FLOOR,
   'table.booking.buffer': '0.3.71',
   'recordTab.presence': '0.3.71',
   'table.booking.busy': '0.3.71',
@@ -873,6 +897,10 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'table.leave': LEAVE_MIN,
   // The setting that switches HR's absence-by-team report on, and the Overview's figure by team with it.
   'table.leave.absenceByTeam': LEAVE_TEAM_MIN,
+  // A table of tickets: the desk's tables, the kept ones only the desk door writes.
+  'table.desk': DESK_MIN,
+  // What only some of a desk's staff may do: assign, merge, release held mail, shared replies, reports, settings.
+  'roles.desk': DESK_MIN,
   // The app's own staff: who the door may invite, roles that follow the data, a link that may not loop.
   staffAccounts: LEAVE_MIN,
   // One file builds each person's rows: the people door's import.
@@ -1052,6 +1080,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
         if (typeof grant === 'string' && grant.startsWith('accounts:@:')) out.push({ word: 'roles.accounts', path: `roles.${String(r)}.permissions.${String(g)}` });
         if (grant === 'people:@:manage') out.push({ word: 'roles.peopleManage', path: `roles.${String(r)}.permissions.${String(g)}` });
         if (grant === 'leave:@:report') out.push({ word: 'roles.leaveReport', path: `roles.${String(r)}.permissions.${String(g)}` });
+        if (typeof grant === 'string' && /^desk:@:(assign|merge|release|macros|reports|settings)$/.test(grant)) out.push({ word: 'roles.desk', path: `roles.${String(r)}.permissions.${String(g)}` });
         if (grant === LEGAL_EDIT_GRANT) out.push({ word: 'roles.legalEdit', path: `roles.${String(r)}.permissions.${String(g)}` });
         if (typeof grant === 'string' && /^texts:@:(read|reply)$/.test(grant)) out.push({ word: 'roles.texts', path: `roles.${String(r)}.permissions.${String(g)}` });
       });
@@ -1141,6 +1170,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
     if (table['check'] !== undefined) out.push({ word: 'table.check', path: `${at}.check` });
     if (table['review'] !== undefined) out.push({ word: 'table.review', path: `${at}.review` });
     if (isDoc(table['review']) && table['review']['proved'] !== undefined) out.push({ word: 'table.review.proved', path: `${at}.review.proved` });
+    if (isDoc(table['review']) && table['review']['publish'] !== undefined) out.push({ word: 'table.review.publish', path: `${at}.review.publish` });
     if (isDoc(table['booking'])) {
       const booking = table['booking'];
       for (const [name, word] of [['buffer', 'table.booking.buffer'], ['busy', 'table.booking.busy'], ['anyone', 'table.booking.anyone'], ['windowFor', 'table.booking.windowFor'], ['sync', 'table.booking.sync'], ['placedFrom', 'table.booking.placedFrom']] as const) {
@@ -1179,6 +1209,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
     if (table['occupies'] !== undefined) out.push({ word: 'table.occupies', path: `${at}.occupies` });
     if (table['leave'] !== undefined) out.push({ word: 'table.leave', path: `${at}.leave` });
     if (isDoc(table['leave']) && table['leave']['absenceByTeam'] !== undefined) out.push({ word: 'table.leave.absenceByTeam', path: `${at}.leave.absenceByTeam` });
+    if (table['desk'] !== undefined) out.push({ word: 'table.desk', path: `${at}.desk` });
     if (table['removal'] !== undefined) out.push({ word: 'table.removal', path: `${at}.removal` });
     if (table['keep'] !== undefined) out.push({ word: 'table.keep', path: `${at}.keep` });
     if (table['expire'] !== undefined) out.push({ word: 'table.expire', path: `${at}.expire` });
@@ -1253,6 +1284,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
       if (isDoc(rules['stamp']) && isDoc(rules['stamp']['set']) && rules['stamp']['set']['addWorkingDays'] !== undefined) {
         out.push({ word: 'stamp.addWorkingDays', path: `${here}.stamp.set.addWorkingDays` });
       }
+      if (isDoc(rules['stamp']) && isDoc(rules['stamp']['set']) && rules['stamp']['set']['proved'] !== undefined) out.push({ word: 'stamp.proved', path: `${here}.stamp.set.proved` });
       if (rules['formula'] !== undefined && roundsUpOrDown(rules['formula'])) out.push({ word: 'formula.ceilFloor', path: `${here}.formula` });
       if (rules['stamp'] !== undefined && rules['requiredWhen'] !== undefined) out.push({ word: 'requiredWhen.stamp', path: `${here}.requiredWhen` });
     });
@@ -1361,6 +1393,8 @@ export function installFloorWords(document: unknown): ManifestWord[] {
         if (isDoc(field) && isDoc(field['reference']) && field['reference']['scope'] !== undefined) {
           out.push({ word: 'form.referenceScope', path: `${here}.form.sections.${String(si)}.fields.${String(fi)}.reference.scope` });
         }
+        if (isDoc(field) && isDoc(field['help'])) out.push({ word: 'form.helpByLocale', path: `${here}.form.sections.${String(si)}.fields.${String(fi)}.help` });
+        if (isDoc(field) && field['showWhen'] !== undefined) out.push({ word: 'form.showWhen', path: `${here}.form.sections.${String(si)}.fields.${String(fi)}.showWhen` });
       });
     });
     const board = isDoc(config['board']) ? config['board'] : {};

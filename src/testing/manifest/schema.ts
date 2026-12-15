@@ -37,6 +37,8 @@ import { bookingIssues, bookingSchema } from './booking.ts';
 import { connectedAccountsIssues, connectedAccountsSchema, type ConnectedAccountsRule } from './connected-accounts.ts';
 import { LEAVE_DECIDED } from './leave-shape.ts';
 import { leaveIssues, leaveSchema, type LeaveContext } from './leave-word.ts';
+import { DESK_DECIDED } from './desk-shape.ts';
+import { DESK_GRANT, deskIssues, deskSchema, type DeskContext } from './desk-word.ts';
 import { occupiesIssues, occupiesSchema } from './occupies.ts';
 import { columnHistorySchema, removalIssues, removalSchema } from './removal.ts';
 import { capacityIssues, capacitySchema, isLegacyCapacity, kindOf, rulesOf, viaIndexIssues, type Capacity } from './capacity.ts';
@@ -470,6 +472,11 @@ const addWorkingDaysSchema = z
  *    client's first answer, kept when they edit it later);
  *  - `claim`: a column of the signed-in person's own row (their email, their
  *    name) on a public write; on a staff write, `staff` says what instead;
+ *  - `proved`: yes when the link it names (an order's `customer_id`) is the
+ *    person this write proved — on a public write, the verified session
+ *    whose grant is the entry's own claim; on a staff write, a signed-in
+ *    user naming them — and no otherwise (a guest's typed address, a rule,
+ *    an import); a bool column, which a review's `proved` then reads;
  *  - `addDays`: a date so many days after another (`due_on` = `issued_on` +
  *    the terms' days, `map` giving each term its days);
  *  - `addWorkingDays`: a date so many WORKING days after a moment on the
@@ -495,6 +502,7 @@ export const stampSetSchema = z.union([
   z.object({ byOrigin: z.object({ public: z.string().min(1), staff: z.string().min(1).optional() }).strict() }).strict(),
   z.object({ claim: refSchema, staff: z.enum(['user-name', 'user-id']).optional() }).strict(),
   z.object({ copy: refSchema }).strict(),
+  z.object({ proved: refSchema }).strict(),
   z
     .object({
       addDays: z
@@ -1321,6 +1329,8 @@ export const requiredTableSchema = z
     occupies: occupiesSchema.optional(),
     /** The table of leave requests: counted days, dated lots and the kept tables only Adminium writes (see `leave-word.ts`). */
     leave: leaveSchema.optional(),
+    /** The table of tickets: the desk's settings and lists, and the kept tables only the desk door writes (see `desk-word.ts`). */
+    desk: deskSchema.optional(),
     /** Each row may connect its own outside account through the named add-ons (see `connected-accounts.ts`). */
     connectedAccounts: connectedAccountsSchema.optional(),
     /** States, the moves between them, locks and no-delete (see `states.ts`). */
@@ -1428,6 +1438,10 @@ export const requiredTableSchema = z
   .refine((t) => t.leave === undefined || (t.capacity === undefined && t.booking === undefined && t.occupies === undefined), {
     message: 'a leave table places its own rows: it has no capacity, booking or occupies rule',
     path: ['leave'],
+  })
+  .refine((t) => t.desk === undefined || (t.capacity === undefined && t.booking === undefined && t.occupies === undefined && t.leave === undefined), {
+    message: 'a ticket table places its own rows: it has no capacity, booking, occupies or leave rule',
+    path: ['desk'],
   })
   .refine((t) => (t.builtOn === undefined) === (t.part === undefined), {
     message: 'a table built on a shape names the part it is, and only such a table does',
@@ -2987,6 +3001,11 @@ export function appReferenceIssues(
           if (source === undefined) out.push({ path: here('stamp', 'set', 'copy'), message: `"${table.ref}" has no column "${set.copy}"` });
           else if (source.ref === column.ref) out.push({ path: here('stamp', 'set', 'copy'), message: 'a stamp copies another column' });
           else if (source.type !== column.type) out.push({ path: here('stamp', 'set', 'copy'), message: `"${table.ref}.${set.copy}" is a ${source.type}, and "${column.ref}" a ${column.type}` });
+        } else if (typeof set === 'object' && 'proved' in set) {
+          if (column.type !== 'bool') out.push({ path: here('stamp', 'set'), message: 'whether the person was proved is a yes or no: a bool column' });
+          const link = index.column(table.ref, set.proved);
+          if (link === undefined) out.push({ path: here('stamp', 'set', 'proved'), message: `"${table.ref}" has no column "${set.proved}"` });
+          else if (link.type !== 'fk') out.push({ path: here('stamp', 'set', 'proved'), message: `"${table.ref}.${set.proved}" names the person: a link` });
         } else if (typeof set === 'object' && 'claim' in set) {
           if (column.type !== 'text') out.push({ path: here('stamp', 'set'), message: 'a stamp from the signed-in person needs a text column' });
           if (![...identityTables].some((identity) => has(identity, set.claim))) {
@@ -3375,6 +3394,15 @@ export function appReferenceIssues(
       // What a request's state and count are is the engine's to say.
       for (const column of LEAVE_DECIDED) decide(table.ref, column);
     }
+    if (table.desk !== undefined) {
+      const deskContext = { tables: m.requiredSchema.tables, roles: m.roles ?? [], publicAccess: m.publicAccess ?? [], automations: m.automations ?? [], formulaColumns } as unknown as DeskContext;
+      out.push(...deskIssues(table as unknown as Parameters<typeof deskIssues>[0], table.desk, deskContext, at));
+      // A ticket's state, clocks and links are the desk's to say.
+      for (const column of DESK_DECIDED) decide(table.ref, column);
+      // One desk to an app: two would each keep the other's tables.
+      const first = m.requiredSchema.tables.findIndex((other) => other.desk !== undefined);
+      if (first !== t) out.push({ path: at('desk'), message: `an app has one desk, and "${m.requiredSchema.tables[first]!.ref}" already is it` });
+    }
     if (table.connectedAccounts !== undefined) {
       out.push(...connectedAccountsIssues(table, table.connectedAccounts, index, new Set([...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => need.key)), at));
     }
@@ -3633,7 +3661,7 @@ function oneRowOf(m: OneRowManifest): (ref: string) => boolean {
     if (ref === settingsTable || ref === m.addOn?.settingsTable) return true;
     const table = tables.find((t) => t.ref === ref);
     if (table === undefined) return true; // a table the manifest lacks is refused where the rule is checked
-    if (table.states !== undefined || table.capacity !== undefined || table.booking !== undefined || table.occupies !== undefined || table.leave !== undefined) return false;
+    if (table.states !== undefined || table.capacity !== undefined || table.booking !== undefined || table.occupies !== undefined || table.leave !== undefined || table.desk !== undefined) return false;
     if (table.columns.some((column) => column.type === 'fk')) return false;
     return !tables.some((other) => other.columns.some((column) => column.type === 'fk' && column.references === ref));
   };
@@ -4121,6 +4149,7 @@ export interface RequiredTableShape {
   booking?: z.infer<typeof bookingSchema> | undefined;
   occupies?: z.infer<typeof occupiesSchema> | undefined;
   leave?: z.infer<typeof leaveSchema> | undefined;
+  desk?: z.infer<typeof deskSchema> | undefined;
   connectedAccounts?: ConnectedAccountsRule | undefined;
   states?: States | undefined;
   builtOn?: string | undefined;
@@ -4515,6 +4544,7 @@ export function installsLikeAnApp(m: Manifest): boolean {
       table.booking !== undefined ||
       table.occupies !== undefined ||
       table.leave !== undefined ||
+      table.desk !== undefined ||
       table.unique !== undefined ||
       table.indexes !== undefined ||
       table.postings !== undefined ||
@@ -5163,6 +5193,7 @@ function addOnInstallIssues(m: AddOnManifest): { path: (string | number)[]; mess
     if (role.followsFrom !== undefined) out.push({ path: ['roles', r, 'followsFrom'], message: 'a role that follows the data is an app\'s, never an add-on\'s' });
     if ((role.permissions ?? []).includes(PEOPLE_MANAGE_GRANT)) out.push({ path: ['roles', r, 'permissions'], message: `"${PEOPLE_MANAGE_GRANT}" is given by an app's role, never an add-on's` });
     if ((role.permissions ?? []).includes('leave:@:report')) out.push({ path: ['roles', r, 'permissions'], message: '"leave:@:report" is given by an app\'s role, never an add-on\'s' });
+    for (const grant of (role.permissions ?? []).filter((one) => DESK_GRANT.test(one))) out.push({ path: ['roles', r, 'permissions'], message: `"${grant}" is given by an app's role, never an add-on's` });
     if ((role.permissions ?? []).includes(LEGAL_EDIT_GRANT)) out.push({ path: ['roles', r, 'permissions'], message: `"${LEGAL_EDIT_GRANT}" is given by an app's role, never an add-on's` });
     (role.permissions ?? []).forEach((grant, g) => {
       const at = ['roles', r, 'permissions', g];

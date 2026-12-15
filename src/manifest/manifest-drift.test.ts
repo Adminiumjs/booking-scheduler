@@ -45,8 +45,8 @@ describe("manifest.json", () => {
   });
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
-  it("is Lumen 0.2.10, on the engine that keeps the studio's legal texts, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.10", "0.3.99", ">=0.2.0"]);
+  it("is Lumen 0.2.10, on the engine that sends reviews out as the studio says, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.10", "0.4.0-rc.9", ">=0.2.0"]);
   });
 });
 
@@ -126,7 +126,17 @@ describe("the public doors, as ruled", () => {
     const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
     expect(validateManifest(shipped).ok).toBe(true);
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.3.96" } });
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringContaining("counted")]);
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toContainEqual(expect.stringContaining("counted"));
+  });
+
+  it("sends reviews out by the settings from Adminium 0.4.0-rc.5: the validator refuses the words at an older rc", () => {
+    const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
+    const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([
+      expect.stringContaining("review.publish"),
+      expect.stringMatching(/fields\.\d+\.help/),
+      expect.stringMatching(/fields\.\d+\.showWhen/),
+    ]);
   });
 
   it("answers a create with nothing personal", () => {

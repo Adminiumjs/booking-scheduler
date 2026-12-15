@@ -48,8 +48,8 @@ on:
 
 env:
   # The Adminium release this version asks for (its floor), and the add-ons release it was built against.
-  ADMINIUM_REF: v0.3.99
-  ADD_ONS_REF: v1.0.40
+  ADMINIUM_REF: v0.4.0-rc.9
+  ADD_ONS_REF: v1.0.45
 
 jobs:
   contract:
