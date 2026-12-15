@@ -91,7 +91,10 @@ replies on Adminium's Texts page.
 **Who is asked for a review:** a guest who booked on the booking pages, after
 they arrived. A booking made at the desk or on the dashboard is asked only when
 the person who made it ticked "Told about the review e-mail", once they had read
-the guest the sentence printed beside the tick.
+the guest the sentence printed beside the tick. A walk-in booked on the
+dashboard's booking form with an address nobody has yet is made a customer from
+the booking, so the request reaches them; for an address already on file, pick
+the customer on the form.
 
 **Eight languages:** English, German, French, Danish, Czech, Egyptian Arabic
 (right to left), and Simplified and Traditional Chinese.
@@ -137,6 +140,19 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.12
+
+0.2.12 needs Adminium 0.4.0-rc.10: update Adminium first. It updates a studio on 0.2.11 in place and changes no
+table; bookings, sales, reviews, your Landing pages and your skin stay as they were.
+
+- **A walk-in booked at the desk now gets a customer record** when their address is new: a booking made on the
+  dashboard's booking form with no customer picked makes the customer from the booking's name, address, phone and
+  language and links the booking, so they get a review request after the visit (when "Told about the review e-mail"
+  was ticked). For an address already on file nothing is linked: pick the customer on the form. Bookings made before
+  the update are not changed.
+- **An offer from the waiting list carries the "Told about the review e-mail" tick**, as a new booking does; the
+  offered visit is asked for a review only when it was ticked.
 
 ## Updating to 0.2.11
 

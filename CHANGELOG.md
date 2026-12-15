@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.12 (December 2026)
+
+Bookings 0.2.12 needs **Adminium 0.4.0-rc.10 or later** (0.2.11 needed 0.4.0-rc.9): update Adminium first. It
+updates a studio on 0.2.11 in place and changes no table.
+
+- **A walk-in booked at the desk gets a customer record.** A booking made on the dashboard's booking form with no
+  customer picked and an address nobody has yet now makes the customer, with the booking's name, phone and language,
+  and links the booking to them. So the visit is asked for a review afterwards, when "Told about the review e-mail"
+  was ticked. An address already on file links nobody: pick the customer on the form. Bookings made before the update stay as they were.
+- **An offer from the waiting list carries the "Told about the review e-mail" tick**, with the sentence to read out
+  beside it, as a new booking does. The offered visit is asked for a review afterwards only when it was ticked.
+
 ## 0.2.11 (December 2026)
 
 Bookings 0.2.11 needs **Adminium 0.4.0-rc.9 or later** (0.2.10 needed 0.3.99): update Adminium first. It updates a
