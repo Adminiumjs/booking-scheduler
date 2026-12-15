@@ -132,11 +132,25 @@ describe("the public doors, as ruled", () => {
   it("sends reviews out by the settings from Adminium 0.4.0-rc.5: the validator refuses the words at an older rc", () => {
     const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([
+    // The walk-in's word (0.4.0-rc.10) is refused there too: the test below holds it.
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !p.includes("identity.staff"))).toEqual([
       expect.stringContaining("review.publish"),
       expect.stringMatching(/fields\.\d+\.help/),
       expect.stringMatching(/fields\.\d+\.showWhen/),
     ]);
+  });
+
+  it("makes a walk-in booked at the desk a customer from Adminium 0.4.0-rc.10: the validator refuses the word at rc.9", () => {
+    const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown>; publicAccess: Entry[] };
+    // Every booking door says staff, so a booking the dashboard's form makes finds its customer by the first; the
+    // waiting list's does not (staff never type a waiting guest in).
+    const says = shipped.publicAccess.filter((e) => (e["identity"] as Record<string, unknown> | undefined)?.["staff"] === true);
+    expect(says.length).toBeGreaterThan(0);
+    expect(new Set(says.map((e) => e.table))).toEqual(new Set(["bookings"]));
+    expect(shipped.publicAccess.filter((e) => e.table === "bookings" && e["identity"] !== undefined)).toEqual(says);
+    expect(says.map((e) => e["identity"])).toEqual(says.map(() => ({ table: "customers", email: "email", link: "customer_id", fill: { name: "name", phone: "phone", language: "language" }, staff: true })));
+    const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.9" } });
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual(says.map(() => expect.stringMatching(/publicAccess.*identity.*staff/)));
   });
 
   it("answers a create with nothing personal", () => {

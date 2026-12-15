@@ -211,10 +211,14 @@ const CODES = { via: "booking_id", writable: ["typed"], select: ["id"], max: 2 }
 /** A gift card paying what is due online (R2). Never a figure: the card and the booking say what it pays. */
 const CARD = { via: "booking_id", writable: ["card_code"], defaults: { method: "gift_card" }, select: ["id", "amount"], max: 1 };
 
-/** A guest met for the first time is made from this booking; one already known is found, and never changed. */
+/**
+ * A guest met for the first time is made from this booking; one already known is found, and never changed. `staff`:
+ * a walk-in booked on the dashboard's own form with a new address and no customer picked is made a customer the same
+ * way, and the booking linked (so their review request reaches them); an address on file links nobody: the desk picks.
+ */
 const WHO = {
   claimedBy: { table: "customers", column: "customer_id", optional: true },
-  identity: { table: "customers", email: "email", link: "customer_id", fill: { name: "name", phone: "phone", language: "language" } },
+  identity: { table: "customers", email: "email", link: "customer_id", fill: { name: "name", phone: "phone", language: "language" }, staff: true },
   shareLink: "link_token",
   humanCheck: true,
   level: "verified",

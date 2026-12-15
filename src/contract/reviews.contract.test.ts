@@ -13,12 +13,19 @@
  *      5. Delete: a front-desk person is refused, and does not hold `reviews.delete`; the Super Admin deletes it with
  *         a reason from the list, and it is gone; a reason off the list is refused;
  *      6. reviews off the site: the request mail does not say "good and bad alike", the guest pages read no reviews,
- *         a review sent then waits, private for good ("site-off"), and Publish is refused.
+ *         a review sent then waits, private for good ("site-off"), and Publish is refused;
+ *      7. a walk-in the front desk books on the dashboard's own form (Adminium 0.4.0-rc.10): a new address makes a
+ *         customer with the booking's name, phone and language, and links the booking, so a ticked visit is asked
+ *         after it and an unticked one is not; an address on file, in another case, links nobody and makes nobody.
  *
- *   B. a studio on the last release (0.2.10), updated in place to this build:
+ *   B. a studio on 0.2.10, updated in place to this build:
  *      1. the update asks nothing new and skips no rule;
  *      2. the settings row reads "check each one first", with the one-time note, reviews shown;
  *      3. a visit booked online before the update is asked; one staff booked before it is not.
+ *
+ *   C. a studio on the last release (0.2.11), updated in place to this build:
+ *      1. the update skips no rule;
+ *      2. a walk-in the front desk books after it is made a customer, and the booking linked; before it, nobody was.
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -50,12 +57,15 @@ const ALIKE = emailWords()["en-US"].reviewAlike;
 /** The server's public https address: a review request carries its link to say no only with one. */
 const PUBLIC = "https://studio.lumen-guests.dev";
 
-/** The last release, as it shipped: the update this build is to a studio on it. */
+/** The release before the review settings, as it shipped: the update this build is to a studio on it. */
 const LAST = "0.2.10";
 /** The commit `v0.2.10` names (a checkout without tags has it too). */
 const LAST_COMMIT = "0c12080";
+/** The last release, before a walk-in was made a customer, and the commit `v0.2.11` names. */
+const PREVIOUS = "0.2.11";
+const PREVIOUS_COMMIT = "24fa945";
 const NEXT = (JSON.parse(MANIFEST_TEXT) as { version: string }).version;
-const shipped = (file: string) => execFileSync("git", ["-C", REPO, "show", `${LAST_COMMIT}:${file}`], { encoding: "utf8", maxBuffer: 64_000_000 });
+const shipped = (file: string, commit = LAST_COMMIT) => execFileSync("git", ["-C", REPO, "show", `${commit}:${file}`], { encoding: "utf8", maxBuffer: 64_000_000 });
 
 /** One engine's studio, and the doors into it. */
 function studio(engine: string, get: () => Stand) {
@@ -148,10 +158,23 @@ function studio(engine: string, get: () => Stand) {
   return { address, tab, doorFor, member, signedIn, services, team, hours, guestValues, to, mailTo, settings };
 }
 
+/** This build's package, updated over the studio's release in place: it must skip no rule. */
+async function updateInPlace(stand: Stand, from: string): Promise<void> {
+  const next = appBundle({ manifest: MANIFEST_TEXT });
+  expect(next.version).toBe(NEXT);
+  ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
+  const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
+  expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
+  const updated = await stand.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true });
+  expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
+  expect([updated.body.from, updated.body.to]).toEqual([from, NEXT]);
+  expect(JSON.stringify(updated.body.app.rules?.skipped ?? [])).toBe("[]");
+}
+
 describe.skipIf(why !== null)(`reviews: who is asked, and how they go out${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
-      const ports = PORT_BASE + index * 2 * PORTS_PER_ENGINE;
+      const ports = PORT_BASE + index * 3 * PORTS_PER_ENGINE;
 
       describe("A. a new install, its sample added", () => {
         let stand: Stand;
@@ -161,6 +184,8 @@ describe.skipIf(why !== null)(`reviews: who is asked, and how they go out${why =
         const visit: Record<string, Row> = {};
         const token: Record<string, string> = {};
         let day = "";
+        /** The last day a test booked: the next one books after it. */
+        let later = "";
         let desk: AdminiumDesk;
         let data: DeskData;
 
@@ -277,6 +302,7 @@ describe.skipIf(why !== null)(`reviews: who is asked, and how they go out${why =
           const services = await s.services();
           const team = await s.team();
           const free = await s.hours(services["Gel Manicure"]!, team["Ivy"]!, plusDays(day, 2), 1);
+          later = free.date;
           await stand.server.setClock(at(free.date, "07:30"));
           const off = (await (await s.tab()).book("studio", s.guestValues(services["Gel Manicure"]!, team["Ivy"]!, free.times[0]!, "olly"), retryKey("rv-olly"))).row;
           await stand.server.setClock(at(free.date, "19:00"));
@@ -301,6 +327,58 @@ describe.skipIf(why !== null)(`reviews: who is asked, and how they go out${why =
             await stand.staff.signIn(ADMIN.email, ADMIN.password);
             await stand.patch("settings", (await s.settings())["id"], { reviews_public: true });
           }
+        });
+
+        it("makes a walk-in the front desk books on the dashboard's form a customer, and asks them once told", async () => {
+          const services = await s.services();
+          const team = await s.team();
+          const service = services["Gel Manicure"]!;
+          const ivy = team["Ivy"]!;
+          const free = await s.hours(service, ivy, plusDays(later, 2), 3);
+          await stand.server.setClock(at(free.date, "07:30"));
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
+          const customersBefore = await stand.rows("customers");
+          // The front desk, not the Admin: a role that may read and add customers, on the data route the form posts to.
+          const caller = new Caller(stand.server.base, { origin: stand.server.base });
+          await caller.signInToScreens(front.email, front.password, "bookings");
+          const book = async (values: Row) => {
+            const reply = await caller.post<{ data: Row }>(stand.data("bookings"), { values: { service_id: service["id"], team_id: ivy["id"], channel: "desk", ...values } });
+            expect(reply.status, JSON.stringify(reply.body).slice(0, 800)).toBe(201);
+            return reply.body.data;
+          };
+          const walkIn = await book({ starts_at: free.times[0]!, name: "Wes Walkin", email: s.address("Wes.Walkin"), phone: "+1 415 555 0181", language: "fr-FR", told_reviews: true });
+          const untold = await book({ starts_at: free.times[1]!, name: "Una Walkin", email: s.address("una.walkin"), language: "en-US" });
+          // Tia is on file (A.2): her address typed in capitals finds nobody, so the desk must pick her on the form.
+          const known = await book({ starts_at: free.times[2]!, name: "Tia Again", email: s.address("tia").toUpperCase(), language: "en-US", told_reviews: true });
+
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
+          const customersAfter = await stand.rows("customers");
+          const made = customersAfter.filter((c) => !customersBefore.some((b) => String(b["id"]) === String(c["id"]))).sort((a, b) => String(b["name"]).localeCompare(String(a["name"])));
+          expect(made.map((c) => [c["name"], String(c["email"]).toLowerCase(), c["phone"] ?? null, c["language"]])).toEqual([
+            ["Wes Walkin", s.address("wes.walkin"), "+1 415 555 0181", "fr-FR"],
+            ["Una Walkin", s.address("una.walkin"), null, "en-US"],
+          ]);
+          const rows = await Promise.all([walkIn, untold, known].map((b) => stand.row("bookings", b["id"])));
+          expect(rows.map((b) => ((b["customer_id"] ?? null) === null ? null : String(b["customer_id"])))).toEqual([String(made[0]!["id"]), String(made[1]!["id"]), null]);
+          expect(rows.map((b) => [b["made_from"], yes(b["told_reviews"])])).toEqual([["desk", true], ["desk", false], ["desk", true]]);
+
+          await stand.server.setClock(at(free.date, "19:00"));
+          desk = await s.signedIn(front);
+          data = await desk.load();
+          for (const b of rows) await desk.moveBooking(data.bookings.find((x) => String(x.id) === String(b["id"]))!, "arrived");
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
+          const asked = await Promise.all(rows.map(async (b) => Number((await stand.row("bookings", b["id"]))["review_ask"])));
+          expect(asked.slice(0, 2)).toEqual([1, 0]);
+
+          await stand.server.setClock(at(plusDays(free.date, 1), "10:05"));
+          const requests = async () => (await stand.rows("messages")).filter((m) => m["kind"] === "review_request" && rows.some((b) => String(b["id"]) === String(m["booking_id"])));
+          await until(async () => (await requests()).find((m) => String(m["booking_id"]) === String(walkIn["id"]) && m["status"] === "sent"), "the walk-in's review request sent", 120_000);
+          const mail = await until(async () => (await s.to(s.address("wes.walkin"))).find((m) => linkIn(m.text, "/review") !== undefined), "the walk-in's review mail", 120_000);
+          expect(linkIn(mail.text, "/review")).toBeTruthy();
+          await new Promise((resolve) => setTimeout(resolve, 3_000));
+          // The unticked walk-in, and the visit for an address on file that the desk did not pick, are asked nothing.
+          expect((await requests()).filter((m) => String(m["booking_id"]) !== String(walkIn["id"]) && m["status"] === "sent")).toEqual([]);
+          expect((await s.to(s.address("una.walkin"))).filter((m) => linkIn(m.text, "/review") !== undefined)).toEqual([]);
         });
       });
 
@@ -330,15 +408,7 @@ describe.skipIf(why !== null)(`reviews: who is asked, and how they go out${why =
         });
 
         it("updates in place, skipping no rule", async () => {
-          const next = appBundle({ manifest: MANIFEST_TEXT });
-          expect(next.version).toBe(NEXT);
-          ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
-          const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
-          expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
-          const updated = await stand.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>(`/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleGrants: true, roleTables: true });
-          expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
-          expect([updated.body.from, updated.body.to]).toEqual([LAST, NEXT]);
-          expect(JSON.stringify(updated.body.app.rules?.skipped ?? [])).toBe("[]");
+          await updateInPlace(stand, LAST);
         });
 
         it("reads 'check each one first', with the one-time note, reviews shown", async () => {
@@ -355,6 +425,60 @@ describe.skipIf(why !== null)(`reviews: who is asked, and how they go out${why =
           await s.mailTo(s.address("olga"), /How was your/);
           await new Promise((resolve) => setTimeout(resolve, 3_000));
           expect((await s.to(s.address("sol"))).filter((m) => /How was your/.test(m.subject))).toEqual([]);
+        });
+      });
+
+      describe(`C. a studio on ${PREVIOUS}, updated in place to this build`, () => {
+        let stand: Stand;
+        const s = studio(`${engine}w`, () => stand);
+        let front: { email: string; password: string };
+        let free: { date: string; times: string[] };
+        let before: Row;
+
+        /** A booking the front desk makes on the data route the dashboard's form posts to. */
+        const walkIn = async (values: Row) => {
+          const services = await s.services();
+          const team = await s.team();
+          const caller = new Caller(stand.server.base, { origin: stand.server.base });
+          await caller.signInToScreens(front.email, front.password, "bookings");
+          const reply = await caller.post<{ data: Row }>(stand.data("bookings"), { values: { service_id: services["Gel Manicure"]!["id"], team_id: team["Ivy"]!["id"], channel: "desk", language: "en-US", ...values } });
+          expect(reply.status, JSON.stringify(reply.body).slice(0, 800)).toBe(201);
+          await stand.staff.signIn(ADMIN.email, ADMIN.password);
+          return stand.row("bookings", reply.body.data["id"]);
+        };
+
+        beforeAll(async () => {
+          const manifest = shipped("manifest.json", PREVIOUS_COMMIT);
+          expect((JSON.parse(manifest) as Row)["version"]).toBe(PREVIOUS);
+          stand = await standUp(engine as Engine, ports + 2 * PORTS_PER_ENGINE, "reviews_walkin", { manifest });
+          ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: PUBLIC }));
+          front = await s.member(/front/i, "kai");
+          const services = await s.services();
+          const team = await s.team();
+          free = await s.hours(services["Gel Manicure"]!, team["Ivy"]!, "2026-09-16", 2);
+          before = await walkIn({ starts_at: free.times[0]!, name: "Ari Before", email: s.address("ari"), told_reviews: true });
+        }, 900_000);
+
+        afterAll(async () => {
+          await stand?.server.stop();
+        });
+
+        it("links nobody before the update", async () => {
+          expect(before["customer_id"] ?? null).toBeNull();
+          expect((await stand.rows("customers")).some((c) => String(c["email"]).toLowerCase() === s.address("ari"))).toBe(false);
+        });
+
+        it("updates in place, skipping no rule", async () => {
+          await updateInPlace(stand, PREVIOUS);
+        });
+
+        it("makes a walk-in the front desk books after it a customer, and links the booking", async () => {
+          const after = await walkIn({ starts_at: free.times[1]!, name: "Bo After", email: s.address("bo"), phone: "+1 415 555 0182", told_reviews: true });
+          const made = (await stand.rows("customers")).find((c) => String(c["email"]).toLowerCase() === s.address("bo"));
+          expect([made?.["name"], made?.["phone"], made?.["language"]]).toEqual(["Bo After", "+1 415 555 0182", "en-US"]);
+          expect(String(after["customer_id"])).toBe(String(made!["id"]));
+          // The booking made before the update stays as it was.
+          expect((await stand.row("bookings", before["id"]))["customer_id"] ?? null).toBeNull();
         });
       });
     });
