@@ -280,8 +280,8 @@ export interface DeskDoor {
   saveTeam(person: Row, values: Record<string, unknown>): Promise<Row>;
   addTimeOff(values: { team_id: Id; starts_at: string; ends_at: string; why: string | null }): Promise<Row>;
   removeTimeOff(row: Row): Promise<void>;
-  /** An offer to a waiting guest: a booking that holds nothing until it is taken. */
-  offerTime(input: { entry: Row; person: Id; startsAt: string; key: string }): Promise<Row>;
+  /** An offer to a waiting guest: a booking that holds nothing until it is taken. `told`: as a new booking's (LEG-6). */
+  offerTime(input: { entry: Row; person: Id; startsAt: string; key: string; told?: boolean }): Promise<Row>;
   closeWaiting(entry: Row): Promise<Row>;
   saveReview(review: Row, values: Record<string, unknown>): Promise<Row>;
   /** A review deleted for good, with one of the hide reasons: out of the totals, and its visit never reviewed again. */

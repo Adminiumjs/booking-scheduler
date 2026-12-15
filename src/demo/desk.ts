@@ -267,11 +267,11 @@ export class DemoDesk implements DeskDoor {
     });
   }
 
-  offerTime(input: { entry: Row; person: Id; startsAt: string; key: string }): Promise<Row> {
+  offerTime(input: { entry: Row; person: Id; startsAt: string; key: string; told?: boolean }): Promise<Row> {
     return run(() => {
       const entry = this.world.get("waitlist", input.entry.id);
       if (entry === undefined) throw new DemoRefusal(404, "NOT_FOUND", "No such entry.");
-      return copy(this.world.offer(entry, input.person, input.startsAt));
+      return copy(this.world.offer(entry, input.person, input.startsAt, input.told === true));
     });
   }
 

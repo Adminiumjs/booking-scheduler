@@ -705,7 +705,7 @@ export class LumenWorld {
   // ── the waiting list ──────────────────────────────────────────────────────
 
   /** An offer to a waiting guest: a booking that holds nothing until it is taken, open for the settings' hours. */
-  offer(entry: Row, person: Id, startsAt: string): Row {
+  offer(entry: Row, person: Id, startsAt: string, told = false): Row {
     const service = this.get("services", entry["service_id"]);
     if (service === undefined) throw new DemoRefusal(404, "NOT_FOUND", "No such service.");
     const { day, minute } = this.local(startsAt);
@@ -733,7 +733,7 @@ export class LumenWorld {
       texts_ok: false,
       channel: "desk",
       made_from: "desk",
-      told_reviews: false,
+      told_reviews: told,
       made_at: this.nowIso(),
       time_set_at: this.nowIso(),
       waitlist_id: entry.id,

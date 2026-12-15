@@ -565,7 +565,7 @@ export class AdminiumDesk implements DeskDoor {
   removeTimeOff(row: Row): Promise<void> {
     return this.run(() => this.remove("time_off", row.id));
   }
-  offerTime(input: { entry: Row; person: Id; startsAt: string; key: string }): Promise<Row> {
+  offerTime(input: { entry: Row; person: Id; startsAt: string; key: string; told?: boolean }): Promise<Row> {
     const { entry } = input;
     return this.run(() =>
       this.create("bookings", {
@@ -579,6 +579,7 @@ export class AdminiumDesk implements DeskDoor {
         language: entry["language"] ?? null,
         starts_at: input.startsAt,
         channel: "desk",
+        ...(input.told === true ? { told_reviews: true } : {}),
       }, input.key),
     );
   }

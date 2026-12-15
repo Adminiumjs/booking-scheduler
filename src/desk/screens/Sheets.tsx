@@ -681,10 +681,16 @@ function OfferSheet({ overlay }: { overlay: Extract<Overlay, { kind: "offer" }> 
   const data = useData();
   const t = useDeskT();
   const { busy, run } = useRun();
-  const [retryKey] = useState(key);
+  // One retry key for each answer to the tick: a try sent again with the other answer is another offer.
+  const [retryKeys] = useState(() => ({ told: key(), not: key() }));
+  const [told, setTold] = useState(false);
   const entry = byId(data.waitlist, overlay.entryId);
   const mail = useMailWords(text(entry?.["language"]) ?? null);
   if (entry === undefined) return null;
+  // As on a new booking: an offer staff make is asked for a review only once they told the guest (LEG-6), naming the studio's address.
+  const asksReviews = data.settings?.["reviews_on"] !== false && door.facts().addOns.includes("forms");
+  const studioEmail = (text(data.settings?.["email"]) ?? "").trim() || null;
+  const tells = told && asksReviews && studioEmail !== null;
   const { zone } = door.facts();
   const at = instantOf(overlay.day, overlay.clock, zone);
   const name = text(entry["name"]) ?? t("common.noName");
@@ -711,7 +717,7 @@ function OfferSheet({ overlay }: { overlay: Extract<Overlay, { kind: "offer" }> 
                 return;
               }
               void run(async (d) => {
-                await d.offerTime({ entry, person: overlay.person, startsAt: new Date(at).toISOString(), key: retryKey });
+                await d.offerTime({ entry, person: overlay.person, startsAt: new Date(at).toISOString(), key: tells ? retryKeys.told : retryKeys.not, told: tells });
                 closeSheet();
                 return t("toast.offered", { name });
               });
@@ -736,6 +742,16 @@ function OfferSheet({ overlay }: { overlay: Extract<Overlay, { kind: "offer" }> 
         <p>{sent.first}</p>
         <small>{sent.leave}</small>
       </div>
+      {asksReviews && studioEmail === null && <span className="lm-hint">{t("book.toldNoEmail")}</span>}
+      {asksReviews && studioEmail !== null && (
+        <label className="lm-check">
+          <input type="checkbox" checked={told} onChange={(e) => setTold(e.target.checked)} />
+          <span>
+            <strong>{t("book.told")}</strong>
+            <small>{t("book.toldSay", { email: studioEmail })}</small>
+          </span>
+        </label>
+      )}
     </Frame>
   );
 }
