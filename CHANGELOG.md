@@ -2,7 +2,7 @@
 
 ## 0.2.12 (December 2026)
 
-Bookings 0.2.12 needs **Adminium 0.4.0-rc.10 or later** (0.2.11 needed 0.4.0-rc.9): update Adminium first. It
+Bookings 0.2.12 needs **Adminium 0.4.0-rc.11 or later** (0.2.11 needed 0.4.0-rc.9): update Adminium first. It
 updates a studio on 0.2.11 in place and changes no table.
 
 - **A walk-in booked at the desk gets a customer record.** A booking made on the dashboard's booking form with no

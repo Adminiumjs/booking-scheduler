@@ -47,9 +47,10 @@ export const VERSION = "0.2.12";
  * screen's held reasons and Delete for the reviews table by its real name, and 0.4.0-rc.9 to a staff account that
  * opens only the app's own screens (the front desk reads why a review waits). 0.4.0-rc.10 makes a walk-in booked on
  * the dashboard's own form a customer from the new address typed and links the booking (the entry's `identity.staff`),
- * so their review request reaches them.
+ * so their review request reaches them, and 0.4.0-rc.11 answers that save with the booking itself for a desk whose
+ * reach some rows limit.
  */
-export const MIN_ADMINIUM = "0.4.0-rc.10";
+export const MIN_ADMINIUM = "0.4.0-rc.11";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

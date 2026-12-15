@@ -143,7 +143,7 @@ updated to this version.
 
 ## Updating to 0.2.12
 
-0.2.12 needs Adminium 0.4.0-rc.10: update Adminium first. It updates a studio on 0.2.11 in place and changes no
+0.2.12 needs Adminium 0.4.0-rc.11: update Adminium first. It updates a studio on 0.2.11 in place and changes no
 table; bookings, sales, reviews, your Landing pages and your skin stay as they were.
 
 - **A walk-in booked at the desk now gets a customer record** when their address is new: a booking made on the
