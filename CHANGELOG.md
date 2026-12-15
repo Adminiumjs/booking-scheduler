@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.11 (December 2026)
+
+Bookings 0.2.11 needs **Adminium 0.4.0-rc.9 or later** (0.2.10 needed 0.3.99): update Adminium first. It updates a
+studio on 0.2.10 in place and adds columns only.
+
+- **Choose how new reviews go out**, on the Reviews screen: "Check each one first", "Publish at once, hold flagged
+  ones" or "Publish at once, no filter". A new install starts on the second; an updated studio keeps checking each
+  one and is offered the change once. A change applies to reviews sent after it.
+- **A held review says why**: a phone number, a web address, the same words as another review, shouting or abuse.
+  In "Check each one first" the reasons are shown as advice, since every review waits anyway.
+- **"Show reviews on our site"** switches the guest pages' reviews off and on. While it is off nothing can be
+  published, and a review sent then stays private for good. The review e-mails say "We publish good and bad reviews
+  alike" only while it is on.
+- **Delete a review for good**, with a reason from a fixed list and "This can't be undone". Only the Super Admin and
+  the Admin can.
+- **The review page tells the guest what happens to it**: checked first, on the site at once, or read only by the
+  team, and how to have it taken down. The thanks say whether it is on the site now or waiting to be checked, as
+  Adminium answered.
+- **A booking made by staff is asked for a review only when they told the guest.** New booking at the desk and the
+  dashboard's booking form carry a "Told about the review e-mail" tick, with the sentence to read out beside it,
+  saying the guest can say no at any time, at no charge. Bookings made on the booking pages are asked as before.
+  Staff bookings made before the update are not asked.
+- **A review is at most 2,000 characters**, as Adminium takes it.
+
 ## 0.2.10 (December 2026)
 
 Bookings 0.2.10 needs **Adminium 0.3.99 or later**, as 0.2.9 did. It updates a studio on 0.2.9 in place and changes

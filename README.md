@@ -57,7 +57,10 @@ provider account.
 - **Clients, Services and Team:** the people, the menu, each person's services
   and hours, their time off and their calendar connection.
 - **Waiting list:** offer a time that opens up to someone waiting.
-- **Reviews:** publish, hide and answer them.
+- **Reviews:** publish, hide and answer them, and choose how new ones go out:
+  checked first, published at once with the flagged ones held, or published at
+  once with no filter. A held review says what the filter found. The Super
+  Admin and the Admin can delete one for good, with a reason from a fixed list.
 - **Settings:** the studio's details, booking rules, payments, review requests,
   the website snippet and the e-mails.
 - **Overview:** the studio's numbers, for the owner.
@@ -84,6 +87,11 @@ and only to a guest who agreed:
 Adminium adds the way to stop to every text and keeps the do-not-text list.
 Review requests stay e-mail only. The owner can read and answer guests'
 replies on Adminium's Texts page.
+
+**Who is asked for a review:** a guest who booked on the booking pages, after
+they arrived. A booking made at the desk or on the dashboard is asked only when
+the person who made it ticked "Told about the review e-mail", once they had read
+the guest the sentence printed beside the tick.
 
 **Eight languages:** English, German, French, Danish, Czech, Egyptian Arabic
 (right to left), and Simplified and Traditional Chinese.
@@ -129,6 +137,19 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.11
+
+0.2.11 needs Adminium 0.4.0-rc.9: update Adminium first. It updates a studio on 0.2.10 in place and adds columns
+only; bookings, sales, reviews, your Landing pages and your skin stay as they were.
+
+- **New reviews still wait for you**, as before: the update keeps "Check each one first". The Reviews screen offers
+  the change to "Publish at once, hold flagged ones" once; either answer closes the note. A new install starts on
+  "Publish at once, hold flagged ones". A change applies to reviews sent after it.
+- **Bookings made by staff before the update are not asked for a review** after the visit, because nobody ticked
+  that they told the guest. Bookings made on the booking pages before the update are still asked.
+- **If Forms & surveys was already on this server for another app**, press Connect on this app's page
+  (Studio › Apps › Bookings).
 
 ## Updating to 0.2.10
 
