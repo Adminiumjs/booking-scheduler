@@ -16,12 +16,14 @@
  * by a variable, never by what the writer assumed (L3-F7, F9).
  */
 import { EMAIL_EN, type Words } from "./email-en.ts";
+import { MEMBER_EN, type MemberWords } from "./email-members.ts";
+import { MEMBER_AR, MEMBER_CS, MEMBER_DA, MEMBER_DE, MEMBER_FR, MEMBER_ZH_CN, MEMBER_ZH_TW } from "./email-members-words.ts";
 import { EMAIL_AR, EMAIL_CS, EMAIL_DA, EMAIL_DE, EMAIL_FR, EMAIL_ZH_CN, EMAIL_ZH_TW } from "./email-words.ts";
 import { emailForm, emailLocked, LEGAL_EMAIL_WORDS } from "./emails-legal.ts";
 import { LOCALES, type Tag } from "./labels.ts";
-import { KINDS, templateKey, type Kind } from "./outbox.ts";
+import { isMemberKind, KINDS, templateKey, type BookingKind, type Kind, type MemberKind } from "./outbox.ts";
 
-export { EMAIL_EN, type Words };
+export { EMAIL_EN, MEMBER_EN, type MemberWords, type Words };
 export const STAFF_TEMPLATE = "bookings-staff-booked";
 
 const MARKS: Record<string, string> = {
@@ -39,6 +41,29 @@ const MARKS: Record<string, string> = {
   "{UNTIL}": "{{booking.link_until.date}}, {{booking.link_until.time}}",
   "{H}": "{{practice.cancel_hours}}",
   "{AT}": "{{booking.early_start_at.date}}, {{booking.early_start_at.time}}",
+  // A member's: the membership, its plan, the period a mail is about (`email-members.ts`).
+  "{PLAN}": "{{plan.name}}",
+  "{PRICE}": "{{plan.price.money}}",
+  "{EVERY}": "{{plan.period.label}}",
+  "{FEE}": "{{plan.joining_fee.money}}",
+  "{RENEWS}": "{{membership.renews_at.date}}",
+  "{THROUGH}": "{{membership.paid_through}}",
+  "{CREDITS}": "{{membership.credits}}",
+  "{TRIAL}": "{{membership.trial_ends_at.date}}",
+  "{TRIALT}": "{{membership.trial_ends_at.time}}",
+  "{TRIALDAY}": "{{membership.trial_ends_at.relative_day}}",
+  "{WASTRIAL}": "{{was.trial_ends_at.date}}",
+  "{PAUSE}": "{{membership.pauses_at.date}}",
+  "{MOVES}": "{{membership.price_moves_at.date}}",
+  "{NEXT}": "{{membership.next_plan.name}}",
+  "{NEXTPRICE}": "{{membership.next_plan.price.money}}",
+  "{AMOUNT}": "{{period.amount.money}}",
+  "{PFROM}": "{{period.starts_on}}",
+  "{PTO}": "{{period.ends_on}}",
+  "{NEWPLAN}": "{{period.next_plan_name}}",
+  "{NEWPRICE}": "{{period.next_plan.price.money}}",
+  "{EXTRA}": "{{period.pack_uses}}",
+  "{STUDIO}": "{{appName}}",
 };
 const fill = (text: string) => text.replace(/\{[A-Z]+\}/g, (mark) => MARKS[mark] ?? mark);
 
@@ -129,6 +154,196 @@ function legalParts(tag: Tag, about: "booking" | "sale"): Block[] {
   ];
 }
 
+/** A detail card: its title, then its label and value rows. */
+const card = (id: string, title: string, ...rows: { label: string; amount: string }[]): Block => {
+  const made = lines(id, ...rows);
+  return { ...made, data: { kicker: fill(title), ...made.data } };
+};
+
+/**
+ * A member's mails' links: a sign-in link that opens the member's own page (`/membership`, the route the outbox's
+ * `membership` link names), minted for the member's own address only, and never one that joins or pays by itself.
+ */
+const SIGN_IN = "{{signInLink}}";
+
+/**
+ * What a membership's welcome carries below it, as a sale's confirmation does: the terms, which version and when they
+ * were accepted, the withdrawal information with the EU's model form, and the record of an early start asked for. The
+ * texts are the install's as published now (`{{legal.*}}`): a membership's row holds the version it was joined under,
+ * and Adminium fills a row's own texts only for an order's version column. Product research, not legal advice.
+ */
+function memberLegalParts(tag: Tag, m: MemberWords): Block[] {
+  const lw = LEGAL_EMAIL_WORDS[tag];
+  const form = emailForm(tag);
+  const moment = "{{membership.terms_accepted_at.date}}, {{membership.terms_accepted_at.time}}";
+  return [
+    para("keep-it", m.keepIt),
+    subheading("terms-title", lw.termsTitle),
+    when("legal.terms", para("terms", "{{legal.terms}}")),
+    onlyWithout("legal.terms", when("practice.terms", para("terms-own", "{{practice.terms}}"), m.appTerms)),
+    when("membership.legal_version", para("terms-version", lw.versionLine.replace("{N}", "{{membership.legal_version}}"))),
+    when("membership.terms_accepted_at", para("terms-accepted", lw.acceptedLine.replace("{AT}", moment))),
+    subheading("withdraw-title", lw.withdrawTitle),
+    when("legal.withdrawal_info", para("withdraw", "{{legal.withdrawal_info}}")),
+    onlyWithout("legal.withdrawal_info", para("withdraw-own", `{{practice.withdrawal_info|${lw.notWritten}}}`)),
+    subheading("form-title", form.title),
+    para("form", form.intro, form.to, ...form.lines, form.note),
+    when("membership.early_asked", subheading("early-title", lw.earlyTitle)),
+    when("membership.early_asked", para("early", lw.earlyAsked.replace("{AT}", moment), `“${emailLocked(tag).earlyStart}”`)),
+  ];
+}
+
+/**
+ * A member's mail: one heading, a detail card, one main button, and the link to the member's page last (the footer's
+ * "Manage your membership"). A trial's button says under it that the link signs in and nothing joins by itself.
+ */
+function memberBlocks(kind: MemberKind, m: MemberWords, tag: Tag): { subject: string; preheader: string; blocks: Block[] } {
+  // A link is minted only for the member's own address as stored: without one, the blocks that lead through it leave
+  // (a button with no link leaves by itself).
+  const signedIn = (block: Block) => when("signInLink", block);
+  const manage = signedIn(links("manage", { label: m.manage, url: SIGN_IN }));
+  const manageButton = button("manage-button", m.manage, SIGN_IN);
+  const keep = [button("keep", m.keep, SIGN_IN), signedIn(para("sign-in-first", m.signInFirst))];
+  const fee = when("plan.joining_fee", para("fee", m.trialFee));
+  const through = when("membership.paid_through", lines("paid-through", { label: m.paidThrough, amount: "{THROUGH}" }));
+  switch (kind) {
+    case "member_welcome":
+      return {
+        subject: m.welcomeSubject,
+        preheader: m.welcomePre,
+        blocks: [
+          heading(m.welcomeHeading),
+          // What the plan gives, in the studio's words, where it wrote any: a card's row cannot be left out alone.
+          when("plan.description", para("gives", "{{plan.description}}")),
+          card(
+            "plan",
+            "{PLAN}",
+            { label: m.price, amount: "{PRICE} · {EVERY}" },
+            { label: m.firstRenewal, amount: "{{membership.renews_at.date|–}}" },
+            // A plan with no credits is unlimited.
+            { label: m.classesNow, amount: m.creditsUntil.replace("{CREDITS}", `{{membership.credits|${m.unlimited}}}`).replace("{THROUGH}", "{{membership.paid_through|–}}") },
+          ),
+          subheading("paid-title", m.paid),
+          // What was paid to join: the period, and the joining fee where it is a payment of its own.
+          {
+            block: "email.rows",
+            id: "paid",
+            data: {
+              from: { link: "membership", table: "membership_periods", via: "membership_id", orderBy: "starts_on", where: { column: "state", in: ["paid"] }, limit: 4 },
+              row: { title: "{{row.kind.label}}", meta: "{{row.starts_on}} – {{row.ends_on}}", amount: "{{row.amount.money}}" },
+            },
+          },
+          button("book", m.book, "{{booking_url}}"),
+          when("membership.early_asked", para("withdraw-note", m.welcomeEarly), m.welcomeNoEarly),
+          para("cancel-note", m.welcomeCancel),
+          ...memberLegalParts(tag, m),
+          manage,
+        ],
+      };
+    case "member_renewal":
+      return {
+        subject: m.renewalSubject,
+        preheader: m.renewalPre,
+        blocks: [
+          heading(m.renewalHeading),
+          card("renewal", "{PLAN}", { label: m.renews, amount: "{RENEWS}" }, { label: m.way, amount: "{{membership.way.label}}" }),
+          when("membership.price_moves_at", lines("new-price", { label: m.newPriceFrom, amount: "{PRICE} · {EVERY}" })),
+          manageButton,
+          para("stop", m.renewalStop),
+          manage,
+        ],
+      };
+    case "member_pay_due":
+      return {
+        subject: m.payDueSubject,
+        preheader: m.payDuePre,
+        blocks: [heading(m.payDueHeading), para("body", m.payDueBody), button("pay", m.payNow, "{{pay_url}}"), para("note", m.payDueNote), manage],
+      };
+    case "member_failed":
+      return {
+        subject: m.failedSubject,
+        preheader: m.failedPre,
+        blocks: [heading(m.failedHeading), para("body", m.failedBody), through, button("fix", m.fixPayment, SIGN_IN), manage],
+      };
+    case "member_lapsed":
+      return {
+        subject: m.lapsedSubject,
+        preheader: m.lapsedPre,
+        blocks: [heading(m.lapsedHeading), para("body", m.lapsedBody), button("pay", m.payBack, SIGN_IN), manage],
+      };
+    case "member_trial_soon":
+      return { subject: m.trialSoonSubject, preheader: m.trialSoonPre, blocks: [heading(m.trialSoonHeading), para("body", m.trialSoonBody), fee, ...keep, manage] };
+    case "member_trial_today":
+      return { subject: m.trialTodaySubject, preheader: m.trialTodayPre, blocks: [heading(m.trialTodayHeading), para("body", m.trialTodayBody), fee, ...keep, manage] };
+    case "member_trial_moved":
+      return { subject: m.trialMovedSubject, preheader: m.trialMovedPre, blocks: [heading(m.trialMovedHeading), para("body", m.trialMovedBody), ...keep, manage] };
+    case "member_ending":
+      return { subject: m.endingSubject, preheader: m.endingPre, blocks: [heading(m.endingHeading), para("body", m.endingBody), through, button("keep", m.keep, SIGN_IN), manage] };
+    case "member_ended":
+      return {
+        subject: m.endedSubject,
+        preheader: m.endedPre,
+        blocks: [heading(m.endedHeading), when("membership.paid_through", para("body", m.endedBody), m.endedTrial), button("again", m.joinAgain, SIGN_IN), manage],
+      };
+    case "member_price":
+      return {
+        subject: m.priceSubject,
+        preheader: m.pricePre,
+        blocks: [
+          heading(m.priceHeading),
+          // A change to a dearer plan is a new price too: then the plan it moves to says what it costs.
+          when("membership.next_plan.name", para("body", m.priceNextBody), m.priceBody),
+          para("keep", m.priceKeep),
+          para("paypal", m.paypal),
+          manageButton,
+          // The way out, beside the news: a new price may be refused by leaving (Q17).
+          signedIn(links("cancel", { label: m.cancelMine, url: SIGN_IN })),
+          manage,
+        ],
+      };
+    case "member_plan_change":
+      return {
+        subject: m.changeSubject,
+        preheader: m.changePre,
+        blocks: [
+          when("membership.renews_at", heading(m.changeHeading), m.changeLater),
+          card("change", m.changeTitle, { label: m.changeFrom, amount: "{PLAN} · {PRICE}" }, { label: m.changeTo, amount: "{NEXT} · {NEXTPRICE}" }),
+          when("membership.renews_at", lines("starts", { label: m.changeStarts, amount: "{RENEWS}" })),
+          para("paypal", m.paypal),
+          manageButton,
+          manage,
+        ],
+      };
+    case "member_upgraded":
+      return {
+        subject: m.upgradedSubject,
+        preheader: m.upgradedPre,
+        blocks: [
+          when("period.next_plan_name", heading(m.upgradedHeading), m.upgradedSubject),
+          card("upgrade", m.upgradedTitle, { label: m.paidToday, amount: "{AMOUNT}" }),
+          when("period.pack_uses", lines("classes", { label: m.extraClasses, amount: m.extraUntil })),
+          when("membership.renews_at", lines("from", { label: m.fromRenewal, amount: "{NEWPRICE} · {EVERY}" })),
+          button("book", m.book, "{{booking_url}}"),
+          manage,
+        ],
+      };
+    case "member_pause":
+      return {
+        subject: m.pauseSubject,
+        preheader: m.pausePre,
+        blocks: [
+          // Booked: the day it begins. Taken back (resumed): welcome back, and when it renews.
+          when("membership.pauses_at", heading(m.pausedHeading), m.resumedHeading),
+          when("membership.pauses_at", para("body", m.pausedBody), m.resumedBody),
+          onlyWithout("membership.pauses_at", when("membership.renews_at", lines("renews", { label: m.renews, amount: "{RENEWS}" }))),
+          onlyWith("membership.pauses_at", manageButton),
+          onlyWithout("membership.pauses_at", button("book", m.book, "{{booking_url}}")),
+          manage,
+        ],
+      };
+  }
+}
+
 /** The cancellation policy's locked line: the legal right stays, said under the policy of a booking that has it. */
 const rightStays = (tag: Tag): Block => when("booking.withdrawal_right", para("right-stays", emailLocked(tag).rightStays));
 
@@ -144,9 +359,10 @@ export const MUST_CARRY: Partial<Record<Kind, string[]>> = {
   deposit_receipt: ["right-stays", "terms", "terms-own", "terms-version", "terms-accepted", "no-withdrawal", "withdraw", "withdraw-own", "form", "early"],
   pack_bought: ["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"],
   card_bought: ["policy", "terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form"],
+  member_welcome: ["terms", "terms-own", "terms-version", "terms-accepted", "withdraw", "withdraw-own", "form", "early"],
 };
 
-function blocks(kind: Kind, w: Words, tag: Tag): { subject: string; preheader: string; blocks: Block[] } {
+function blocks(kind: BookingKind, w: Words, tag: Tag): { subject: string; preheader: string; blocks: Block[] } {
   const anyoneLine = when("booking.shown_anyone", para("anyone", w.anyone));
   const lw = LEGAL_EMAIL_WORDS[tag];
   switch (kind) {
@@ -352,7 +568,7 @@ function blocks(kind: Kind, w: Words, tag: Tag): { subject: string; preheader: s
 const FOOT = "{{appName}} · {{practice.address_line1}}, {{practice.city}}, {{practice.region}} {{practice.zip}}";
 
 function layout(kind: Kind, tag: Tag) {
-  const made = blocks(kind, emailWords()[tag], tag);
+  const made = isMemberKind(kind) ? memberBlocks(kind, memberWords()[tag], tag) : blocks(kind, emailWords()[tag], tag);
   return { subject: fill(made.subject), preheader: fill(made.preheader), blocks: made.blocks, footer: FOOT };
 }
 
@@ -394,6 +610,19 @@ export function emailWords(): Record<Tag, Words> {
   };
 }
 
+export function memberWords(): Record<Tag, MemberWords> {
+  return {
+    "en-US": MEMBER_EN,
+    "de-DE": MEMBER_DE,
+    "fr-FR": MEMBER_FR,
+    "da-DK": MEMBER_DA,
+    "cs-CZ": MEMBER_CS,
+    "ar-EG": MEMBER_AR,
+    "zh-CN": MEMBER_ZH_CN,
+    "zh-TW": MEMBER_ZH_TW,
+  };
+}
+
 /** The mails that carry the booking's calendar entry: an invitation while it holds the time, a cancellation once it does not (L3-F17). */
 const WITH_CALENDAR: ReadonlySet<Kind> = new Set(["booked", "deposit_receipt", "moved", "cancelled", "cancelled_late", "cancelled_studio"]);
 
@@ -412,13 +641,15 @@ const BRAND = { name: "", mark: "logo", accent: "#007167", fromName: "", fromEma
 
 export function emailTemplates(): unknown[] {
   const words = emailWords();
+  const members = memberWords();
   const of = <T>(pick: (w: Words) => T) => Object.fromEntries(LOCALES.map((tag) => [tag, pick(words[tag])]));
+  const nameOf = (kind: Kind) => Object.fromEntries(LOCALES.map((tag) => [tag, isMemberKind(kind) ? members[tag].names[kind] : words[tag].names[kind]]));
   return [
     ...KINDS.map((kind) => ({
       key: templateKey(kind),
       brand: BRAND,
       ...(WITH_CALENDAR.has(kind) ? { calendar: { link: "booking" } } : {}),
-      name: of((w) => w.names[kind]),
+      name: nameOf(kind),
       vars: varsOf(layout(kind, "en-US")),
       ...(MUST_CARRY[kind] === undefined ? {} : { mustCarry: MUST_CARRY[kind] }),
       locales: Object.fromEntries(LOCALES.map((tag) => [tag, layout(kind, tag)])),

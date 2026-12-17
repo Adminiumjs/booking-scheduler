@@ -3,10 +3,10 @@
  * of the manifest in it, so the desk's preview can show a template's own words
  * (BN-19) without carrying the manifest into the page.
  */
-import type { Kind } from "./outbox.ts";
+import type { BookingKind } from "./outbox.ts";
 
 export interface Words {
-  names: Record<Kind | "staff", string>;
+  names: Record<BookingKind | "staff", string>;
   minutes: string;
   when: string;
   with: string;

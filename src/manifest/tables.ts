@@ -28,7 +28,8 @@ import { withdrawalsTable } from "@adminiumjs/legal-kit/manifest";
 
 import { GIFT_MESSAGE_MAX, NAME_MAX } from "../limits.ts";
 import { EMAIL_EN } from "./email-en.ts";
-import { KINDS, TEXT_NAMES } from "./outbox.ts";
+import { MEMBER_EN } from "./email-members.ts";
+import { isMemberKind, KINDS, TEXT_NAMES } from "./outbox.ts";
 import { CALENDAR_ADD_ONS } from "./add-ons.ts";
 import { l, type Labels } from "./labels.ts";
 
@@ -168,7 +169,7 @@ const REVIEW_ASK = {
   ],
 };
 /** The outbox's kinds, by the words the desk and the console show them in. */
-const MESSAGE_KINDS: Record<string, string> = { ...Object.fromEntries(KINDS.map((kind) => [kind, EMAIL_EN.names[kind]])), ...TEXT_NAMES };
+const MESSAGE_KINDS: Record<string, string> = { ...Object.fromEntries(KINDS.map((kind) => [kind, isMemberKind(kind) ? MEMBER_EN.names[kind] : EMAIL_EN.names[kind]])), ...TEXT_NAMES };
 /** A booking of a members-only service, as it was when booked: one made before a service could be members-only has none, and is not one. */
 const MEMBERS_SERVICE = { eq: ["service_members", true] };
 const MEMBERS_SERVICE_NOT = { or: [{ isNull: "service_members" }, { eq: ["service_members", false] }] };
@@ -1423,6 +1424,10 @@ export const TABLES: Table[] = [
       // Offers' customer group a member is kept in while their membership counts: an offer limited to that group is a
       // member price. Empty: no member price.
       addOnLink("offers_group", "offers", "groups", "Member price group"),
+      // How long before a trial without a card ends its member is written to (`outbox.ts`): three days ahead, and on
+      // the morning of the last day. Fixed, and read from here because a reminder's lead is read through a link.
+      { ref: "trial_notice_hours", type: "int", nullable: true, label: l("Trial notice (hours before it ends)"), rules: { formula: 72 } },
+      { ref: "trial_day_hours", type: "int", nullable: true, label: l("Trial's last-day notice (hours before it ends)"), rules: { formula: 12 } },
     ],
   },
   {
@@ -1492,6 +1497,10 @@ export const TABLES: Table[] = [
       // 1 while the membership counts for the member price: in a trial, paid, past due or ending. A past-due member
       // keeps it while Adminium's rule keeps them in; a lapsed, paused, ended or unfinished one never has it.
       { ref: "counts", type: "int", nullable: true, label: l("Counts as a member"), rules: { formula: { if: [{ or: COUNTING.map((status) => ({ eq: ["status", status] })) }, 1, 0] } } },
+      // The language the member's mails are written in: their customer row's when they joined.
+      { ref: "language", type: "text", maxLength: 16, nullable: true, label: l("Language"), rules: { copy: { via: "customer_id", from: "language", mode: "always" } } },
+      // 1 when the member asked to start within the withdrawal period, else empty: what the welcome's legal lines read.
+      { ref: "early_asked", type: "int", nullable: true, label: l("Asked to start early"), rules: { formula: { if: [{ eq: ["early_start", true] }, 1, NOTHING] } } },
     ],
   },
   {
@@ -1534,6 +1543,11 @@ export const TABLES: Table[] = [
       { ref: "pack_route", type: "int", nullable: true, label: l("Which pack it makes"), rules: { formula: PACK_ROUTE } },
       // 1 while its money stands: paid, or disputed and not lost yet. What its pack is made on.
       { ref: "credited", type: "int", nullable: true, label: l("Its credits stand"), rules: { formula: { if: [{ or: [{ eq: ["state", "paid"] }, { eq: ["state", "disputed"] }] }, 1, 0] } } },
+      // How the member paid, and where the membership stood, when the period was written; and the member's language.
+      // What the pay link's mail reads: a pay-link member's period, never one of a sign-up still open.
+      choice("way", "Pays with", MEMBER_WAYS, { nullable: true, rules: memberCopy("way") }),
+      choice("member_status", "Membership status then", MEMBER_STATUSES, { nullable: true, rules: memberCopy("status") }),
+      { ref: "language", type: "text", maxLength: 16, nullable: true, label: l("Language"), rules: memberCopy("language") },
     ],
   },
   {
@@ -1628,6 +1642,9 @@ export const TABLES: Table[] = [
       fk("customer_id", "customers", "Customer", opt),
       // The receipt of a "Cancel a contract", to the address the person typed.
       fk("withdrawal_id", "withdrawals", "Cancellation", opt),
+      // A member's mails: the membership, and the period a pay link or an upgrade is about.
+      fk("membership_id", "memberships", "Membership", opt),
+      fk("period_id", "membership_periods", "Membership payment", opt),
       at("due_at", "Due", opt),
       at("created_at", "Created", { ...opt, role: "created_at", rules: stamp("now", "create") }),
       at("sent_at", "Sent", opt),

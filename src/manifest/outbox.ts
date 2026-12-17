@@ -33,8 +33,32 @@
  *   card_bought         a gift card paid for: the same, to the buyer. The card's
  *                       own mail to whoever it is for stays Offers'.
  *
+ * And a member's, each heard from what Adminium writes on the member row or a
+ * period (`memberships.ts`), to the member, in their language:
+ *
+ *   member_welcome      the membership is paid and running, once;
+ *   member_renewal      the renewal ahead, at the days the studio set in
+ *                       Adminium, and 30 days ahead at least for a yearly plan;
+ *   member_pay_due      a pay-link member's next period is due: its pay link;
+ *   member_failed       a renewal did not come in (past due);
+ *   member_lapsed       none came in for long enough: the membership is on hold;
+ *   member_trial_soon   a trial without a card ends in three days, and
+ *   member_trial_today  on its last day, each with a sign-in link to the
+ *                       member page, never a link that joins by itself;
+ *   member_trial_moved  the studio ended trials without a card early;
+ *   member_ending       cancelled: it ends at the end of what is paid for;
+ *   member_ended        it has ended;
+ *   member_price        the plan's price moves, 30 days ahead at least;
+ *   member_plan_change  a change of plan is booked for the next renewal;
+ *   member_upgraded     the difference of an upgrade at once is paid;
+ *   member_pause        a pause is booked, or taken back (resumed).
+ *
+ * A paid period's receipt is Adminium's (the period payable's `receipt`), as a
+ * booking's and a sale's are: one receipt per payment.
+ *
  * The rest are not the app's to word: the sign-in code is the engine's (FIL-11),
- * gift cards are Offers' (L3-F13), connect links are the core's (L3-F14).
+ * gift cards are Offers' (L3-F13), connect links are the core's (L3-F14), and a
+ * membership cancelled by the public cancel form gets Adminium's own receipt.
  *
  * The log is the dedupe: a kind already written for a booking is not written
  * again, except a move, which is told each time. A mail goes to the customer's
@@ -44,7 +68,7 @@
 
 import { receiptProducer } from "@adminiumjs/legal-kit/manifest";
 
-export const KINDS = [
+export const BOOKING_KINDS = [
   "booked",
   "deposit_receipt",
   "deposit_link",
@@ -61,7 +85,30 @@ export const KINDS = [
   "pack_bought",
   "card_bought",
 ] as const;
+export type BookingKind = (typeof BOOKING_KINDS)[number];
+
+/** A member's e-mails (`emails-members.ts` words them). */
+export const MEMBER_KINDS = [
+  "member_welcome",
+  "member_renewal",
+  "member_pay_due",
+  "member_failed",
+  "member_lapsed",
+  "member_trial_soon",
+  "member_trial_today",
+  "member_trial_moved",
+  "member_ending",
+  "member_ended",
+  "member_price",
+  "member_plan_change",
+  "member_upgraded",
+  "member_pause",
+] as const;
+export type MemberKind = (typeof MEMBER_KINDS)[number];
+
+export const KINDS = [...BOOKING_KINDS, ...MEMBER_KINDS] as const;
 export type Kind = (typeof KINDS)[number];
+export const isMemberKind = (kind: string): kind is MemberKind => (MEMBER_KINDS as readonly string[]).includes(kind);
 
 /** The kinds sent as texts. One kind has one channel, so a text is a kind of its own. */
 export const TEXT_KINDS = ["reminder_text", "offer_text"] as const;
@@ -99,6 +146,82 @@ const reviewMail = (kind: Kind, date: string, days: number | { setting: { table:
   ],
 });
 
+/** A member row's move to a status, as Adminium writes it. */
+const onMember = (to: string) => ({ onChange: { table: "memberships", column: "status", to } });
+/** A change of one of the member row's columns, whatever it became. */
+const memberChanged = (column: string, where: unknown) => ({ onChange: { table: "memberships", columns: [column], changed: true, where } });
+
+/** A trial without a card, running: the only trial the studio holds, and the only one that ends unless the member joins. */
+const NO_CARD_TRIAL = [
+  { column: "status", eq: "trial" },
+  { column: "way", eq: "trial" },
+];
+/** Before such a trial's end, by the hours a plan's row keeps for it (three days; the last morning). */
+const beforeTrialEnds = (column: string, max: number, at?: string) => ({
+  before: { table: "memberships", at: "trial_ends_at", lead: { via: "plan_id", table: "membership_plans", column, max, ...(at === undefined ? {} : { at }) }, where: NO_CARD_TRIAL },
+});
+/** The statuses a member may pay a period by link in: every one but a sign-up still open, which is on its pay page, and an end. */
+const PAYS_BY_LINK = ["trial", "active", "past_due", "ending", "paused", "lapsed"];
+
+/**
+ * A member's e-mails, each on what Adminium writes on the member row or a period. Each status move is told once per
+ * membership where it can only happen once (welcome, ended), and each time where it can come again (a renewal failing
+ * twice, a cancel undone and made again).
+ */
+const MEMBER_PRODUCERS = [
+  { kind: "member_welcome", link: "membership_id", ...onMember("active") },
+  // At the days before a renewal the studio set in Adminium; a yearly plan's 30 days ahead at least.
+  { kind: "member_renewal", link: "membership_id", before: { table: "memberships", at: "renews_at", lead: { memberships: "renewal", max: 24 * 60, at: "09:00" }, where: { column: "status", eq: "active" } } },
+  // A pay-link member's next period, written due ahead of the renewal: its pay link. One paid at once (a resume at the desk) is not told.
+  {
+    kind: "member_pay_due",
+    link: "period_id",
+    onCreate: {
+      table: "membership_periods",
+      where: [
+        { column: "state", eq: "due" },
+        { column: "kind", eq: "period" },
+        { column: "way", eq: "link" },
+        { column: "member_status", in: PAYS_BY_LINK },
+      ],
+    },
+    holdSeconds: 5,
+    dropWhen: [{ column: "state", in: ["paid", "void", "refunded"], reason: "no-longer-needed" }],
+  },
+  // A charge the payment service could not take. A pay-link member's period has its own mail with its link, and a
+  // resume paid by link sets past due too: neither is a failed payment.
+  { kind: "member_failed", link: "membership_id", onChange: { table: "memberships", column: "status", to: "past_due", where: { column: "way", eq: "provider" } }, repeat: true },
+  { kind: "member_lapsed", link: "membership_id", ...onMember("lapsed"), repeat: true },
+  { kind: "member_trial_soon", link: "membership_id", ...beforeTrialEnds("trial_notice_hours", 72) },
+  { kind: "member_trial_today", link: "membership_id", ...beforeTrialEnds("trial_day_hours", 24, "09:00") },
+  // The studio ended trials without a card early: the new end, and the one it replaces.
+  { kind: "member_trial_moved", link: "membership_id", ...memberChanged("trial_ends_at", NO_CARD_TRIAL), repeat: true, was: ["trial_ends_at"] },
+  { kind: "member_ending", link: "membership_id", ...onMember("ending"), repeat: true },
+  { kind: "member_ended", link: "membership_id", ...onMember("ended") },
+  { kind: "member_price", link: "membership_id", ...memberChanged("price_moves_at", { column: "price_moves_at", isNull: false }), repeat: true },
+  // An upgrade at once sets the next plan only until its difference is paid: a moment's wait lets it pass untold.
+  {
+    kind: "member_plan_change",
+    link: "membership_id",
+    ...memberChanged("next_plan_id", { column: "next_plan_id", isNull: false }),
+    repeat: true,
+    holdSeconds: 60,
+    dropWhen: [{ column: "next_plan_id", isNull: true, reason: "no-longer-needed" }],
+  },
+  { kind: "member_upgraded", link: "period_id", onChange: { table: "membership_periods", column: "state", to: "paid", where: { column: "kind", eq: "difference" } } },
+  // Booked (the day it begins) or taken back (resumed): one kind, since the producers an outbox may have run out. A
+  // resume's charge settles a moment after the pause is lifted.
+  // A cancel while paused lifts the pause before it ends the membership: that is no resume.
+  {
+    kind: "member_pause",
+    link: "membership_id",
+    ...memberChanged("pauses_at", { column: "status", in: ["active", "paused", "past_due"] }),
+    repeat: true,
+    holdSeconds: 30,
+    dropWhen: [{ column: "status", in: ["ending", "ended"], reason: "no-longer-needed" }],
+  },
+];
+
 export const OUTBOX = {
   table: "messages",
   columns: {
@@ -115,13 +238,13 @@ export const OUTBOX = {
     // One code beside each text's sentence (`sent`, `no-consent`, `not-set-up`, …): what the desk reads.
     textReason: "text_reason",
   },
-  links: { booking: "booking_id", customer: "customer_id", purchase: "purchase_id", withdrawal: "withdrawal_id" },
+  links: { booking: "booking_id", customer: "customer_id", purchase: "purchase_id", withdrawal: "withdrawal_id", membership: "membership_id", period: "period_id" },
   recipient: {
     via: "customer_id",
     table: "customers",
     email: "email",
     name: "name",
-    // The booking's own language, whatever the person's row says.
+    // The booking's own language, whatever the person's row says; a member's, as their customer row had it when they joined.
     language: { column: "language" },
     // The person's number, for a text whose booking holds none (a desk's offer from the waiting list).
     phone: "phone",
@@ -218,5 +341,6 @@ export const OUTBOX = {
     reviewMail("review_request", "starts_at", 1),
     // Counted from the morning of the request, so "4 days" in Settings is 4 days after it.
     reviewMail("review_reminder", "review_from", { setting: { table: "settings", column: "review_reminder_days" } }),
+    ...MEMBER_PRODUCERS,
   ],
 };

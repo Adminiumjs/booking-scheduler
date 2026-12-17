@@ -50,8 +50,8 @@ describe("manifest.json", () => {
   });
 });
 
-/** A word the memberships brought (Adminium 0.4.0-rc.13), refused at every older floor: `memberships.test.ts` holds it. */
-const MEMBERSHIP_WORD = (path: string): boolean => /^"memberships"$|\.holds"$|^"roles\.\d+\.permissions\.\d+"$/.test(path);
+/** A word the memberships brought (Adminium 0.4.0-rc.13), the renewal notice's lead among them, refused at every older floor: `memberships.test.ts` holds it. */
+const MEMBERSHIP_WORD = (path: string): boolean => /^"memberships"$|\.holds"$|^"roles\.\d+\.permissions\.\d+"$|before\.lead\.(memberships|max)"$/.test(path);
 
 describe("the tables, as ruled", () => {
   it("keeps no time zone and no review hour in settings (MOD-4, REV-11)", () => {
