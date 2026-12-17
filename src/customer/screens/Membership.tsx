@@ -24,6 +24,7 @@ import {
   forgetSent,
   keepSent,
   lastDayOf,
+  paidByPaypal,
   minimumTermEnd,
   sentOf,
   shownMembership,
@@ -328,7 +329,7 @@ function MemberCard({ m, held, onSheet, onProblem }: { m: PublicMembership; held
     keep: {
       word: "mb.keep",
       go: () =>
-        m.service === "paypal"
+        paidByPaypal(m)
           ? onSheet({ kind: "keep", m })
           : void run(async () => {
               const { url } = await door.undoCancel(m.id);
@@ -374,7 +375,7 @@ function MemberCard({ m, held, onSheet, onProblem }: { m: PublicMembership; held
       {next != null && line === null ? (
         <p className="lm-note info">
           <Icon name="arrow-right" size={16} />
-          <span>{said(t(m.service === "paypal" ? "mb.nextPlanPaypal" : "mb.nextPlan", { plan: next.name }), { day: <Day day={dayAt(clock, m.renewsAt)} /> })}</span>
+          <span>{said(t(paidByPaypal(m) ? "mb.nextPlanPaypal" : "mb.nextPlan", { plan: next.name }), { day: <Day day={dayAt(clock, m.renewsAt)} /> })}</span>
         </p>
       ) : null}
       {line === null ? null : (
@@ -464,7 +465,7 @@ function Actions({ m, onSheet, onProblem }: { m: PublicMembership; payments: Pay
       </h2>
       {first.length > 0 ? <div className="lm-row-actions">{first.map(button)}</div> : null}
       {last.length > 0 ? <div className={`lm-row-actions${first.length > 0 ? " lm-mb-apart" : ""}`}>{last.map(button)}</div> : null}
-      {actions.includes("card") || m.service === "paypal" ? <span className="lm-muted lm-mb-sub">{t("mb.cardNote")}</span> : null}
+      {actions.includes("card") || paidByPaypal(m) ? <span className="lm-muted lm-mb-sub">{t("mb.cardNote")}</span> : null}
     </section>
   );
 }
@@ -549,7 +550,10 @@ function MemberSheet({ sheet, payments, held, onClose, onProblem }: { sheet: Non
 
   const renews = dayAt(clock, m.renewsAt ?? m.paidThrough);
   const ends = dayAt(clock, m.paidThrough ?? m.renewsAt);
-  const minEnd = sheet.kind === "cancel" ? minimumTermEnd(plan, payments, lastDayOf(clock, m.paidThrough)) : null;
+  // Adminium says when a cancel takes effect; an older one does not, and the minimum term is read from the payments.
+  const takesOn = m.cancelTakesAt === undefined || m.cancelTakesAt === null ? null : lastDayOf(clock, m.cancelTakesAt);
+  const paidOn = lastDayOf(clock, m.paidThrough);
+  const minEnd = sheet.kind !== "cancel" ? null : m.cancelTakesAt !== undefined ? (takesOn !== null && (paidOn === null || takesOn > paidOn) ? takesOn : null) : minimumTermEnd(plan, payments, paidOn);
   const classes = plan === undefined ? null : classesOf(held.packs, plan, today);
   let title = "";
   let body: ReactNode = null;
@@ -557,7 +561,7 @@ function MemberSheet({ sheet, payments, held, onClose, onProblem }: { sheet: Non
   let go: { word: ReactNode; danger?: boolean; go: () => void; off?: boolean } | null = null;
 
   if (sheet.kind === "upgrade" && target !== undefined && plan !== undefined) {
-    const paypal = m.service === "paypal";
+    const paypal = paidByPaypal(m);
     title = paypal ? t("mb.upTitlePaypal") : t("mb.upTitle");
     const more = target.credits !== null && plan.credits !== null ? target.credits - plan.credits : null;
     body = (

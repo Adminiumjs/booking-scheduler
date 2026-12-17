@@ -24,7 +24,7 @@ const WORD = MEMBERSHIPS[0]!;
 /** Every column of the member rows and the periods that Adminium writes. */
 const ENGINE_COLUMNS = {
   memberships: [...Object.values(WORD.member).flatMap((v) => (typeof v === "string" ? [v] : "column" in v ? [v.column] : Object.values(v)))],
-  membership_periods: [...Object.values(WORD.periods).flatMap((v) => (typeof v === "string" ? [v] : [v.column]))],
+  membership_periods: [...Object.values(WORD.periods).flatMap((v) => (typeof v === "string" ? [v] : typeof v === "object" ? [v.column] : []))],
 };
 
 describe("the memberships word", () => {

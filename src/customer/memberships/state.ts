@@ -119,6 +119,9 @@ export const dayAt = (clock: Clock, iso: string | null): string | null => (iso =
  * The last day a paid period covers, for "classes until <last day>": the day before the moment it is paid through.
  * Adminium's moment is the start of the next period; the classes end the day before.
  */
+/** Whether a membership is paid through PayPal, which changes a price only once the member approves it there. */
+export const paidByPaypal = (membership: { service?: string | null }): boolean => typeof membership.service === "string" && membership.service.includes("paypal");
+
 export const lastDayOf = (clock: Clock, iso: string | null): string | null => {
   const day = dayAt(clock, iso);
   return day === null ? null : addDays(day, -1);

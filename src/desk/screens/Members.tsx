@@ -396,7 +396,7 @@ const PERIOD_STATE: Record<MemberPeriod["state"], { word: DeskKey; tone: "pos" |
   disputed: { word: "member.period.disputed", tone: "warn" },
   void: { word: "member.period.void", tone: "neutral" },
 };
-const PERIOD_KIND: Record<MemberPeriod["kind"], DeskKey> = { period: "member.kind.period", difference: "member.kind.difference", fee: "member.kind.fee" };
+const PERIOD_KIND: Record<MemberPeriod["kind"], DeskKey> = { period: "member.kind.period", difference: "member.kind.difference", fee: "member.kind.fee", trial: "member.kind.trial" };
 const DESK_WAY: Record<string, DeskKey> = { card: "member.desk.card", cash: "member.desk.cash", "bank-transfer": "member.desk.bank", bank_transfer: "member.desk.bank" };
 
 /** The period's last day: Adminium's end is the moment the next one starts. */

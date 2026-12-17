@@ -7,10 +7,11 @@
  * Adminium before memberships, the page shows no memberships at all. Once the page is built with the newer client,
  * these copies give way to its own types, field for field.
  *
- * A few fields are optional here because Adminium does not answer them yet; the page draws more when it does:
- *   - a membership's payment service (`service`), for the PayPal ways of upgrading and keeping a membership;
- *   - whether a trial without a card gives classes (`ways.trialCredits`);
- *   - what a withdrawal pays and gives back, before it is confirmed (`withdrawPreview`).
+ * A few fields are optional here because an older Adminium does not answer them; the page draws more when it does:
+ *   - a membership's payment service (`service`, the add-on's key: `payments-paypal` for PayPal), when a cancel
+ *     takes effect (`cancelTakesAt`), a grace's end (`graceEndsAt`) and a pause's start (`pausesAt`), from 0.4.0-rc.14;
+ *   - whether a trial without a card gives classes (`ways.trialCredits`), from 0.4.0-rc.14;
+ *   - what a withdrawal pays and gives back, before it is confirmed (`withdrawPreview`), not answered yet.
  */
 import type { PublicClient } from "@adminiumjs/public-client";
 
@@ -44,7 +45,7 @@ export interface PublicMembershipWays {
   trialWithCard: boolean;
   /** Paid each period by a pay link. */
   link: boolean;
-  /** Whether a trial without a card gives the plan's classes (not answered yet: read as no, the studio's default). */
+  /** Whether a trial without a card gives the plan's classes (an older Adminium does not say: read as no, the studio's default). */
   trialCredits?: boolean;
 }
 
@@ -69,8 +70,16 @@ export interface PublicMembership {
   /** When it ends (cancelled at its period's end), or ended. */
   endsAt: string | null;
   actions: PublicMembershipAction[];
-  /** The payment service a card membership is paid through (not answered yet). */
-  service?: "stripe" | "paypal" | null;
+  /** The payment add-on a card membership is paid through (`payments-stripe`, `payments-paypal`), or null. */
+  service?: string | null;
+  /** When it was taken out. */
+  startedAt?: string;
+  /** When a past-due membership's grace ends, or null. */
+  graceEndsAt?: string | null;
+  /** When a booked pause begins, or null. */
+  pausesAt?: string | null;
+  /** When a cancel asked now takes effect (the end of what was paid, or of the minimum term), or null. */
+  cancelTakesAt?: string | null;
 }
 
 /** What an upgrade at once would charge now, before the member confirms it. */

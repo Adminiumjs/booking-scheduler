@@ -551,7 +551,7 @@ export const COUNTING = ["trial", "active", "past_due", "ending"];
 export const MEMBER_WAYS: Record<string, string> = { provider: "Card or PayPal", link: "Pay link", trial: "Free trial, no card" };
 
 /** What a period row is, and where its payment stands, as Adminium writes them. */
-export const PERIOD_KINDS: Record<string, string> = { period: "Period", difference: "Upgrade difference", fee: "Joining fee" };
+export const PERIOD_KINDS: Record<string, string> = { period: "Period", difference: "Upgrade difference", fee: "Joining fee", trial: "Free trial" };
 export const PERIOD_STATES: Record<string, string> = { due: "Payment due", paid: "Paid", refunded: "Refunded", disputed: "Disputed", void: "Void" };
 const PERIOD_TONES: Record<string, Tone> = { due: "warn", paid: "pos", refunded: "neutral", disputed: "danger", void: "neutral" };
 
@@ -575,7 +575,8 @@ const periodPlanCopy = (from: string) => ({ copy: { via: "plan_id", from, mode: 
  */
 const PACK_USES = {
   if: [
-    { eq: ["kind", "period"] },
+    // A free trial's credits, where the studio gives them, come as a trial period: the plan's credits, as a period's.
+    { or: [{ eq: ["kind", "period"] }, { eq: ["kind", "trial"] }] },
     "credits",
     {
       if: [

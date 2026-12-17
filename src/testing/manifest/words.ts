@@ -528,6 +528,7 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'ledger.manyActions',
   // The plan a membership's period is paid for, written by the engine.
   'memberships.periodPlan',
+  'memberships.trialPeriods',
   // The legal texts an app shows, kept by Adminium per install, and where an earlier version of the app kept them.
   'legal',
   'legal.import',
@@ -962,6 +963,7 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'adjuster.person.groups.active': '0.4.0-rc.14',
   'ledger.manyActions': '0.4.0-rc.14',
   'memberships.periodPlan': '0.4.0-rc.14',
+  'memberships.trialPeriods': '0.4.0-rc.14',
   'roles.texts': SMS_WORDS_FLOOR,
   // The legal texts an app shows, kept by Adminium per install; where an earlier version kept them; an app role that writes its own.
   legal: LEGAL_FLOOR,
@@ -1476,6 +1478,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
   if (Array.isArray(document['memberships'])) {
     document['memberships'].forEach((entry: unknown, index) => {
       if (isDoc(entry) && isDoc(entry['periods']) && entry['periods']['plan'] !== undefined) out.push({ word: 'memberships.periodPlan', path: `memberships.${String(index)}.periods.plan` });
+      if (isDoc(entry) && isDoc(entry['periods']) && entry['periods']['trials'] !== undefined) out.push({ word: 'memberships.trialPeriods', path: `memberships.${String(index)}.periods.trials` });
     });
   }
   if (outbox['channels'] !== undefined) out.push({ word: 'outbox.channels', path: 'outbox.channels' });

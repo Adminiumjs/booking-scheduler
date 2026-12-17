@@ -185,7 +185,7 @@ export interface MemberRecord {
 /** One period of a membership, newest first: a period of the plan, an upgrade's difference, or the joining fee. */
 export interface MemberPeriod {
   id: string;
-  kind: "period" | "difference" | "fee";
+  kind: "period" | "difference" | "fee" | "trial";
   state: "open" | "due" | "paid" | "failed" | "refunded" | "disputed" | "void";
   amount: string;
   currency: string;

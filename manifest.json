@@ -11363,7 +11363,8 @@
             "enum": [
               "period",
               "difference",
-              "fee"
+              "fee",
+              "trial"
             ],
             "label": {
               "en-US": "Kind",
@@ -11408,6 +11409,16 @@
                     "ar-EG": "رسوم الانضمام",
                     "zh-CN": "入会费",
                     "zh-TW": "入會費"
+                  },
+                  "trial": {
+                    "en-US": "Free trial",
+                    "de-DE": "Kostenloser Probezeitraum",
+                    "fr-FR": "Essai gratuit",
+                    "da-DK": "Gratis prøveperiode",
+                    "cs-CZ": "Zkušební období zdarma",
+                    "ar-EG": "تجربة مجانية",
+                    "zh-CN": "免费试用",
+                    "zh-TW": "免費試用"
                   }
                 }
               }
@@ -11777,9 +11788,19 @@
               "formula": {
                 "if": [
                   {
-                    "eq": [
-                      "kind",
-                      "period"
+                    "or": [
+                      {
+                        "eq": [
+                          "kind",
+                          "period"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "kind",
+                          "trial"
+                        ]
+                      }
                     ]
                   },
                   "credits",
@@ -21699,6 +21720,7 @@
         "table": "membership_periods",
         "membership": "membership_id",
         "kind": "kind",
+        "trials": true,
         "start": "starts_on",
         "end": "ends_on",
         "amount": "amount",

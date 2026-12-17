@@ -813,6 +813,7 @@
   "member.kind.period": "Period",
   "member.kind.difference": "Upgrade difference",
   "member.kind.fee": "Joining fee",
+  "member.kind.trial": "Free trial",
   "member.desk": "Desk · {way}",
   "member.desk.card": "card terminal",
   "member.desk.cash": "cash",

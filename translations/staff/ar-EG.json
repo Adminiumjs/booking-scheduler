@@ -813,6 +813,7 @@
   "member.kind.period": "فترة",
   "member.kind.difference": "فرق الترقية",
   "member.kind.fee": "رسوم الانضمام",
+  "member.kind.trial": "تجربة مجانية",
   "member.desk": "الاستقبال · {way}",
   "member.desk.card": "جهاز الدفع بالبطاقة",
   "member.desk.cash": "نقدًا",

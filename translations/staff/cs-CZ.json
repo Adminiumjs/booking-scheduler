@@ -813,6 +813,7 @@
   "member.kind.period": "Období",
   "member.kind.difference": "Rozdíl za navýšení",
   "member.kind.fee": "Vstupní poplatek",
+  "member.kind.trial": "Zkušební období zdarma",
   "member.desk": "Recepce · {way}",
   "member.desk.card": "platební terminál",
   "member.desk.cash": "hotově",

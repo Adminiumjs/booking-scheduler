@@ -813,6 +813,7 @@
   "member.kind.period": "周期",
   "member.kind.difference": "升级差价",
   "member.kind.fee": "入会费",
+  "member.kind.trial": "免费试用",
   "member.desk": "前台 · {way}",
   "member.desk.card": "刷卡终端",
   "member.desk.cash": "现金",

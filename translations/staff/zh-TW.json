@@ -813,6 +813,7 @@
   "member.kind.period": "週期",
   "member.kind.difference": "升級差額",
   "member.kind.fee": "入會費",
+  "member.kind.trial": "免費試用",
   "member.desk": "櫃台 · {way}",
   "member.desk.card": "刷卡機",
   "member.desk.cash": "現金",

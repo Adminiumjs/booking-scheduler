@@ -813,6 +813,7 @@
   "member.kind.period": "Periode",
   "member.kind.difference": "Opgraderingsdifference",
   "member.kind.fee": "Indmeldelsesgebyr",
+  "member.kind.trial": "Gratis prøveperiode",
   "member.desk": "Reception · {way}",
   "member.desk.card": "kortterminal",
   "member.desk.cash": "kontant",

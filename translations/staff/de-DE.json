@@ -813,6 +813,7 @@
   "member.kind.period": "Zeitraum",
   "member.kind.difference": "Upgrade-Differenz",
   "member.kind.fee": "Aufnahmegebühr",
+  "member.kind.trial": "Kostenloser Probezeitraum",
   "member.desk": "Empfang · {way}",
   "member.desk.card": "Kartenterminal",
   "member.desk.cash": "Bar",

@@ -813,6 +813,7 @@
   "member.kind.period": "Période",
   "member.kind.difference": "Différence de changement de formule",
   "member.kind.fee": "Frais d’inscription",
+  "member.kind.trial": "Essai gratuit",
   "member.desk": "Accueil · {way}",
   "member.desk.card": "terminal de paiement",
   "member.desk.cash": "espèces",

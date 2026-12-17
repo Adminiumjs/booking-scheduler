@@ -61,6 +61,7 @@ export const MEMBERSHIPS = [
       table: "membership_periods",
       membership: "membership_id",
       kind: "kind",
+      trials: true,
       start: "starts_on",
       end: "ends_on",
       amount: "amount",
