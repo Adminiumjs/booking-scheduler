@@ -371,19 +371,23 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           await stand?.server.stop();
         });
 
-        it("updates in place, asking only to show visitors whether the studio shows reviews and how they go out", async () => {
+        it("updates in place, asking to let the owner read the member groups, and to show visitors how reviews go out and which services are for members", async () => {
           const next = appBundle({ manifest: MANIFEST_TEXT });
           expect(next.version).toBe(NEXT);
           ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
           const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
           expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
           const where = `/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`;
-          // The guest pages now read the settings' "Show reviews on our site" and how reviews go out, and nothing more.
-          const asked = await stand.staff.post(where, { planChecksum: plan.checksum });
+          // The owner now reads Offers' groups, for member prices: asked first.
+          const tables = await stand.staff.post(where, { planChecksum: plan.checksum });
+          expect([tables.status, tables.details["reason"]], JSON.stringify(tables.body).slice(0, 1500)).toEqual([422, "ROLE_TABLES_WIDER"]);
+          expect((tables.details["roleTables"] as { addOn: string; table: string }[]).map((t) => `${t.addOn}.${t.table}`)).toEqual(["offers.groups"]);
+          // The guest pages now read the settings' "Show reviews on our site", how reviews go out, and which services are for members.
+          const asked = await stand.staff.post(where, { planChecksum: plan.checksum, roleTables: true });
           expect([asked.status, asked.details["reason"]], JSON.stringify(asked.body).slice(0, 1500)).toEqual([422, "PUBLIC_WIDER"]);
           const wider = (asked.details["publicWider"] ?? []) as { columns: string[] }[];
-          expect(wider.flatMap((w) => w.columns).sort()).toEqual(["reviews_public", "reviews_publish"]);
-          const updated = await stand.staff.post<{ from: string; to: string }>(where, { planChecksum: plan.checksum, publicWider: true });
+          expect(wider.flatMap((w) => w.columns).sort()).toEqual(["members_only", "reviews_public", "reviews_publish"]);
+          const updated = await stand.staff.post<{ from: string; to: string }>(where, { planChecksum: plan.checksum, publicWider: true, roleTables: true });
           expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
           expect([updated.body.from, updated.body.to]).toEqual([LAST.version, NEXT]);
         });

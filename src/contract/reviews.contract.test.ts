@@ -41,7 +41,7 @@ import { LumenDoor, type Row, type Served } from "../customer/door.ts";
 import { emailWords } from "../manifest/emails.ts";
 import { appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
-import { ADD_ONS, ADMIN, inbox, retryKey, sampleBeforeTold, standUp, yes, type Mail, type Stand } from "./stand.ts";
+import { ADD_ONS, ADMIN, inbox, retryKey, sampleBeforeMemberships, sampleBeforeTold, standUp, yes, type Mail, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the review contract must run here, and cannot: ${why}`);
@@ -450,7 +450,7 @@ describe.skipIf(why !== null)(`reviews: who is asked, and how they go out${why =
         beforeAll(async () => {
           const manifest = shipped("manifest.json", PREVIOUS_COMMIT);
           expect((JSON.parse(manifest) as Row)["version"]).toBe(PREVIOUS);
-          stand = await standUp(engine as Engine, ports + 2 * PORTS_PER_ENGINE, "reviews_walkin", { manifest });
+          stand = await standUp(engine as Engine, ports + 2 * PORTS_PER_ENGINE, "reviews_walkin", { manifest, sampleText: sampleBeforeMemberships() });
           ok(await stand.staff.put("/api/v1/settings/email", { publicOrigin: PUBLIC }));
           front = await s.member(/front/i, "kai");
           const services = await s.services();

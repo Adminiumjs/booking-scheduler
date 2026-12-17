@@ -124,7 +124,8 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
       it("finds every entry it needs, by what the entry may do", async () => {
         const door = tab();
         const refs = await door.refs();
-        expect(new Set(Object.values(refs.doors)).size).toBe(3);
+        // The studio's, the paid one, the one used while online booking is off, and a member's on their membership.
+        expect(new Set(Object.values(refs.doors)).size).toBe(4);
         for (const name of ["customer", "join", "leaveList", "cancel", "move", "pay", "google", "letOfferGo"] as const) expect(refs[name], name).toBeTruthy();
         expect(refs.myBookings.length).toBe(2);
         const link = await door.linkRefs();

@@ -104,7 +104,8 @@ describe.skipIf(why !== null)(`Lumen's doors${why === null ? "" : ` — skipped:
         const creates = Object.keys(stand.refs)
           .filter((r) => r.startsWith("bookings_bookings") && JSON.stringify(stand.refs[r]?.["actions"] ?? []) === '["create"]')
           .sort((a, b) => suffix(a) - suffix(b));
-        expect(creates.length).toBe(3);
+        // The studio's door, the paid one, the one used while online booking is off, and a member's booking on their membership.
+        expect(creates.length).toBe(4);
         doors = { studio: creates[0]!, money: creates[1]!, off: creates[2]! };
         waitRef = Object.keys(stand.refs).find((r) => r.startsWith("bookings_waitlist") && JSON.stringify(stand.refs[r]?.["actions"] ?? []).includes("create"))!;
         const linkConfig = ok(await new Caller(stand.server.base, { origin: stand.server.base, authorization: `Bearer ${stand.linkKey}` }).get<{ data?: { refs?: Record<string, Row> } }>("/api/v1/public/config"));

@@ -279,12 +279,22 @@ export async function standUp(engine: Engine, port: number, name: string, option
   }
 }
 
+const MEMBERSHIP_TABLES = new Set(["membership_plans", "plan_services", "memberships", "membership_periods"]);
+
+/** This build's sample as a release before memberships can take it: without the membership plans. */
+export function sampleBeforeMemberships(): string {
+  const sample = JSON.parse(readFileSync(join(fileURLToPath(new URL("../..", import.meta.url)), "seeds", "bookings.sample.json"), "utf8")) as { tables: { ref: string; rows: Row[] }[] };
+  sample.tables = sample.tables.filter((table) => !MEMBERSHIP_TABLES.has(table.ref));
+  return JSON.stringify(sample);
+}
+
 /**
  * This build's sample as a release before 0.2.11 can take it: its bookings without where each was made and whether the
- * guest was told about the review e-mail, columns those releases have not. Everything else is the sample as it is.
+ * guest was told about the review e-mail, columns those releases have not, and no membership plans. Everything else is
+ * the sample as it is.
  */
 export function sampleBeforeTold(): string {
-  const sample = JSON.parse(readFileSync(join(fileURLToPath(new URL("../..", import.meta.url)), "seeds", "bookings.sample.json"), "utf8")) as { tables: { ref: string; rows: Row[] }[] };
+  const sample = JSON.parse(sampleBeforeMemberships()) as { tables: { ref: string; rows: Row[] }[] };
   for (const table of sample.tables) {
     if (table.ref !== "bookings") continue;
     for (const row of table.rows) {
