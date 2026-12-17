@@ -78,13 +78,14 @@ function goToPart(to: string, go: (path: string) => void, onHome: boolean) {
 const showing = (route: { screen: string; address?: string }, address: string) => route.screen === "page" && route.address === address;
 
 function NavHost() {
-  const { t, route, go, gate } = useApp();
+  const { t, route, go, gate, members } = useApp();
   const nav = useNav();
   const pages = useOwnerPages();
   const screenOf: Record<string, string> = { "/reviews": "reviews", "/gift-cards": "giftCards", "/plans": "plans" };
   if (gate !== null) return null;
   return (
-    <nav aria-label={t("mainNav")} className="lm-nav">
+    // Busy while it waits to hear whether the studio sells memberships: their link may still join it.
+    <nav aria-label={t("mainNav")} className="lm-nav" aria-busy={members.state === "reading" || undefined}>
       {nav.map((n) => (
         <A
           key={n.word}
