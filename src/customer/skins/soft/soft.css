@@ -126,6 +126,28 @@
   color: var(--accent-2-fg);
   border-color: transparent;
 }
+/* A long nav (memberships, the owner's own pages) cannot share the row with the centred name: it takes a row of its
+   own under it, centred, rather than running under the name. */
+@container (min-width: 1040px) {
+  :root[data-skin="soft"] .sf-header-in:has(.lm-nav a:nth-of-type(6)) {
+    height: auto;
+    grid-template-rows: 76px auto;
+  }
+  :root[data-skin="soft"] .sf-header-in:has(.lm-nav a:nth-of-type(6)) .sf-brand {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  :root[data-skin="soft"] .sf-header-in:has(.lm-nav a:nth-of-type(6)) .sf-header-end {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  :root[data-skin="soft"] .sf-header-in:has(.lm-nav a:nth-of-type(6)) .sf-header-start {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: center;
+    padding-block-end: 12px;
+  }
+}
 :root[data-skin="soft"] .sf-brand {
   display: inline-flex;
   align-items: center;
