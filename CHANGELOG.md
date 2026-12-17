@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.13 (December 2026)
+
+Bookings 0.2.13 needs **Adminium 0.4.0-rc.14 or later** (0.2.12 needed 0.4.0-rc.11): update Adminium first. It
+updates a studio on 0.2.12 in place and adds tables and columns only. Memberships stay off until the studio switches
+them on.
+
+- **Memberships.** The studio sells membership plans that renew each month or year: paid by card through Stripe or
+  PayPal (with the Card payments or Wallet payments add-on), by a pay link each period, or started as a free trial,
+  with or without a card. A plan can give a number of classes or visits each period, for every service or for some,
+  and members-only services are booked only by members.
+- **For guests:** a plans page, joining, and "Your membership": what they hold, when it renews, the classes left,
+  their payments, and upgrade, change, cancel and withdraw, each with what it costs or gives back first. A guest who
+  picks a members-only service is offered the plans that cover it.
+- **For the studio:** a Members screen with each membership, its periods and every action the studio may take:
+  pause, cancel, change or upgrade a plan, take a desk payment, refund a period, end a trial early. It shows why a
+  payment failed, when a grace ends and when a dispute opened.
+- **Member prices:** with the Offers add-on (1.0.47 or later), a member is kept in a group while their membership
+  counts, so an offer limited to the group is a member price.
+- **Fourteen membership e-mails**, in the guest's language: welcome, renewals, a payment due or failed, a trial ending,
+  a plan or price change, a pause, the end.
+- Updating asks the operator to let the owner role read Offers' member groups, and to show visitors which services
+  are for members.
+
 ## 0.2.12 (December 2026)
 
 Bookings 0.2.12 needs **Adminium 0.4.0-rc.11 or later** (0.2.11 needed 0.4.0-rc.9): update Adminium first. It

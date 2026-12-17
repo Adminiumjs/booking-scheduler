@@ -14,12 +14,12 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.3.99** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.0-rc.14** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
   everything else works and no text is sent.
-- Nothing else. Six add-ons are offered at install, and booking, the desk and
+- Nothing else. Eight add-ons are offered at install, and booking, the desk and
   the mails all work with none of them:
 
 | Add-on | Offered | What it adds | Without it |
@@ -29,6 +29,8 @@ specialists and twelve services across hair, spa, nails and movement.
 | **Holiday calendars** | unticked | Public holidays as closures. | Closures are entered by hand. |
 | **Google Calendar** | unticked | Each person connects their calendar: bookings go out, busy times come in. | The person's private calendar feed still works. |
 | **Outlook Calendar** | unticked | The same, for Microsoft accounts. | The same. |
+| **Card payments** | unticked | Memberships paid by card through Stripe, renewed each period. | Memberships by pay link or free trial only. |
+| **Wallet payments** | unticked | Memberships paid through PayPal, renewed each period. | The same. |
 | **Google reviews** | unticked | Up to five of the studio's Google reviews, loaded in the visitor's browser only when they ask. Adminium neither fetches nor stores them. | Only the studio's "Review us on Google" link, if it has set one. |
 
 To take deposits online, connect a payment provider in Adminium. Without one,
@@ -49,6 +51,9 @@ provider account.
   review requests off, or delete their details.
 - Book from the studio's own website, through an embedded page, a button or a
   floating button.
+- Join a membership plan, or start a free trial, and see their membership:
+  renewals, the classes left, payments, and upgrade, change, cancel or withdraw.
+  Members-only services are booked by members.
 
 **For the studio**, in the Bookings section of Adminium:
 
@@ -63,15 +68,18 @@ provider account.
   Admin and the Admin can delete one for good, with a reason from a fixed list.
 - **Settings:** the studio's details, booking rules, payments, review requests,
   the website snippet and the e-mails.
+- **Members:** each membership with its periods; pause, cancel, change or
+  upgrade a plan, take a desk payment, refund a period, end a trial early.
 - **Overview:** the studio's numbers, for the owner.
 
 **Three roles** come with it: owner, front desk and specialist. Each is limited
 by Adminium on the server, including what it can read of a guest's details.
 
-**Thirteen e-mails** go out from the app's outbox. Twelve go to guests, in their
-language: booked, deposit receipt, deposit link, time let go, reminder, moved,
-three kinds of cancellation, a waiting-list offer, a review request and its
-reminder. One tells the specialist about a new booking.
+**Thirty e-mails** go out from the app's outbox. Twenty-nine go to guests, in
+their language: booked, deposit receipt, deposit link, time let go, reminder,
+moved, three kinds of cancellation, a waiting-list offer, a review request and
+its reminder, a withdrawal receipt, a pack or a gift card bought, and fourteen
+about a membership. One tells the specialist about a new booking.
 
 **Two text messages** go out too, only through the studio's own text provider
 and only to a guest who agreed:
@@ -140,6 +148,16 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.13
+
+0.2.13 needs Adminium 0.4.0-rc.14: update Adminium first. It updates a studio on 0.2.12 in place and adds tables and
+columns only; bookings, sales, reviews and your skin stay as they were.
+
+- **Memberships** come with it, off until you switch them on under **Studio → Payments → Memberships**. Add your
+  plans under Bookings first. Member prices need the Offers add-on 1.0.47 or later.
+- The update asks you to let the owner role read Offers' member groups, and to show visitors which services are for
+  members. Allow both, or keep the running version.
 
 ## Updating to 0.2.12
 
