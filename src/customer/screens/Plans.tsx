@@ -24,7 +24,7 @@ import { AcceptLine, StepsFold, useLegal } from "../legal.tsx";
 import { refusalOfMembership, type MembershipRefusal } from "../memberships/api.ts";
 import type { Plan } from "../memberships/door.ts";
 import { Amount, Day, eachOf, minimumOf, perOf, planMoney, said } from "../memberships/parts.tsx";
-import { addPeriods, holdsOne, inTrialsLastDays, keepSent, openSignUp, sentOf } from "../memberships/state.ts";
+import { addPeriods, holdsOne, inTrialsLastDays, keepSent, openSignUp, sentOf, sumMoney } from "../memberships/state.ts";
 import { Blank, Err, Icon, Rows } from "../parts.tsx";
 import type { Word } from "../words/index.ts";
 
@@ -316,7 +316,7 @@ function Join({ plan, from }: { plan: Plan | null; from: string | null }) {
 
   const today = dayOf(clock, new Date(now()).toISOString());
   const fee = plan.joiningFee === null ? 0 : Number(plan.joiningFee);
-  const total = planMoney(app, plan.currency, Number(plan.amount) + fee);
+  const total = planMoney(app, plan.currency, sumMoney(plan.amount, plan.joiningFee));
   const lastDays = trialOf !== null && inTrialsLastDays(trialOf, now());
   // The first renewal: one period on from today (from the trial's end where it ends later).
   const minimum = minimumOf(t, plan);

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PublicMembership, PublicMembershipPlan } from "./api.ts";
-import { actionsOf, addPeriods, backFrom, classesOf, inTrialsLastDays, minimumTermEnd, packsInOrder, stateLineOf, upgradesFor, type Sent } from "./state.ts";
+import { actionsOf, addPeriods, backFrom, classesOf, inTrialsLastDays, minimumTermEnd, packsInOrder, stateLineOf, sumMoney, upgradesFor, type Sent } from "./state.ts";
 
 const plan = (key: string, amount: string, more: Partial<PublicMembershipPlan> = {}): PublicMembershipPlan => ({ key, name: `Plan ${key}`, amount, currency: "USD", period: "month", periodCount: 1, trialDays: 0, joiningFee: null, minimumPeriods: null, maxPeriods: null, maxQuantity: 1, ...more });
 const member = (more: Partial<PublicMembership> = {}): PublicMembership => ({ id: "m1", status: "active", current: true, plan: "a", nextPlan: null, quantity: 1, way: "provider", paidThrough: null, renewsAt: null, trialEndsAt: null, endsAt: null, actions: ["upgrade", "change", "manage", "cancel", "withdraw"], ...more });
@@ -99,5 +99,20 @@ describe("a sign-up not finished", () => {
   it("is paid on its pay page when Adminium offers one, since starting again is refused while it waits", () => {
     expect(stateLineOf(member({ status: "pending", current: false, way: "link", actions: ["pay"] }))).toEqual({ kind: "pending", action: "pay" });
     expect(stateLineOf(member({ status: "pending", current: false, actions: [] }))).toEqual({ kind: "pending", action: "again" });
+  });
+});
+
+describe("a trial the guest cancelled", () => {
+  it("says it ends, and offers to keep it, until its last day", () => {
+    expect(stateLineOf(member({ status: "trialing", way: "trial", actions: ["undo-cancel", "withdraw"] }))).toEqual({ kind: "ending", action: "keep" });
+    expect(stateLineOf(member({ status: "trialing", way: "trial", actions: ["cancel", "join"] }))).toEqual({ kind: "trial", action: "join" });
+  });
+});
+
+describe("sums of money", () => {
+  it("adds in cents, so a fee and a price never show a float error", () => {
+    expect(sumMoney("150.10", "0.20")).toBe(150.3);
+    expect(sumMoney(0.1, 0.2)).toBe(0.3);
+    expect(sumMoney("19.99", null, "")).toBe(19.99);
   });
 });

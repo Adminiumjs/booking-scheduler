@@ -101,6 +101,8 @@ export function stateLineOf(m: PublicMembership): StateLine | null {
     case "paused":
       return { kind: "paused", action: null };
     case "trialing":
+      // A trial the guest cancelled runs to its last day and ends there: they may still keep it until then.
+      if (has("undo-cancel")) return { kind: "ending", action: "keep" };
       return { kind: "trial", action: has("join") ? "join" : null };
     case "ended":
       return { kind: "ended", action: "again" };
@@ -267,3 +269,6 @@ export function backFrom(sent: Sent | null, list: readonly PublicMembership[], l
   if (m.status === "pending") return left ? "unfinished" : "confirming";
   return "welcome";
 }
+
+/** A sum of amounts as Adminium keeps them (decimal strings or numbers), added in cents so no float error reaches the page. */
+export const sumMoney = (...amounts: unknown[]): number => amounts.reduce<number>((total, v) => total + (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? 0 : Math.round(Number(v) * 100)), 0) / 100;

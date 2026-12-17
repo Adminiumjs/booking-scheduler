@@ -29,6 +29,7 @@ import {
   sentOf,
   shownMembership,
   stateLineOf,
+  sumMoney,
   upgradesFor,
   type Back,
   type MemberAction,
@@ -308,7 +309,7 @@ function MemberCard({ m, held, onSheet, onProblem }: { m: PublicMembership; held
   const today = dayOf(clock, new Date(now()).toISOString());
   const classes = plan === undefined ? null : classesOf(held.packs, plan, today);
   const next = m.nextPlan === null ? null : members.offer?.plans.find((p) => p.key === m.nextPlan);
-  const amount = plan === undefined ? null : planMoney(app, plan.currency, Number(plan.amount) * m.quantity);
+  const amount = plan === undefined ? null : planMoney(app, plan.currency, sumMoney(...Array.from({ length: m.quantity }, () => plan.amount)));
   const [busy, setBusy] = useState(false);
 
   const run = async (work: () => Promise<void>) => {
