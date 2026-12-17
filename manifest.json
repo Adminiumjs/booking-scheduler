@@ -11077,6 +11077,44 @@
             }
           },
           {
+            "ref": "began",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Began",
+              "de-DE": "Begonnen",
+              "fr-FR": "Commencée",
+              "da-DK": "Begyndt",
+              "cs-CZ": "Zahájeno",
+              "ar-EG": "بدأت",
+              "zh-CN": "已开始",
+              "zh-TW": "已開始"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "isNull": "paid_through"
+                      },
+                      {
+                        "isNull": "trial_ends_at"
+                      }
+                    ]
+                  },
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  },
+                  1
+                ]
+              }
+            }
+          },
+          {
             "ref": "language",
             "type": "text",
             "maxLength": 16,
@@ -22276,7 +22314,17 @@
         "onChange": {
           "table": "memberships",
           "column": "status",
-          "to": "active"
+          "to": [
+            "trial",
+            "active"
+          ],
+          "where": {
+            "column": "way",
+            "in": [
+              "provider",
+              "link"
+            ]
+          }
         }
       },
       {
@@ -22454,7 +22502,11 @@
         "onChange": {
           "table": "memberships",
           "column": "status",
-          "to": "ended"
+          "to": "ended",
+          "where": {
+            "column": "began",
+            "eq": 1
+          }
         }
       },
       {
@@ -41022,9 +41074,15 @@
               "data": {
                 "text": "Paid",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {
@@ -41292,9 +41350,15 @@
               "data": {
                 "text": "Bezahlt",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {
@@ -41562,9 +41626,15 @@
               "data": {
                 "text": "Payé",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {
@@ -41832,9 +41902,15 @@
               "data": {
                 "text": "Betalt",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {
@@ -42102,9 +42178,15 @@
               "data": {
                 "text": "Zaplaceno",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {
@@ -42372,9 +42454,15 @@
               "data": {
                 "text": "المدفوع",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {
@@ -42642,9 +42730,15 @@
               "data": {
                 "text": "已付",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {
@@ -42912,9 +43006,15 @@
               "data": {
                 "text": "已付",
                 "level": 2
+              },
+              "showWhen": {
+                "var": "membership.paid_through"
               }
             },
             {
+              "showWhen": {
+                "var": "membership.paid_through"
+              },
               "block": "email.rows",
               "id": "paid",
               "data": {

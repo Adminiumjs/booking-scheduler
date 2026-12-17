@@ -1489,6 +1489,9 @@ export const TABLES: Table[] = [
       // 1 while the membership counts for the member price: in a trial, paid, past due or ending. A past-due member
       // keeps it while Adminium's rule keeps them in; a lapsed, paused, ended or unfinished one never has it.
       { ref: "counts", type: "int", nullable: true, label: l("Counts as a member"), rules: { formula: { if: [{ or: COUNTING.map((status) => ({ eq: ["status", status] })) }, 1, 0] } } },
+      // 1 once the membership began (a period paid or a trial started), else empty: an unfinished sign-up that Adminium
+      // ends is never told its membership ended.
+      { ref: "began", type: "int", nullable: true, label: l("Began"), rules: { formula: { if: [{ and: [{ isNull: "paid_through" }, { isNull: "trial_ends_at" }] }, NOTHING, 1] } } },
       // The language the member's mails are written in: their customer row's when they joined.
       { ref: "language", type: "text", maxLength: 16, nullable: true, label: l("Language"), rules: { copy: { via: "customer_id", from: "language", mode: "always" } } },
       // 1 when the member asked to start within the withdrawal period, else empty: what the welcome's legal lines read.

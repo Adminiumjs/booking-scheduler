@@ -169,7 +169,9 @@ const PAYS_BY_LINK = ["trial", "active", "past_due", "ending", "paused", "lapsed
  * twice, a cancel undone and made again).
  */
 const MEMBER_PRODUCERS = [
-  { kind: "member_welcome", link: "membership_id", ...onMember("active") },
+  // Once, when the contract starts: a trial with a card is one from its first day (the welcome carries its terms and
+  // withdrawal lines). A trial without a card is no contract yet; it is welcomed when the person joins.
+  { kind: "member_welcome", link: "membership_id", onChange: { table: "memberships", column: "status", to: ["trial", "active"], where: { column: "way", in: ["provider", "link"] } } },
   // At the days before a renewal the studio set in Adminium; a yearly plan's 30 days ahead at least.
   { kind: "member_renewal", link: "membership_id", before: { table: "memberships", at: "renews_at", lead: { memberships: "renewal", max: 24 * 60, at: "09:00" }, where: { column: "status", eq: "active" } } },
   // A pay-link member's next period, written due ahead of the renewal: its pay link. One paid at once (a resume at the desk) is not told.
@@ -197,7 +199,8 @@ const MEMBER_PRODUCERS = [
   // The studio ended trials without a card early: the new end, and the one it replaces.
   { kind: "member_trial_moved", link: "membership_id", ...memberChanged("trial_ends_at", NO_CARD_TRIAL), repeat: true, was: ["trial_ends_at"] },
   { kind: "member_ending", link: "membership_id", ...onMember("ending"), repeat: true },
-  { kind: "member_ended", link: "membership_id", ...onMember("ended") },
+  // Only a membership that began: Adminium also ends a sign-up left unfinished, which never was one.
+  { kind: "member_ended", link: "membership_id", onChange: { table: "memberships", column: "status", to: "ended", where: { column: "began", eq: 1 } } },
   { kind: "member_price", link: "membership_id", ...memberChanged("price_moves_at", { column: "price_moves_at", isNull: false }), repeat: true },
   // An upgrade at once sets the next plan only until its difference is paid: a moment's wait lets it pass untold.
   {

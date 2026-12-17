@@ -223,9 +223,11 @@ function memberBlocks(kind: MemberKind, m: MemberWords, tag: Tag): { subject: st
             // A plan with no credits is unlimited.
             { label: m.classesNow, amount: m.creditsUntil.replace("{CREDITS}", `{{membership.credits|${m.unlimited}}}`).replace("{THROUGH}", "{{membership.paid_through|–}}") },
           ),
-          subheading("paid-title", m.paid),
-          // What was paid to join: the period, and the joining fee where it is a payment of its own.
+          // What was paid to join: the period, and the joining fee where it is a payment of its own. A trial with a
+          // card has paid nothing yet.
+          when("membership.paid_through", subheading("paid-title", m.paid)),
           {
+            showWhen: { var: "membership.paid_through" },
             block: "email.rows",
             id: "paid",
             data: {
