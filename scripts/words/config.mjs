@@ -114,10 +114,11 @@ export default {
    * Keys nobody may change on a server in the languages the app ships. The three lines of the box for texts on the
    * booking form (the consent log keeps them as the wording the guest saw, `TEXT_BOX` in `src/manifest/texts.ts`,
    * built from these), the box's "no review request" line beside it, and Bookings' own two legal lines (under the
-   * early-start tick, and that the legal right of withdrawal stays). A first run writes these into `index.json`; after
-   * that the folder's own list stands.
+   * early-start tick, and that the legal right of withdrawal stays), and joining a membership's button ("Join and pay",
+   * the law's "Zahlungspflichtig bestellen") and the line under its early-start tick. A first run writes these into
+   * `index.json`; after that the folder's own list stands.
    */
-  locked: ['textBox', 'textBoxSub', 'textBoxOptional', 'noReview', 'law.earlyRequired', 'law.rightStays'],
+  locked: ['textBox', 'textBoxSub', 'textBoxOptional', 'noReview', 'law.earlyRequired', 'law.rightStays', 'law.joinPay', 'law.earlyRequiredJoin'],
 
   /** Keys read on signed-out screens, or announced: none named. */
   sensitive: [],

@@ -24,7 +24,9 @@
     "textBoxOptional",
     "noReview",
     "law.earlyRequired",
-    "law.rightStays"
+    "law.rightStays",
+    "law.joinPay",
+    "law.earlyRequiredJoin"
   ],
   "sensitive": [],
   "accessibleNames": []

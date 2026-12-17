@@ -62,7 +62,7 @@ export const MIN_ADMINIUM = "0.4.0-rc.14";
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
  * own skin package written for it is served to this install's pages. Adminium reads it from 0.3.82.
  */
-export const SKIN_CONTRACT = "1.3";
+export const SKIN_CONTRACT = "1.4";
 
 /**
  * The studio's legal texts, kept by Adminium for each install from 0.3.86 (Studio › Legal texts), numbered as versions.
@@ -123,14 +123,16 @@ export const CUSTOMER_ROUTES = {
 };
 
 /**
- * The screens a listed website may frame (cT13, cQ7): looking, booking as a guest, and the reviews. A booking's own page,
- * sign-in and Your visits are never declared, so the server refuses to frame them.
+ * The screens a listed website may frame (cT13, cQ7): looking, booking as a guest, the reviews, and the membership plans.
+ * A booking's own page, sign-in, Your visits, joining and Your membership are never declared, so the server refuses to
+ * frame them: Join on a framed plans page opens in a new tab.
  */
 const EMBED = {
   paths: [
     "/",
     { path: "/book", label: "Book a service", choose: { query: "service", table: "services", value: "id", label: "name", title: "A particular service", any: "Any service" } },
     "/reviews",
+    "/plans",
   ],
   modes: ["inline", "button", "floating"],
 };

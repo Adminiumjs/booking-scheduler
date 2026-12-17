@@ -14,7 +14,8 @@ import type { Booked, Held, Row } from "../door.ts";
 import { addDays, dayNumber, dayOf, firstName, fmtDay, fmtMoney, fmtRange, fmtTime, hhmm, initials, momentOf, monthShort, weekdayShort } from "../format.ts";
 import { AcceptLine, ContractButton, StepsFold, useLegal } from "../legal.tsx";
 import { Blank, Err, Icon, Rows } from "../parts.tsx";
-import { doorFor, dueNow, letGoLine, looksLikeEmail, nearestTimes, nextFreeDay, partOf, refusalOf, usesLeft, type DayPart, type Refusal, type StripDay } from "../rules.ts";
+import { isMembershipPack, packsInOrder } from "../memberships/state.ts";
+import { doorFor, dueNow, letGoLine, looksLikeEmail, memberDoor, nearestTimes, nextFreeDay, partOf, refusalOf, usesLeft, type BookingDoor, type DayPart, type Refusal, type StripDay } from "../rules.ts";
 import { NAME_MAX } from "../../limits.ts";
 import { lookAtPhone, textsPossible } from "../phone.ts";
 import { keepBooking } from "../session.ts";
@@ -88,7 +89,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
   const app = useApp();
   const legal = useLegal();
   const tint = useTint();
-  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast, rereadLegal } = app;
+  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast, rereadLegal, members } = app;
   const today = dayOf(clock, new Date(now()).toISOString());
 
   const moving = move !== undefined;
@@ -203,19 +204,29 @@ export default function Book({ move }: { move?: MoveTarget }) {
   const cards = useMemo(() => (held?.cards ?? []).filter((c) => Number(c["balance"] ?? 0) > 0), [held]);
   const card = cards.find((c) => String(c["id"]) === useCard) ?? null;
 
-  const door0 = service === null ? null : doorFor(service, studio.ownerSwitch, studio.rows.paymentsOnline);
+  // A members-only service books through the members' door, for a member whose plan covers it; anyone else is shown
+  // the way to join instead of the steps.
+  const joinFirst = service !== null && service.membersOnly && !members.covers(service.id);
+  const door0: BookingDoor | null = service === null ? null : service.membersOnly ? memberDoor(members.covers(service.id), members.memberDoor) : doorFor(service, studio.ownerSwitch, studio.rows.paymentsOnline);
+  const byMembership = door0 === "member";
 
   // Which of the packs held this visit can use is Offers' to say, asked with the visit itself and with nothing saved.
   useEffect(() => {
     setPacks([]);
     if (step !== 4 || service === null || day === null || time === null || door0 === null || me === null) return;
-    const candidates = (held?.packs ?? []).filter((p) => p["worth"] === "pack" && usesLeft(p) > 0);
+    const candidates = byMembership ? [] : packsInOrder((held?.packs ?? []).filter((p) => p["worth"] === "pack" && usesLeft(p) > 0));
     if (candidates.length === 0) return;
     let on = true;
     const asked = { service_id: service.id, ...(teamId === null ? {} : { team_id: teamId }), starts_at: momentOf(clock, day, time), name: String(me["name"] ?? form.name), email: String(me["email"] ?? form.email), language: locale, channel: frame === null ? ("page" as const) : ("embed" as const) };
     Promise.all(candidates.map(async (p) => ((await door.packCovers(door0, asked, p["id"])) ? p : null)))
       .then((list) => {
-        if (on) setPacks(list.filter((p): p is Row => p !== null));
+        if (!on) return;
+        const usable = list.filter((p): p is Row => p !== null);
+        setPacks(usable);
+        // A membership's classes that end sooner than anything else come first, and are picked unless the person
+        // picked otherwise.
+        const first = usable[0];
+        if (first !== undefined && isMembershipPack(first, members.planNames)) setUsePack((now) => now ?? String(first["id"]));
       })
       .catch(() => {
         if (on) setHeldFailed(true);
@@ -228,10 +239,11 @@ export default function Book({ move }: { move?: MoveTarget }) {
   }, [step, service, day, time, teamId, door0, me, held, door, clock, locale, frame]);
   const due = service === null ? 0 : dueNow(service, door0);
   const coveredByPack = pack !== null;
-  const paused = service !== null && door0 === null;
+  const paused = service !== null && door0 === null && !joinFirst;
 
   const payRow = () => {
     if (moving) return move.paidLine ?? t("payStudio");
+    if (byMembership) return t("mb.includedPay");
     if (coveredByPack) return t("packPay", { pack: String(pack["public_name"] ?? pack["name"] ?? "") });
     if (service === null || due === 0) return t("payStudio");
     return service.online === "full" ? t("payFull", { amt: fmtMoney(clock, due) }) : t("payDeposit", { amt: fmtMoney(clock, due) });
@@ -505,7 +517,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
 
   const stepsDone = (n: number) => (n === 1 ? service !== null : n === 2 ? service !== null && step > 2 : n === 3 ? time !== null && step > 3 : false);
   const canGo = (n: number) => !moving && (n === 1 || (n === 2 && service !== null) || (n === 3 && service !== null) || (n === 4 && time !== null));
-  const showSummary = service !== null;
+  const showSummary = service !== null && !joinFirst;
   const stripDays = strip ?? [];
   const lastBookable = stripDays.some((d) => d.lastBookable === true);
   const dayRow = stripDays.find((d) => d.date === day) ?? null;
@@ -576,6 +588,8 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   .map((s) => {
                     const d = doorFor(s, studio.ownerSwitch, studio.rows.paymentsOnline);
                     const icon = studio.categories.find((c) => c.id === s.categoryId)?.icon ?? "sparkles";
+                    // A members-only service, for someone it isn't covered for: the way to join in place of a pick.
+                    if (s.membersOnly && !members.covers(s.id)) return <JoinToBook key={s.id} service={s} icon={icon} />;
                     return (
                       <button key={s.id} type="button" className="lm-pick" aria-pressed={service?.id === s.id} onClick={() => pickService(s)}>
                         <span aria-hidden="true" className="lm-tile" style={{ width: 52, height: 52 }}>
@@ -586,13 +600,14 @@ export default function Book({ move }: { move?: MoveTarget }) {
                           <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
                             <span className="lm-mono lm-dur">{t("minutes", { n: s.minutes })}</span>
                             <span className="lm-mono6" style={{ fontSize: "calc(var(--text-sm) + 0.5px)" }}>
-                              {fmtMoney(clock, s.price)}
+                              {s.membersOnly ? t("mb.included") : fmtMoney(clock, s.price)}
                             </span>
+                            {s.membersOnly ? <span className="lm-pill">{t("mb.membersOnly")}</span> : null}
                           </span>
-                          {d === "money" ? (
+                          {s.membersOnly ? null : d === "money" ? (
                             <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--accent)" }}>{s.online === "full" ? t("fullOnline", { amt: fmtMoney(clock, s.price) }) : t("depositOnline", { amt: fmtMoney(clock, s.deposit) })}</span>
                           ) : null}
-                          {d === null ? <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--warn)" }}>{t("paused")}</span> : null}
+                          {d === null && !s.membersOnly ? <span style={{ fontSize: "var(--text-xs)", fontWeight: "var(--weight-bold)", color: "var(--warn)" }}>{t("paused")}</span> : null}
                         </span>
                         <span aria-hidden="true" className="lm-radio">
                           <Icon name="check" size={14} />
@@ -604,7 +619,8 @@ export default function Book({ move }: { move?: MoveTarget }) {
             </div>
           ) : null}
 
-          {step === 2 && service !== null ? (
+          {joinFirst && step > 1 ? <JoinFirst service={service} /> : null}
+          {step === 2 && service !== null && !joinFirst ? (
             <div className="lm-in">
               <h1>{t("s2t")}</h1>
               <p className="lm-muted" style={{ marginBottom: 18, fontSize: "calc(var(--text-md) + 0.5px)" }}>
@@ -647,7 +663,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
             </div>
           ) : null}
 
-          {step === 3 && service !== null ? (
+          {step === 3 && service !== null && !joinFirst ? (
             <div className="lm-in">
               <h1>{t("s3t")}</h1>
               <p className="lm-muted" style={{ marginBottom: 16, fontSize: "calc(var(--text-md) + 0.5px)" }}>
@@ -880,7 +896,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
             </div>
           ) : null}
 
-          {step === 4 && service !== null ? (
+          {step === 4 && service !== null && !joinFirst ? (
             <form noValidate onSubmit={(e) => void confirm(e)} className="lm-in lm-col" style={{ gap: 16 }}>
               <div>
                 <h1>{t("s4t")}</h1>
@@ -1002,7 +1018,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
               </div>
               <div>
                 <dt>{t("rPrice")}</dt>
-                <dd className="lm-mono6">{fmtMoney(clock, service.price)}</dd>
+                <dd className="lm-mono6">{byMembership ? t("mb.included") : fmtMoney(clock, service.price)}</dd>
               </div>
               <div>
                 <dt>{t("rPay")}</dt>
@@ -1021,7 +1037,14 @@ export default function Book({ move }: { move?: MoveTarget }) {
                         if (e.target.checked) setUseCard(null);
                       }}
                     />
-                    {t("usePack", { pack: String(p["public_name"] ?? ""), n: usesLeft(p) })}
+                    {isMembershipPack(p, members.planNames) ? (
+                      <span className="lm-col" style={{ gap: 2 }}>
+                        <span>{t("mb.useClass", { n: usesLeft(p), plan: String(p["public_name"] ?? "") })}</span>
+                        {packs.length > 1 && packs[0] === p && p["expires_on"] ? <span className="lm-muted" style={{ fontSize: "var(--text-xs)" }}>{t("mb.endsFirst", { day: fmtDay(clock, String(p["expires_on"]).slice(0, 10)) })}</span> : null}
+                      </span>
+                    ) : (
+                      t("usePack", { pack: String(p["public_name"] ?? ""), n: usesLeft(p) })
+                    )}
                   </label>
                 ))
               : null}
@@ -1074,7 +1097,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   </div>
                 ) : null}
                 <AcceptLine leisure={service.leisure && !coveredByPack && !askTick} />
-                <ContractButton kind={coveredByPack ? "book" : "bookPay"} busy={saving} disabled={paused} {...(paused ? { reason: "lm-paused" } : {})} onClick={() => void confirm()} />
+                <ContractButton kind={coveredByPack || byMembership ? "book" : "bookPay"} busy={saving} disabled={paused} {...(paused ? { reason: "lm-paused" } : {})} onClick={() => void confirm()} />
                 {paused ? (
                   <div id="lm-paused" className="lm-note warn">
                     <Icon name="info" size={16} />
@@ -1090,7 +1113,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
         ) : null}
       </div>
 
-      {service !== null && (step === 2 || step === 3) ? (
+      {service !== null && !joinFirst && (step === 2 || step === 3) ? (
         <div className="lm-phone-bar">
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="lm-ellipsis" style={{ fontSize: "calc(var(--text-sm) + 0.5px)", fontWeight: "var(--weight-heavy)" }}>{`${service.name} · ${whoName}`}</div>
@@ -1109,5 +1132,48 @@ export default function Book({ move }: { move?: MoveTarget }) {
         </p>
       ) : null}
     </main>
+  );
+}
+
+/** A members-only service in the list, for someone it isn't covered for: "Members only", and Join to book. */
+function JoinToBook({ service, icon }: { service: Service; icon: string }) {
+  const { t } = useApp();
+  return (
+    <div className="lm-pick lm-pick-join">
+      <span aria-hidden="true" className="lm-tile" style={{ width: 52, height: 52 }}>
+        <Icon name={icon} size={22} />
+      </span>
+      <span className="lm-col" style={{ flex: 1, minWidth: 0, gap: 5 }}>
+        <span className="lm-svc-name">{service.name}</span>
+        <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
+          <span className="lm-mono lm-dur">{t("minutes", { n: service.minutes })}</span>
+          <span className="lm-pill">{t("mb.membersOnly")}</span>
+        </span>
+      </span>
+      <A to="/plans" className="lm-btn primary mid" aria-label={t("mb.joinToBookLabel", { service: service.name })}>
+        <Icon name="badge-check" size={15} />
+        {t("mb.joinToBook")}
+      </A>
+    </div>
+  );
+}
+
+/** A members-only service asked for by its address, by someone it isn't covered for: the way to join, nothing to book. */
+function JoinFirst({ service }: { service: Service }) {
+  const { t } = useApp();
+  return (
+    <div className="lm-in lm-col" style={{ gap: 14 }}>
+      <h1>{service.name}</h1>
+      <p className="lm-note info">
+        <Icon name="badge-check" size={16} />
+        <span>{t("mb.membersOnlyLine")}</span>
+      </p>
+      <div>
+        <A to="/plans" className="lm-btn primary">
+          <Icon name="badge-check" size={15} />
+          {t("mb.joinToBook")}
+        </A>
+      </div>
+    </div>
   );
 }

@@ -21,6 +21,8 @@ import { useApp } from "../app.tsx";
 import type { WithdrawalReceipt, WithdrawState } from "../door.ts";
 import { dayOf, fmtDayYear, fmtTime, minutesOf } from "../format.ts";
 import { ModelForm, OwnerText, PrintButton, useLegal } from "../legal.tsx";
+import type { PublicWithdrawPreview } from "../memberships/api.ts";
+import { Amount, planMoney, said as withParts } from "../memberships/parts.tsx";
 import { Err, Icon, Rows } from "../parts.tsx";
 import { looksLikeEmail } from "../rules.ts";
 
@@ -126,7 +128,8 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
 const describedBy = (id: string, hint: boolean, error: string | undefined) => [hint ? `${id}-hint` : null, error === undefined ? null : `${id}-err`].filter(Boolean).join(" ") || undefined;
 
 export function WithdrawPage() {
-  const { door, me, clock, studio, locale, announce } = useApp();
+  const app = useApp();
+  const { door, me, clock, studio, locale, announce, route, members } = app;
   const { l, locked } = useLegal();
   const [open, setOpen] = useState<WithdrawState | null>(null);
   const [asking, setAsking] = useState(0);
@@ -138,6 +141,33 @@ export function WithdrawPage() {
   const [receipt, setReceipt] = useState<WithdrawalReceipt | null>(null);
   const key = useRef<string | null>(null);
   const focusNext = useRef<string | null>(null);
+  // Withdrawing from a membership (`?membership=<id>`, from Your membership): Adminium ends it and refunds what is
+  // owed, and the declaration goes to the studio as any other.
+  const memberId = route.query.get("membership");
+  const member = memberId === null ? null : (members.mine?.memberships.find((m) => m.id === memberId && m.actions.includes("withdraw")) ?? null);
+  const memberPlan = member === null ? undefined : members.offer?.plans.find((p) => p.key === member.plan);
+  const [owed, setOwed] = useState<PublicWithdrawPreview | null>(null);
+  const ended = useRef(false);
+
+  useEffect(() => {
+    if (member === null || members.door === null) return;
+    let on = true;
+    // Its number is the first period's, as the welcome mail names it.
+    void members.door
+      .payments(member)
+      .then((list) => {
+        const first = [...list].reverse().find((p) => p.kind === "period");
+        if (on && first !== undefined) setV((now) => (now.ref === "" ? { ...now, ref: first.code } : now));
+      })
+      .catch(() => undefined);
+    void members.door
+      .withdrawPreview?.(member.id)
+      .then((answer) => on && setOwed(answer))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [member, members.door]);
 
   useEffect(() => {
     let on = true;
@@ -185,6 +215,10 @@ export function WithdrawPage() {
     setBusy(true);
     setRefusal(null);
     try {
+      if (member !== null && members.door !== null && !ended.current) {
+        await members.door.withdraw(member.id);
+        ended.current = true;
+      }
       const made = await door.withdraw(
         {
           name: v.name.trim(),
@@ -278,6 +312,7 @@ export function WithdrawPage() {
             {l("wdDone")}
           </h1>
           <p>{l("wdDoneBody", { when: received, email: v.email.trim() })}</p>
+          {member === null ? null : <p>{owed === null ? app.t("mb.wdEnded") : withParts(app.t("mb.wdEndedAmt"), { amt: <Amount>{planMoney(app, memberPlan?.currency ?? clock.currency, owed.refund)}</Amount> })}</p>}
           {declared([
             { label: l("wdKReference"), value: receipt.number ?? "", mono: 5 },
             { label: l("wdKReceived"), value: received, mono: 5 },
@@ -299,6 +334,16 @@ export function WithdrawPage() {
         </h1>
         <p className="lm-sub">{l("wdCheckLead")}</p>
         <section className="lm-card lm-legal-card" aria-labelledby="lm-wd-h">
+          {member === null ? null : (
+            <p className="lm-note info">
+              <Icon name="info" size={16} />
+              <span>
+                {owed === null
+                  ? app.t("mb.wdNoFigure")
+                  : withParts(app.t("mb.wdOwed"), { owed: <Amount>{planMoney(app, memberPlan?.currency ?? clock.currency, owed.owed)}</Amount>, refund: <Amount>{planMoney(app, memberPlan?.currency ?? clock.currency, owed.refund)}</Amount> })}
+              </span>
+            </p>
+          )}
           {declared()}
           {refusal !== null ? (
             <div role="alert">
@@ -335,6 +380,12 @@ export function WithdrawPage() {
         {locked.cancelContract}
       </h1>
       <p className="lm-sub">{l("wdLead")}</p>
+      {member === null ? null : (
+        <p className="lm-note info" style={{ marginBottom: 14 }}>
+          <Icon name="info" size={16} />
+          <span>{app.t("mb.wdFrom", { plan: memberPlan?.name ?? "" })}</span>
+        </p>
+      )}
       <form
         noValidate
         className="lm-card lm-legal-card lm-col"

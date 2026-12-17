@@ -48,7 +48,7 @@ describe("the guest pages' skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.3", "1.3"]);
+    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.4", "1.3"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -220,12 +220,23 @@ describe("the guest pages' skin contract", () => {
   });
 
   it("takes its pages in the site format and changes nothing else (1.3, kit 1.3): a 1.2 skin fits as it is", () => {
-    const changes = diffContracts(read("skin-contracts/1.2.json") as SkinContract, contract);
+    const changes = diffContracts(read("skin-contracts/1.2.json") as SkinContract, read("skin-contracts/1.3.json") as SkinContract);
     expect(changes.map((c) => `${c.kind} ${c.path} ${c.what}`)).toEqual(["additive pages.format takes its pages in the site format"]);
     const files = (read("skins/fernlight/manifest.json") as { addOn: { skin: { assets: string[] } } }).addOn.skin.assets;
     const skin = read("skins/fernlight/skin.json");
     expect(checkSkin(contract, skin, files).problems).toEqual([]);
     expect(checkSkin(read("skin-contracts/1.2.json") as SkinContract, skin, files).problems).toEqual([]);
+  });
+
+  it("adds the plans and a member's own membership as rules screens, and their icons, and nothing else (1.4): a 1.3 skin fits as it is", () => {
+    const changes = diffContracts(read("skin-contracts/1.3.json") as SkinContract, contract).filter((c) => c.path !== "$comment");
+    expect(changes.every((c) => c.kind === "additive"), JSON.stringify(changes)).toBe(true);
+    expect(contract.screens.rules).toEqual(expect.arrayContaining(["plans", "membership"]));
+    expect(contract.routes).toEqual(expect.arrayContaining(["plans", "membership"]));
+    expect(FREE_SCREENS as readonly string[]).not.toContain("plans");
+    for (const icon of ["circle-pause", "credit-card", "mail", "refresh-cw", "repeat", "undo-2"]) expect(contract.icons).toContain(icon);
+    const files = (read("skins/fernlight/manifest.json") as { addOn: { skin: { assets: string[] } } }).addOn.skin.assets;
+    expect(checkSkin(contract, read("skins/fernlight/skin.json"), files).problems).toEqual([]);
   });
 
   it("is released as it is, and only adds within a major", () => {
@@ -241,6 +252,6 @@ describe("the guest pages' skin contract", () => {
     expect(SKIN_CONTRACT).toBe(contract.contract);
     expect(manifest.frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: contract.contract });
     expect(manifest.frontends.find((f) => f.side === "staff")?.skin).toBeUndefined();
-    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.3" });
+    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.4" });
   });
 });

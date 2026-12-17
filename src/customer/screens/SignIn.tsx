@@ -20,7 +20,9 @@ const CODE_MINUTES = 10;
  * and, signed in, the page read again from the start, as the visitor it now is.
  */
 export default function SignIn({ find = false, gate = false }: { find?: boolean; gate?: boolean }) {
-  const { t, door, go, locale, refreshMe, studio, base, gate: gated } = useApp();
+  const { t, door, go, locale, refreshMe, studio, base, gate: gated, route } = useApp();
+  // Where a person who signs in to join a plan goes back to: the plans, or their membership; never anywhere else.
+  const next = nextAfterSignIn(route.query.get("next"));
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [booking, setBooking] = useState("");
@@ -35,7 +37,7 @@ export default function SignIn({ find = false, gate = false }: { find?: boolean;
   const land = async () => {
     // Behind the surface's gate, nothing of the studio was read: the page starts again, signed in, at their visits.
     if (gated !== null) {
-      leaving.to(`${base}/account`);
+      leaving.to(`${base}${next ?? "/account"}`);
       return;
     }
     await refreshMe();
@@ -48,7 +50,7 @@ export default function SignIn({ find = false, gate = false }: { find?: boolean;
         return;
       }
     }
-    go("/account", { replace: true });
+    go(next ?? "/account", { replace: true });
   };
 
   // The link in the sign-in mail lands here, with its code in the fragment.
@@ -230,4 +232,10 @@ function wordFor(error: unknown, t: (w: Word, p?: Record<string, string | number
     default:
       return t("somethingWrong");
   }
+}
+
+/** A page to go back to after signing in, from the address's `next`: the plans (and joining one), or a membership. */
+export function nextAfterSignIn(next: string | null): string | null {
+  if (next === null) return null;
+  return /^\/plans(\?join=[A-Za-z0-9_-]{1,64}(&trial=1)?)?$/.test(next) || next === "/membership" ? next : null;
 }

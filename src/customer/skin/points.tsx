@@ -153,7 +153,22 @@ export function HeroPoint({ todayKey, day }: { todayKey: Weekday; day: string })
 }
 
 /** One service as its card shows it. */
-export function serviceItem(s: Service, icon: string, from: { studio: Studio; clock: Clock; t: T }): ServiceItem {
+export function serviceItem(s: Service, icon: string, from: { studio: Studio; clock: Clock; t: T; covers?: (service: string) => boolean }): ServiceItem {
+  // A members-only service says so where the pill goes. A member whose plan covers it books it, at no price; anyone
+  // else is taken to the plans, the card's press named "Join to book" for a screen reader.
+  if (s.membersOnly) {
+    const covered = from.covers?.(s.id) === true;
+    return {
+      name: s.name,
+      to: covered ? bookRoute(s.id) : "plans",
+      label: from.t(covered ? "bookLabel" : "mb.joinToBookLabel", { service: s.name }),
+      blurb: s.blurb === "" ? null : s.blurb,
+      duration: from.t("minutes", { n: s.minutes }),
+      price: covered ? from.t("mb.included") : "",
+      online: from.t("mb.membersOnly"),
+      icon,
+    };
+  }
   const door = doorFor(s, from.studio.ownerSwitch, from.studio.rows.paymentsOnline);
   const money = door === "money";
   const online = money && s.online === "deposit" ? from.t("depositOnline", { amt: fmtMoney(from.clock, s.deposit) }) : money && s.online === "full" ? from.t("fullOnline", { amt: fmtMoney(from.clock, s.price) }) : null;
@@ -170,12 +185,12 @@ export function serviceItem(s: Service, icon: string, from: { studio: Studio; cl
 }
 
 export function ServicesPoint() {
-  const { t, clock, studio } = useApp();
+  const { t, clock, studio, members } = useApp();
   const iconOf = new Map(studio.categories.map((c) => [c.id, c.icon]));
   const groups = studio.categories
     .map((c) => ({ c, list: studio.services.filter((v) => v.categoryId === c.id) }))
     .filter((g) => g.list.length > 0)
-    .map(({ c, list }) => ({ name: c.name, icon: iconName(c.icon), items: list.map((v) => serviceItem(v, iconName(iconOf.get(v.categoryId)), { studio, clock, t })) }));
+    .map(({ c, list }) => ({ name: c.name, icon: iconName(c.icon), items: list.map((v) => serviceItem(v, iconName(iconOf.get(v.categoryId)), { studio, clock, t, covers: members.covers })) }));
   return <Slot id="home.services" props={{ groups, packs: studio.rows.packs.length > 0 ? { label: t("packsLink"), to: "packs" } : null }} />;
 }
 

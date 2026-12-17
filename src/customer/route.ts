@@ -24,6 +24,8 @@ export type Screen =
   | "withdrawal"
   | "withdraw"
   | "expired"
+  | "plans"
+  | "membership"
   | "page"
   | "gate"
   | "notFound";
@@ -67,6 +69,10 @@ const PATHS: Record<string, Screen> = {
   "/withdrawal": "withdrawal",
   "/withdraw": "withdraw",
   "/expired": "expired",
+  // The membership plans on sale and joining one (`?join=<plan>`), and a member's own membership: where they come back
+  // to from the payment service's page. Shown only while the studio sells memberships.
+  "/plans": "plans",
+  "/membership": "membership",
 };
 
 /**
@@ -81,10 +87,13 @@ export const pathOf = (screen: Screen): string => Object.entries(PATHS).find(([,
 /** The pages every customer surface keeps open, a closed one too: the legal pages and "Cancel a contract". */
 export const LEGAL_SCREENS: readonly Screen[] = ["legalNotice", "withdrawal", "withdraw", "privacy", "terms", "policy"];
 
-/** The screens a frame may show (cQ7). `/b` and everything with a person's details never are. */
-export const FRAMED_SCREENS: readonly Screen[] = ["home", "book", "reviews"];
+/**
+ * The screens a frame may show (cQ7). `/b` and everything with a person's details never are. The plans are, but never
+ * joining one: Join opens in a new tab, where the person signs in.
+ */
+export const FRAMED_SCREENS: readonly Screen[] = ["home", "book", "reviews", "plans"];
 /** The same, as the manifest declares them. */
-export const FRAMED_PATHS = ["/", "/book", "/reviews"] as const;
+export const FRAMED_PATHS = ["/", "/book", "/reviews", "/plans"] as const;
 
 /** The side's own address on this host: `/apps/bookings/customer`, a database's mount, or nothing on a domain of its own. */
 export function mountOf(pathname: string): string {

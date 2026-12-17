@@ -78,7 +78,7 @@ describe("translations/", () => {
     expect(folder?.index.plural).toBe("pipe");
   });
 
-  it("locks the box for texts and the line beside it, which the consent log keeps, and Bookings' own two legal lines", async () => {
+  it("locks the box for texts and the line beside it, which the consent log keeps, Bookings' own two legal lines, and joining's button and tick line", async () => {
     const { folder } = await readTranslationsFolder(diskReader(ROOT));
     const english = (key: string) => folder?.words.get("customer")?.get("en-US")?.get(key);
     expect(folder?.index.locked.map((key) => [key, english(key)])).toEqual([
@@ -88,6 +88,8 @@ describe("translations/", () => {
       ["noReview", "Don't send me a review request after my visit"],
       ["law.earlyRequired", "Required to book this time."],
       ["law.rightStays", "Your legal right of withdrawal is not affected: within 14 days of booking you may withdraw at no cost as long as we have not started."],
+      ["law.joinPay", "Join and pay"],
+      ["law.earlyRequiredJoin", "Required to join today."],
     ]);
     expect((config as { locked: string[] }).locked).toEqual(folder?.index.locked);
   });

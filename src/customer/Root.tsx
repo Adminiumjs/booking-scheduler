@@ -22,7 +22,9 @@ import Home from "./screens/Home.tsx";
 import GateScreen from "./screens/Gate.tsx";
 import Page from "./screens/Page.tsx";
 import { LegalNoticePage, WithdrawalPage, WithdrawPage } from "./screens/Legal.tsx";
+import Membership from "./screens/Membership.tsx";
 import Paid from "./screens/Paid.tsx";
+import Plans from "./screens/Plans.tsx";
 import { ReviewLinkPage } from "./screens/ReviewForm.tsx";
 import Reviews from "./screens/Reviews.tsx";
 import { GiftCards, Packs } from "./screens/Sales.tsx";
@@ -30,7 +32,7 @@ import SignIn from "./screens/SignIn.tsx";
 import { Shell } from "./Shell.tsx";
 
 function Screen() {
-  const { route, drawn, t, go, frame } = useApp();
+  const { route, drawn, t, go, frame, members } = useApp();
   // A framed page never draws a screen it does not declare, whatever the address says.
   if (frame !== null && !FRAMED_SCREENS.includes(route.screen)) {
     return (
@@ -86,6 +88,11 @@ function Screen() {
           </button>
         </Blank>
       );
+    case "plans":
+      // Memberships off: there is no plans page.
+      return members.state === "off" ? <NotFound /> : <Plans key={`${route.query.get("join") ?? ""}:${route.query.get("trial") ?? ""}`} />;
+    case "membership":
+      return <Membership />;
     case "page":
       return <Page key={route.address} />;
     case "notFound":

@@ -17,6 +17,7 @@ import { EN, loadWords, say, type Params, type T, type Word, type Words } from "
 import { webLink } from "../safeLink.ts";
 import { brandOf, type Brand } from "./brand.ts";
 import { shownTexts, type LegalIdentity, type LegalTexts } from "./legal-texts.ts";
+import { useMembersState, type Members } from "./memberships/members.tsx";
 import { previewed, usePreview } from "./preview.tsx";
 import { withServedLook } from "./skins/served.ts";
 
@@ -32,6 +33,8 @@ export interface Service {
   bring: string | null;
   /** The owner's word: leisure on a set date, no right of withdrawal. */
   leisure: boolean;
+  /** Booked only by a member whose plan covers it, through the members' door. */
+  membersOnly: boolean;
 }
 
 export interface Person {
@@ -125,6 +128,7 @@ export function studioOf(rows: StudioRows): Studio {
       deposit: v["deposit"] === null || v["deposit"] === undefined ? null : num(v["deposit"]),
       bring: typeof v["bring"] === "string" && v["bring"] !== "" ? v["bring"] : null,
       leisure: yes(v["leisure"]),
+      membersOnly: yes(v["members_only"]),
     })),
     team,
     doers,
@@ -184,6 +188,8 @@ export interface AppValue {
   gate: Gate | null;
   /** The screen drawn: the one the address names, or the gate in its place (`drawnScreen`). */
   drawn: Screen;
+  /** Memberships: what is on sale, and the signed-in person's own (`memberships/members.tsx`). */
+  members: Members;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -208,6 +214,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
     return () => door.onSurfaceRefused?.(null);
   }, [door]);
   const [me, setMe] = useState<Row | null>(null);
+  const members = useMembersState(door, me, gate === null);
   const [sheet, setSheet] = useState<SheetSpec | null>(null);
   const [toastText, setToast] = useState<string | null>(null);
   const [liveText, setLive] = useState("");
@@ -297,7 +304,9 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
     // served config's look (a preview or throwaway server's) stands in for the saved skin, under the preview's.
     const live = withServedLook(rows.settings);
     const shown = preview === null ? (live === rows.settings ? rows : { ...rows, settings: live }) : { ...rows, settings: previewed(live, preview) };
-    const studio = studioOf(legal === shown.legal ? shown : { ...shown, legal });
+    const built = studioOf(legal === shown.legal ? shown : { ...shown, legal });
+    // Memberships off: a members-only service is not shown, but to a member whose plan still covers it.
+    const studio = members.state !== "off" || !built.services.some((s) => s.membersOnly) ? built : { ...built, services: built.services.filter((s) => !s.membersOnly || members.covers(s.id)) };
     return {
       door,
       studio,
@@ -329,8 +338,9 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
       landingPages,
       gate,
       drawn: drawnScreen(route.screen, gate),
+      members,
     };
-  }, [door, rows, preview, legal, words, changed, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate]);
+  }, [door, rows, preview, legal, words, changed, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate, members]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

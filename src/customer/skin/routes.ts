@@ -26,6 +26,8 @@ export const FIXED: Readonly<Record<string, Screen>> = {
   "legal-notice": "legalNotice",
   withdrawal: "withdrawal",
   withdraw: "withdraw",
+  plans: "plans",
+  membership: "membership",
 };
 
 export const FIXED_ROUTES = Object.keys(FIXED) as readonly string[];

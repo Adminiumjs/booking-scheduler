@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { A, useApp, yes } from "../app.tsx";
 import type { Held, Row } from "../door.ts";
 import { dayOf, fmtDay, fmtDayYear, fmtMoney, fmtWhen } from "../format.ts";
+import { AccountTabs, showsTabs } from "../memberships/parts.tsx";
 import { Blank, Icon, Tile } from "../parts.tsx";
 import { usesLeft } from "../rules.ts";
 import { forgetBooking } from "../session.ts";
@@ -76,7 +77,9 @@ const H2 = ({ id, children }: { id: string; children: string }) => (
 );
 
 export default function Account() {
-  const { t, clock, studio, door, me, setMe, go, now, openSheet, toast } = useApp();
+  const { t, clock, studio, door, me, setMe, go, now, openSheet, toast, members } = useApp();
+  // With memberships, the account has two tabs: Your visits and Membership.
+  const tabs = showsTabs(members);
   const [bookings, setBookings] = useState<Row[] | null>(null);
   const [waiting, setWaiting] = useState<Row[]>([]);
   const [held, setHeld] = useState<Held>({ packs: [], cards: [] });
@@ -208,10 +211,11 @@ export default function Account() {
 
   return (
     <main id="lm-main" className="lm-narrow-page" style={{ maxWidth: 880, paddingBlock: "clamp(24px,4cqi,44px)" }}>
-      <h1 className="lm-title">{t("visitsTitle")}</h1>
-      <p className="lm-muted" style={{ marginTop: 6, marginBottom: 24, fontSize: "calc(var(--text-md) + 0.5px)" }}>
+      <h1 className="lm-title">{t(tabs ? "mb.account" : "visitsTitle")}</h1>
+      <p className="lm-muted" style={{ marginTop: 6, marginBottom: tabs ? 18 : 24, fontSize: "calc(var(--text-md) + 0.5px)" }}>
         {`${String(me["name"] ?? "")} · ${String(me["email"] ?? "")}`}
       </p>
+      {tabs ? <AccountTabs on="visits" /> : null}
       {problem === null ? null : (
         <div role="alert" className="lm-note danger" style={{ marginBottom: 16 }}>
           <Icon name="circle-alert" size={16} />

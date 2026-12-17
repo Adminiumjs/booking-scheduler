@@ -22,6 +22,8 @@ export const KEYS = {
   booking: "lumen.booking",
   /** The gift card or pack on its way through the pay page. */
   purchase: "lumen.purchase",
+  /** The membership sign-up or change on its way through the payment service's page, for the way back. */
+  membership: "lumen.membership",
   /** When a mailbox was last proved. */
   provedAt: "lumen.proved-at",
   /** One per purpose: `lumen.session.<purpose>`, the guest's session. */

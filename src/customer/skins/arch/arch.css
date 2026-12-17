@@ -699,3 +699,35 @@
 :root[data-skin="arch"] .lm-root:not([data-embed]) a.ar-ann-link {
   color: var(--warn);
 }
+
+/* The plans as arches, in one row: each card's head rounded to a full arch, the accent its edge, centred. */
+:root[data-skin="arch"] .lm-root:not([data-embed]) .lm-plans-head {
+  align-items: center;
+  text-align: center;
+}
+:root[data-skin="arch"] .lm-root:not([data-embed]) .lm-plans {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+:root[data-skin="arch"] .lm-root:not([data-embed]) .lm-plan {
+  border-color: var(--accent);
+  /* Both top corners alike, so it reads the same right to left. */
+  border-radius: var(--radius-pill) var(--radius-pill) calc(var(--radius-card) + 2px) calc(var(--radius-card) + 2px);
+  padding-block-start: 64px;
+  align-items: center;
+  text-align: center;
+}
+:root[data-skin="arch"] .lm-root:not([data-embed]) :is(.lm-plan-name, .lm-plan-facts) {
+  align-items: center;
+}
+:root[data-skin="arch"] .lm-root:not([data-embed]) .lm-plan-name h2 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-normal);
+  font-size: var(--text-2xl);
+}
+:root[data-skin="arch"] .lm-root:not([data-embed]) .lm-plan-actions {
+  width: 100%;
+}
+:root[data-skin="arch"] .lm-root:not([data-embed]) .lm-plans-foot {
+  justify-content: center;
+}
+
