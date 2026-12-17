@@ -10,6 +10,11 @@
  *      3. a second trial for the same person is refused as used;
  *      4. the guest cancels the trial, and it stops renewing.
  *
+ *   C. a member who moves to a plan with another member price group (Adminium 0.4.0-rc.15, `onChange: "repost"`):
+ *      1. a guest joins Movement Four by pay link and pays: Offers keeps them in Four's group;
+ *      2. the studio upgrades them at once to Movement Eight and takes the difference at the desk: Offers lets them go
+ *         from Four's group and keeps them in Eight's, and the member row reads the new plan.
+ *
  *   B. a studio on the last release (0.2.12), updated in place to this build:
  *      1. the update asks first to let the owner read Offers' member groups, and to show visitors which services are
  *         for members, and skips no rule;
@@ -54,7 +59,7 @@ async function membersTable(stand: Stand) {
 describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
-      const ports = PORT_BASE + index * 2 * PORTS_PER_ENGINE;
+      const ports = PORT_BASE + index * 3 * PORTS_PER_ENGINE;
 
       describe("A. a new install, its sample added, free trials with classes", () => {
         let stand: Stand;
@@ -159,6 +164,92 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
           // A trial without a card runs to its last day, and ends there: it may still be taken back until then.
           expect(after === undefined || ["cancelling", "ended"].includes(after.status) || (after.status === "trialing" && after.endsAt === after.trialEndsAt && after.actions.includes("undo-cancel")), JSON.stringify(after)).toBe(true);
           expect(after?.actions ?? []).not.toContain("cancel");
+        });
+      });
+
+      describe("C. a plan change moves the member's price group", () => {
+        let stand: Stand;
+        let door: LumenDoor;
+        let settingsId: string;
+        const email = `noor.${engine}@lumen-guests.dev`;
+        const groups: Record<"four" | "eight", unknown> = { four: null, eight: null };
+        /** Who Offers keeps in a group now, by address. */
+        const inGroup = async (group: unknown) =>
+          (await stand.rows("offers_group_members")).filter((m) => String(m["group_id"]) === String(group) && (m["active"] === true || Number(m["active"]) === 1)).map((m) => String(m["email"]).toLowerCase());
+        const membership = async () => {
+          const listed = ok(await stand.staff.get<{ data: { memberships: { id: string; planKey: string; status: string }[] } }>(`/api/v1/payments/memberships/members?settingsId=${encodeURIComponent(settingsId)}`)).data.memberships;
+          expect(listed.length).toBe(1);
+          return ok(await stand.staff.get<{ data: { membership: { id: string; status: string; planKey: string }; periods: { id: string; kind: string; state: string }[] } }>(`/api/v1/payments/memberships/member?id=${encodeURIComponent(listed[0]!.id)}`)).data;
+        };
+        const deskPays = async (id: string, periodId: string, key: string) => {
+          const paid = await stand.staff.post("/api/v1/payments/memberships/action", { id, action: "desk-payment", periodId, way: "cash", reference: null, key });
+          expect(paid.status, JSON.stringify(paid.body).slice(0, 800)).toBe(200);
+        };
+
+        beforeAll(async () => {
+          stand = await standUp(engine as Engine, ports + 2 * PORTS_PER_ENGINE, "members_move");
+          ok(await stand.staff.post("/api/v1/payments/apps/switch", { connectionId: stand.connectionId, appKey: "bookings", enabled: true }));
+          const table = await membersTable(stand);
+          settingsId = table.settings.id;
+          const on = await stand.staff.patch("/api/v1/payments/memberships/settings", { id: table.settings.id, version: table.settings.version, change: { enabled: true, failedRule: "lock", ways: ["link"], upgradesAtOnce: true } });
+          expect(on.status, JSON.stringify(on.body).slice(0, 800)).toBe(200);
+          // A member price group for each of the two movement plans.
+          groups.four = (await stand.create("offers_groups", { name: "Movement Four members" }))["id"];
+          groups.eight = (await stand.create("offers_groups", { name: "Movement Eight members" }))["id"];
+          const plans = await stand.rows("membership_plans");
+          await stand.patch("membership_plans", plans.find((p) => p["name"] === "Movement Four")!["id"], { offers_group: groups.four });
+          await stand.patch("membership_plans", plans.find((p) => p["name"] === "Movement Eight")!["id"], { offers_group: groups.eight });
+          await stand.create("customers", { name: "Noor Member", email, language: "en-US" });
+          const doc = ok(await new Caller(stand.server.base).get<Record<string, unknown>>("/apps/bookings/customer/surface-config.json"));
+          const rehearsal = (await stand.rehearsing()) as unknown as { rehearsal: { cookie: string; csrf: string } };
+          const fetcher: typeof fetch = (input, init) => {
+            const headers = new Headers(init?.headers);
+            headers.set("origin", stand.server.base);
+            headers.set("cookie", rehearsal.rehearsal.cookie);
+            return fetch(input, { ...init, headers });
+          };
+          door = new LumenDoor(
+            { baseUrl: stand.server.base, publishableKey: stand.studioKey, publicKeys: doc["publicKeys"] as Record<string, string>, tables: doc["tables"] as Record<string, string>, addOns: doc["addOns"] as Record<string, { present?: boolean }>, rehearsalToken: rehearsal.rehearsal.csrf },
+            { fetch: fetcher },
+          );
+        }, 900_000);
+
+        afterAll(async () => {
+          await stand?.server.stop();
+        });
+
+        it("keeps a member who joined Movement Four and paid in Four's group", async () => {
+          const before = (await inbox(stand.server)).length;
+          await door.requestSignIn(email, "en-US");
+          const mail = await until(async () => (await inbox(stand.server)).slice(before).find((m) => m.to.includes(email) && isCodeMail(m)), `the code for ${email}`, 90_000);
+          expect((await door.verifySignIn(email, /\b(\d{6})\b/.exec(mail.text)![1]!)).ok).toBe(true);
+          const members = door.memberships()!;
+          const four = (await members.offer()).plans.find((p) => p.name === "Movement Four")!;
+          const version = (await door.legalTexts())?.version;
+          const started = await members.start({ plan: four.key, way: "link", locale: "en-US", legal: { version: String(version ?? 0), earlyStart: false } });
+          expect(started.next).toBe("page");
+          const first = await membership();
+          const due = first.periods.find((p) => p.state === "due")!;
+          await deskPays(first.membership.id, due.id, `join-${engine}-1`);
+          await until(async () => ((await inGroup(groups.four)).includes(email) ? true : undefined), "the member in Four's group", 30_000);
+          expect(await inGroup(groups.eight)).toEqual([]);
+          const [row] = await stand.rows("memberships");
+          expect([row!["plan_name"], String(row!["offers_group"]), Number(row!["counts"])]).toEqual(["Movement Four", String(groups.four), 1]);
+        });
+
+        it("moves them to Eight's group when the studio upgrades them to Movement Eight", async () => {
+          const held = await membership();
+          const eight = (await door.memberships()!.offer()).plans.find((p) => p.name === "Movement Eight")!;
+          const upgraded = await stand.staff.post("/api/v1/payments/memberships/action", { id: held.membership.id, action: "upgrade", plan: eight.key });
+          expect(upgraded.status, JSON.stringify(upgraded.body).slice(0, 800)).toBe(200);
+          const difference = (await membership()).periods.find((p) => p.kind === "difference" && p.state === "due");
+          expect(difference, "the upgrade's difference, due").toBeTruthy();
+          await deskPays(held.membership.id, difference!.id, `move-${engine}-1`);
+          await until(async () => ((await inGroup(groups.eight)).includes(email) ? true : undefined), "the member in Eight's group", 30_000);
+          expect(await inGroup(groups.four)).toEqual([]);
+          const [row] = await stand.rows("memberships");
+          expect([row!["plan_name"], String(row!["offers_group"]), Number(row!["counts"])]).toEqual(["Movement Eight", String(groups.eight), 1]);
+          expect((await membership()).membership.planKey).toBe(eight.key);
         });
       });
 

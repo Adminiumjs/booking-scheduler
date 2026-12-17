@@ -46,12 +46,12 @@ describe("manifest.json", () => {
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
   it("is Lumen 0.2.13, on the engine that sells memberships, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.13", "0.4.0-rc.14", ">=0.2.0"]);
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.14", "0.4.0-rc.15", ">=0.2.0"]);
   });
 });
 
 /** A word the memberships brought (Adminium 0.4.0-rc.13), the renewal notice's lead among them, refused at every older floor: `memberships.test.ts` holds it. */
-const MEMBERSHIP_WORD = (path: string): boolean => /^"memberships"$|^"memberships\.\d+\.periods\.(plan|trials)"$|\.holds"$|^"roles\.\d+\.permissions\.\d+"$|before\.lead\.(memberships|max)"$/.test(path);
+const MEMBERSHIP_WORD = (path: string): boolean => /^"memberships"$|^"memberships\.\d+\.periods\.(plan|trials)"$|\.holds"$|^"roles\.\d+\.permissions\.\d+"$|before\.lead\.(memberships|max)"$|postings\.\d+\.onChange"$/.test(path);
 
 describe("the tables, as ruled", () => {
   it("keeps no time zone and no review hour in settings (MOD-4, REV-11)", () => {
@@ -154,6 +154,14 @@ describe("the public doors, as ruled", () => {
     expect(says.map((e) => e["identity"])).toEqual(says.map(() => ({ table: "customers", email: "email", link: "customer_id", fill: { name: "name", phone: "phone", language: "language" }, staff: true })));
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.9" } });
     expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !MEMBERSHIP_WORD(p))).toEqual(says.map(() => expect.stringMatching(/publicAccess.*identity.*staff/)));
+  });
+
+  it("moves a member's price group with a plan change from Adminium 0.4.0-rc.15: the validator refuses the word at rc.14", () => {
+    const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
+    const posting = table("memberships").postings?.find((p) => p.id === "member-price") as Record<string, unknown> | undefined;
+    expect(posting?.["onChange"]).toBe("repost");
+    const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.14" } });
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringMatching(/postings\.\d+\.onChange"$/)]);
   });
 
   it("answers a create with nothing personal", () => {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.14 (December 2026)
+
+Bookings 0.2.14 needs **Adminium 0.4.0-rc.15 or later** (0.2.13 needed 0.4.0-rc.14): update Adminium first. It
+updates a studio on 0.2.13 in place and changes no table.
+
+- **A plan change moves the member's price group.** A member who moves to a plan with another Offers group now leaves
+  the old group and joins the new one when the change takes effect; a move to a plan with no group takes them out.
+  Before, they stayed in the group of the plan they joined on.
+
 ## 0.2.13 (December 2026)
 
 Bookings 0.2.13 needs **Adminium 0.4.0-rc.14 or later** (0.2.12 needed 0.4.0-rc.11): update Adminium first. It

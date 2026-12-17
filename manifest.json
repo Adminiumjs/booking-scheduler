@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "bookings",
   "name": "Bookings",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.14",
+    "minAdminiumVersion": "0.4.0-rc.15",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -10450,7 +10450,8 @@
             "map": {
               "group": "offers_group",
               "email": "email"
-            }
+            },
+            "onChange": "repost"
           }
         ],
         "columns": [

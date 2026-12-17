@@ -17,7 +17,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.13";
+export const VERSION = "0.2.14";
 
 /**
  * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
@@ -54,9 +54,11 @@ export const VERSION = "0.2.13";
  * the members whose plan covers it (a public entry's `holds`), lets the front desk manage members
  * (`memberships:@:manage`), and gives its public client the members' calls with a preview of a change
  * (`POST /public/memberships/preview`); it also keeps a person in an Offers group only while a membership holds them
- * (the member price) and runs a ledger of up to 24 actions, as Offers' now is.
+ * (the member price) and runs a ledger of up to 24 actions, as Offers' now is. 0.4.0-rc.15 gives that group back and
+ * posts the new one when the member moves to a plan with another group while their membership counts (a posting's
+ * `onChange: "repost"`).
  */
-export const MIN_ADMINIUM = "0.4.0-rc.14";
+export const MIN_ADMINIUM = "0.4.0-rc.15";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

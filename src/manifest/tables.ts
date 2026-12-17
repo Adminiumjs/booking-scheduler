@@ -1442,7 +1442,9 @@ export const TABLES: Table[] = [
     labelPlural: l("Memberships"),
     keyField: "email",
     indexes: [["customer_id"], ["status"]],
-    // A member is in the plan's Offers group while the membership counts, and out of it when it stops.
+    // A member is in the plan's Offers group while the membership counts, and out of it when it stops. A move to a plan
+    // with another group (or none) while it counts moves them with it: Adminium gives the old group back, as it was
+    // posted, and posts the new one (`onChange`, Adminium 0.4.0-rc.15).
     postings: [
       {
         id: "member-price",
@@ -1452,6 +1454,7 @@ export const TABLES: Table[] = [
         post: { on: { column: "counts", in: [1] } },
         reverse: { on: { column: "counts", in: [0], from: [1] } },
         map: { group: "offers_group", email: "email" },
+        onChange: "repost",
       },
     ],
     columns: [
