@@ -430,6 +430,17 @@ export const PUBLIC_ACCESS = [
   { table: "bookings", ...SIGNED_IN, ...OWN_PAY },
   { table: "bookings", ...SIGNED_IN, ...OWN_GOOGLE },
   { table: "waitlist", methods: ["GET"], ...SIGNED_IN, select: ["id", "service_id", "team_id", "day", "state"] },
+  // A member's own membership rows, and through them their periods: the last payments "Your membership" lists. Adminium
+  // writes both; the page reads them and nothing else, and never anyone else's.
+  { table: "memberships", methods: ["GET"], ...SIGNED_IN, select: ["id", "plan_id", "status"], pagination: { defaultLimit: 20, maxLimit: 20, order: "id.desc" } },
+  {
+    table: "membership_periods",
+    methods: ["GET"],
+    level: "verified",
+    visibleWith: { table: "memberships", via: "membership_id" },
+    select: ["id", "code", "membership_id", "kind", "starts_on", "ends_on", "amount", "state"],
+    pagination: { defaultLimit: 100, maxLimit: 100, order: "starts_on.desc" },
+  },
   // "Take me off the list" (G8). An open offer is let go first, which puts its row back to waiting.
   { table: "waitlist", methods: ["PATCH"], ...SIGNED_IN, select: ["id", "state"], writable: ["state"], writableValues: { state: ["closed"] }, writableWhen: { state: ["waiting"] } },
   { table: "bookings", ...SIGNED_IN, ...LET_OFFER_GO },

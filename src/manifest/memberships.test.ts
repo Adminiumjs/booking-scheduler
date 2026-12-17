@@ -123,7 +123,21 @@ describe("the members' door", () => {
     expect(plans.methods).toEqual(["GET"]);
     expect(PLAN_SELECT).not.toContain("offers_group");
     expect(ENTRIES.find((e) => e.table === "plan_services")!.methods).toEqual(["GET"]);
-    for (const t of ["memberships", "membership_periods"]) expect(ENTRIES.filter((e) => e.table === t)).toEqual([]);
+  });
+
+  it("lets a member read only their own membership rows and those rows' periods, never write one", () => {
+    const own = ENTRIES.filter((e) => e.table === "memberships");
+    expect(own).toHaveLength(1);
+    expect(own[0]!.methods).toEqual(["GET"]);
+    expect(own[0]!["claimedBy"]).toEqual({ table: "customers", column: "customer_id" });
+    expect(own[0]!["level"]).toBe("verified");
+    // Never the address, the legal columns or the studio's note.
+    expect(own[0]!["select"]).toEqual(["id", "plan_id", "status"]);
+    const periods = ENTRIES.filter((e) => e.table === "membership_periods");
+    expect(periods).toHaveLength(1);
+    expect(periods[0]!.methods).toEqual(["GET"]);
+    expect(periods[0]!["visibleWith"]).toEqual({ table: "memberships", via: "membership_id" });
+    expect(periods[0]!["select"]).not.toContain("holder_email");
   });
 });
 

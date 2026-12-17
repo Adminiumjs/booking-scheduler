@@ -123,14 +123,16 @@ export const CUSTOMER_ROUTES = {
 };
 
 /**
- * The screens a listed website may frame (cT13, cQ7): looking, booking as a guest, and the reviews. A booking's own page,
- * sign-in and Your visits are never declared, so the server refuses to frame them.
+ * The screens a listed website may frame (cT13, cQ7): looking, booking as a guest, the reviews, and the membership plans.
+ * A booking's own page, sign-in, Your visits, joining and Your membership are never declared, so the server refuses to
+ * frame them: Join on a framed plans page opens in a new tab.
  */
 const EMBED = {
   paths: [
     "/",
     { path: "/book", label: "Book a service", choose: { query: "service", table: "services", value: "id", label: "name", title: "A particular service", any: "Any service" } },
     "/reviews",
+    "/plans",
   ],
   modes: ["inline", "button", "floating"],
 };
