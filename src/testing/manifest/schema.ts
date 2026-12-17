@@ -82,6 +82,7 @@ import { stepsIssues, type StepTableShape } from './steps.ts';
 import { outboxTextIssues, publicTextConsentIssues, textTemplateIssues, textTemplateSchema, TEXT_REPLIES, TEXT_TEMPLATES_MAX } from './text-messages.ts';
 import { WORD_FLOORS, installFloorWords } from './words.ts';
 import { savedPartsIssues, savedPartsShape } from './saved-parts.ts';
+import { membershipsIssues, membershipsSchema } from './memberships.ts';
 import { tableNameIssue, tableSchemaIssue } from './table-names.ts';
 import { mailClassFloorIssues } from './mail-class.ts';
 import { keepSchema, peopleIssues, peopleSchema, publicConsentIssues, textConsentBoxes, type PublicTextConsent } from './people.ts';
@@ -3484,6 +3485,7 @@ export function appReferenceIssues(
     ...publicAccessIssues(m.publicAccess ?? [], {
       index,
       appKey: m.key,
+      memberTables: new Set(((m as { memberships?: readonly { members: string }[] }).memberships ?? []).map((one) => one.members)),
       decided: (table) => decided.get(table) ?? new Set(),
       filled: filledOf,
       answersAvailability: (table) => tables.get(table)?.capacity !== undefined || tables.get(table)?.booking !== undefined,
@@ -4270,6 +4272,8 @@ export const appManifestSchema = z
     textReplies: z.enum(TEXT_REPLIES).optional(),
     /** Report documents, invoice layouts, scheduled reports and payments: a file made on an Adminium only (see `saved-parts.ts`). */
     ...savedPartsShape,
+    /** The memberships the app sells: its plans, members and periods, mapped (see `memberships.ts`). */
+    memberships: membershipsSchema.optional(),
     widgets: z.array(manifestWidgetSchema).optional(),
     capabilities: z.array(capabilitySchema).optional(),
     /**
@@ -4357,6 +4361,7 @@ export const appManifestSchema = z
     for (const issue of moduleIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of leftOutIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of savedPartsIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of membershipsIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     // A calendar page's named columns, against the app's own tables.
     for (const issue of pageCalendarIssues(m.pages, tableIndex(m.requiredSchema.tables))) {
       ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
@@ -5195,6 +5200,7 @@ function addOnInstallIssues(m: AddOnManifest): { path: (string | number)[]; mess
     if ((role.permissions ?? []).includes('leave:@:report')) out.push({ path: ['roles', r, 'permissions'], message: '"leave:@:report" is given by an app\'s role, never an add-on\'s' });
     for (const grant of (role.permissions ?? []).filter((one) => DESK_GRANT.test(one))) out.push({ path: ['roles', r, 'permissions'], message: `"${grant}" is given by an app's role, never an add-on's` });
     if ((role.permissions ?? []).includes(LEGAL_EDIT_GRANT)) out.push({ path: ['roles', r, 'permissions'], message: `"${LEGAL_EDIT_GRANT}" is given by an app's role, never an add-on's` });
+    if ((role.permissions ?? []).includes('memberships:@:manage')) out.push({ path: ['roles', r, 'permissions'], message: '"memberships:@:manage" is given by an app\'s role, never an add-on\'s' });
     (role.permissions ?? []).forEach((grant, g) => {
       const at = ['roles', r, 'permissions', g];
       const [resource, ref, action] = grant.split(':');
@@ -5350,6 +5356,18 @@ export function addOnIssues(
     if (!(m.categories ?? []).includes('payments')) {
       out.push({ code: 'PAYMENT_PROVIDER_RULES', path: 'categories', message: 'a payment provider is filed under the "payments" category' });
     }
+  }
+  // A service's recurring half shares its one-off half's keys and webhook, so it comes only beside it, once.
+  const recurring = (block.provides ?? []).filter((entry) => entry.contract === 'subscription-provider');
+  if (recurring.length > 1) {
+    out.push({ code: 'PAYMENT_PROVIDER_RULES', path: 'addOn.provides', message: 'an add-on provides the contract "subscription-provider" at most once' });
+  }
+  if (recurring.length > 0 && payments.length === 0) {
+    out.push({
+      code: 'PAYMENT_PROVIDER_RULES',
+      path: 'addOn.provides',
+      message: 'a subscription provider is the recurring half of a payment provider: the add-on provides "payment-provider" too',
+    });
   }
 
   // SOURCE_RULES — a source's key is a secret setting of the add-on's own, and a source that
