@@ -1,0 +1,148 @@
+/**
+ * MEMBERSHIPS, AS THE PUBLIC CLIENT ANSWERS THEM (Adminium 0.4.0-rc.14 and later).
+ *
+ * The client the page is built with (0.4.0-rc.11) has no `memberships` yet. Its shapes are copied here, as the newer
+ * client declares them, and the page reaches the calls through `membershipsOf`, which hands back the client's own
+ * `memberships` where it has one and nothing where it has none: built against an older client, or talking to an
+ * Adminium before memberships, the page shows no memberships at all. Once the page is built with the newer client,
+ * these copies give way to its own types, field for field.
+ *
+ * A few fields are optional here because Adminium does not answer them yet; the page draws more when it does:
+ *   - a membership's payment service (`service`), for the PayPal ways of upgrading and keeping a membership;
+ *   - whether a trial without a card gives classes (`ways.trialCredits`);
+ *   - what a withdrawal pays and gives back, before it is confirmed (`withdrawPreview`).
+ */
+import type { PublicClient } from "@adminiumjs/public-client";
+
+/** A plan a person may join, as `memberships.available` answers it. Amounts are decimal strings in `currency`. */
+export interface PublicMembershipPlan {
+  key: string;
+  name: string;
+  amount: string;
+  currency: string;
+  period: "day" | "week" | "month" | "year";
+  /** Every how many periods it renews (2 with `month`: every two months). */
+  periodCount: number;
+  /** Days free before the first charge; 0 while trials are off. */
+  trialDays: number;
+  /** A one-off fee with the first charge, or null. */
+  joiningFee: string | null;
+  /** The periods a member is held to before a cancel takes effect, or null. */
+  minimumPeriods: number | null;
+  /** The periods it runs for and then ends, or null for until cancelled. */
+  maxPeriods: number | null;
+  maxQuantity: number;
+}
+
+/** Which ways of joining are open now: all false while no live payment service is on. */
+export interface PublicMembershipWays {
+  /** Paid by a payment service that charges each period. */
+  provider: boolean;
+  /** A free trial, with no card taken. */
+  trial: boolean;
+  /** A free trial that takes a card first, charged when it ends. */
+  trialWithCard: boolean;
+  /** Paid each period by a pay link. */
+  link: boolean;
+  /** Whether a trial without a card gives the plan's classes (not answered yet: read as no, the studio's default). */
+  trialCredits?: boolean;
+}
+
+export type PublicMembershipStatus = "pending" | "trialing" | "active" | "past_due" | "lapsed" | "paused" | "cancelling" | "ended";
+export type PublicMembershipAction = "pay" | "cancel" | "undo-cancel" | "manage" | "change" | "upgrade" | "join" | "withdraw";
+
+/** One membership the signed-in person holds, as `memberships.mine` answers it. Moments are ISO instants. */
+export interface PublicMembership {
+  id: string;
+  status: PublicMembershipStatus;
+  /** Whether it gives access now (what members-only services go by). */
+  current: boolean;
+  /** The plan's key, as `available` names it. */
+  plan: string;
+  /** A plan booked for the next renewal, or null. */
+  nextPlan: string | null;
+  quantity: number;
+  way: "provider" | "trial" | "link";
+  paidThrough: string | null;
+  renewsAt: string | null;
+  trialEndsAt: string | null;
+  /** When it ends (cancelled at its period's end), or ended. */
+  endsAt: string | null;
+  actions: PublicMembershipAction[];
+  /** The payment service a card membership is paid through (not answered yet). */
+  service?: "stripe" | "paypal" | null;
+}
+
+/** What an upgrade at once would charge now, before the member confirms it. */
+export interface PublicMembershipPreview {
+  amount: string;
+  currency: string;
+  /** The end of the paid period the charge runs to; null in a trial. */
+  until: string | null;
+  /** What each period costs after it. */
+  then: string;
+}
+
+/** What a withdrawal would keep and give back (not answered yet). */
+export interface PublicWithdrawPreview {
+  owed: string;
+  refund: string;
+}
+
+export interface PublicMembershipStart {
+  members?: string;
+  plan: string;
+  way: "provider" | "trial" | "link";
+  quantity?: number;
+  legal?: { version: string; earlyStart: boolean };
+  locale?: string;
+}
+
+/** The calls, as `client.memberships` makes them. */
+export interface PublicMemberships {
+  available(options?: { members?: string; signal?: AbortSignal }): Promise<{ plans: PublicMembershipPlan[]; ways: PublicMembershipWays }>;
+  start(input: PublicMembershipStart): Promise<{ id: string; next: "page" | "trialing"; url: string | null }>;
+  mine(options?: { members?: string; signal?: AbortSignal }): Promise<{ member: boolean; memberships: PublicMembership[] }>;
+  pay(id: string): Promise<{ url: string | null }>;
+  cancel(id: string, options?: { locale?: string }): Promise<{ url: string | null }>;
+  undoCancel(id: string): Promise<{ url: string | null }>;
+  manage(id: string, options?: { locale?: string }): Promise<{ url: string | null }>;
+  change(id: string, plan: string, when: "renewal" | "now"): Promise<{ url: string | null }>;
+  preview(id: string, plan: string): Promise<PublicMembershipPreview>;
+  join(id: string, options?: { locale?: string }): Promise<{ url: string | null }>;
+  withdraw(id: string): Promise<{ url: string | null }>;
+  /** Not answered yet: what a withdrawal keeps and gives back. */
+  withdrawPreview?(id: string): Promise<PublicWithdrawPreview>;
+}
+
+/** The client's own `memberships`, where the client and the Adminium behind it have them; null otherwise. */
+export function membershipsOf(client: PublicClient | null | undefined): PublicMemberships | null {
+  const found = (client as unknown as { memberships?: unknown } | null | undefined)?.memberships;
+  if (found === null || typeof found !== "object") return null;
+  const calls = found as Partial<Record<keyof PublicMemberships, unknown>>;
+  return typeof calls.available === "function" && typeof calls.mine === "function" && typeof calls.start === "function" ? (found as PublicMemberships) : null;
+}
+
+/** Why a start or an action was refused, as Adminium names it (`PUBLIC_MEMBERSHIP_REFUSED`'s `reason`). */
+export type MembershipRefusal = "already-a-member" | "plan-closed" | "paused" | "trial-used" | "sign-in" | "other";
+
+/** A refusal, in what the page says of it. */
+export function refusalOfMembership(error: unknown): MembershipRefusal {
+  const e = error as { code?: unknown; status?: unknown; params?: Record<string, unknown> } | null;
+  if (e === null || typeof e !== "object") return "other";
+  const code = String(e.code ?? "");
+  const reason = typeof e.params?.["reason"] === "string" ? e.params["reason"] : "";
+  if (code === "PUBLIC_MEMBERSHIP_REFUSED") {
+    if (reason === "already-a-member") return "already-a-member";
+    if (reason === "trial-used") return "trial-used";
+    if (reason === "service-away") return "paused";
+    if (reason === "way-off" || reason === "quantity") return "plan-closed";
+    return "other";
+  }
+  // A plan no longer on sale is no row the key reads.
+  if (code === "PUBLIC_REF_NOT_FOUND") return "plan-closed";
+  if (code === "PUBLIC_SWITCHED_OFF") return "paused";
+  // A session that only found the person by their details, or none: sign in again by e-mail.
+  if (code === "PUBLIC_CLAIM_LEVEL" || code === "PUBLIC_CODE_STEP_UP" || e.status === 401) return "sign-in";
+  return "other";
+}

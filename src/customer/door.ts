@@ -29,10 +29,12 @@ import { frameStore } from "@adminiumjs/public-client/frame";
 
 import { listenForSurface, type Gate, type ServedSurface } from "./gate.ts";
 import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "./legal-texts.ts";
-import type { DoorName } from "./rules.ts";
+import type { BookingDoor } from "./rules.ts";
 import { PAGE_ADDRESS } from "./route.ts";
 import { forgetPurchase } from "./session.ts";
 import type { SkinId } from "./skins/looks.ts";
+import { membershipsOf } from "./memberships/api.ts";
+import { membershipDoor, type MembershipDoor } from "./memberships/door.ts";
 import { keyOf, sessionKeyOf } from "../browser-keys.ts";
 
 export type { Row };
@@ -180,7 +182,7 @@ export interface CustomerRefs {
   packs: string;
   availability: string;
   customer: string | null;
-  doors: Record<DoorName, string>;
+  doors: Record<BookingDoor, string>;
   join: string | null;
   buyCard: string | null;
   buyPack: string | null;
@@ -197,6 +199,12 @@ export interface CustomerRefs {
   takePaying: string | null;
   /** "Cancel a contract": null on an install from before it. */
   withdraw: string | null;
+  /** The membership plans on sale and what each covers; null on an install from before memberships. */
+  plans: string | null;
+  planServices: string | null;
+  /** A member's own membership rows and their periods, for their last payments; null where the install serves none. */
+  members: string | null;
+  periods: string | null;
 }
 
 export interface LinkRefs {
@@ -240,7 +248,8 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
     packs: read("pack_products"),
     availability: bookings.find(([, e]) => e.kind === "availability")?.[0] ?? `${t("bookings")}_availability`,
     customer: config.claim?.ref ?? null,
-    doors: { studio: creates[0] ?? "", money: creates[1] ?? "", off: creates[2] ?? "" },
+    // The members' door is the fourth: an install from before memberships has none, and books no members-only service.
+    doors: { studio: creates[0] ?? "", money: creates[1] ?? "", off: creates[2] ?? "", member: creates[3] ?? "" },
     join: waitlist.find(([, e]) => has(e, "create"))?.[0] ?? null,
     buyCard: purchaseCreates[0] ?? null,
     buyPack: purchaseCreates[1] ?? null,
@@ -256,6 +265,10 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
     google: updating("google_pressed"),
     letOfferGo: updating("lapsed_by"),
     withdraw: of("withdrawals").find(([, e]) => has(e, "create"))?.[0] ?? null,
+    plans: of("membership_plans").find(([, e]) => has(e, "read"))?.[0] ?? null,
+    planServices: of("plan_services").find(([, e]) => has(e, "read"))?.[0] ?? null,
+    members: of("memberships").find(([, e]) => has(e, "read"))?.[0] ?? null,
+    periods: of("membership_periods").find(([, e]) => has(e, "read"))?.[0] ?? null,
   };
 }
 
@@ -512,6 +525,38 @@ export class LumenDoor {
     return this.served.addOns?.[key]?.present === true;
   }
 
+  // ── memberships (Adminium 0.4.0-rc.14) ──────────────────────────────────
+
+  private membershipsDoor: MembershipDoor | null | undefined;
+
+  /**
+   * Memberships, where the client the page is built with and the Adminium behind it have them; null otherwise, and the
+   * pages then show none. The studio's rows are read through the refs the install's key names.
+   */
+  memberships(): MembershipDoor | null {
+    if (this.membershipsDoor !== undefined) return this.membershipsDoor;
+    const calls = membershipsOf(this.client);
+    const rows = (pick: (refs: CustomerRefs) => string | null, limit: number) => async () => {
+      const ref = pick(await this.refs());
+      return ref === null ? [] : (await this.client.list<Row>(ref, { limit })).data;
+    };
+    this.membershipsDoor =
+      calls === null
+        ? null
+        : membershipDoor(calls, {
+            plans: rows((r) => r.plans, 50),
+            planServices: rows((r) => r.planServices, 100),
+            members: rows((r) => (this.signedIn() ? r.members : null), 20),
+            periods: rows((r) => (this.signedIn() ? r.periods : null), 100),
+          });
+    return this.membershipsDoor;
+  }
+
+  /** Whether the install has the members' door, through which a member books a members-only service. */
+  async hasMemberDoor(): Promise<boolean> {
+    return (await this.refs()).doors.member !== "";
+  }
+
   // ── visit counting (Adminium 0.3.98) ──────────────────────────────────────
 
   /**
@@ -641,13 +686,13 @@ export class LumenDoor {
    * Whether this install's door takes the early-start tick: a page newer than the install's manifest must not send a
    * column the door would refuse, so an install not yet updated books as it did, with no tick asked for.
    */
-  async takesTick(door: DoorName): Promise<boolean> {
+  async takesTick(door: BookingDoor): Promise<boolean> {
     const refs = await this.refs();
     const config = await this.client.config();
     return (config.refs[refs.doors[door]]?.writable ?? []).includes("early_start");
   }
 
-  async book(door: DoorName, values: BookingValues, clientKey: string, children?: { codes?: string[]; card?: string | null }): Promise<Booked> {
+  async book(door: BookingDoor, values: BookingValues, clientKey: string, children?: { codes?: string[]; card?: string | null }): Promise<Booked> {
     const refs = await this.refs();
     const { no_review: noReview, texts, early, ...sent } = values;
     const config = await this.client.config();
@@ -943,7 +988,7 @@ export class LumenDoor {
   }
 
   /** Whether Offers would take this pack on this booking: asked of Offers itself, with nothing saved. */
-  async packCovers(door: DoorName, values: BookingValues, packId: unknown): Promise<boolean> {
+  async packCovers(door: BookingDoor, values: BookingValues, packId: unknown): Promise<boolean> {
     const refs = await this.refs();
     const { no_review: _box, texts: _texts, ...sent } = values;
     try {
@@ -1206,9 +1251,10 @@ export class LumenDoor {
  * What the customer pages use of a door: the real one above, or anything else that answers the same. A door that keeps
  * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`;
  * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`; one that counts no visits (the
- * demo) has no `seen` or `looked`, and no `client` for the visit banner, which then draws nothing.
+ * demo) has no `seen` or `looked`, and no `client` for the visit banner, which then draws nothing; one with no
+ * memberships (the demo) has no `memberships` or `hasMemberDoor`, and the pages show none.
  */
-export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked" | "client">> & Pick<
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked" | "client" | "memberships" | "hasMemberDoor">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

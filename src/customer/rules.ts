@@ -12,6 +12,8 @@ import { PublicApiError } from "@adminiumjs/public-client";
 
 export type PayMode = "none" | "deposit" | "full";
 export type DoorName = "studio" | "money" | "off";
+/** The three doors above, and the members' door a members-only service books through (`memberDoor`). */
+export type BookingDoor = DoorName | "member";
 
 export interface Payable {
   online: PayMode;
@@ -26,6 +28,7 @@ export interface Payable {
  *   off     it does, and the owner switched that off: paid at the studio;
  *   null    the owner takes money online and payments do not answer right
  *           now. It cannot be booked online until they do.
+ * A members-only service has a door of its own, the members' (`member`): `memberDoor` below.
  */
 export function doorFor(service: Payable, ownerSwitch: "on" | "off", paymentsOnline: boolean): DoorName | null {
   if (service.online === "none") return "studio";
@@ -33,8 +36,16 @@ export function doorFor(service: Payable, ownerSwitch: "on" | "off", paymentsOnl
   return paymentsOnline ? "money" : null;
 }
 
+/**
+ * A members-only service's door: the members' door, for a signed-in member whose plan covers it, where the install has
+ * one; null for anyone else, who is shown "Join to book". It takes no money online: nothing is asked through it.
+ */
+export function memberDoor(covered: boolean, hasDoor: boolean): BookingDoor | null {
+  return covered && hasDoor ? "member" : null;
+}
+
 /** What is asked online for this service through this door. */
-export function dueNow(service: Payable, door: DoorName | null): number {
+export function dueNow(service: Payable, door: BookingDoor | null): number {
   if (door !== "money") return 0;
   return service.online === "full" ? service.price : (service.deposit ?? 0);
 }
