@@ -103,7 +103,8 @@ export function useMembersState(door: CustomerDoor, me: Row | null, open: boolea
   return useMemo(() => {
     const current = (mine?.memberships ?? []).filter((m) => m.current);
     const plans = offer?.plans ?? [];
-    const covered = new Set(current.flatMap((m) => plans.find((p) => p.key === m.plan)?.services ?? []));
+    // A member of a plan taken off sale keeps what it covers.
+    const covered = new Set(current.flatMap((m) => offer?.coverOf?.[m.plan] ?? plans.find((p) => p.key === m.plan)?.services ?? []));
     const names = new Set((mine?.memberships ?? []).map((m) => plans.find((p) => p.key === m.plan)?.name).filter((n): n is string => n !== undefined));
     return { door: calls, state, offer, mine, mineFailed, memberDoor, rereadMine, current, covers: (id: string) => covered.has(id), planNames: names };
   }, [calls, state, offer, mine, mineFailed, memberDoor, rereadMine]);

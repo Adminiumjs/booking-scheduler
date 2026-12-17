@@ -25,6 +25,8 @@ export interface Plan extends PublicMembershipPlan {
 export interface Offer {
   plans: Plan[];
   ways: PublicMembershipWays;
+  /** The services each plan covers, by its key: those no longer on sale too, which their members keep. */
+  coverOf?: Record<string, string[]>;
 }
 
 export interface Mine {
@@ -97,7 +99,9 @@ export function membershipDoor(calls: PublicMemberships, rows: MembershipRows): 
           };
         })
         .sort((a, b) => sort(a.key) - sort(b.key));
-      return { plans, ways: answer.ways };
+      const coverOf: Record<string, string[]> = {};
+      for (const c of covers) (coverOf[String(c["plan_id"])] ??= []).push(String(c["service_id"]));
+      return { plans, ways: answer.ways, coverOf };
     },
     async payments(membership) {
       const members = await quiet(rows.members);
