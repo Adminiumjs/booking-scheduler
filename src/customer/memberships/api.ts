@@ -1,11 +1,10 @@
 /**
  * MEMBERSHIPS, AS THE PUBLIC CLIENT ANSWERS THEM (Adminium 0.4.0-rc.14 and later).
  *
- * The client the page is built with (0.4.0-rc.11) has no `memberships` yet. Its shapes are copied here, as the newer
- * client declares them, and the page reaches the calls through `membershipsOf`, which hands back the client's own
+ * The page is built with the 0.4.0-rc.14 client, which has `memberships`. Its shapes are copied here, as that client
+ * declares them, and the page reaches the calls through `membershipsOf`, which hands back the client's own
  * `memberships` where it has one and nothing where it has none: built against an older client, or talking to an
- * Adminium before memberships, the page shows no memberships at all. Once the page is built with the newer client,
- * these copies give way to its own types, field for field.
+ * Adminium before memberships, the page shows no memberships at all.
  *
  * A few fields are optional here because an older Adminium does not answer them; the page draws more when it does:
  *   - a membership's payment service (`service`, the add-on's key: `payments-paypal` for PayPal), when a cancel
