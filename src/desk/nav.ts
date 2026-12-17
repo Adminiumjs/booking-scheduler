@@ -20,6 +20,8 @@ export const DESK_NAV = [
   { id: "today", path: "today", view: "today", side: "staff", icon: "house", labelKey: "nav.today" },
   { id: "calendar", path: "calendar", view: "calendar", side: "staff", icon: "calendar-days", labelKey: "nav.calendar" },
   { id: "clients", path: "clients", view: "clients", side: "staff", icon: "users", labelKey: "nav.clients" },
+  // Members follow Clients. Whoever reads no member rows is never shown the section, as Reviews.
+  { id: "members", path: "members", view: "members", side: "staff", icon: "badge-check", labelKey: "nav.members" },
   { id: "services", path: "services", view: "services", side: "staff", icon: "sparkles", labelKey: "nav.services" },
   { id: "team", path: "team", view: "team", side: "staff", icon: "id-card", labelKey: "nav.team" },
   { id: "waiting", path: "waiting", view: "waiting", side: "staff", icon: "list-ordered", labelKey: "nav.waiting" },
@@ -28,3 +30,9 @@ export const DESK_NAV = [
   // Adminium's sidebar offers the row to them alone (Adminium 0.3.89 reads `requires`).
   { id: "settings", path: "settings", view: "settings", side: "staff", icon: "settings", labelKey: "nav.settings", requires: SETTINGS_REQUIRES },
 ] as const satisfies readonly DeskNavEntry[];
+
+/** The phone's bottom tabs: Today, Calendar, Clients and Members, the first four this person reaches; the rest are in More. */
+const PHONE_TABS = ["today", "calendar", "clients", "members", "waiting"];
+export function phoneTabs(sections: readonly string[]): string[] {
+  return PHONE_TABS.filter((id) => sections.includes(id)).slice(0, 4);
+}
