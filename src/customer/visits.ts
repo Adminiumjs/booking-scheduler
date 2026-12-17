@@ -33,6 +33,8 @@ export const SCREEN_NAMES: Readonly<Record<Screen, string | null>> = {
   withdrawal: "withdrawal",
   withdraw: "withdraw",
   expired: "expired",
+  plans: "plans",
+  membership: "membership",
   page: "page",
   gate: null,
   notFound: null,
