@@ -15,7 +15,7 @@
  *   {NEWPLAN} the plan an upgrade moved to · {NEWPRICE} its price · {EXTRA} the classes it added
  *
  * Every language but English is an unreviewed draft until a native speaker has read it. Sentences that name a person
- * need no grammatical gender (L3-F19).
+ * need no grammatical gender.
  */
 import type { MemberKind } from "./outbox.ts";
 

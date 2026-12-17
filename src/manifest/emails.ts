@@ -296,7 +296,7 @@ function memberBlocks(kind: MemberKind, m: MemberWords, tag: Tag): { subject: st
           para("keep", m.priceKeep),
           para("paypal", m.paypal),
           manageButton,
-          // The way out, beside the news: a new price may be refused by leaving (Q17).
+          // The way out, beside the news: a new price may be refused by leaving.
           signedIn(links("cancel", { label: m.cancelMine, url: SIGN_IN })),
           manage,
         ],
