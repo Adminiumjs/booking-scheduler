@@ -1023,7 +1023,7 @@
   "plan.errMinimum": "1 bis 60 Zeiträume eingeben oder leer lassen.",
   "plan.errTrial": "1 bis 90 Tage eingeben oder leer lassen.",
   "service.membersOnly": "Nur für Mitglieder",
-  "service.membersOnlyHelp": "Nur laufende Mitglieder, deren Tarif diese Leistung umfasst, können sie online buchen. Alle anderen sehen „Zum Buchen beitreten“.",
+  "service.membersOnlyHelp": "Nur laufende Mitglieder, deren Tarif diese Leistung umfasst, können sie online buchen. Alle anderen sehen „Zum Buchen beitreten“. Mitglieder zahlen dafür online nichts, ihr Tarif deckt sie ab.",
   "today.m.due": "Zahlungen diese Woche fällig",
   "today.m.pastDue": "Überfällig",
   "today.m.trials": "Probezeiten enden diese Woche",

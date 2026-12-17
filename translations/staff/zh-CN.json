@@ -1023,7 +1023,7 @@
   "plan.errMinimum": "请输入 1 到 60 期，或留空。",
   "plan.errTrial": "请输入 1 到 90 天，或留空。",
   "service.membersOnly": "仅限会员",
-  "service.membersOnlyHelp": "只有方案包含此服务的有效会员才能在线预约。其他人会看到“加入后预约”。",
+  "service.membersOnlyHelp": "只有方案包含此服务的有效会员才能在线预约。其他人会看到“加入后预约”。会员无需在线为此付款，其方案已包含此服务。",
   "today.m.due": "本周应付款",
   "today.m.pastDue": "逾期",
   "today.m.trials": "本周结束的试用",

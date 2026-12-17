@@ -1023,7 +1023,7 @@
   "plan.errMinimum": "Indtast 1 til 60 perioder, eller lad feltet stå tomt.",
   "plan.errTrial": "Indtast 1 til 90 dage, eller lad feltet stå tomt.",
   "service.membersOnly": "Kun for medlemmer",
-  "service.membersOnlyHelp": "Kun løbende medlemmer, hvis plan dækker denne ydelse, kan booke den online. Alle andre får vist Bliv medlem for at booke.",
+  "service.membersOnlyHelp": "Kun løbende medlemmer, hvis plan dækker denne ydelse, kan booke den online. Alle andre får vist Bliv medlem for at booke. Medlemmer betaler intet online for den, deres plan dækker den.",
   "today.m.due": "Betalinger, der forfalder denne uge",
   "today.m.pastDue": "Forfalden",
   "today.m.trials": "Prøveperioder, der slutter denne uge",

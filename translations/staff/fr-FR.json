@@ -1023,7 +1023,7 @@
   "plan.errMinimum": "Saisissez 1 à 60 périodes, ou laissez vide.",
   "plan.errTrial": "Saisissez 1 à 90 jours, ou laissez vide.",
   "service.membersOnly": "Réservé aux membres",
-  "service.membersOnlyHelp": "Seuls les membres en cours dont la formule couvre cette prestation peuvent la réserver en ligne. Tous les autres voient « Adhérer pour réserver ».",
+  "service.membersOnlyHelp": "Seuls les membres en cours dont la formule couvre cette prestation peuvent la réserver en ligne. Tous les autres voient « Adhérer pour réserver ». Les membres ne paient rien en ligne pour elle : leur formule la couvre.",
   "today.m.due": "Paiements dus cette semaine",
   "today.m.pastDue": "En retard",
   "today.m.trials": "Essais finissant cette semaine",

@@ -1101,7 +1101,16 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
         <span className="lm-label" id="lm-se-pay">{t("service.online")}</span>
         <div role="radiogroup" aria-labelledby="lm-se-pay" className="lm-seg lm-seg--wide">
           {(["none", "deposit", "full"] as const).map((value) => (
-            <button key={value} type="button" role="radio" aria-checked={form.online === value} className={form.online === value ? "is-on" : ""} onClick={() => set({ online: value })}>
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={form.online === value}
+              className={form.online === value ? "is-on" : ""}
+              // A members-only service is booked through the members' door, which takes no money online.
+              disabled={form.membersOnly && value !== "none"}
+              onClick={() => set({ online: value })}
+            >
               {t(value === "none" ? "service.payStudio" : value === "deposit" ? "service.payDeposit" : "service.payFull")}
             </button>
           ))}
@@ -1130,7 +1139,7 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
               {t("service.membersOnlyHelp")}
             </small>
           </span>
-          <Switch on={form.membersOnly} labelledBy="lm-se-members" describedBy="lm-se-members-help" onChange={(on) => set({ membersOnly: on })} />
+          <Switch on={form.membersOnly} labelledBy="lm-se-members" describedBy="lm-se-members-help" onChange={(on) => set(on ? { membersOnly: true, online: "none" } : { membersOnly: false })} />
         </div>
       )}
       <div className="lm-field">

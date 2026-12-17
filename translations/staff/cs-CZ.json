@@ -1023,7 +1023,7 @@
   "plan.errMinimum": "Zadejte 1 až 60 období, nebo nechte prázdné.",
   "plan.errTrial": "Zadejte 1 až 90 dní, nebo nechte prázdné.",
   "service.membersOnly": "Pouze pro členy",
-  "service.membersOnlyHelp": "Online ji mohou rezervovat jen aktivní členové, jejichž tarif tuto službu zahrnuje. Všem ostatním se zobrazí Staňte se členem a rezervujte.",
+  "service.membersOnlyHelp": "Online ji mohou rezervovat jen aktivní členové, jejichž tarif tuto službu zahrnuje. Všem ostatním se zobrazí Staňte se členem a rezervujte. Členové za ni online nic neplatí, pokrývá ji jejich tarif.",
   "today.m.due": "Platby splatné tento týden",
   "today.m.pastDue": "Po splatnosti",
   "today.m.trials": "Zkušební doby končící tento týden",

@@ -1023,7 +1023,7 @@
   "plan.errMinimum": "Type 1 to 60 periods, or leave it empty.",
   "plan.errTrial": "Type 1 to 90 days, or leave it empty.",
   "service.membersOnly": "Members only",
-  "service.membersOnlyHelp": "Only current members whose plan covers this service can book it online. Everyone else is shown Join to book.",
+  "service.membersOnlyHelp": "Only current members whose plan covers this service can book it online. Everyone else is shown Join to book. Members pay nothing online for it: their plan covers it.",
   "today.m.due": "Payments due this week",
   "today.m.pastDue": "Past due",
   "today.m.trials": "Trials ending this week",
