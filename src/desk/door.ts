@@ -26,7 +26,11 @@ export type Table =
   | "bookings"
   | "payments"
   | "messages"
-  | "withdrawals";
+  | "withdrawals"
+  | "membership_plans"
+  | "plan_services"
+  | "memberships"
+  | "membership_periods";
 
 export type Action = "read" | "create" | "update" | "delete";
 
@@ -144,6 +148,120 @@ export interface OfferLine {
   figure: string;
 }
 
+/** A membership's status, in Adminium's words (its record), and the actions its staff routes give. */
+export type MemberStatus = "pending" | "trialing" | "active" | "past_due" | "lapsed" | "paused" | "cancelling" | "ended";
+export type MemberAction = "pause" | "resume" | "cancel" | "undo-cancel" | "change" | "desk-payment" | "cancel-now" | "move-price" | "end-trial";
+
+/** One membership as Adminium keeps it: its record, never the app's mirror row. Moments are ISO strings. */
+export interface MemberRecord {
+  id: string;
+  memberKey: string | null;
+  customerKey: string;
+  way: "provider" | "link" | "trial";
+  provider: string | null;
+  mode: "test" | "live";
+  status: MemberStatus;
+  planKey: string;
+  nextPlanKey: string | null;
+  priceAmount: string;
+  currency: string;
+  paidThrough: string | null;
+  renewsOn: string | null;
+  cancelAtPeriodEnd: boolean;
+  trialEndsAt: string | null;
+  pauseFrom: string | null;
+  priceMoveFrom: string | null;
+  needsLook: boolean;
+  needsLookReason: string | null;
+  signupOpen: boolean;
+  createdAt: string;
+  endedAt: string | null;
+}
+
+/** One period of a membership, newest first: a period of the plan, an upgrade's difference, or the joining fee. */
+export interface MemberPeriod {
+  id: string;
+  kind: "period" | "difference" | "fee";
+  state: "open" | "due" | "paid" | "failed" | "refunded" | "disputed" | "void";
+  amount: string;
+  currency: string;
+  startsAt: string;
+  endsAt: string;
+  /** The online payment it was paid by (what a refund gives back); null for one paid at the desk, or not paid. */
+  attemptId: string | null;
+  /** The app's own period row. */
+  periodKey: string | null;
+}
+
+/** A plan as Adminium reads it now. */
+export interface MemberPlanLine {
+  key: string;
+  name: string;
+  amount: string;
+  currency: string;
+  interval: string;
+  intervalCount: number;
+  active: boolean;
+}
+
+/** The member panel, as Adminium answers it to this person: their actions are the ones that apply now and that they may take. */
+export interface MemberPanel {
+  membership: MemberRecord;
+  periods: MemberPeriod[];
+  actions: MemberAction[];
+  /** What cancel now offers back of the period running now; null when nothing was paid online for it. */
+  unused: { periodId: string; amount: string } | null;
+  plan: MemberPlanLine | null;
+  /** The plans it may change to. */
+  plans: MemberPlanLine[];
+  mayRefund: boolean;
+}
+
+/** One action on one membership, as the panel's sheets send it. */
+export type MemberActionInput =
+  | { action: "pause" | "resume" | "cancel" | "undo-cancel" | "move-price" }
+  | { action: "change"; plan: string }
+  | { action: "desk-payment"; periodId: string; way: "card" | "cash" | "bank-transfer"; reference: string | null; key: string }
+  | { action: "cancel-now"; refund: string | null }
+  | { action: "end-trial"; endsAt: string };
+
+/** The admin's memberships settings for this app, as Studio › Payments › Memberships keeps them. */
+export interface MemberSettings {
+  id: string;
+  version: number;
+  enabled: boolean;
+  upgradesAtOnce: boolean;
+  trialsOn: boolean;
+  trialsNeedCard: boolean;
+  trialCredits: boolean;
+  failedRule: "lock" | "grace" | "provider" | null;
+  graceDays: number | null;
+  linkGraceDays: number | null;
+  renewDaysBefore: number | null;
+  ways: ("provider" | "link" | "trial")[];
+}
+
+/** What the desk reads of memberships: the app's own tables, and what Adminium tells this person of them. */
+export interface MemberRows {
+  /** Switched on in Studio; null when this desk cannot tell (it then shows what the tables hold). */
+  on: boolean | null;
+  plans: Row[];
+  planServices: Row[];
+  /** The app's member rows: Adminium's mirror of its record. */
+  members: Row[];
+  periods: Row[];
+  /** Offers' packs (a paid period's classes), as the role reads them; empty without Offers. */
+  vouchers: Row[];
+  /** Offers' customer groups (a plan's member price); null when this person reads none. */
+  groups: Row[] | null;
+  /** The admin's settings; null for someone who may not read them (payments.manage or payments.view). */
+  settings: MemberSettings | null;
+  /** Whether this person manages payments in Adminium: the settings are theirs to change. */
+  canManage: boolean;
+  /** Adminium's "needs a look", by member row id: its reason code. Empty for someone who may not read the lists. */
+  looks: Record<string, string>;
+}
+
 /** Everything the desk's screens read, at one moment. */
 export interface DeskData {
   settings: Row | null;
@@ -178,6 +296,8 @@ export interface DeskData {
    * whoever may write them): absent where the desk reads them from the studio's own settings (the demo, a test).
    */
   legalNeeds?: LegalNeed[];
+  /** Memberships; null (or absent, before them) for a role that reads no member rows. */
+  members?: MemberRows | null;
 }
 
 /** One thing the studio's legal texts still need: a text, the business named on them, or the earlier texts copied in. */
@@ -313,6 +433,16 @@ export interface DeskDoor {
    * `server` when the server's admin chose it for every install (the served skin entry's `set: "server"`).
    */
   skinPackage?(): Promise<{ name: string; server: boolean } | null>;
+  /** The member panel of one member row, as Adminium answers this person; null when it has none they may see. */
+  memberPanel?(member: Row): Promise<MemberPanel | null>;
+  /** One action on a membership (Adminium's id), by its staff route; a refusal is an ApiError with its reason. */
+  memberAction?(id: string, input: MemberActionInput): Promise<void>;
+  /** The admin's memberships settings changed, from the version read (a stale one is refused). */
+  saveMemberSettings?(settings: MemberSettings, change: Partial<Omit<MemberSettings, "id" | "version">>): Promise<MemberSettings>;
+  createPlan?(values: Record<string, unknown>): Promise<Row>;
+  savePlan?(plan: Row, values: Record<string, unknown>): Promise<Row>;
+  addPlanService?(plan: Id, service: Id): Promise<Row>;
+  removePlanService?(link: Row): Promise<void>;
   /** The demo only: its own guest side shows the unsaved skin, in the page, with "Make it live" saving it here. */
   previewHere?(values: PreviewValues, makeLive: () => Promise<boolean>): void;
 }

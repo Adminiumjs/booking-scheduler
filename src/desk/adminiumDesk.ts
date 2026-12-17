@@ -21,6 +21,10 @@ import type {
   Clash,
   LegalNeed,
   DayCount,
+  MemberActionInput,
+  MemberPanel,
+  MemberRows,
+  MemberSettings,
   DeskData,
   DeskDoor,
   DeskFacts,
@@ -46,7 +50,7 @@ const PAGE = 200;
  * waiting list, money, mail) is read each time; what rarely does is kept briefly, and dropped at once when this desk writes it.
  */
 const KEPT_MS = 120_000;
-const RARELY_CHANGES: ReadonlySet<string> = new Set(["settings", "opening_hours", "closures", "categories", "services", "team", "team_services", "team_hours", "time_off"]);
+const RARELY_CHANGES: ReadonlySet<string> = new Set(["settings", "opening_hours", "closures", "categories", "services", "team", "team_services", "team_hours", "time_off", "membership_plans", "plan_services"]);
 
 /** The moments each table holds: SQLite hands them back without a zone. */
 export const MOMENTS: Readonly<Partial<Record<string, readonly string[]>>> = {
@@ -58,6 +62,8 @@ export const MOMENTS: Readonly<Partial<Record<string, readonly string[]>>> = {
   messages: ["due_at", "created_at", "sent_at"],
   withdrawals: ["received_at", "checked_at"],
   reviews: ["submitted_at", "replied_at"],
+  memberships: ["renews_at", "trial_ends_at", "pauses_at", "price_moves_at", "terms_accepted_at", "joined_at"],
+  membership_periods: ["made_at"],
 };
 
 /** The yes/no columns each table holds: SQLite and MySQL hand back 0 or 1. */
@@ -65,11 +71,13 @@ export const YES_NO: Readonly<Partial<Record<string, readonly string[]>>> = {
   settings: ["online_booking", "reviews_on", "reviews_public", "reviews_publish_note"],
   opening_hours: ["open"],
   closures: ["active"],
-  services: ["bookable_online", "active", "leisure"],
+  services: ["bookable_online", "active", "leisure", "members_only"],
   team: ["active", "bookable_online"],
   customers: ["review_requests"],
   bookings: ["picked_by_anyone", "customer_proved", "ask_online", "deposit_link", "pay_started", "late_cancel", "link_stopped", "google_pressed", "leisure", "early_start", "told_reviews"],
   withdrawals: ["checked"],
+  membership_plans: ["active"],
+  memberships: ["early_start"],
 };
 
 const yesNo = (value: unknown): unknown => (value === null || value === undefined || typeof value === "boolean" ? value : value === 1 || value === "1" || value === "true");
@@ -295,7 +303,7 @@ export class AdminiumDesk implements DeskDoor {
           throw error;
         }),
       ]);
-      const [reviews, offers, calendars, clashes, capReached, legalNeeds] = await Promise.all([
+      const [reviews, held, calendars, clashes, capReached, legalNeeds] = await Promise.all([
         this.keep("reviews", () => this.reviews()),
         this.keep("offers", () => this.offers(customers)),
         this.keep("calendars", () => this.calendars(team)),
@@ -303,7 +311,9 @@ export class AdminiumDesk implements DeskDoor {
         this.capReached(),
         this.legalNeeds(),
       ]);
-      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached, legalNeeds };
+      const members = await this.members(held.vouchers);
+      const offers = held.lines;
+      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached, legalNeeds, members };
     });
   }
 
@@ -331,10 +341,13 @@ export class AdminiumDesk implements DeskDoor {
     return out;
   }
 
-  /** Packs held and gift cards, joined to a client by their e-mail. Never a card's code: the last characters at most. */
-  private async offers(customers: Row[]): Promise<Record<string, OfferLine[]> | null> {
+  /**
+   * Packs held and gift cards, joined to a client by their e-mail. Never a card's code: the last characters at most. The
+   * packs come back too: a member's classes left are their period's pack.
+   */
+  private async offers(customers: Row[]): Promise<{ lines: Record<string, OfferLine[]> | null; vouchers: Row[] }> {
     const [vouchers, cards] = await Promise.all([this.listAddOn("offers", "vouchers"), this.listAddOn("offers", "gift_cards")]);
-    if (vouchers === null && cards === null) return null;
+    if (vouchers === null && cards === null) return { lines: null, vouchers: [] };
     const byEmail = new Map(customers.filter((c) => typeof c["email"] === "string").map((c) => [String(c["email"]).toLowerCase(), String(c.id)]));
     const out: Record<string, OfferLine[]> = {};
     const add = (email: unknown, line: OfferLine) => {
@@ -350,7 +363,120 @@ export class AdminiumDesk implements DeskDoor {
       add(c["owner_email"], line);
       if (c["recipient_email"] !== c["owner_email"]) add(c["recipient_email"], line);
     }
-    return out;
+    return { lines: out, vouchers: vouchers ?? [] };
+  }
+
+  // ── memberships ───────────────────────────────────────────────────────────
+
+  /**
+   * The app's member tables as this person reads them, and what Adminium tells them: whether memberships are on, the
+   * admin's settings and the members needing a look (to whoever manages or views payments). Null for a role that reads
+   * no member rows, and on an install from before memberships.
+   */
+  private async members(vouchers: Row[]): Promise<MemberRows | null> {
+    if (!this.who().can("memberships", "read")) return null;
+    let tables: [Row[], Row[], Row[], Row[]];
+    try {
+      tables = await Promise.all([this.list("membership_plans", "sort.asc,id.asc"), this.list("plan_services", "id.asc"), this.list("memberships", "id.asc"), this.list("membership_periods", "starts_on.desc,id.desc")]);
+    } catch (error) {
+      if (absent(error)) return null;
+      throw error;
+    }
+    const [plans, planServices, members, periods] = tables;
+    const [told, groups] = await Promise.all([this.keep("member-facts", () => this.memberFacts()), this.keep("offer-groups", () => this.listAddOn("offers", "groups"))]);
+    return { plans, planServices, members, periods, vouchers, groups, ...told };
+  }
+
+  /** What Adminium says of this app's memberships to this person; where it says nothing, what the guest pages are offered. */
+  private async memberFacts(): Promise<Pick<MemberRows, "on" | "settings" | "canManage" | "looks">> {
+    type Tables = { data: { canManage: boolean; tables: { settings: MemberSettings & { connectionId: string; appKey: string; membersTable: string } }[] } };
+    let reply: Tables;
+    try {
+      reply = await this.t.get<Tables>("/api/v1/payments/memberships");
+    } catch (error) {
+      if (error instanceof SessionPortError && error.status === 401) throw error;
+      return { on: await this.offeredToGuests(), settings: null, canManage: false, looks: {} };
+    }
+    const connection = this.cfg.connectionId;
+    const table = await this.t.tableId(this.real("memberships")).catch(() => null);
+    const mine = reply.data.tables.find((one) => one.settings.appKey === APP_KEY && (connection === null || one.settings.connectionId === connection) && (table === null || one.settings.membersTable === table));
+    if (mine === undefined) return { on: false, settings: null, canManage: reply.data.canManage, looks: {} };
+    const { connectionId: _c, appKey: _a, membersTable: _m, ...settings } = mine.settings;
+    const looks: Record<string, string> = {};
+    let before: string | null = null;
+    // A page is fifty: four are more than a studio's members needing a look.
+    for (let page = 0; page < 4; page += 1) {
+      const query: string = `settingsId=${encodeURIComponent(settings.id)}&needsLook=1${before === null ? "" : `&before=${encodeURIComponent(before)}`}`;
+      const got = await this.t.get<{ data: { memberships: { id: string; memberKey: string | null; needsLookReason: string | null }[]; more: boolean } }>(`/api/v1/payments/memberships/members?${query}`).catch(() => null);
+      if (got === null) break;
+      for (const one of got.data.memberships) if (one.memberKey !== null) looks[one.memberKey] = one.needsLookReason ?? "look";
+      if (!got.data.more || got.data.memberships.length === 0) break;
+      before = got.data.memberships[got.data.memberships.length - 1]!.id;
+    }
+    return { on: settings.enabled, settings, canManage: reply.data.canManage, looks };
+  }
+
+  /** Whether the guest pages are offered any way to join, as a guest's page asks it; null where it cannot be told. */
+  private async offeredToGuests(): Promise<boolean | null> {
+    const at = this.customerAddress();
+    if (at === null) return null;
+    try {
+      const config = await fetch(`${at}surface-config.json`, { credentials: "same-origin", cache: "no-store" });
+      if (!config.ok) return null;
+      const key = ((await config.json()) as { publishableKey?: unknown }).publishableKey;
+      if (typeof key !== "string" || key === "") return null;
+      const res = await fetch(`${window.location.origin}/api/v1/public/memberships/available`, { credentials: "omit", cache: "no-store", headers: { authorization: `Bearer ${key}` } });
+      if (!res.ok) return null;
+      const ways = ((await res.json()) as { data?: { ways?: Record<string, unknown> } }).data?.ways;
+      return ways === undefined ? null : Object.values(ways).some((open) => open === true);
+    } catch {
+      return null;
+    }
+  }
+
+  memberPanel(member: Row): Promise<MemberPanel | null> {
+    return this.run(async () => {
+      try {
+        const query = `connectionId=${encodeURIComponent(await this.conn())}&table=${encodeURIComponent(await this.t.tableId(this.real("memberships")))}&memberKey=${encodeURIComponent(String(member.id))}`;
+        return (await this.t.get<{ data: MemberPanel | null }>(`/api/v1/payments/memberships/member?${query}`)).data;
+      } catch (error) {
+        if (absent(error)) return null;
+        throw error;
+      }
+    });
+  }
+
+  memberAction(id: string, input: MemberActionInput): Promise<void> {
+    return this.run(() =>
+      this.writing("memberships", async () => {
+        // What Adminium says needs a look may change with it.
+        this.forget("member-facts");
+        await this.t.port.config();
+        await this.t.mutate("/api/v1/payments/memberships/action", "POST", { id, ...input });
+      }),
+    );
+  }
+
+  saveMemberSettings(settings: MemberSettings, change: Partial<Omit<MemberSettings, "id" | "version">>): Promise<MemberSettings> {
+    return this.run(() =>
+      this.writing("member-facts", async () => {
+        await this.t.port.config();
+        return (await this.t.mutate<{ data: MemberSettings }>("/api/v1/payments/memberships/settings", "PATCH", { id: settings.id, version: settings.version, change })).data;
+      }),
+    );
+  }
+
+  createPlan(values: Record<string, unknown>): Promise<Row> {
+    return this.run(() => this.create("membership_plans", values));
+  }
+  savePlan(plan: Row, values: Record<string, unknown>): Promise<Row> {
+    return this.run(() => this.change("membership_plans", plan.id, values));
+  }
+  addPlanService(plan: Id, service: Id): Promise<Row> {
+    return this.run(() => this.create("plan_services", { plan_id: plan, service_id: service }));
+  }
+  removePlanService(link: Row): Promise<void> {
+    return this.run(() => this.remove("plan_services", link.id));
   }
 
   private async calendars(team: Row[]): Promise<Record<string, PersonCalendar>> {
