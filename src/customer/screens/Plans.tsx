@@ -312,11 +312,17 @@ function Join({ plan, from }: { plan: Plan | null; from: string | null }) {
   const total = planMoney(app, plan.currency, Number(plan.amount) + fee);
   const lastDays = trialOf !== null && inTrialsLastDays(trialOf, now());
   // The first renewal: one period on from today (from the trial's end where it ends later).
-  const startsOn = trialOf !== null && !lastDays && trialOf.trialEndsAt !== null ? dayOf(clock, trialOf.trialEndsAt) : today;
-  const renewsOn = addPeriods(startsOn, plan.period, plan.periodCount);
   const minimum = minimumOf(t, plan);
   // A plan with a free trial starts with one when paid by card, unless the person had one here already.
   const trialFirst = trialOf === null && plan.trialDays > 0 && way === "provider";
+  // Nothing is charged until such a trial ends: the first charge is on its last day's morrow.
+  const startsOn =
+    trialOf !== null && !lastDays && trialOf.trialEndsAt !== null
+      ? dayOf(clock, trialOf.trialEndsAt)
+      : trialFirst
+        ? dayOf(clock, new Date(now() + plan.trialDays * 86_400_000).toISOString())
+        : today;
+  const renewsOn = addPeriods(startsOn, plan.period, plan.periodCount);
 
   if (leaving) {
     return (
@@ -459,7 +465,9 @@ function Join({ plan, from }: { plan: Plan | null; from: string | null }) {
                   rows={[
                     { label: t("mb.plan"), value: plan.gives === null ? plan.name : `${plan.name} · ${plan.gives}` },
                     { label: t("mb.price"), value: said(t("mb.priceRenews"), { amt: <Amount>{planMoney(app, plan.currency, plan.amount)}</Amount>, per: perOf(t, plan), day: <Day day={renewsOn} /> }) },
-                    { label: t("mb.payToday"), value: fee > 0 ? said(t("mb.todayWithFee"), { amt: <Amount>{total}</Amount>, fee: <Amount>{planMoney(app, plan.currency, fee)}</Amount> }) : <Amount>{total}</Amount> },
+                    trialFirst
+                      ? { label: t("mb.firstCharge"), value: <><Day day={startsOn} /> · <Amount>{total}</Amount></> }
+                      : { label: t("mb.payToday"), value: fee > 0 ? said(t("mb.todayWithFee"), { amt: <Amount>{total}</Amount>, fee: <Amount>{planMoney(app, plan.currency, fee)}</Amount> }) : <Amount>{total}</Amount> },
                     { label: t("mb.howYouPay"), value: way === "provider" ? t("mb.howAuto") : t("mb.howLink") },
                     { label: t("mb.cancelling"), value: minimum === null ? t("mb.cancelOnline") : `${t("mb.cancelOnline")} · ${minimum}` },
                   ]}
