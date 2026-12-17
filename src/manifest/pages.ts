@@ -104,7 +104,7 @@ const SPECS: PageSpec[] = [
     config: form(
       [title("name"), ref("category_id"), wide("blurb", "text"), f("minutes", { control: "stepper" }), f("buffer_min", { control: "stepper" })],
       [money("price"), f("online", { control: "segmented" }), money("deposit"), toggle("bookable_online"), f("anyone_pick"), toggle("active"), f("position", { control: "stepper" })],
-      [wide("bring", "text"), toggle("leisure")],
+      [wide("bring", "text"), toggle("leisure"), toggle("members_only")],
     ),
   },
   {
@@ -189,7 +189,7 @@ const SPECS: PageSpec[] = [
     icon: "credit-card",
     order: 9,
     table: "payments",
-    config: form([ref("booking_id"), ref("purchase_id"), f("kind"), money("amount"), f("method"), when("paid_at"), f("provider"), money("refunded"), money("kept")]),
+    config: form([ref("booking_id"), ref("purchase_id"), ref("period_id"), f("kind"), money("amount"), f("method"), when("paid_at"), f("provider"), money("refunded"), money("kept")]),
   },
   {
     ref: "bookings-purchases",
@@ -238,7 +238,7 @@ const SPECS: PageSpec[] = [
     config: form(
       [title("number"), when("received_at"), f("name"), f("email", { control: "email" }), f("language")],
       [f("order_ref"), f("scope"), wide("which", "text")],
-      [ref("booking_id"), ref("purchase_id"), toggle("checked"), when("checked_at"), f("checked_by"), wide("staff_note")],
+      [ref("booking_id"), ref("purchase_id"), ref("membership_id"), toggle("checked"), when("checked_at"), f("checked_by"), wide("staff_note")],
     ),
   },
   {
@@ -276,6 +276,42 @@ const SPECS: PageSpec[] = [
     order: 5,
     table: "pack_products",
     config: form([title("name"), money("price"), f("uses", { control: "stepper" }), f("what"), ref("service_id"), ref("category_id"), f("valid_days", { control: "stepper" }), toggle("active"), f("position", { control: "stepper" })]),
+  },
+  {
+    // Adminium writes every member row and period: these two pages read them, and keep the studio's note.
+    ref: "bookings-members",
+    title: "Members",
+    group: "records",
+    icon: "badge-check",
+    order: 12,
+    table: "memberships",
+    config: form(
+      [title("email"), ref("customer_id"), ref("plan_id"), f("status"), day("paid_through"), when("renews_at"), f("way")],
+      [ref("next_plan_id"), when("trial_ends_at"), when("pauses_at"), when("price_moves_at")],
+      [wide("staff_note")],
+    ),
+  },
+  {
+    ref: "bookings-membership-payments",
+    title: "Membership payments",
+    group: "records",
+    icon: "receipt",
+    order: 13,
+    table: "membership_periods",
+    config: form([title("code"), ref("membership_id"), f("kind"), day("starts_on"), day("ends_on"), money("amount"), money("due"), f("state"), f("pack_uses")]),
+  },
+  {
+    ref: "bookings-membership-plans",
+    title: "Membership plans",
+    group: "manage",
+    icon: "badge-check",
+    order: 6,
+    table: "membership_plans",
+    config: form(
+      [title("name"), wide("description", "text"), money("price"), f("period"), f("period_count", { control: "stepper" }), toggle("active"), f("sort", { control: "stepper" })],
+      [f("credits", { control: "stepper" }), f("credits_for"), ref("credits_service_id"), ref("credits_category_id"), { relation: "plan_services", control: "reference-chips", span: 2 }],
+      [f("trial_days", { control: "stepper" }), money("joining_fee"), f("max_periods", { control: "stepper" }), f("minimum_periods", { control: "stepper" }), f("offers_group")],
+    ),
   },
 ];
 

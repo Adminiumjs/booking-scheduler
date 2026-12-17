@@ -169,6 +169,9 @@ const REVIEW_ASK = {
 };
 /** The outbox's kinds, by the words the desk and the console show them in. */
 const MESSAGE_KINDS: Record<string, string> = { ...Object.fromEntries(KINDS.map((kind) => [kind, EMAIL_EN.names[kind]])), ...TEXT_NAMES };
+/** A booking of a members-only service, as it was when booked: one made before a service could be members-only has none, and is not one. */
+const MEMBERS_SERVICE = { eq: ["service_members", true] };
+const MEMBERS_SERVICE_NOT = { or: [{ isNull: "service_members" }, { eq: ["service_members", false] }] };
 /** The deposit or the whole price, by how the service is paid, less what a code or a pack covered. */
 const ASKED = {
   max: [0, { sub: [{ if: [{ eq: ["pay_mode", "full"] }, c0("price"), { if: [{ eq: ["pay_mode", "deposit"] }, c0("deposit"), 0] }] }, c0("discount")] }],
@@ -438,7 +441,7 @@ const BOOKING_LEGAL: Column[] = [
             and: [
               { eq: ["state", "cancelled"] },
               // Made online: through a booking door, or an offer taken from the waiting list. Never a desk booking.
-              { or: [{ eq: ["door", "at_studio"] }, { eq: ["door", "with_money"] }, { eq: ["door", "deposits_off"] }, { eq: ["shown_from_list", 1] }] },
+              { or: [{ eq: ["door", "at_studio"] }, { eq: ["door", "with_money"] }, { eq: ["door", "deposits_off"] }, { eq: ["door", "member"] }, { eq: ["shown_from_list", 1] }] },
               { eq: ["late_cancel", true] },
               { eq: ["cancelled_by", "customer"] },
               { gt: [c0("paid"), 0] },
@@ -457,9 +460,10 @@ const BOOKING_LEGAL: Column[] = [
  * "Cancel a contract" (§ 356a BGB), as legal-kit builds it (`withdrawalsTable`): what the person typed, as typed, and when
  * Adminium received it; at most 8 digits in the number and 6 in "which part", so a receipt sent to any address never
  * quotes a phone number. NO LOOKUP of a booking or a purchase: every declaration gets the same answer and the same
- * receipt, and staff link it to what it is about on Today and mark it checked. No booking or purchase row is written
- * from here. Bookings' own: the words for what is cancelled (a booking or a purchase, not an order), and the two links
- * staff set in the kit's one place (`booking_id`, `purchase_id`), with the studio's note kept personal.
+ * receipt, and staff link it to what it is about on Today and mark it checked. No booking, purchase or membership row
+ * is written from here. Bookings' own: the words for what is cancelled (a booking or a purchase, not an order), and the
+ * three links staff set in the kit's one place (`booking_id`, `purchase_id`, `membership_id`: a membership withdrawn
+ * from within its 14 days), with the studio's note kept personal.
  */
 const WITHDRAWALS: Table = (() => {
   const kit = withdrawalsTable({
@@ -467,7 +471,7 @@ const WITHDRAWALS: Table = (() => {
     labels: { orderRef: l("Booking or order number, as typed"), all: l("The whole booking or purchase"), some: l("Part of it"), which: l("Which part, as typed") },
   }) as unknown as Table;
   const columns = kit.columns.flatMap((column): Column[] => {
-    if (column.ref === "checked") return [fk("booking_id", "bookings", "Booking", opt), fk("purchase_id", "purchases", "Purchase", opt), column];
+    if (column.ref === "checked") return [fk("booking_id", "bookings", "Booking", opt), fk("purchase_id", "purchases", "Purchase", opt), fk("membership_id", "memberships", "Membership", opt), column];
     if (column.ref === "staff_note") return [{ ...column, label: l("Note for the studio"), rules: { personal: true } }];
     if (column.ref === "order_ref") return [{ ...column, label: l("Booking or order number, as typed") }];
     if (column.ref === "scope") return [{ ...column, label: l("What is cancelled") }];
@@ -519,6 +523,116 @@ const THEME_SETTINGS: Column[] = [
   text("announcement_link_label", 40, "Announcement link label", { ...opt, rules: { personal: false } }),
   text("footer_contact", 400, "Footer contact lines", { ...opt, rules: { personal: false } }),
   text("footer_links", 1000, "Footer links", { ...opt, rules: { personal: false } }),
+];
+
+// ── memberships ─────────────────────────────────────────────────────────────
+
+/** The plan periods Adminium bills by, as the plan's `period` holds them. */
+export const PLAN_PERIODS: Record<string, string> = { day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" };
+/** The most credits a period gives: a pack Offers makes holds at most 50 uses. */
+export const PLAN_CREDITS_MAX = 50;
+
+/** A membership's status, as Adminium writes it (the manifest's `memberships` maps each of its own words to one). */
+export const MEMBER_STATUSES: Record<string, string> = {
+  pending: "Sign-up open",
+  trial: "Trial",
+  active: "Current",
+  past_due: "Past due",
+  lapsed: "Lapsed",
+  paused: "Paused",
+  ending: "Ending",
+  ended: "Ended",
+};
+const MEMBER_TONES: Record<string, Tone> = { pending: "info", trial: "info", active: "pos", past_due: "warn", lapsed: "danger", paused: "neutral", ending: "warn", ended: "neutral" };
+/** The statuses a member price counts in (`memberships.counts`). */
+export const COUNTING = ["trial", "active", "past_due", "ending"];
+/** How a member pays: charged by the payment service, by a pay link before each renewal, or not yet (a trial with no card). */
+export const MEMBER_WAYS: Record<string, string> = { provider: "Card or PayPal", link: "Pay link", trial: "Free trial, no card" };
+
+/** What a period row is, and where its payment stands, as Adminium writes them. */
+export const PERIOD_KINDS: Record<string, string> = { period: "Period", difference: "Upgrade difference", fee: "Joining fee" };
+export const PERIOD_STATES: Record<string, string> = { due: "Payment due", paid: "Paid", refunded: "Refunded", disputed: "Disputed", void: "Void" };
+const PERIOD_TONES: Record<string, Tone> = { due: "warn", paid: "pos", refunded: "neutral", disputed: "danger", void: "neutral" };
+
+/**
+ * A column of the membership's plan, or of the plan a change waits for, copied whenever the link moves. The waiting
+ * plan's copies keep the last one's words once no change waits: a period reads them only while its own copy of the
+ * link is filled.
+ */
+const planCopy = (from: string) => ({ copy: { via: "plan_id", from, mode: "always" } });
+const nextPlanCopy = (from: string) => ({ copy: { via: "next_plan_id", from, mode: "always" } });
+/** A column of the membership, copied when the period is written and kept as it was. */
+const memberCopy = (from: string) => ({ copy: { via: "membership_id", from, mode: "always" } });
+
+/**
+ * The credits a period gives. A period of the plan gives the plan's credits: the one in force, or the one a change
+ * waits for, since a period written while a change waits is the one that brings it in. The difference of an upgrade at
+ * once gives what the new plan gives more than the old. A joining fee gives none, nor does an unlimited plan. Empty
+ * when there is nothing to give.
+ */
+const PACK_USES = {
+  if: [
+    { eq: ["kind", "period"] },
+    { if: [{ isNull: "next_plan_id" }, "credits", "next_credits"] },
+    {
+      if: [
+        { and: [{ eq: ["kind", "difference"] }, { gt: [{ sub: [c0("next_credits"), c0("credits")] }, 0] }] },
+        { sub: [c0("next_credits"), c0("credits")] },
+        NOTHING,
+      ],
+    },
+  ],
+};
+/** Which plan's pack: 1 or 2 the plan in force's (a service, a category), 3 or 4 the waiting plan's. Empty: no pack. */
+const forWhat = (column: string, item: number) => ({ if: [{ eq: [column, "item"] }, item, { if: [{ eq: [column, "category"] }, item + 1, NOTHING] }] });
+const PACK_ROUTE = {
+  if: [
+    { isNull: "pack_uses" },
+    NOTHING,
+    { if: [{ and: [{ eq: ["kind", "period"] }, { isNull: "next_plan_id" }] }, forWhat("credits_for", 1), forWhat("next_credits_for", 3)] },
+  ],
+};
+
+/** A pack for a paid period: no money (the period's payment is the sale), no mail of its own, and a hard last day. */
+const periodPack = (id: string, route: number, target: string, name: string, what: "item" | "category") => ({
+  id,
+  into: { addOn: "offers", ledger: "value", action: "sell-pack" },
+  needs: "memberships",
+  only: { column: "pack_route", eq: route },
+  post: { on: { column: "credited", in: [1] } },
+  map: {
+    amount: { value: 0 },
+    name,
+    uses: "pack_uses",
+    what: { value: what },
+    target,
+    holder_email: "holder_email",
+    proved: { value: true },
+    tax_later: { value: false },
+    valid_until: "ends_on",
+    quiet: { value: true },
+  },
+});
+
+/**
+ * A paid period's credits, as a pack in the member's name (Offers): made when its money stands, recalled when the
+ * money goes back (a refund, or a dispute lost), with whatever was used of it standing. Offers keys a pack to one
+ * service or one category, so each of the four routes is a rule of its own.
+ */
+const PERIOD_POSTINGS = [
+  periodPack("credits", 1, "credits_service_id", "plan_name", "item"),
+  periodPack("credits-category", 2, "credits_category_id", "plan_name", "category"),
+  periodPack("next-credits", 3, "next_credits_service_id", "next_plan_name", "item"),
+  periodPack("next-credits-category", 4, "next_credits_category_id", "next_plan_name", "category"),
+  {
+    id: "credits-recall",
+    into: { addOn: "offers", ledger: "value", action: "recall-pack" },
+    needs: "memberships",
+    only: { column: "pack_route", set: true },
+    post: { on: { column: "state", in: ["refunded"], from: ["paid", "disputed"] } },
+    reverse: { on: { column: "credited", in: [1] } },
+    map: { sale: { row: true }, even_if_used: { value: true } },
+  },
 ];
 
 // ── the tables ──────────────────────────────────────────────────────────────
@@ -640,6 +754,9 @@ export const TABLES: Table[] = [
       // The owner's word that this is a leisure service on a set date, with no right of withdrawal (§ 312g(2) no. 9 BGB).
       // Off by default: most personal services carry the right. Product research, not legal advice.
       bool("leisure", "Leisure on a set date (no right of withdrawal)", false),
+      // Booked online only by a signed-in member whose plan covers it (the members' door): everyone else is shown
+      // "Join to book". Off by default, and nothing changes for a studio that never sells memberships.
+      bool("members_only", "Members only", false),
       // How long before a visit its reminder is written: the day before, at 10 AM (D26). A number the outbox reads, not a setting anyone edits.
       int("remind_hours", "Reminder lead (hours)", { default: 24, rules: { validation: { min: 1, max: 48 } } }),
       bool("active", "Offered", true),
@@ -966,8 +1083,10 @@ export const TABLES: Table[] = [
       money("deposit", "Deposit", frozen("service_id", "deposit")),
       // Which public door made it, and whether that door fits how the service is paid (MON-4). A door's `agrees` also binds
       // every staff create, so the check reads this: a booking the desk makes has no door, and always fits.
-      choice("door", "Booked through door", { at_studio: "Paid at the studio", with_money: "With money online", deposits_off: "Deposits switched off" }, opt),
+      choice("door", "Booked through door", { at_studio: "Paid at the studio", with_money: "With money online", deposits_off: "Deposits switched off", member: "A member's booking" }, opt),
       { ref: "service_pays", type: "int", nullable: true, label: l("Service takes money online"), rules: frozen("service_id", "pays_online") },
+      // The service's "Members only" when the booking was made: only the members' door books such a service online.
+      { ref: "service_members", type: "bool", nullable: true, label: l("Members-only service"), rules: frozen("service_id", "members_only") },
       {
         ref: "door_fits",
         type: "int",
@@ -985,6 +1104,10 @@ export const TABLES: Table[] = [
                       { and: [{ eq: ["door", "at_studio"] }, { eq: ["service_pays", 1] }] },
                       { and: [{ eq: ["door", "with_money"] }, { eq: ["service_pays", 0] }] },
                       { and: [{ eq: ["door", "deposits_off"] }, { eq: ["service_pays", 0] }] },
+                      // The members' door takes no money online, and only a members-only service; the other three never one.
+                      { and: [{ eq: ["door", "member"] }, { eq: ["service_pays", 1] }] },
+                      { and: [{ eq: ["door", "member"] }, MEMBERS_SERVICE_NOT] },
+                      { and: [{ or: [{ eq: ["door", "at_studio"] }, { eq: ["door", "with_money"] }, { eq: ["door", "deposits_off"] }] }, MEMBERS_SERVICE] },
                     ],
                   },
                   0,
@@ -1190,7 +1313,7 @@ export const TABLES: Table[] = [
         reserve: { on: { create: true } },
         post: { on: { to: ["paid"] } },
         reverse: { on: { to: ["cancelled", "lapsed"], from: ["paying"] } },
-        map: { amount: "sale_amount", name: "pack_name", uses: "pack_uses", what: "pack_what", target: "pack_service", holder_email: { parent: "holder_email" }, holder_name: { parent: "holder_name" }, language: "language", proved: { parent: "customer_proved" }, tax_later: "tax_later" },
+        map: { amount: "sale_amount", name: "pack_name", uses: "pack_uses", what: "pack_what", target: "pack_service", holder_email: { parent: "holder_email" }, holder_name: { parent: "holder_name" }, language: "language", proved: { parent: "customer_proved" }, tax_later: "tax_later", valid_days: "pack_valid_days" },
       },
       {
         id: "pack-make-category",
@@ -1201,7 +1324,7 @@ export const TABLES: Table[] = [
         reserve: { on: { create: true } },
         post: { on: { to: ["paid"] } },
         reverse: { on: { to: ["cancelled", "lapsed"], from: ["paying"] } },
-        map: { amount: "sale_amount", name: "pack_name", uses: "pack_uses", what: "pack_what", target: "pack_category", holder_email: { parent: "holder_email" }, holder_name: { parent: "holder_name" }, language: "language", proved: { parent: "customer_proved" }, tax_later: "tax_later" },
+        map: { amount: "sale_amount", name: "pack_name", uses: "pack_uses", what: "pack_what", target: "pack_category", holder_email: { parent: "holder_email" }, holder_name: { parent: "holder_name" }, language: "language", proved: { parent: "customer_proved" }, tax_later: "tax_later", valid_days: "pack_valid_days" },
       },
       {
         id: "pack-recall",
@@ -1227,6 +1350,8 @@ export const TABLES: Table[] = [
       text("pack_name", 80, "Pack", { ...opt, rules: frozen("pack_id", "name") }),
       { ref: "pack_uses", type: "int", nullable: true, label: l("Visits"), rules: frozen("pack_id", "uses") },
       { ref: "pack_what", type: "enum", enum: ["item", "category"], nullable: true, label: l("Covers"), rules: frozen("pack_id", "what") },
+      // How long the pack lasts from the day it is paid, as the studio's pack said when it was bought.
+      { ref: "pack_valid_days", type: "int", nullable: true, label: l("Lasts (days)"), rules: frozen("pack_id", "valid_days") },
       fk("pack_service", "services", "Service", { ...opt, rules: frozen("pack_id", "service_id") }),
       fk("pack_category", "categories", "Category", { ...opt, rules: frozen("pack_id", "category_id") }),
       { ref: "tax_later", type: "bool", nullable: true, default: false, label: l("Tax when used") },
@@ -1265,7 +1390,154 @@ export const TABLES: Table[] = [
     ],
   },
   {
-    // Money in and out, as Hotel keeps it: for a booking or for a purchase (cT10).
+    // What a member pays for, every period. Adminium reads a plan when someone joins and keeps the price they joined at:
+    // a change of price reaches members only through Payments › Memberships, never by itself.
+    ref: "membership_plans",
+    label: l("Membership plan"),
+    labelPlural: l("Membership plans"),
+    keyField: "name",
+    columns: [
+      id,
+      text("name", 80, "Name", { semantic: "name", rules: { personal: false } }),
+      text("description", 200, "What it gives", { ...opt, rules: { personal: false } }),
+      price("price", "Price", { rules: { validation: { min: 1 } } }),
+      // Every so many days, weeks, months or years, as `period_count` says: the four Adminium bills by.
+      choice("period", "Billed", PLAN_PERIODS, { default: "month" }),
+      int("period_count", "Every (periods)", { default: 1, rules: { validation: { min: 1, max: 12 } } }),
+      // Credits each paid period gives, as a pack Offers keeps until the period's last day. Empty: unlimited, and no
+      // pack is made (a pack holds at most 50 uses). What they are good for is one service or one category.
+      int("credits", "Credits per period", { ...opt, rules: { validation: { min: 1, max: PLAN_CREDITS_MAX }, requiredWhen: { column: "credits_for", in: ["item", "category"] } } }),
+      choice("credits_for", "Credits are for", { item: "This service", category: "This category" }, opt),
+      fk("credits_service_id", "services", "Credits for this service", { ...opt, rules: { requiredWhen: { column: "credits_for", in: ["item"] } } }),
+      fk("credits_category_id", "categories", "Credits for this category", { ...opt, rules: { requiredWhen: { column: "credits_for", in: ["category"] } } }),
+      // Empty: no free trial. Whether a trial needs a card, and who gets one, are the studio's memberships settings.
+      int("trial_days", "Free trial (days)", { ...opt, rules: { validation: { min: 1, max: 90 } } }),
+      bool("active", "On sale", true),
+      // Charged once, with the first period. Empty: none.
+      price("joining_fee", "Joining fee", { ...opt, rules: { validation: { min: 0.01 } } }),
+      // "3 monthly payments": the membership ends after this many paid periods. Empty: until cancelled.
+      int("max_periods", "Ends after (periods)", { ...opt, rules: { validation: { min: 1, max: 120 } } }),
+      // A cancel takes effect at the later of the paid-through day and the end of this many periods.
+      int("minimum_periods", "Minimum term (periods)", { ...opt, rules: { validation: { min: 1, max: 60 } } }),
+      int("sort", "Position", { default: 0 }),
+      // Offers' customer group a member is kept in while their membership counts: an offer limited to that group is a
+      // member price. Empty: no member price.
+      addOnLink("offers_group", "offers", "groups", "Member price group"),
+    ],
+  },
+  {
+    // The services a plan covers: what its members may book when a service is members-only (the members' door).
+    ref: "plan_services",
+    label: l("Service a plan covers"),
+    labelPlural: l("Services plans cover"),
+    unique: [["plan_id", "service_id"]],
+    columns: [id, fk("plan_id", "membership_plans", "Membership plan"), fk("service_id", "services", "Service")],
+  },
+  {
+    // One row per membership: Adminium's mirror of its own record, written only by Adminium (`memberships` in the
+    // manifest names every such column). Staff keep a note; the rest is copied from the plans and worked out.
+    ref: "memberships",
+    label: l("Membership"),
+    labelPlural: l("Memberships"),
+    keyField: "email",
+    indexes: [["customer_id"], ["status"]],
+    // A member is in the plan's Offers group while the membership counts, and out of it when it stops.
+    postings: [
+      {
+        id: "member-price",
+        into: { addOn: "offers", ledger: "value", action: "group-member" },
+        needs: "memberships",
+        only: { column: "offers_group", set: true },
+        post: { on: { column: "counts", in: [1] } },
+        reverse: { on: { column: "counts", in: [0], from: [1] } },
+        map: { group: "offers_group", email: "email" },
+      },
+    ],
+    columns: [
+      id,
+      fk("customer_id", "customers", "Customer"),
+      // Empty once the person is erased.
+      text("email", 254, "E-mail", { ...opt, semantic: "email" }),
+      fk("plan_id", "membership_plans", "Plan"),
+      // A plan change booked for the next renewal, or an upgrade waiting for its difference to be paid.
+      fk("next_plan_id", "membership_plans", "Next plan", opt),
+      choice("status", "Status", MEMBER_STATUSES, { default: "pending", tones: MEMBER_TONES }),
+      // The last day paid for, on the studio's calendar.
+      date("paid_through", "Paid up to", opt),
+      at("renews_at", "Renews", opt),
+      at("trial_ends_at", "Trial ends", opt),
+      at("pauses_at", "Pauses from", opt),
+      at("price_moves_at", "New price from", opt),
+      choice("way", "Pays with", MEMBER_WAYS, { default: "provider" }),
+      // The legal texts the member joined under, when they accepted them, and their ask to start within the 14 days.
+      text("legal_version", 40, "Legal texts version", opt),
+      at("terms_accepted_at", "Terms accepted", opt),
+      bool("early_start", "Asked to start within the withdrawal period", false),
+      text("staff_note", 500, "Note for the studio", { ...opt, rules: { personal: true } }),
+      at("joined_at", "Joined", { ...opt, role: "created_at", rules: stamp("now", "create") }),
+      // The plan in force, as each period's credits and the member price read it.
+      text("plan_name", 80, "Plan name", { ...opt, rules: { personal: false, ...planCopy("name") } }),
+      { ref: "credits", type: "int", nullable: true, label: l("Credits per period"), rules: planCopy("credits") },
+      { ref: "credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Credits are for"), rules: planCopy("credits_for") },
+      fk("credits_service_id", "services", "Credits for this service", { ...opt, rules: planCopy("credits_service_id") }),
+      fk("credits_category_id", "categories", "Credits for this category", { ...opt, rules: planCopy("credits_category_id") }),
+      // Offers' group, by its id (a copy holds no link of its own into an add-on).
+      { ref: "offers_group", type: "int", nullable: true, label: l("Member price group"), rules: planCopy("offers_group") },
+      // The plan a change waits for, as the period that brings it in reads it.
+      text("next_plan_name", 80, "Next plan name", { ...opt, rules: { personal: false, ...nextPlanCopy("name") } }),
+      { ref: "next_credits", type: "int", nullable: true, label: l("Next plan's credits per period"), rules: nextPlanCopy("credits") },
+      { ref: "next_credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Next plan's credits are for"), rules: nextPlanCopy("credits_for") },
+      fk("next_credits_service_id", "services", "Next plan's credits for this service", { ...opt, rules: nextPlanCopy("credits_service_id") }),
+      fk("next_credits_category_id", "categories", "Next plan's credits for this category", { ...opt, rules: nextPlanCopy("credits_category_id") }),
+      // 1 while the membership counts for the member price: in a trial, paid, past due or ending. A past-due member
+      // keeps it while Adminium's rule keeps them in; a lapsed, paused, ended or unfinished one never has it.
+      { ref: "counts", type: "int", nullable: true, label: l("Counts as a member"), rules: { formula: { if: [{ or: COUNTING.map((status) => ({ eq: ["status", status] })) }, 1, 0] } } },
+    ],
+  },
+  {
+    // One row per period paid or owed, written only by Adminium: a period of the plan, the difference of an upgrade
+    // at once, or the joining fee. Paid through the app's own payable (`payments.ts`). What the pack needs is copied
+    // from the membership when the period is written, so a later change of plan never changes a period's credits.
+    ref: "membership_periods",
+    label: l("Membership payment"),
+    labelPlural: l("Membership payments"),
+    keyField: "code",
+    indexes: [["membership_id", "starts_on"]],
+    postings: PERIOD_POSTINGS,
+    columns: [
+      id,
+      int("number", "Number (running)", { ...opt, rules: { sequence: { start: 1001 } } }),
+      text("code", 20, "Code", { ...opt, unique: true, rules: { format: { from: "number", prefix: "MP-" } } }),
+      fk("membership_id", "memberships", "Membership"),
+      choice("kind", "Kind", PERIOD_KINDS, { default: "period" }),
+      // Its first and last day, on the studio's calendar.
+      date("starts_on", "From"),
+      date("ends_on", "To"),
+      { ref: "amount", type: "decimal", scale: "currency", default: 0, label: l("Amount") },
+      { ref: "due", type: "decimal", scale: "currency", default: 0, label: l("Still to pay") },
+      choice("state", "Payment state", PERIOD_STATES, { default: "due", tones: PERIOD_TONES }),
+      at("made_at", "Made", { ...opt, rules: stamp("now", "create") }),
+      // Who the pack is made for, and the plan it bills: the one in force, or the one a change waits for.
+      text("holder_email", 254, "Holder's e-mail", { ...opt, semantic: "email", rules: memberCopy("email") }),
+      text("plan_name", 80, "Plan name", { ...opt, rules: { personal: false, ...memberCopy("plan_name") } }),
+      { ref: "credits", type: "int", nullable: true, label: l("Credits per period"), rules: memberCopy("credits") },
+      { ref: "credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Credits are for"), rules: memberCopy("credits_for") },
+      fk("credits_service_id", "services", "Credits for this service", { ...opt, rules: memberCopy("credits_service_id") }),
+      fk("credits_category_id", "categories", "Credits for this category", { ...opt, rules: memberCopy("credits_category_id") }),
+      fk("next_plan_id", "membership_plans", "Next plan", { ...opt, rules: memberCopy("next_plan_id") }),
+      text("next_plan_name", 80, "Next plan name", { ...opt, rules: { personal: false, ...memberCopy("next_plan_name") } }),
+      { ref: "next_credits", type: "int", nullable: true, label: l("Next plan's credits per period"), rules: memberCopy("next_credits") },
+      { ref: "next_credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Next plan's credits are for"), rules: memberCopy("next_credits_for") },
+      fk("next_credits_service_id", "services", "Next plan's credits for this service", { ...opt, rules: memberCopy("next_credits_service_id") }),
+      fk("next_credits_category_id", "categories", "Next plan's credits for this category", { ...opt, rules: memberCopy("next_credits_category_id") }),
+      { ref: "pack_uses", type: "int", nullable: true, label: l("Credits it gives"), rules: { formula: PACK_USES } },
+      { ref: "pack_route", type: "int", nullable: true, label: l("Which pack it makes"), rules: { formula: PACK_ROUTE } },
+      // 1 while its money stands: paid, or disputed and not lost yet. What its pack is made on.
+      { ref: "credited", type: "int", nullable: true, label: l("Its credits stand"), rules: { formula: { if: [{ or: [{ eq: ["state", "paid"] }, { eq: ["state", "disputed"] }] }, 1, 0] } } },
+    ],
+  },
+  {
+    // Money in and out, as Hotel keeps it: for a booking, a purchase or a membership's period (cT10).
     ref: "payments",
     keep: KEPT_FOR_TAX,
     label: l("Payment"),
@@ -1287,6 +1559,8 @@ export const TABLES: Table[] = [
       id,
       fk("booking_id", "bookings", "Booking", { ...opt, index: true }),
       fk("purchase_id", "purchases", "Purchase", { ...opt, index: true }),
+      // A membership's period, paid through its pay link or charged by the payment service: written by Adminium.
+      fk("period_id", "membership_periods", "Membership payment", opt),
       choice("kind", "Kind", { taken: "Taken", given_back: "Given back" }, { default: "taken" }),
       // Empty only until Offers says what a gift card paid, inside the same save.
       { ref: "amount", type: "decimal", scale: "currency", nullable: true, label: l("Amount"), rules: { validation: { min: 0.01 }, requiredWhen: { column: "method", in: ["online", "cash", "card"] } } },

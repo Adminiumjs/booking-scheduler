@@ -8,8 +8,9 @@
  *   front-desk  the desk's screens only. Every booking, client and waiting
  *               guest, with prices and what was paid (cQ24). Books, moves,
  *               cancels, marks the day's steps, lets a time go, sends deposit
- *               links. Never a price change, a refund, settings, an export, or
- *               a review's state.
+ *               links. Reads the plans and every member and their payments,
+ *               and takes the member panel's front-desk actions. Never a price
+ *               change, a refund, settings, an export, or a review's state.
  *   specialist  the desk's screens only, their OWN rows only: their bookings
  *               without money, e-mail or phone; those clients' names and
  *               staff notes; their own team row, hours, days off and time off.
@@ -156,7 +157,14 @@ const DESK_BOOKING_WRITES = DESK_BOOKING_MAKES.filter((c) => !["service_id", "cu
  * "Cancel a contract": made only by the customer's own door, kept by law, never deleted. Staff link it to what it
  * is about and mark it checked; nothing the customer typed is ever written.
  */
-const WITHDRAWAL_LIMITS = { writable: ["booking_id", "purchase_id", "checked", "staff_note"] };
+const WITHDRAWAL_LIMITS = { writable: ["booking_id", "purchase_id", "membership_id", "checked", "staff_note"] };
+
+/**
+ * Memberships: Adminium makes, moves and ends a member row and writes every period, through its own panel and the
+ * actions it gives by right (`memberships:@:manage`). Staff write a note on a member and nothing else of either table.
+ */
+const MEMBER_TABLES = ["memberships", "membership_periods"];
+const MEMBER_LIMITS = { memberships: { writable: ["staff_note"] } };
 
 /** Records of money and of what was sent: nobody deletes them. */
 const NO_DELETE = ["messages", "payments", "bookings", "purchases", "purchase_lines", "purchase_refunds", "calendar_busy"];
@@ -171,9 +179,18 @@ export const ROLES = [
       "app:@:staff",
       ...TABLE_REFS.filter((table) => !CLOSED.includes(table)).flatMap((table) =>
         // Adminium alone writes a sale's refund, from the owner's cancel: a row by hand would refund with no recall of the pack.
-        table === "purchase_refunds" ? grant(table, "read") : table === "withdrawals" ? grant(table, "read", "update") : NO_DELETE.includes(table) ? grant(table, "read", "create", "update") : grant(table, "read", "create", "update", "delete"),
+        table === "purchase_refunds" || table === "membership_periods"
+          ? grant(table, "read")
+          : table === "withdrawals" || table === "memberships"
+            ? grant(table, "read", "update")
+            : NO_DELETE.includes(table)
+              ? grant(table, "read", "create", "update")
+              : grant(table, "read", "create", "update", "delete"),
       ),
-      ...["bookings", "customers", "waitlist", "purchases", "purchase_lines", "messages", "team", "withdrawals"].flatMap((table) => [pii(table), ...grant(table, "export")]),
+      ...["bookings", "customers", "waitlist", "purchases", "purchase_lines", "messages", "team", "withdrawals", ...MEMBER_TABLES].flatMap((table) => [pii(table), ...grant(table, "export")]),
+      // Every member's panel: pause, resume, cancel, change a plan, take a desk payment. Refunds and the studio's
+      // memberships settings stay with whoever manages payments in Adminium.
+      "memberships:@:manage",
       ...PAGE_REFS.flatMap((page) => [view(page), `page:@${page}:edit`]),
       "privacy:@:people",
       // This studio's own legal texts and business, in Studio › Legal texts (Adminium 0.3.86): never another install's.
@@ -203,6 +220,7 @@ export const ROLES = [
       },
       booking_codes: { readable: BOOKING_CODE_READS },
       withdrawals: WITHDRAWAL_LIMITS,
+      ...MEMBER_LIMITS,
     },
     tables: [...REVIEWS_MODERATE, ...OFFERS_READ],
   },
@@ -212,10 +230,31 @@ export const ROLES = [
     screensOnly: true,
     permissions: [
       "app:@:staff",
-      ...["bookings", "customers", "waitlist", "messages", "team", "withdrawals"].flatMap(pii),
-      ...["settings", "opening_hours", "closures", "categories", "services", "team", "team_services", "team_hours", "time_off", "bookings", "booking_codes", "customers", "waitlist", "payments", "purchases", "purchase_lines", "gift_amounts", "pack_products", "messages"].flatMap((table) =>
-        grant(table, "read"),
-      ),
+      ...["bookings", "customers", "waitlist", "messages", "team", "withdrawals", ...MEMBER_TABLES].flatMap(pii),
+      ...[
+        "settings",
+        "opening_hours",
+        "closures",
+        "categories",
+        "services",
+        "team",
+        "team_services",
+        "team_hours",
+        "time_off",
+        "bookings",
+        "booking_codes",
+        "customers",
+        "waitlist",
+        "payments",
+        "purchases",
+        "purchase_lines",
+        "gift_amounts",
+        "pack_products",
+        "messages",
+        "membership_plans",
+        "plan_services",
+        ...MEMBER_TABLES,
+      ].flatMap((table) => grant(table, "read")),
       ...grant("bookings", "create", "update"),
       ...grant("customers", "create", "update"),
       ...grant("waitlist", "update"),
@@ -223,6 +262,9 @@ export const ROLES = [
       ...grant("withdrawals", "read", "update"),
       // Sends a connect link to the address on the row; never copies one, never disconnects (cQ12).
       "accounts:@:send-link",
+      // Members: the panel's actions the front desk is given, and a note on a member.
+      "memberships:@:manage",
+      ...grant("memberships", "update"),
     ],
     limits: {
       bookings: {
@@ -238,6 +280,7 @@ export const ROLES = [
       payments: { readable: PAYMENT_READS },
       booking_codes: { readable: BOOKING_CODE_READS },
       withdrawals: WITHDRAWAL_LIMITS,
+      ...MEMBER_LIMITS,
     },
     tables: [...REVIEWS_READ, ...OFFERS_READ],
   },

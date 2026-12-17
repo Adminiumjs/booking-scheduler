@@ -122,7 +122,7 @@ describe("the studio's texts", () => {
 
 describe("the box for texts in booking step 4", () => {
   it("is on every door, its own column, unticked and never required", () => {
-    expect(doors).toHaveLength(3);
+    expect(doors).toHaveLength(4);
     for (const door of doors) {
       expect(door["textConsent"]).toMatchObject({ column: "texts_ok", phone: "phone", class: "service" });
       expect(door["consent"]["column"]).not.toBe("texts_ok");
@@ -169,8 +169,8 @@ describe("the box for texts in booking step 4", () => {
     expect(TEXT_BOX["zh-TW"].sub).toBe("到訪前提醒，以及您候補的空檔通知。");
   });
 
-  it("asks for Adminium 0.4.0-rc.11, a release that sends texts (0.3.76 and later)", () => {
-    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.4.0-rc.11");
+  it("asks for Adminium 0.4.0-rc.14, a release that sends texts (0.3.76 and later)", () => {
+    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.4.0-rc.14");
     expect(doc["textReplies"]).toBe("on");
   });
 });

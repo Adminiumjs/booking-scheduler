@@ -11,13 +11,14 @@
  * bookings, of packs or of cards. It cancels and moves it within the rules,
  * takes an offer, and pays.
  *
- * A booking comes through one of three doors, by how its service is paid
+ * A booking comes through one of four doors, by how its service is paid
  * (MON-4, cQ32):
  *   A  at the studio: always, for a service that takes no money online;
  *   B  with money: while the owner takes deposits online AND payments answer.
  *      The booking waits for its payment, its time held for a few minutes;
  *   C  a money service, unpaid: only while the owner switched deposits off.
- *      A payment service that is merely paused opens neither B nor C.
+ *      A payment service that is merely paused opens neither B nor C;
+ *   D  a members-only service: only a signed-in member whose plan covers it.
  *
  * The caps are the ones ruled (cQ4, §7). A guest's typed address is not proof:
  * it finds or makes a customer, and proves nothing (ACC-6).
@@ -94,7 +95,7 @@ export const CHANGED_SELECT = BOOKING_SELECT.filter((c) => c !== "team_id");
  */
 export const COUNTED_SERVICES = "Services";
 
-export const SERVICE_SELECT = ["id", "name", "category_id", "blurb", "minutes", "price", "online", "deposit", "pays_online", "bring", "position", "leisure"];
+export const SERVICE_SELECT = ["id", "name", "category_id", "blurb", "minutes", "price", "online", "deposit", "pays_online", "bring", "position", "leisure", "members_only"];
 export const TEAM_SELECT = ["id", "name", "role_title", "tint", "position"];
 export const SETTINGS_SELECT = [
   "id",
@@ -140,6 +141,25 @@ const NOT_YET_WHO = { withhold: { columns: ["team_id"], when: { where: [{ column
 
 const IS_ON = [{ column: "active", op: "eq", value: true }];
 
+/** What the plans page shows of a plan: never its Offers group. */
+export const PLAN_SELECT = [
+  "id",
+  "name",
+  "description",
+  "price",
+  "period",
+  "period_count",
+  "credits",
+  "credits_for",
+  "credits_service_id",
+  "credits_category_id",
+  "trial_days",
+  "joining_fee",
+  "max_periods",
+  "minimum_periods",
+  "sort",
+];
+
 const PUBLIC_FACE = [
   // On every customer surface (Adminium 0.3.83), a closed one or a members' one too: it carries the studio's legal pages,
   // its name and its address, which the legal pages and "Cancel a contract" are drawn with.
@@ -174,6 +194,9 @@ const PUBLIC_FACE = [
   },
   { table: "gift_amounts", methods: ["GET"], select: ["id", "amount", "position"], filters: IS_ON },
   { table: "pack_products", methods: ["GET"], select: ["id", "name", "price", "uses", "service_id", "category_id", "valid_days", "position"], filters: IS_ON },
+  // The membership plans on sale, and what each covers: what Adminium offers to join (only while memberships are on).
+  { table: "membership_plans", methods: ["GET"], select: PLAN_SELECT, filters: IS_ON, pagination: { defaultLimit: 20, maxLimit: 50, order: "sort.asc" } },
+  { table: "plan_services", methods: ["GET"], select: ["id", "plan_id", "service_id"], pagination: { defaultLimit: 100, maxLimit: 100, order: "id.asc" } },
   // Free or full, never who.
   { table: "bookings", kind: "availability", methods: ["GET"] },
 ];
@@ -269,6 +292,20 @@ const DOOR_DEPOSITS_OFF = door({
   requireSetting: [setting("online_booking"), { ...setting("online_payments"), in: ["off"] }],
   defaults: { door: "deposits_off" },
   children: { booking_codes: CODES },
+  anonymous: { perValue: { columns: ["email", "phone"], n: 3 }, perIpHour: 4, perKeyHour: 60, plainText: ["name"] },
+});
+
+/**
+ * D: a members-only service, by a signed-in member whose plan covers it (`plan_services`); anyone else is refused, and
+ * the page shows them "Join to book". Adminium reads the membership from its own record, never the studio's mirror.
+ * No money online: what a member owes past their credits is paid at the studio. The table's rule holds a members-only
+ * service to this door, and this door to a members-only service that takes no money online (`door_fits`).
+ */
+const DOOR_MEMBER = door({
+  requireSetting: [setting("online_booking")],
+  defaults: { door: "member" },
+  children: { booking_codes: CODES },
+  holds: { membership: { table: "memberships", cover: { table: "plan_services", plan: "plan_id", column: "service_id", row: "service_id" } } },
   anonymous: { perValue: { columns: ["email", "phone"], n: 3 }, perIpHour: 4, perKeyHour: 60, plainText: ["name"] },
 });
 
@@ -406,6 +443,7 @@ export const PUBLIC_ACCESS = [
   DOOR_AT_STUDIO,
   DOOR_WITH_MONEY,
   DOOR_DEPOSITS_OFF,
+  DOOR_MEMBER,
   JOIN_WAITLIST,
   BUY_CARD,
   BUY_PACK,

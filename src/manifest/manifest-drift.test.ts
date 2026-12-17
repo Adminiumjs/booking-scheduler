@@ -45,10 +45,13 @@ describe("manifest.json", () => {
   });
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
-  it("is Lumen 0.2.12, on the engine that makes a walk-in a customer, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.12", "0.4.0-rc.11", ">=0.2.0"]);
+  it("is Lumen 0.2.12, on the engine that sells memberships, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.12", "0.4.0-rc.14", ">=0.2.0"]);
   });
 });
+
+/** A word the memberships brought (Adminium 0.4.0-rc.13), refused at every older floor: `memberships.test.ts` holds it. */
+const MEMBERSHIP_WORD = (path: string): boolean => /^"memberships"$|\.holds"$|^"roles\.\d+\.permissions\.\d+"$/.test(path);
 
 describe("the tables, as ruled", () => {
   it("keeps no time zone and no review hour in settings (MOD-4, REV-11)", () => {
@@ -132,8 +135,8 @@ describe("the public doors, as ruled", () => {
   it("sends reviews out by the settings from Adminium 0.4.0-rc.5: the validator refuses the words at an older rc", () => {
     const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
-    // The walk-in's word (0.4.0-rc.10) is refused there too: the test below holds it.
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !p.includes("identity.staff"))).toEqual([
+    // The walk-in's word (0.4.0-rc.10) and the memberships' (0.4.0-rc.13) are refused there too: tests of their own hold them.
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !p.includes("identity.staff") && !MEMBERSHIP_WORD(p))).toEqual([
       expect.stringContaining("review.publish"),
       expect.stringMatching(/fields\.\d+\.help/),
       expect.stringMatching(/fields\.\d+\.showWhen/),
@@ -150,7 +153,7 @@ describe("the public doors, as ruled", () => {
     expect(shipped.publicAccess.filter((e) => e.table === "bookings" && e["identity"] !== undefined)).toEqual(says);
     expect(says.map((e) => e["identity"])).toEqual(says.map(() => ({ table: "customers", email: "email", link: "customer_id", fill: { name: "name", phone: "phone", language: "language" }, staff: true })));
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.9" } });
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual(says.map(() => expect.stringMatching(/publicAccess.*identity.*staff/)));
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !MEMBERSHIP_WORD(p))).toEqual(says.map(() => expect.stringMatching(/publicAccess.*identity.*staff/)));
   });
 
   it("answers a create with nothing personal", () => {
@@ -162,13 +165,13 @@ describe("the public doors, as ruled", () => {
 
   it("lets no guest write a price, a state on create, the money or who proved it", () => {
     const creates = ENTRIES.filter((e) => e.table === "bookings" && (e["methods"] as string[]).includes("POST"));
-    expect(creates.length).toBe(3);
+    expect(creates.length).toBe(4);
     for (const door of creates) for (const name of ["price", "deposit", "state", "customer_id", "customer_proved", "proved_by", "ask_online", "door", "waitlist_id", "pay_due", "paid"]) expect(door.writable, name).not.toContain(name);
   });
 
   it("holds each door to the caps ruled (cQ4)", () => {
     const creates = ENTRIES.filter((e) => e.table === "bookings" && (e["methods"] as string[]).includes("POST")) as (Entry & { anonymous: { perValue: { n: number; columns: string[] }; perIpHour: number }; maxOpen: { n: number; values: string[]; upcoming: string }; humanCheck: boolean })[];
-    expect(creates.map((d) => d.anonymous.perIpHour)).toEqual([4, 3, 4]);
+    expect(creates.map((d) => d.anonymous.perIpHour)).toEqual([4, 3, 4, 4]);
     for (const door of creates) {
       expect([door.anonymous.perValue.n, door.anonymous.perValue.columns, door.humanCheck]).toEqual([3, ["email", "phone"], true]);
       expect([door.maxOpen.n, door.maxOpen.values, door.maxOpen.upcoming]).toEqual([3, ["booked", "paying"], "starts_at"]);

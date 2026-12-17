@@ -6,6 +6,7 @@
 import { ADD_ONS } from "./add-ons.ts";
 import { AUTOMATIONS } from "./automations.ts";
 import { emailTemplates } from "./emails.ts";
+import { MEMBERSHIPS } from "./memberships.ts";
 import { TEXT_REPLIES, textTemplates } from "./texts.ts";
 import { OUTBOX } from "./outbox.ts";
 import { NAV_GROUPS, pages } from "./pages.ts";
@@ -48,9 +49,14 @@ export const VERSION = "0.2.12";
  * opens only the app's own screens (the front desk reads why a review waits). 0.4.0-rc.10 makes a walk-in booked on
  * the dashboard's own form a customer from the new address typed and links the booking (the entry's `identity.staff`),
  * so their review request reaches them, and 0.4.0-rc.11 answers that save with the booking itself for a desk whose
- * reach some rows limit.
+ * reach some rows limit. 0.4.0-rc.14 sells memberships (`memberships`, from 0.4.0-rc.13): it mirrors each membership and
+ * its periods into the studio's tables, pays a period through the app's own payable, opens a members-only service to
+ * the members whose plan covers it (a public entry's `holds`), lets the front desk manage members
+ * (`memberships:@:manage`), and gives its public client the members' calls with a preview of a change
+ * (`POST /public/memberships/preview`); it also keeps a person in an Offers group only while a membership holds them
+ * (the member price) and runs a ledger of up to 24 actions, as Offers' now is.
  */
-export const MIN_ADMINIUM = "0.4.0-rc.11";
+export const MIN_ADMINIUM = "0.4.0-rc.14";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
@@ -111,6 +117,9 @@ export const CUSTOMER_ROUTES = {
   // expired link, and one of the studio's pages (`/pages/<address>`; `/pages` alone names no page, as before).
   expired: "/expired",
   page: "/pages",
+  // The plans on sale, and a member's own membership: where a member comes back to after paying (`memberships.ts`).
+  plans: "/plans",
+  membership: "/membership",
 };
 
 /**
@@ -170,6 +179,7 @@ export function buildManifest(): Record<string, unknown> {
     publicAccess: PUBLIC_ACCESS,
     people: PEOPLE,
     payments: PAYMENTS,
+    memberships: MEMBERSHIPS,
     legal: LEGAL,
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),

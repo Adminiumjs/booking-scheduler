@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.11",
+    "minAdminiumVersion": "0.4.0-rc.14",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -97,7 +97,9 @@
         "withdrawal": "/withdrawal",
         "withdraw": "/withdraw",
         "expired": "/expired",
-        "page": "/pages"
+        "page": "/pages",
+        "plans": "/plans",
+        "membership": "/membership"
       },
       "instances": true,
       "embed": {
@@ -215,6 +217,34 @@
           "zh-CN": "访客需要时，在预约页面显示 Google 评价。",
           "zh-TW": "訪客需要時，在預約頁面顯示 Google 評論。"
         }
+      },
+      {
+        "key": "payments-stripe",
+        "range": "^1.0.34",
+        "reason": {
+          "en-US": "Sell memberships paid by card, renewed every period.",
+          "de-DE": "Mitgliedschaften verkaufen, per Karte bezahlt und jeden Zeitraum verlängert.",
+          "fr-FR": "Vendre des abonnements payés par carte, renouvelés à chaque période.",
+          "da-DK": "Sælg medlemskaber betalt med kort, fornyet hver periode.",
+          "cs-CZ": "Prodávat členství placená kartou, obnovovaná každé období.",
+          "ar-EG": "بيع عضويات تُدفع بالبطاقة وتتجدد كل فترة.",
+          "zh-CN": "出售以银行卡支付、每期续费的会员资格。",
+          "zh-TW": "出售以信用卡付款、每期續費的會員資格。"
+        }
+      },
+      {
+        "key": "payments-paypal",
+        "range": "^1.0.34",
+        "reason": {
+          "en-US": "Sell memberships paid through PayPal, renewed every period.",
+          "de-DE": "Mitgliedschaften verkaufen, über PayPal bezahlt und jeden Zeitraum verlängert.",
+          "fr-FR": "Vendre des abonnements payés via PayPal, renouvelés à chaque période.",
+          "da-DK": "Sælg medlemskaber betalt via PayPal, fornyet hver periode.",
+          "cs-CZ": "Prodávat členství placená přes PayPal, obnovovaná každé období.",
+          "ar-EG": "بيع عضويات تُدفع عبر PayPal وتتجدد كل فترة.",
+          "zh-CN": "出售通过 PayPal 支付、每期续费的会员资格。",
+          "zh-TW": "出售透過 PayPal 付款、每期續費的會員資格。"
+        }
       }
     ],
     "features": [
@@ -245,6 +275,22 @@
           "ar-EG": "بطاقات الهدايا والباقات",
           "zh-CN": "礼品卡和套餐",
           "zh-TW": "禮品卡和套票"
+        },
+        "requires": [
+          "offers"
+        ]
+      },
+      {
+        "id": "memberships",
+        "label": {
+          "en-US": "Membership credits and member prices",
+          "de-DE": "Mitglieder-Credits und Mitgliederpreise",
+          "fr-FR": "Crédits d’abonnement et prix membres",
+          "da-DK": "Medlemsklip og medlemspriser",
+          "cs-CZ": "Členské kredity a členské ceny",
+          "ar-EG": "رصيد العضوية وأسعار الأعضاء",
+          "zh-CN": "会员次数和会员价",
+          "zh-TW": "會員次數和會員價"
         },
         "requires": [
           "offers"
@@ -2448,6 +2494,21 @@
               "ar-EG": "ترفيه في موعد محدد (لا حق في الانسحاب)",
               "zh-CN": "固定日期的休闲服务（无撤销权）",
               "zh-TW": "固定日期的休閒服務（無撤銷權）"
+            }
+          },
+          {
+            "ref": "members_only",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Members only",
+              "de-DE": "Nur für Mitglieder",
+              "fr-FR": "Réservé aux membres",
+              "da-DK": "Kun for medlemmer",
+              "cs-CZ": "Pouze pro členy",
+              "ar-EG": "للأعضاء فقط",
+              "zh-CN": "仅限会员",
+              "zh-TW": "僅限會員"
             }
           },
           {
@@ -5606,7 +5667,8 @@
             "enum": [
               "at_studio",
               "with_money",
-              "deposits_off"
+              "deposits_off",
+              "member"
             ],
             "label": {
               "en-US": "Booked through door",
@@ -5651,6 +5713,16 @@
                     "ar-EG": "العربون متوقف",
                     "zh-CN": "定金已关闭",
                     "zh-TW": "訂金已關閉"
+                  },
+                  "member": {
+                    "en-US": "A member's booking",
+                    "de-DE": "Buchung eines Mitglieds",
+                    "fr-FR": "Réservation d’un membre",
+                    "da-DK": "Et medlems booking",
+                    "cs-CZ": "Rezervace člena",
+                    "ar-EG": "حجز عضو",
+                    "zh-CN": "会员预约",
+                    "zh-TW": "會員預約"
                   }
                 }
               }
@@ -5674,6 +5746,28 @@
               "copy": {
                 "via": "service_id",
                 "from": "pays_online",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "service_members",
+            "type": "bool",
+            "nullable": true,
+            "label": {
+              "en-US": "Members-only service",
+              "de-DE": "Leistung nur für Mitglieder",
+              "fr-FR": "Service réservé aux membres",
+              "da-DK": "Behandling kun for medlemmer",
+              "cs-CZ": "Služba pouze pro členy",
+              "ar-EG": "خدمة للأعضاء فقط",
+              "zh-CN": "会员专享服务",
+              "zh-TW": "會員專屬服務"
+            },
+            "rules": {
+              "copy": {
+                "via": "service_id",
+                "from": "members_only",
                 "mode": "always"
               }
             }
@@ -5746,6 +5840,77 @@
                                 "eq": [
                                   "service_pays",
                                   0
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "and": [
+                              {
+                                "eq": [
+                                  "door",
+                                  "member"
+                                ]
+                              },
+                              {
+                                "eq": [
+                                  "service_pays",
+                                  1
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "and": [
+                              {
+                                "eq": [
+                                  "door",
+                                  "member"
+                                ]
+                              },
+                              {
+                                "or": [
+                                  {
+                                    "isNull": "service_members"
+                                  },
+                                  {
+                                    "eq": [
+                                      "service_members",
+                                      false
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "and": [
+                              {
+                                "or": [
+                                  {
+                                    "eq": [
+                                      "door",
+                                      "at_studio"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "door",
+                                      "with_money"
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "door",
+                                      "deposits_off"
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "eq": [
+                                  "service_members",
+                                  true
                                 ]
                               }
                             ]
@@ -7538,6 +7703,12 @@
                           },
                           {
                             "eq": [
+                              "door",
+                              "member"
+                            ]
+                          },
+                          {
+                            "eq": [
                               "shown_from_list",
                               1
                             ]
@@ -8756,7 +8927,8 @@
               "proved": {
                 "parent": "customer_proved"
               },
-              "tax_later": "tax_later"
+              "tax_later": "tax_later",
+              "valid_days": "pack_valid_days"
             }
           },
           {
@@ -8811,7 +8983,8 @@
               "proved": {
                 "parent": "customer_proved"
               },
-              "tax_later": "tax_later"
+              "tax_later": "tax_later",
+              "valid_days": "pack_valid_days"
             }
           },
           {
@@ -9111,6 +9284,28 @@
               "copy": {
                 "via": "pack_id",
                 "from": "what",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "pack_valid_days",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Lasts (days)",
+              "de-DE": "Gültig (Tage)",
+              "fr-FR": "Durée (jours)",
+              "da-DK": "Varer (dage)",
+              "cs-CZ": "Platnost (dny)",
+              "ar-EG": "المدة (أيام)",
+              "zh-CN": "有效期（天）",
+              "zh-TW": "有效期（天）"
+            },
+            "rules": {
+              "copy": {
+                "via": "pack_id",
+                "from": "valid_days",
                 "mode": "always"
               }
             }
@@ -9654,6 +9849,2343 @@
         ]
       },
       {
+        "ref": "membership_plans",
+        "label": {
+          "en-US": "Membership plan",
+          "de-DE": "Mitgliedschaftstarif",
+          "fr-FR": "Formule d’abonnement",
+          "da-DK": "Medlemskabsplan",
+          "cs-CZ": "Tarif členství",
+          "ar-EG": "خطة العضوية",
+          "zh-CN": "会员方案",
+          "zh-TW": "會員方案"
+        },
+        "labelPlural": {
+          "en-US": "Membership plans",
+          "de-DE": "Mitgliedschaftstarife",
+          "fr-FR": "Formules d’abonnement",
+          "da-DK": "Medlemskabsplaner",
+          "cs-CZ": "Tarify členství",
+          "ar-EG": "خطط العضوية",
+          "zh-CN": "会员方案列表",
+          "zh-TW": "會員方案列表"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Name",
+              "de-DE": "Name",
+              "fr-FR": "Nom",
+              "da-DK": "Navn",
+              "cs-CZ": "Jméno",
+              "ar-EG": "الاسم",
+              "zh-CN": "名称",
+              "zh-TW": "名稱"
+            },
+            "semantic": "name",
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "description",
+            "type": "text",
+            "maxLength": 200,
+            "label": {
+              "en-US": "What it gives",
+              "de-DE": "Was er bietet",
+              "fr-FR": "Ce qu’elle comprend",
+              "da-DK": "Hvad den giver",
+              "cs-CZ": "Co zahrnuje",
+              "ar-EG": "ما تقدمه",
+              "zh-CN": "包含内容",
+              "zh-TW": "包含內容"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "price",
+            "type": "decimal",
+            "scale": "currency",
+            "label": {
+              "en-US": "Price",
+              "de-DE": "Preis",
+              "fr-FR": "Prix",
+              "da-DK": "Pris",
+              "cs-CZ": "Cena",
+              "ar-EG": "السعر",
+              "zh-CN": "价格",
+              "zh-TW": "價格"
+            },
+            "rules": {
+              "validation": {
+                "min": 1
+              }
+            }
+          },
+          {
+            "ref": "period",
+            "type": "enum",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "label": {
+              "en-US": "Billed",
+              "de-DE": "Abrechnung",
+              "fr-FR": "Facturation",
+              "da-DK": "Opkræves",
+              "cs-CZ": "Účtováno",
+              "ar-EG": "الفوترة",
+              "zh-CN": "计费周期",
+              "zh-TW": "計費週期"
+            },
+            "default": "month",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "day": {
+                    "en-US": "Daily",
+                    "de-DE": "Täglich",
+                    "fr-FR": "Quotidien",
+                    "da-DK": "Dagligt",
+                    "cs-CZ": "Denně",
+                    "ar-EG": "يومي",
+                    "zh-CN": "每天",
+                    "zh-TW": "每天"
+                  },
+                  "week": {
+                    "en-US": "Weekly",
+                    "de-DE": "Wöchentlich",
+                    "fr-FR": "Hebdomadaire",
+                    "da-DK": "Ugentligt",
+                    "cs-CZ": "Týdně",
+                    "ar-EG": "أسبوعي",
+                    "zh-CN": "每周",
+                    "zh-TW": "每週"
+                  },
+                  "month": {
+                    "en-US": "Monthly",
+                    "de-DE": "Monatlich",
+                    "fr-FR": "Mensuel",
+                    "da-DK": "Månedligt",
+                    "cs-CZ": "Měsíčně",
+                    "ar-EG": "شهري",
+                    "zh-CN": "每月",
+                    "zh-TW": "每月"
+                  },
+                  "year": {
+                    "en-US": "Yearly",
+                    "de-DE": "Jährlich",
+                    "fr-FR": "Annuel",
+                    "da-DK": "Årligt",
+                    "cs-CZ": "Ročně",
+                    "ar-EG": "سنوي",
+                    "zh-CN": "每年",
+                    "zh-TW": "每年"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "period_count",
+            "type": "int",
+            "label": {
+              "en-US": "Every (periods)",
+              "de-DE": "Alle (Zeiträume)",
+              "fr-FR": "Tous les (périodes)",
+              "da-DK": "Hver (perioder)",
+              "cs-CZ": "Každých (období)",
+              "ar-EG": "كل (فترات)",
+              "zh-CN": "每隔（期数）",
+              "zh-TW": "每隔（期數）"
+            },
+            "default": 1,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 12
+              }
+            }
+          },
+          {
+            "ref": "credits",
+            "type": "int",
+            "label": {
+              "en-US": "Credits per period",
+              "de-DE": "Credits pro Zeitraum",
+              "fr-FR": "Crédits par période",
+              "da-DK": "Klip pr. periode",
+              "cs-CZ": "Kredity za období",
+              "ar-EG": "الرصيد لكل فترة",
+              "zh-CN": "每期次数",
+              "zh-TW": "每期次數"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 50
+              },
+              "requiredWhen": {
+                "column": "credits_for",
+                "in": [
+                  "item",
+                  "category"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "credits_for",
+            "type": "enum",
+            "enum": [
+              "item",
+              "category"
+            ],
+            "label": {
+              "en-US": "Credits are for",
+              "de-DE": "Credits gelten für",
+              "fr-FR": "Crédits valables pour",
+              "da-DK": "Klip gælder for",
+              "cs-CZ": "Kredity platí pro",
+              "ar-EG": "الرصيد مخصص لـ",
+              "zh-CN": "次数适用于",
+              "zh-TW": "次數適用於"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "item": {
+                    "en-US": "This service",
+                    "de-DE": "Diese Leistung",
+                    "fr-FR": "Ce service",
+                    "da-DK": "Denne behandling",
+                    "cs-CZ": "Tato služba",
+                    "ar-EG": "هذه الخدمة",
+                    "zh-CN": "此服务",
+                    "zh-TW": "此服務"
+                  },
+                  "category": {
+                    "en-US": "This category",
+                    "de-DE": "Diese Kategorie",
+                    "fr-FR": "Cette catégorie",
+                    "da-DK": "Denne kategori",
+                    "cs-CZ": "Tato kategorie",
+                    "ar-EG": "هذه الفئة",
+                    "zh-CN": "此类别",
+                    "zh-TW": "此類別"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "credits_service_id",
+            "type": "fk",
+            "references": "services",
+            "label": {
+              "en-US": "Credits for this service",
+              "de-DE": "Credits für diese Leistung",
+              "fr-FR": "Crédits pour ce service",
+              "da-DK": "Klip til denne behandling",
+              "cs-CZ": "Kredity pro tuto službu",
+              "ar-EG": "رصيد لهذه الخدمة",
+              "zh-CN": "此服务的次数",
+              "zh-TW": "此服務的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "credits_for",
+                "in": [
+                  "item"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "credits_category_id",
+            "type": "fk",
+            "references": "categories",
+            "label": {
+              "en-US": "Credits for this category",
+              "de-DE": "Credits für diese Kategorie",
+              "fr-FR": "Crédits pour cette catégorie",
+              "da-DK": "Klip til denne kategori",
+              "cs-CZ": "Kredity pro tuto kategorii",
+              "ar-EG": "رصيد لهذه الفئة",
+              "zh-CN": "此类别的次数",
+              "zh-TW": "此類別的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "credits_for",
+                "in": [
+                  "category"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "trial_days",
+            "type": "int",
+            "label": {
+              "en-US": "Free trial (days)",
+              "de-DE": "Kostenlose Probezeit (Tage)",
+              "fr-FR": "Essai gratuit (jours)",
+              "da-DK": "Gratis prøveperiode (dage)",
+              "cs-CZ": "Zkušební doba zdarma (dny)",
+              "ar-EG": "تجربة مجانية (أيام)",
+              "zh-CN": "免费试用（天）",
+              "zh-TW": "免費試用（天）"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 90
+              }
+            }
+          },
+          {
+            "ref": "active",
+            "type": "bool",
+            "default": true,
+            "label": {
+              "en-US": "On sale",
+              "de-DE": "Im Verkauf",
+              "fr-FR": "En vente",
+              "da-DK": "Til salg",
+              "cs-CZ": "V prodeji",
+              "ar-EG": "معروض للبيع",
+              "zh-CN": "在售",
+              "zh-TW": "販售中"
+            }
+          },
+          {
+            "ref": "joining_fee",
+            "type": "decimal",
+            "scale": "currency",
+            "label": {
+              "en-US": "Joining fee",
+              "de-DE": "Aufnahmegebühr",
+              "fr-FR": "Frais d’inscription",
+              "da-DK": "Indmeldelsesgebyr",
+              "cs-CZ": "Vstupní poplatek",
+              "ar-EG": "رسوم الانضمام",
+              "zh-CN": "入会费",
+              "zh-TW": "入會費"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0.01
+              }
+            }
+          },
+          {
+            "ref": "max_periods",
+            "type": "int",
+            "label": {
+              "en-US": "Ends after (periods)",
+              "de-DE": "Endet nach (Zeiträumen)",
+              "fr-FR": "Prend fin après (périodes)",
+              "da-DK": "Slutter efter (perioder)",
+              "cs-CZ": "Končí po (obdobích)",
+              "ar-EG": "تنتهي بعد (فترات)",
+              "zh-CN": "期满结束（期数）",
+              "zh-TW": "期滿結束（期數）"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 120
+              }
+            }
+          },
+          {
+            "ref": "minimum_periods",
+            "type": "int",
+            "label": {
+              "en-US": "Minimum term (periods)",
+              "de-DE": "Mindestlaufzeit (Zeiträume)",
+              "fr-FR": "Durée minimale (périodes)",
+              "da-DK": "Bindingsperiode (perioder)",
+              "cs-CZ": "Minimální doba (období)",
+              "ar-EG": "الحد الأدنى للمدة (فترات)",
+              "zh-CN": "最短期限（期数）",
+              "zh-TW": "最短期限（期數）"
+            },
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 1,
+                "max": 60
+              }
+            }
+          },
+          {
+            "ref": "sort",
+            "type": "int",
+            "label": {
+              "en-US": "Position",
+              "de-DE": "Position",
+              "fr-FR": "Position",
+              "da-DK": "Placering",
+              "cs-CZ": "Pořadí",
+              "ar-EG": "الترتيب",
+              "zh-CN": "排序",
+              "zh-TW": "排序"
+            },
+            "default": 0
+          },
+          {
+            "ref": "offers_group",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Member price group",
+              "de-DE": "Gruppe für Mitgliederpreise",
+              "fr-FR": "Groupe du prix membre",
+              "da-DK": "Medlemsprisgruppe",
+              "cs-CZ": "Skupina členských cen",
+              "ar-EG": "مجموعة سعر الأعضاء",
+              "zh-CN": "会员价分组",
+              "zh-TW": "會員價分組"
+            },
+            "rules": {
+              "addOnLink": {
+                "addOn": "offers",
+                "table": "groups"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "plan_services",
+        "label": {
+          "en-US": "Service a plan covers",
+          "de-DE": "Leistung in einem Tarif",
+          "fr-FR": "Service inclus dans une formule",
+          "da-DK": "Behandling i en plan",
+          "cs-CZ": "Služba v tarifu",
+          "ar-EG": "خدمة تشملها خطة",
+          "zh-CN": "方案包含的服务",
+          "zh-TW": "方案包含的服務"
+        },
+        "labelPlural": {
+          "en-US": "Services plans cover",
+          "de-DE": "Leistungen in Tarifen",
+          "fr-FR": "Services inclus dans les formules",
+          "da-DK": "Behandlinger i planer",
+          "cs-CZ": "Služby v tarifech",
+          "ar-EG": "خدمات تشملها الخطط",
+          "zh-CN": "各方案包含的服务",
+          "zh-TW": "各方案包含的服務"
+        },
+        "unique": [
+          [
+            "plan_id",
+            "service_id"
+          ]
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "plan_id",
+            "type": "fk",
+            "references": "membership_plans",
+            "label": {
+              "en-US": "Membership plan",
+              "de-DE": "Mitgliedschaftstarif",
+              "fr-FR": "Formule d’abonnement",
+              "da-DK": "Medlemskabsplan",
+              "cs-CZ": "Tarif členství",
+              "ar-EG": "خطة العضوية",
+              "zh-CN": "会员方案",
+              "zh-TW": "會員方案"
+            }
+          },
+          {
+            "ref": "service_id",
+            "type": "fk",
+            "references": "services",
+            "label": {
+              "en-US": "Service",
+              "de-DE": "Versandart",
+              "fr-FR": "Mode d’envoi",
+              "da-DK": "Forsendelsesmåde",
+              "cs-CZ": "Služba",
+              "ar-EG": "الخدمة",
+              "zh-CN": "寄送方式",
+              "zh-TW": "寄送方式"
+            }
+          }
+        ]
+      },
+      {
+        "ref": "memberships",
+        "label": {
+          "en-US": "Membership",
+          "de-DE": "Mitgliedschaft",
+          "fr-FR": "Abonnement",
+          "da-DK": "Medlemskab",
+          "cs-CZ": "Členství",
+          "ar-EG": "العضوية",
+          "zh-CN": "会员资格",
+          "zh-TW": "會員資格"
+        },
+        "labelPlural": {
+          "en-US": "Memberships",
+          "de-DE": "Mitgliedschaften",
+          "fr-FR": "Abonnements",
+          "da-DK": "Medlemskaber",
+          "cs-CZ": "Členství",
+          "ar-EG": "العضويات",
+          "zh-CN": "会员资格",
+          "zh-TW": "會員資格"
+        },
+        "keyField": "email",
+        "indexes": [
+          [
+            "customer_id"
+          ],
+          [
+            "status"
+          ]
+        ],
+        "postings": [
+          {
+            "id": "member-price",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "group-member"
+            },
+            "needs": "memberships",
+            "only": {
+              "column": "offers_group",
+              "set": true
+            },
+            "post": {
+              "on": {
+                "column": "counts",
+                "in": [
+                  1
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "counts",
+                "in": [
+                  0
+                ],
+                "from": [
+                  1
+                ]
+              }
+            },
+            "map": {
+              "group": "offers_group",
+              "email": "email"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "customer_id",
+            "type": "fk",
+            "references": "customers",
+            "label": {
+              "en-US": "Customer",
+              "de-DE": "Kunde",
+              "fr-FR": "Client",
+              "da-DK": "Kunde",
+              "cs-CZ": "Zákazník",
+              "ar-EG": "الزبون",
+              "zh-CN": "顾客",
+              "zh-TW": "顧客"
+            }
+          },
+          {
+            "ref": "email",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "E-mail",
+              "de-DE": "E-Mail",
+              "fr-FR": "E-mail",
+              "da-DK": "E-mail",
+              "cs-CZ": "E-mail",
+              "ar-EG": "البريد الإلكتروني",
+              "zh-CN": "电子邮件",
+              "zh-TW": "電子郵件"
+            },
+            "nullable": true,
+            "semantic": "email"
+          },
+          {
+            "ref": "plan_id",
+            "type": "fk",
+            "references": "membership_plans",
+            "label": {
+              "en-US": "Plan",
+              "de-DE": "Tarif",
+              "fr-FR": "Formule",
+              "da-DK": "Plan",
+              "cs-CZ": "Tarif",
+              "ar-EG": "الخطة",
+              "zh-CN": "方案",
+              "zh-TW": "方案"
+            }
+          },
+          {
+            "ref": "next_plan_id",
+            "type": "fk",
+            "references": "membership_plans",
+            "label": {
+              "en-US": "Next plan",
+              "de-DE": "Nächster Tarif",
+              "fr-FR": "Formule suivante",
+              "da-DK": "Næste plan",
+              "cs-CZ": "Další tarif",
+              "ar-EG": "الخطة التالية",
+              "zh-CN": "下一方案",
+              "zh-TW": "下一方案"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "status",
+            "type": "enum",
+            "enum": [
+              "pending",
+              "trial",
+              "active",
+              "past_due",
+              "lapsed",
+              "paused",
+              "ending",
+              "ended"
+            ],
+            "label": {
+              "en-US": "Status",
+              "de-DE": "Status",
+              "fr-FR": "Statut",
+              "da-DK": "Status",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "default": "pending",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "pending": {
+                    "en-US": "Sign-up open",
+                    "de-DE": "Anmeldung offen",
+                    "fr-FR": "Inscription en cours",
+                    "da-DK": "Tilmelding i gang",
+                    "cs-CZ": "Registrace probíhá",
+                    "ar-EG": "التسجيل جارٍ",
+                    "zh-CN": "报名进行中",
+                    "zh-TW": "報名進行中"
+                  },
+                  "trial": {
+                    "en-US": "Trial",
+                    "de-DE": "Probezeit",
+                    "fr-FR": "Essai",
+                    "da-DK": "Prøveperiode",
+                    "cs-CZ": "Zkušební doba",
+                    "ar-EG": "تجربة",
+                    "zh-CN": "试用",
+                    "zh-TW": "試用"
+                  },
+                  "active": {
+                    "en-US": "Current",
+                    "de-DE": "Laufend",
+                    "fr-FR": "En cours",
+                    "da-DK": "Løbende",
+                    "cs-CZ": "Probíhá",
+                    "ar-EG": "سارية",
+                    "zh-CN": "进行中",
+                    "zh-TW": "進行中"
+                  },
+                  "past_due": {
+                    "en-US": "Past due",
+                    "de-DE": "Überfällig",
+                    "fr-FR": "En retard",
+                    "da-DK": "Forfalden",
+                    "cs-CZ": "Po splatnosti",
+                    "ar-EG": "متأخرة السداد",
+                    "zh-CN": "逾期",
+                    "zh-TW": "逾期"
+                  },
+                  "lapsed": {
+                    "en-US": "Lapsed",
+                    "de-DE": "Verfallen",
+                    "fr-FR": "Expiré",
+                    "da-DK": "Bortfaldet",
+                    "cs-CZ": "Propadlé",
+                    "ar-EG": "منقضية",
+                    "zh-CN": "已失效",
+                    "zh-TW": "已失效"
+                  },
+                  "paused": {
+                    "en-US": "Paused",
+                    "de-DE": "Pausiert",
+                    "fr-FR": "En pause",
+                    "da-DK": "På pause",
+                    "cs-CZ": "Pozastaveno",
+                    "ar-EG": "متوقفة مؤقتًا",
+                    "zh-CN": "已暂停",
+                    "zh-TW": "已暫停"
+                  },
+                  "ending": {
+                    "en-US": "Ending",
+                    "de-DE": "Läuft aus",
+                    "fr-FR": "Se termine",
+                    "da-DK": "Udløber",
+                    "cs-CZ": "Končí",
+                    "ar-EG": "قيد الانتهاء",
+                    "zh-CN": "即将结束",
+                    "zh-TW": "即將結束"
+                  },
+                  "ended": {
+                    "en-US": "Ended",
+                    "de-DE": "Beendet",
+                    "fr-FR": "Terminé",
+                    "da-DK": "Afsluttet",
+                    "cs-CZ": "Ukončeno",
+                    "ar-EG": "منتهية",
+                    "zh-CN": "已结束",
+                    "zh-TW": "已結束"
+                  }
+                },
+                "tones": {
+                  "pending": "info",
+                  "trial": "info",
+                  "active": "pos",
+                  "past_due": "warn",
+                  "lapsed": "danger",
+                  "paused": "neutral",
+                  "ending": "warn",
+                  "ended": "neutral"
+                }
+              }
+            }
+          },
+          {
+            "ref": "paid_through",
+            "type": "date",
+            "label": {
+              "en-US": "Paid up to",
+              "de-DE": "Bezahlt bis",
+              "fr-FR": "Payé jusqu’au",
+              "da-DK": "Betalt til og med",
+              "cs-CZ": "Zaplaceno do",
+              "ar-EG": "مدفوع حتى",
+              "zh-CN": "已付至",
+              "zh-TW": "已付至"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "renews_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Renews",
+              "de-DE": "Verlängert sich am",
+              "fr-FR": "Renouvellement le",
+              "da-DK": "Fornyes",
+              "cs-CZ": "Obnovuje se",
+              "ar-EG": "يتجدد في",
+              "zh-CN": "续费时间",
+              "zh-TW": "續費時間"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "trial_ends_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Trial ends",
+              "de-DE": "Probezeit endet",
+              "fr-FR": "Fin de l’essai",
+              "da-DK": "Prøveperiode slutter",
+              "cs-CZ": "Zkušební doba končí",
+              "ar-EG": "تنتهي التجربة",
+              "zh-CN": "试用结束",
+              "zh-TW": "試用結束"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "pauses_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Pauses from",
+              "de-DE": "Pausiert ab",
+              "fr-FR": "En pause à partir du",
+              "da-DK": "Pause fra",
+              "cs-CZ": "Pozastaveno od",
+              "ar-EG": "إيقاف مؤقت من",
+              "zh-CN": "暂停开始于",
+              "zh-TW": "暫停開始於"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "price_moves_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "New price from",
+              "de-DE": "Neuer Preis ab",
+              "fr-FR": "Nouveau prix à partir du",
+              "da-DK": "Ny pris fra",
+              "cs-CZ": "Nová cena od",
+              "ar-EG": "السعر الجديد من",
+              "zh-CN": "新价格生效于",
+              "zh-TW": "新價格生效於"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "way",
+            "type": "enum",
+            "enum": [
+              "provider",
+              "link",
+              "trial"
+            ],
+            "label": {
+              "en-US": "Pays with",
+              "de-DE": "Zahlt mit",
+              "fr-FR": "Paie par",
+              "da-DK": "Betaler med",
+              "cs-CZ": "Platí přes",
+              "ar-EG": "يدفع عبر",
+              "zh-CN": "付款方式",
+              "zh-TW": "付款方式"
+            },
+            "default": "provider",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "provider": {
+                    "en-US": "Card or PayPal",
+                    "de-DE": "Karte oder PayPal",
+                    "fr-FR": "Carte ou PayPal",
+                    "da-DK": "Kort eller PayPal",
+                    "cs-CZ": "Karta nebo PayPal",
+                    "ar-EG": "بطاقة أو PayPal",
+                    "zh-CN": "银行卡或 PayPal",
+                    "zh-TW": "信用卡或 PayPal"
+                  },
+                  "link": {
+                    "en-US": "Pay link",
+                    "de-DE": "Zahlungslink",
+                    "fr-FR": "Lien de paiement",
+                    "da-DK": "Betalingslink",
+                    "cs-CZ": "Platební odkaz",
+                    "ar-EG": "رابط الدفع",
+                    "zh-CN": "付款链接",
+                    "zh-TW": "付款連結"
+                  },
+                  "trial": {
+                    "en-US": "Free trial, no card",
+                    "de-DE": "Kostenlose Probezeit, ohne Karte",
+                    "fr-FR": "Essai gratuit, sans carte",
+                    "da-DK": "Gratis prøveperiode, uden kort",
+                    "cs-CZ": "Zkušební doba zdarma, bez karty",
+                    "ar-EG": "تجربة مجانية بلا بطاقة",
+                    "zh-CN": "免费试用，无需银行卡",
+                    "zh-TW": "免費試用，無需信用卡"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "legal_version",
+            "type": "text",
+            "maxLength": 40,
+            "label": {
+              "en-US": "Legal texts version",
+              "de-DE": "Version der Rechtstexte",
+              "fr-FR": "Version des textes juridiques",
+              "da-DK": "Version af de juridiske tekster",
+              "cs-CZ": "Verze právních textů",
+              "ar-EG": "إصدار النصوص القانونية",
+              "zh-CN": "法律文本版本",
+              "zh-TW": "法律文本版本"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "terms_accepted_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Terms accepted",
+              "de-DE": "AGB akzeptiert",
+              "fr-FR": "Conditions acceptées",
+              "da-DK": "Betingelser accepteret",
+              "cs-CZ": "Podmínky přijaty",
+              "ar-EG": "تم قبول الشروط",
+              "zh-CN": "已接受条款",
+              "zh-TW": "已接受條款"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "early_start",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Asked to start within the withdrawal period",
+              "de-DE": "Bat um Beginn innerhalb der Widerrufsfrist",
+              "fr-FR": "A demandé un début pendant le délai de rétractation",
+              "da-DK": "Bad om start inden for fortrydelsesfristen",
+              "cs-CZ": "Požádal(a) o začátek během lhůty pro odstoupení",
+              "ar-EG": "طلب البدء خلال مهلة الانسحاب",
+              "zh-CN": "请求在撤销期内开始",
+              "zh-TW": "請求在撤銷期內開始"
+            }
+          },
+          {
+            "ref": "staff_note",
+            "type": "text",
+            "maxLength": 500,
+            "label": {
+              "en-US": "Note for the studio",
+              "de-DE": "Notiz für das Studio",
+              "fr-FR": "Note pour le studio",
+              "da-DK": "Note til studiet",
+              "cs-CZ": "Poznámka pro studio",
+              "ar-EG": "ملاحظة للاستوديو",
+              "zh-CN": "工作室备注",
+              "zh-TW": "工作室備註"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": true
+            }
+          },
+          {
+            "ref": "joined_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Joined",
+              "de-DE": "Beigetreten",
+              "fr-FR": "Inscrit le",
+              "da-DK": "Meldt ind",
+              "cs-CZ": "Přihlášen",
+              "ar-EG": "تاريخ الانضمام",
+              "zh-CN": "加入时间",
+              "zh-TW": "加入時間"
+            },
+            "nullable": true,
+            "role": "created_at",
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "plan_name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Plan name",
+              "de-DE": "Tarifname",
+              "fr-FR": "Nom de la formule",
+              "da-DK": "Plannavn",
+              "cs-CZ": "Název tarifu",
+              "ar-EG": "اسم الخطة",
+              "zh-CN": "方案名称",
+              "zh-TW": "方案名稱"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false,
+              "copy": {
+                "via": "plan_id",
+                "from": "name",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Credits per period",
+              "de-DE": "Credits pro Zeitraum",
+              "fr-FR": "Crédits par période",
+              "da-DK": "Klip pr. periode",
+              "cs-CZ": "Kredity za období",
+              "ar-EG": "الرصيد لكل فترة",
+              "zh-CN": "每期次数",
+              "zh-TW": "每期次數"
+            },
+            "rules": {
+              "copy": {
+                "via": "plan_id",
+                "from": "credits",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits_for",
+            "type": "enum",
+            "enum": [
+              "item",
+              "category"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Credits are for",
+              "de-DE": "Credits gelten für",
+              "fr-FR": "Crédits valables pour",
+              "da-DK": "Klip gælder for",
+              "cs-CZ": "Kredity platí pro",
+              "ar-EG": "الرصيد مخصص لـ",
+              "zh-CN": "次数适用于",
+              "zh-TW": "次數適用於"
+            },
+            "rules": {
+              "copy": {
+                "via": "plan_id",
+                "from": "credits_for",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits_service_id",
+            "type": "fk",
+            "references": "services",
+            "label": {
+              "en-US": "Credits for this service",
+              "de-DE": "Credits für diese Leistung",
+              "fr-FR": "Crédits pour ce service",
+              "da-DK": "Klip til denne behandling",
+              "cs-CZ": "Kredity pro tuto službu",
+              "ar-EG": "رصيد لهذه الخدمة",
+              "zh-CN": "此服务的次数",
+              "zh-TW": "此服務的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "plan_id",
+                "from": "credits_service_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits_category_id",
+            "type": "fk",
+            "references": "categories",
+            "label": {
+              "en-US": "Credits for this category",
+              "de-DE": "Credits für diese Kategorie",
+              "fr-FR": "Crédits pour cette catégorie",
+              "da-DK": "Klip til denne kategori",
+              "cs-CZ": "Kredity pro tuto kategorii",
+              "ar-EG": "رصيد لهذه الفئة",
+              "zh-CN": "此类别的次数",
+              "zh-TW": "此類別的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "plan_id",
+                "from": "credits_category_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "offers_group",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Member price group",
+              "de-DE": "Gruppe für Mitgliederpreise",
+              "fr-FR": "Groupe du prix membre",
+              "da-DK": "Medlemsprisgruppe",
+              "cs-CZ": "Skupina členských cen",
+              "ar-EG": "مجموعة سعر الأعضاء",
+              "zh-CN": "会员价分组",
+              "zh-TW": "會員價分組"
+            },
+            "rules": {
+              "copy": {
+                "via": "plan_id",
+                "from": "offers_group",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_plan_name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Next plan name",
+              "de-DE": "Name des nächsten Tarifs",
+              "fr-FR": "Nom de la formule suivante",
+              "da-DK": "Næste plans navn",
+              "cs-CZ": "Název dalšího tarifu",
+              "ar-EG": "اسم الخطة التالية",
+              "zh-CN": "下一方案名称",
+              "zh-TW": "下一方案名稱"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false,
+              "copy": {
+                "via": "next_plan_id",
+                "from": "name",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Next plan's credits per period",
+              "de-DE": "Credits des nächsten Tarifs pro Zeitraum",
+              "fr-FR": "Crédits par période de la formule suivante",
+              "da-DK": "Næste plans klip pr. periode",
+              "cs-CZ": "Kredity dalšího tarifu za období",
+              "ar-EG": "رصيد الخطة التالية لكل فترة",
+              "zh-CN": "下一方案每期次数",
+              "zh-TW": "下一方案每期次數"
+            },
+            "rules": {
+              "copy": {
+                "via": "next_plan_id",
+                "from": "credits",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits_for",
+            "type": "enum",
+            "enum": [
+              "item",
+              "category"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Next plan's credits are for",
+              "de-DE": "Credits des nächsten Tarifs gelten für",
+              "fr-FR": "Crédits de la formule suivante valables pour",
+              "da-DK": "Næste plans klip gælder for",
+              "cs-CZ": "Kredity dalšího tarifu platí pro",
+              "ar-EG": "رصيد الخطة التالية مخصص لـ",
+              "zh-CN": "下一方案次数适用于",
+              "zh-TW": "下一方案次數適用於"
+            },
+            "rules": {
+              "copy": {
+                "via": "next_plan_id",
+                "from": "credits_for",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits_service_id",
+            "type": "fk",
+            "references": "services",
+            "label": {
+              "en-US": "Next plan's credits for this service",
+              "de-DE": "Credits des nächsten Tarifs für diese Leistung",
+              "fr-FR": "Crédits de la formule suivante pour ce service",
+              "da-DK": "Næste plans klip til denne behandling",
+              "cs-CZ": "Kredity dalšího tarifu pro tuto službu",
+              "ar-EG": "رصيد الخطة التالية لهذه الخدمة",
+              "zh-CN": "下一方案此服务的次数",
+              "zh-TW": "下一方案此服務的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "next_plan_id",
+                "from": "credits_service_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits_category_id",
+            "type": "fk",
+            "references": "categories",
+            "label": {
+              "en-US": "Next plan's credits for this category",
+              "de-DE": "Credits des nächsten Tarifs für diese Kategorie",
+              "fr-FR": "Crédits de la formule suivante pour cette catégorie",
+              "da-DK": "Næste plans klip til denne kategori",
+              "cs-CZ": "Kredity dalšího tarifu pro tuto kategorii",
+              "ar-EG": "رصيد الخطة التالية لهذه الفئة",
+              "zh-CN": "下一方案此类别的次数",
+              "zh-TW": "下一方案此類別的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "next_plan_id",
+                "from": "credits_category_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "counts",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Counts as a member",
+              "de-DE": "Zählt als Mitglied",
+              "fr-FR": "Compte comme membre",
+              "da-DK": "Tæller som medlem",
+              "cs-CZ": "Počítá se jako člen",
+              "ar-EG": "يُحتسب عضوًا",
+              "zh-CN": "计为会员",
+              "zh-TW": "計為會員"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "status",
+                          "trial"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "active"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "past_due"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "status",
+                          "ending"
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ref": "membership_periods",
+        "label": {
+          "en-US": "Membership payment",
+          "de-DE": "Mitgliedszahlung",
+          "fr-FR": "Paiement d’abonnement",
+          "da-DK": "Medlemskabsbetaling",
+          "cs-CZ": "Platba za členství",
+          "ar-EG": "دفعة العضوية",
+          "zh-CN": "会员费付款",
+          "zh-TW": "會員費付款"
+        },
+        "labelPlural": {
+          "en-US": "Membership payments",
+          "de-DE": "Mitgliedszahlungen",
+          "fr-FR": "Paiements d’abonnement",
+          "da-DK": "Medlemskabsbetalinger",
+          "cs-CZ": "Platby za členství",
+          "ar-EG": "دفعات العضوية",
+          "zh-CN": "会员费付款记录",
+          "zh-TW": "會員費付款紀錄"
+        },
+        "keyField": "code",
+        "indexes": [
+          [
+            "membership_id",
+            "starts_on"
+          ]
+        ],
+        "postings": [
+          {
+            "id": "credits",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "sell-pack"
+            },
+            "needs": "memberships",
+            "only": {
+              "column": "pack_route",
+              "eq": 1
+            },
+            "post": {
+              "on": {
+                "column": "credited",
+                "in": [
+                  1
+                ]
+              }
+            },
+            "map": {
+              "amount": {
+                "value": 0
+              },
+              "name": "plan_name",
+              "uses": "pack_uses",
+              "what": {
+                "value": "item"
+              },
+              "target": "credits_service_id",
+              "holder_email": "holder_email",
+              "proved": {
+                "value": true
+              },
+              "tax_later": {
+                "value": false
+              },
+              "valid_until": "ends_on",
+              "quiet": {
+                "value": true
+              }
+            }
+          },
+          {
+            "id": "credits-category",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "sell-pack"
+            },
+            "needs": "memberships",
+            "only": {
+              "column": "pack_route",
+              "eq": 2
+            },
+            "post": {
+              "on": {
+                "column": "credited",
+                "in": [
+                  1
+                ]
+              }
+            },
+            "map": {
+              "amount": {
+                "value": 0
+              },
+              "name": "plan_name",
+              "uses": "pack_uses",
+              "what": {
+                "value": "category"
+              },
+              "target": "credits_category_id",
+              "holder_email": "holder_email",
+              "proved": {
+                "value": true
+              },
+              "tax_later": {
+                "value": false
+              },
+              "valid_until": "ends_on",
+              "quiet": {
+                "value": true
+              }
+            }
+          },
+          {
+            "id": "next-credits",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "sell-pack"
+            },
+            "needs": "memberships",
+            "only": {
+              "column": "pack_route",
+              "eq": 3
+            },
+            "post": {
+              "on": {
+                "column": "credited",
+                "in": [
+                  1
+                ]
+              }
+            },
+            "map": {
+              "amount": {
+                "value": 0
+              },
+              "name": "next_plan_name",
+              "uses": "pack_uses",
+              "what": {
+                "value": "item"
+              },
+              "target": "next_credits_service_id",
+              "holder_email": "holder_email",
+              "proved": {
+                "value": true
+              },
+              "tax_later": {
+                "value": false
+              },
+              "valid_until": "ends_on",
+              "quiet": {
+                "value": true
+              }
+            }
+          },
+          {
+            "id": "next-credits-category",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "sell-pack"
+            },
+            "needs": "memberships",
+            "only": {
+              "column": "pack_route",
+              "eq": 4
+            },
+            "post": {
+              "on": {
+                "column": "credited",
+                "in": [
+                  1
+                ]
+              }
+            },
+            "map": {
+              "amount": {
+                "value": 0
+              },
+              "name": "next_plan_name",
+              "uses": "pack_uses",
+              "what": {
+                "value": "category"
+              },
+              "target": "next_credits_category_id",
+              "holder_email": "holder_email",
+              "proved": {
+                "value": true
+              },
+              "tax_later": {
+                "value": false
+              },
+              "valid_until": "ends_on",
+              "quiet": {
+                "value": true
+              }
+            }
+          },
+          {
+            "id": "credits-recall",
+            "into": {
+              "addOn": "offers",
+              "ledger": "value",
+              "action": "recall-pack"
+            },
+            "needs": "memberships",
+            "only": {
+              "column": "pack_route",
+              "set": true
+            },
+            "post": {
+              "on": {
+                "column": "state",
+                "in": [
+                  "refunded"
+                ],
+                "from": [
+                  "paid",
+                  "disputed"
+                ]
+              }
+            },
+            "reverse": {
+              "on": {
+                "column": "credited",
+                "in": [
+                  1
+                ]
+              }
+            },
+            "map": {
+              "sale": {
+                "row": true
+              },
+              "even_if_used": {
+                "value": true
+              }
+            }
+          }
+        ],
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "number",
+            "type": "int",
+            "label": {
+              "en-US": "Number (running)",
+              "de-DE": "Nummer (fortlaufend)",
+              "fr-FR": "Numéro (séquence)",
+              "da-DK": "Nummer (løbende)",
+              "cs-CZ": "Číslo (pořadové)",
+              "ar-EG": "الرقم (تسلسلي)",
+              "zh-CN": "编号（流水）",
+              "zh-TW": "編號（流水）"
+            },
+            "nullable": true,
+            "rules": {
+              "sequence": {
+                "start": 1001
+              }
+            }
+          },
+          {
+            "ref": "code",
+            "type": "text",
+            "maxLength": 20,
+            "label": {
+              "en-US": "Code",
+              "de-DE": "Code",
+              "fr-FR": "Code",
+              "da-DK": "Kode",
+              "cs-CZ": "Kód",
+              "ar-EG": "الرمز",
+              "zh-CN": "代码",
+              "zh-TW": "代碼"
+            },
+            "nullable": true,
+            "unique": true,
+            "rules": {
+              "format": {
+                "from": "number",
+                "prefix": "MP-"
+              }
+            }
+          },
+          {
+            "ref": "membership_id",
+            "type": "fk",
+            "references": "memberships",
+            "label": {
+              "en-US": "Membership",
+              "de-DE": "Mitgliedschaft",
+              "fr-FR": "Abonnement",
+              "da-DK": "Medlemskab",
+              "cs-CZ": "Členství",
+              "ar-EG": "العضوية",
+              "zh-CN": "会员资格",
+              "zh-TW": "會員資格"
+            }
+          },
+          {
+            "ref": "kind",
+            "type": "enum",
+            "enum": [
+              "period",
+              "difference",
+              "fee"
+            ],
+            "label": {
+              "en-US": "Kind",
+              "de-DE": "Art",
+              "fr-FR": "Type",
+              "da-DK": "Type",
+              "cs-CZ": "Druh",
+              "ar-EG": "النوع",
+              "zh-CN": "类型",
+              "zh-TW": "類型"
+            },
+            "default": "period",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "period": {
+                    "en-US": "Period",
+                    "de-DE": "Zeitraum",
+                    "fr-FR": "Période",
+                    "da-DK": "Periode",
+                    "cs-CZ": "Období",
+                    "ar-EG": "فترة",
+                    "zh-CN": "周期",
+                    "zh-TW": "週期"
+                  },
+                  "difference": {
+                    "en-US": "Upgrade difference",
+                    "de-DE": "Upgrade-Differenz",
+                    "fr-FR": "Différence de changement de formule",
+                    "da-DK": "Opgraderingsdifference",
+                    "cs-CZ": "Rozdíl za navýšení",
+                    "ar-EG": "فرق الترقية",
+                    "zh-CN": "升级差价",
+                    "zh-TW": "升級差價"
+                  },
+                  "fee": {
+                    "en-US": "Joining fee",
+                    "de-DE": "Aufnahmegebühr",
+                    "fr-FR": "Frais d’inscription",
+                    "da-DK": "Indmeldelsesgebyr",
+                    "cs-CZ": "Vstupní poplatek",
+                    "ar-EG": "رسوم الانضمام",
+                    "zh-CN": "入会费",
+                    "zh-TW": "入會費"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "starts_on",
+            "type": "date",
+            "label": {
+              "en-US": "From",
+              "de-DE": "Von",
+              "fr-FR": "Du",
+              "da-DK": "Fra",
+              "cs-CZ": "Od",
+              "ar-EG": "من",
+              "zh-CN": "从",
+              "zh-TW": "從"
+            }
+          },
+          {
+            "ref": "ends_on",
+            "type": "date",
+            "label": {
+              "en-US": "To",
+              "de-DE": "Bis",
+              "fr-FR": "Au",
+              "da-DK": "Til",
+              "cs-CZ": "Do",
+              "ar-EG": "إلى",
+              "zh-CN": "至",
+              "zh-TW": "至"
+            }
+          },
+          {
+            "ref": "amount",
+            "type": "decimal",
+            "scale": "currency",
+            "default": 0,
+            "label": {
+              "en-US": "Amount",
+              "de-DE": "Betrag",
+              "fr-FR": "Montant",
+              "da-DK": "Beløb",
+              "cs-CZ": "Částka",
+              "ar-EG": "المبلغ",
+              "zh-CN": "金额",
+              "zh-TW": "金額"
+            }
+          },
+          {
+            "ref": "due",
+            "type": "decimal",
+            "scale": "currency",
+            "default": 0,
+            "label": {
+              "en-US": "Still to pay",
+              "de-DE": "Noch zu zahlen",
+              "fr-FR": "Reste à payer",
+              "da-DK": "Mangler at betale",
+              "cs-CZ": "Zbývá zaplatit",
+              "ar-EG": "متبقٍّ للدفع",
+              "zh-CN": "尚需支付",
+              "zh-TW": "尚需支付"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "due",
+              "paid",
+              "refunded",
+              "disputed",
+              "void"
+            ],
+            "label": {
+              "en-US": "Payment state",
+              "de-DE": "Zahlungsstatus",
+              "fr-FR": "État du paiement",
+              "da-DK": "Betalingsstatus",
+              "cs-CZ": "Stav platby",
+              "ar-EG": "حالة الدفع",
+              "zh-CN": "付款状态",
+              "zh-TW": "付款狀態"
+            },
+            "default": "due",
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "due": {
+                    "en-US": "Payment due",
+                    "de-DE": "Zahlung fällig",
+                    "fr-FR": "Paiement dû",
+                    "da-DK": "Betaling forfalden",
+                    "cs-CZ": "Platba splatná",
+                    "ar-EG": "الدفعة مستحقة",
+                    "zh-CN": "待付款",
+                    "zh-TW": "待付款"
+                  },
+                  "paid": {
+                    "en-US": "Paid",
+                    "de-DE": "Bezahlt",
+                    "fr-FR": "Payé",
+                    "da-DK": "Betalt",
+                    "cs-CZ": "Zaplaceno",
+                    "ar-EG": "مدفوع",
+                    "zh-CN": "已付款",
+                    "zh-TW": "已付款"
+                  },
+                  "refunded": {
+                    "en-US": "Refunded",
+                    "de-DE": "Erstattet",
+                    "fr-FR": "Remboursé",
+                    "da-DK": "Refunderet",
+                    "cs-CZ": "Vráceno",
+                    "ar-EG": "المُسترد",
+                    "zh-CN": "已退款",
+                    "zh-TW": "已退款"
+                  },
+                  "disputed": {
+                    "en-US": "Disputed",
+                    "de-DE": "Angefochten",
+                    "fr-FR": "Contesté",
+                    "da-DK": "Bestridt",
+                    "cs-CZ": "Sporné",
+                    "ar-EG": "متنازع عليها",
+                    "zh-CN": "有争议",
+                    "zh-TW": "有爭議"
+                  },
+                  "void": {
+                    "en-US": "Void",
+                    "de-DE": "Ungültig",
+                    "fr-FR": "Annulé",
+                    "da-DK": "Ugyldig",
+                    "cs-CZ": "Neplatné",
+                    "ar-EG": "ملغى",
+                    "zh-CN": "已作废",
+                    "zh-TW": "已作廢"
+                  }
+                },
+                "tones": {
+                  "due": "warn",
+                  "paid": "pos",
+                  "refunded": "neutral",
+                  "disputed": "danger",
+                  "void": "neutral"
+                }
+              }
+            }
+          },
+          {
+            "ref": "made_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Made",
+              "de-DE": "Erstellt",
+              "fr-FR": "Effectué",
+              "da-DK": "Foretaget",
+              "cs-CZ": "Provedeno",
+              "ar-EG": "تمّ في",
+              "zh-CN": "办理时间",
+              "zh-TW": "辦理時間"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create"
+              }
+            }
+          },
+          {
+            "ref": "holder_email",
+            "type": "text",
+            "maxLength": 254,
+            "label": {
+              "en-US": "Holder's e-mail",
+              "de-DE": "E-Mail des Inhabers",
+              "fr-FR": "E-mail du titulaire",
+              "da-DK": "Indehaverens e-mail",
+              "cs-CZ": "E-mail držitele",
+              "ar-EG": "بريد صاحب الباقة",
+              "zh-CN": "持有人邮箱",
+              "zh-TW": "持有人電子郵件"
+            },
+            "nullable": true,
+            "semantic": "email",
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "email",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "plan_name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Plan name",
+              "de-DE": "Tarifname",
+              "fr-FR": "Nom de la formule",
+              "da-DK": "Plannavn",
+              "cs-CZ": "Název tarifu",
+              "ar-EG": "اسم الخطة",
+              "zh-CN": "方案名称",
+              "zh-TW": "方案名稱"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false,
+              "copy": {
+                "via": "membership_id",
+                "from": "plan_name",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Credits per period",
+              "de-DE": "Credits pro Zeitraum",
+              "fr-FR": "Crédits par période",
+              "da-DK": "Klip pr. periode",
+              "cs-CZ": "Kredity za období",
+              "ar-EG": "الرصيد لكل فترة",
+              "zh-CN": "每期次数",
+              "zh-TW": "每期次數"
+            },
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "credits",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits_for",
+            "type": "enum",
+            "enum": [
+              "item",
+              "category"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Credits are for",
+              "de-DE": "Credits gelten für",
+              "fr-FR": "Crédits valables pour",
+              "da-DK": "Klip gælder for",
+              "cs-CZ": "Kredity platí pro",
+              "ar-EG": "الرصيد مخصص لـ",
+              "zh-CN": "次数适用于",
+              "zh-TW": "次數適用於"
+            },
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "credits_for",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits_service_id",
+            "type": "fk",
+            "references": "services",
+            "label": {
+              "en-US": "Credits for this service",
+              "de-DE": "Credits für diese Leistung",
+              "fr-FR": "Crédits pour ce service",
+              "da-DK": "Klip til denne behandling",
+              "cs-CZ": "Kredity pro tuto službu",
+              "ar-EG": "رصيد لهذه الخدمة",
+              "zh-CN": "此服务的次数",
+              "zh-TW": "此服務的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "credits_service_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "credits_category_id",
+            "type": "fk",
+            "references": "categories",
+            "label": {
+              "en-US": "Credits for this category",
+              "de-DE": "Credits für diese Kategorie",
+              "fr-FR": "Crédits pour cette catégorie",
+              "da-DK": "Klip til denne kategori",
+              "cs-CZ": "Kredity pro tuto kategorii",
+              "ar-EG": "رصيد لهذه الفئة",
+              "zh-CN": "此类别的次数",
+              "zh-TW": "此類別的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "credits_category_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_plan_id",
+            "type": "fk",
+            "references": "membership_plans",
+            "label": {
+              "en-US": "Next plan",
+              "de-DE": "Nächster Tarif",
+              "fr-FR": "Formule suivante",
+              "da-DK": "Næste plan",
+              "cs-CZ": "Další tarif",
+              "ar-EG": "الخطة التالية",
+              "zh-CN": "下一方案",
+              "zh-TW": "下一方案"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "next_plan_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_plan_name",
+            "type": "text",
+            "maxLength": 80,
+            "label": {
+              "en-US": "Next plan name",
+              "de-DE": "Name des nächsten Tarifs",
+              "fr-FR": "Nom de la formule suivante",
+              "da-DK": "Næste plans navn",
+              "cs-CZ": "Název dalšího tarifu",
+              "ar-EG": "اسم الخطة التالية",
+              "zh-CN": "下一方案名称",
+              "zh-TW": "下一方案名稱"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false,
+              "copy": {
+                "via": "membership_id",
+                "from": "next_plan_name",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Next plan's credits per period",
+              "de-DE": "Credits des nächsten Tarifs pro Zeitraum",
+              "fr-FR": "Crédits par période de la formule suivante",
+              "da-DK": "Næste plans klip pr. periode",
+              "cs-CZ": "Kredity dalšího tarifu za období",
+              "ar-EG": "رصيد الخطة التالية لكل فترة",
+              "zh-CN": "下一方案每期次数",
+              "zh-TW": "下一方案每期次數"
+            },
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "next_credits",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits_for",
+            "type": "enum",
+            "enum": [
+              "item",
+              "category"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Next plan's credits are for",
+              "de-DE": "Credits des nächsten Tarifs gelten für",
+              "fr-FR": "Crédits de la formule suivante valables pour",
+              "da-DK": "Næste plans klip gælder for",
+              "cs-CZ": "Kredity dalšího tarifu platí pro",
+              "ar-EG": "رصيد الخطة التالية مخصص لـ",
+              "zh-CN": "下一方案次数适用于",
+              "zh-TW": "下一方案次數適用於"
+            },
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "next_credits_for",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits_service_id",
+            "type": "fk",
+            "references": "services",
+            "label": {
+              "en-US": "Next plan's credits for this service",
+              "de-DE": "Credits des nächsten Tarifs für diese Leistung",
+              "fr-FR": "Crédits de la formule suivante pour ce service",
+              "da-DK": "Næste plans klip til denne behandling",
+              "cs-CZ": "Kredity dalšího tarifu pro tuto službu",
+              "ar-EG": "رصيد الخطة التالية لهذه الخدمة",
+              "zh-CN": "下一方案此服务的次数",
+              "zh-TW": "下一方案此服務的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "next_credits_service_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "next_credits_category_id",
+            "type": "fk",
+            "references": "categories",
+            "label": {
+              "en-US": "Next plan's credits for this category",
+              "de-DE": "Credits des nächsten Tarifs für diese Kategorie",
+              "fr-FR": "Crédits de la formule suivante pour cette catégorie",
+              "da-DK": "Næste plans klip til denne kategori",
+              "cs-CZ": "Kredity dalšího tarifu pro tuto kategorii",
+              "ar-EG": "رصيد الخطة التالية لهذه الفئة",
+              "zh-CN": "下一方案此类别的次数",
+              "zh-TW": "下一方案此類別的次數"
+            },
+            "nullable": true,
+            "rules": {
+              "copy": {
+                "via": "membership_id",
+                "from": "next_credits_category_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "pack_uses",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Credits it gives",
+              "de-DE": "Credits daraus",
+              "fr-FR": "Crédits accordés",
+              "da-DK": "Klip den giver",
+              "cs-CZ": "Přidělené kredity",
+              "ar-EG": "الرصيد الممنوح",
+              "zh-CN": "给予的次数",
+              "zh-TW": "給予的次數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "period"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "isNull": "next_plan_id"
+                      },
+                      "credits",
+                      "next_credits"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "kind",
+                              "difference"
+                            ]
+                          },
+                          {
+                            "gt": [
+                              {
+                                "sub": [
+                                  {
+                                    "coalesce": [
+                                      "next_credits",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "credits",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "sub": [
+                          {
+                            "coalesce": [
+                              "next_credits",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "credits",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "div": [
+                          1,
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "pack_route",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Which pack it makes",
+              "de-DE": "Welches Paket entsteht",
+              "fr-FR": "Forfait créé",
+              "da-DK": "Hvilket klippekort den laver",
+              "cs-CZ": "Jaký balíček vytvoří",
+              "ar-EG": "الباقة التي تُنشئها",
+              "zh-CN": "生成哪种套餐",
+              "zh-TW": "產生哪種套票"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "pack_uses"
+                  },
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "kind",
+                              "period"
+                            ]
+                          },
+                          {
+                            "isNull": "next_plan_id"
+                          }
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "credits_for",
+                              "item"
+                            ]
+                          },
+                          1,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "credits_for",
+                                  "category"
+                                ]
+                              },
+                              2,
+                              {
+                                "div": [
+                                  1,
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "next_credits_for",
+                              "item"
+                            ]
+                          },
+                          3,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "next_credits_for",
+                                  "category"
+                                ]
+                              },
+                              4,
+                              {
+                                "div": [
+                                  1,
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "credited",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Its credits stand",
+              "de-DE": "Credits gelten",
+              "fr-FR": "Crédits acquis",
+              "da-DK": "Klippene gælder",
+              "cs-CZ": "Kredity platí",
+              "ar-EG": "الرصيد قائم",
+              "zh-CN": "次数有效",
+              "zh-TW": "次數有效"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "state",
+                          "paid"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "disputed"
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
         "ref": "payments",
         "keep": {
           "law": "tax"
@@ -9754,6 +12286,22 @@
             },
             "nullable": true,
             "index": true
+          },
+          {
+            "ref": "period_id",
+            "type": "fk",
+            "references": "membership_periods",
+            "label": {
+              "en-US": "Membership payment",
+              "de-DE": "Mitgliedszahlung",
+              "fr-FR": "Paiement d’abonnement",
+              "da-DK": "Medlemskabsbetaling",
+              "cs-CZ": "Platba za členství",
+              "ar-EG": "دفعة العضوية",
+              "zh-CN": "会员费付款",
+              "zh-TW": "會員費付款"
+            },
+            "nullable": true
           },
           {
             "ref": "kind",
@@ -10917,6 +13465,22 @@
               "ar-EG": "عملية شراء",
               "zh-CN": "购买",
               "zh-TW": "購買"
+            },
+            "nullable": true
+          },
+          {
+            "ref": "membership_id",
+            "type": "fk",
+            "references": "memberships",
+            "label": {
+              "en-US": "Membership",
+              "de-DE": "Mitgliedschaft",
+              "fr-FR": "Abonnement",
+              "da-DK": "Medlemskab",
+              "cs-CZ": "Členství",
+              "ar-EG": "العضوية",
+              "zh-CN": "会员资格",
+              "zh-TW": "會員資格"
             },
             "nullable": true
           },
@@ -13831,6 +16395,10 @@
                 {
                   "column": "leisure",
                   "control": "toggle-row"
+                },
+                {
+                  "column": "members_only",
+                  "control": "toggle-row"
                 }
               ]
             }
@@ -14258,6 +16826,10 @@
                   "control": "reference"
                 },
                 {
+                  "column": "period_id",
+                  "control": "reference"
+                },
+                {
                   "column": "kind"
                 },
                 {
@@ -14623,6 +17195,10 @@
                   "control": "reference"
                 },
                 {
+                  "column": "membership_id",
+                  "control": "reference"
+                },
+                {
                   "column": "checked",
                   "control": "toggle-row"
                 },
@@ -14875,6 +17451,287 @@
           ]
         }
       }
+    },
+    {
+      "ref": "bookings-members",
+      "template": "page-crud",
+      "title": {
+        "key": "mft.bookings.members",
+        "fallback": "Members"
+      },
+      "titles": {
+        "de-DE": "Mitglieder",
+        "fr-FR": "Membres",
+        "da-DK": "Medlemmer",
+        "cs-CZ": "Členové",
+        "ar-EG": "الأعضاء",
+        "zh-CN": "会员",
+        "zh-TW": "會員"
+      },
+      "nav": {
+        "group": "records",
+        "icon": "badge-check",
+        "order": 12
+      },
+      "bindings": {
+        "rows": "memberships"
+      },
+      "config": {
+        "form": {
+          "v": 2,
+          "sections": [
+            {
+              "id": "s1",
+              "fields": [
+                {
+                  "column": "email",
+                  "control": "title",
+                  "span": 2
+                },
+                {
+                  "column": "customer_id",
+                  "control": "reference"
+                },
+                {
+                  "column": "plan_id",
+                  "control": "reference"
+                },
+                {
+                  "column": "status"
+                },
+                {
+                  "column": "paid_through",
+                  "control": "date"
+                },
+                {
+                  "column": "renews_at",
+                  "control": "datetime"
+                },
+                {
+                  "column": "way"
+                }
+              ]
+            },
+            {
+              "id": "s2",
+              "fields": [
+                {
+                  "column": "next_plan_id",
+                  "control": "reference"
+                },
+                {
+                  "column": "trial_ends_at",
+                  "control": "datetime"
+                },
+                {
+                  "column": "pauses_at",
+                  "control": "datetime"
+                },
+                {
+                  "column": "price_moves_at",
+                  "control": "datetime"
+                }
+              ]
+            },
+            {
+              "id": "s3",
+              "fields": [
+                {
+                  "column": "staff_note",
+                  "control": "textarea",
+                  "span": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "ref": "bookings-membership-payments",
+      "template": "page-crud",
+      "title": {
+        "key": "mft.bookings.membership.payments",
+        "fallback": "Membership payments"
+      },
+      "titles": {
+        "de-DE": "Mitgliedszahlungen",
+        "fr-FR": "Paiements d’abonnement",
+        "da-DK": "Medlemskabsbetalinger",
+        "cs-CZ": "Platby za členství",
+        "ar-EG": "دفعات العضوية",
+        "zh-CN": "会员费付款记录",
+        "zh-TW": "會員費付款紀錄"
+      },
+      "nav": {
+        "group": "records",
+        "icon": "receipt",
+        "order": 13
+      },
+      "bindings": {
+        "rows": "membership_periods"
+      },
+      "config": {
+        "form": {
+          "v": 2,
+          "sections": [
+            {
+              "id": "s1",
+              "fields": [
+                {
+                  "column": "code",
+                  "control": "title",
+                  "span": 2
+                },
+                {
+                  "column": "membership_id",
+                  "control": "reference"
+                },
+                {
+                  "column": "kind"
+                },
+                {
+                  "column": "starts_on",
+                  "control": "date"
+                },
+                {
+                  "column": "ends_on",
+                  "control": "date"
+                },
+                {
+                  "column": "amount",
+                  "control": "currency"
+                },
+                {
+                  "column": "due",
+                  "control": "currency"
+                },
+                {
+                  "column": "state"
+                },
+                {
+                  "column": "pack_uses"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "ref": "bookings-membership-plans",
+      "template": "page-crud",
+      "title": {
+        "key": "mft.bookings.membership.plans",
+        "fallback": "Membership plans"
+      },
+      "titles": {
+        "de-DE": "Mitgliedschaftstarife",
+        "fr-FR": "Formules d’abonnement",
+        "da-DK": "Medlemskabsplaner",
+        "cs-CZ": "Tarify členství",
+        "ar-EG": "خطط العضوية",
+        "zh-CN": "会员方案列表",
+        "zh-TW": "會員方案列表"
+      },
+      "nav": {
+        "group": "manage",
+        "icon": "badge-check",
+        "order": 6
+      },
+      "bindings": {
+        "rows": "membership_plans"
+      },
+      "config": {
+        "form": {
+          "v": 2,
+          "sections": [
+            {
+              "id": "s1",
+              "fields": [
+                {
+                  "column": "name",
+                  "control": "title",
+                  "span": 2
+                },
+                {
+                  "column": "description",
+                  "control": "text",
+                  "span": 2
+                },
+                {
+                  "column": "price",
+                  "control": "currency"
+                },
+                {
+                  "column": "period"
+                },
+                {
+                  "column": "period_count",
+                  "control": "stepper"
+                },
+                {
+                  "column": "active",
+                  "control": "toggle-row"
+                },
+                {
+                  "column": "sort",
+                  "control": "stepper"
+                }
+              ]
+            },
+            {
+              "id": "s2",
+              "fields": [
+                {
+                  "column": "credits",
+                  "control": "stepper"
+                },
+                {
+                  "column": "credits_for"
+                },
+                {
+                  "column": "credits_service_id",
+                  "control": "reference"
+                },
+                {
+                  "column": "credits_category_id",
+                  "control": "reference"
+                },
+                {
+                  "relation": "plan_services",
+                  "control": "reference-chips",
+                  "span": 2
+                }
+              ]
+            },
+            {
+              "id": "s3",
+              "fields": [
+                {
+                  "column": "trial_days",
+                  "control": "stepper"
+                },
+                {
+                  "column": "joining_fee",
+                  "control": "currency"
+                },
+                {
+                  "column": "max_periods",
+                  "control": "stepper"
+                },
+                {
+                  "column": "minimum_periods",
+                  "control": "stepper"
+                },
+                {
+                  "column": "offers_group"
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ],
   "roles": [
@@ -14948,6 +17805,17 @@
         "table:@pack_products:create",
         "table:@pack_products:update",
         "table:@pack_products:delete",
+        "table:@membership_plans:read",
+        "table:@membership_plans:create",
+        "table:@membership_plans:update",
+        "table:@membership_plans:delete",
+        "table:@plan_services:read",
+        "table:@plan_services:create",
+        "table:@plan_services:update",
+        "table:@plan_services:delete",
+        "table:@memberships:read",
+        "table:@memberships:update",
+        "table:@membership_periods:read",
         "table:@payments:read",
         "table:@payments:create",
         "table:@payments:update",
@@ -14973,6 +17841,11 @@
         "table:@team:export",
         "table:@withdrawals:read_pii",
         "table:@withdrawals:export",
+        "table:@memberships:read_pii",
+        "table:@memberships:export",
+        "table:@membership_periods:read_pii",
+        "table:@membership_periods:export",
+        "memberships:@:manage",
         "page:@bookings-overview:view",
         "page:@bookings-overview:edit",
         "page:@bookings-bookings:view",
@@ -15007,6 +17880,12 @@
         "page:@bookings-gift-amounts:edit",
         "page:@bookings-packs:view",
         "page:@bookings-packs:edit",
+        "page:@bookings-members:view",
+        "page:@bookings-members:edit",
+        "page:@bookings-membership-payments:view",
+        "page:@bookings-membership-payments:edit",
+        "page:@bookings-membership-plans:view",
+        "page:@bookings-membership-plans:edit",
         "privacy:@:people",
         "legal:@:edit",
         "payments:@:refund",
@@ -15090,6 +17969,7 @@
             "id",
             "booking_id",
             "purchase_id",
+            "period_id",
             "kind",
             "amount",
             "method",
@@ -15136,7 +18016,13 @@
           "writable": [
             "booking_id",
             "purchase_id",
+            "membership_id",
             "checked",
+            "staff_note"
+          ]
+        },
+        "memberships": {
+          "writable": [
             "staff_note"
           ]
         }
@@ -15228,6 +18114,8 @@
         "table:@messages:read_pii",
         "table:@team:read_pii",
         "table:@withdrawals:read_pii",
+        "table:@memberships:read_pii",
+        "table:@membership_periods:read_pii",
         "table:@settings:read",
         "table:@opening_hours:read",
         "table:@closures:read",
@@ -15247,6 +18135,10 @@
         "table:@gift_amounts:read",
         "table:@pack_products:read",
         "table:@messages:read",
+        "table:@membership_plans:read",
+        "table:@plan_services:read",
+        "table:@memberships:read",
+        "table:@membership_periods:read",
         "table:@bookings:create",
         "table:@bookings:update",
         "table:@customers:create",
@@ -15254,7 +18146,9 @@
         "table:@waitlist:update",
         "table:@withdrawals:read",
         "table:@withdrawals:update",
-        "accounts:@:send-link"
+        "accounts:@:send-link",
+        "memberships:@:manage",
+        "table:@memberships:update"
       ],
       "limits": {
         "bookings": {
@@ -15367,6 +18261,7 @@
             "id",
             "booking_id",
             "purchase_id",
+            "period_id",
             "kind",
             "amount",
             "method",
@@ -15398,7 +18293,13 @@
           "writable": [
             "booking_id",
             "purchase_id",
+            "membership_id",
             "checked",
+            "staff_note"
+          ]
+        },
+        "memberships": {
+          "writable": [
             "staff_note"
           ]
         }
@@ -15537,6 +18438,7 @@
             "free_hours",
             "free_at_reminder",
             "revision",
+            "service_members",
             "named_person",
             "specialist_told_at",
             "shown_anyone",
@@ -16463,7 +19365,8 @@
         "pays_online",
         "bring",
         "position",
-        "leisure"
+        "leisure",
+        "members_only"
       ],
       "filters": [
         {
@@ -16611,6 +19514,57 @@
           "value": true
         }
       ]
+    },
+    {
+      "table": "membership_plans",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "name",
+        "description",
+        "price",
+        "period",
+        "period_count",
+        "credits",
+        "credits_for",
+        "credits_service_id",
+        "credits_category_id",
+        "trial_days",
+        "joining_fee",
+        "max_periods",
+        "minimum_periods",
+        "sort"
+      ],
+      "filters": [
+        {
+          "column": "active",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "pagination": {
+        "defaultLimit": 20,
+        "maxLimit": 50,
+        "order": "sort.asc"
+      }
+    },
+    {
+      "table": "plan_services",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "id",
+        "plan_id",
+        "service_id"
+      ],
+      "pagination": {
+        "defaultLimit": 100,
+        "maxLimit": 100,
+        "order": "id.asc"
+      }
     },
     {
       "table": "bookings",
@@ -17157,6 +20111,191 @@
             "id"
           ],
           "max": 2
+        }
+      },
+      "anonymous": {
+        "perValue": {
+          "columns": [
+            "email",
+            "phone"
+          ],
+          "n": 3
+        },
+        "perIpHour": 4,
+        "perKeyHour": 60,
+        "plainText": [
+          "name"
+        ]
+      }
+    },
+    {
+      "table": "bookings",
+      "methods": [
+        "POST"
+      ],
+      "select": [
+        "id",
+        "code",
+        "service_id",
+        "picked_by_anyone",
+        "language",
+        "channel",
+        "starts_at",
+        "minutes",
+        "free_until",
+        "state",
+        "price",
+        "pay_mode",
+        "deposit",
+        "discount",
+        "asked",
+        "paid",
+        "card_paid",
+        "pay_due",
+        "refunded",
+        "deposit_link",
+        "link_until",
+        "pay_until",
+        "offer_until",
+        "late_cancel",
+        "cancelled_by",
+        "lapsed_by",
+        "link_expires",
+        "reviewed_at",
+        "customer_proved",
+        "made_proved",
+        "leisure",
+        "early_start",
+        "early_start_at",
+        "early_start_needed"
+      ],
+      "writable": [
+        "service_id",
+        "team_id",
+        "starts_at",
+        "name",
+        "email",
+        "phone",
+        "language",
+        "note",
+        "channel",
+        "client_key",
+        "no_review_request",
+        "texts_ok",
+        "early_start",
+        "legal_version"
+      ],
+      "writableValues": {
+        "channel": [
+          "page",
+          "embed"
+        ],
+        "early_start": [
+          true
+        ]
+      },
+      "requires": [
+        "service_id",
+        "starts_at",
+        "name",
+        "email"
+      ],
+      "claimedBy": {
+        "table": "customers",
+        "column": "customer_id",
+        "optional": true
+      },
+      "identity": {
+        "table": "customers",
+        "email": "email",
+        "link": "customer_id",
+        "fill": {
+          "name": "name",
+          "phone": "phone",
+          "language": "language"
+        },
+        "staff": true
+      },
+      "shareLink": "link_token",
+      "humanCheck": true,
+      "level": "verified",
+      "clientKey": "client_key",
+      "dryRun": true,
+      "consent": {
+        "column": "no_review_request",
+        "purpose": "surveys",
+        "means": "no",
+        "wording": {
+          "version": 1,
+          "text": {
+            "en-US": "Don't send me a review request after my visit",
+            "de-DE": "Senden Sie mir nach meinem Besuch keine Bewertungsanfrage",
+            "fr-FR": "Ne m'envoyez pas de demande d'avis après ma visite",
+            "da-DK": "Send mig ikke en anmodning om anmeldelse efter mit besøg",
+            "cs-CZ": "Neposílejte mi po návštěvě žádost o recenzi",
+            "ar-EG": "لا ترسلوا لي طلب تقييم بعد زيارتي",
+            "zh-CN": "到访后请勿向我发送评价请求",
+            "zh-TW": "到訪後請勿傳送評價邀請給我"
+          }
+        }
+      },
+      "textConsent": {
+        "column": "texts_ok",
+        "phone": "phone",
+        "class": "service",
+        "wording": {
+          "version": 1,
+          "text": {
+            "en-US": "Text me about my booking. A reminder before your visit, and any waiting-list opening you asked for. Optional. You can stop at any time; each text tells you how.",
+            "de-DE": "SMS zu meiner Buchung. Eine Erinnerung vor Ihrem Termin und frei gewordene Termine von Ihrer Warteliste. Freiwillig. Sie können jederzeit abbestellen; jede SMS sagt Ihnen, wie.",
+            "fr-FR": "M'envoyer des SMS sur ma réservation. Un rappel avant votre visite, et tout créneau libéré sur la liste d'attente que vous avez demandée. Facultatif. Vous pouvez arrêter à tout moment ; chaque SMS vous dit comment.",
+            "da-DK": "Send mig sms'er om min booking. En påmindelse før dit besøg, og ledige tider fra den venteliste, du har skrevet dig på. Valgfrit. Du kan stoppe når som helst; hver sms fortæller dig hvordan.",
+            "cs-CZ": "Posílat mi SMS o mé rezervaci. Připomínku před návštěvou a uvolněné termíny z pořadníku, o které jste požádali. Nepovinné. Můžete kdykoli přestat; každá SMS vám řekne jak.",
+            "ar-EG": "أرسلوا لي رسائل عن حجزي. تذكير قبل موعدك، وأي موعد يتوفر من قائمة الانتظار. اختياري. يمكنك الإيقاف في أي وقت، وكل رسالة توضح لك الطريقة.",
+            "zh-CN": "通过短信告知我预约信息。到访前提醒，以及您候补的空档通知。可选。您可随时退订，每条短信都会说明退订方式。",
+            "zh-TW": "以簡訊通知我預約資訊。到訪前提醒，以及您候補的空檔通知。可選。您可隨時退訂，每則簡訊都會說明退訂方式。"
+          }
+        }
+      },
+      "maxOpen": {
+        "column": "state",
+        "values": [
+          "booked",
+          "paying"
+        ],
+        "n": 3,
+        "upcoming": "starts_at"
+      },
+      "requireSetting": [
+        {
+          "table": "settings",
+          "column": "online_booking"
+        }
+      ],
+      "defaults": {
+        "door": "member"
+      },
+      "children": {
+        "booking_codes": {
+          "via": "booking_id",
+          "writable": [
+            "typed"
+          ],
+          "select": [
+            "id"
+          ],
+          "max": 2
+        }
+      },
+      "holds": {
+        "membership": {
+          "table": "memberships",
+          "cover": {
+            "table": "plan_services",
+            "plan": "plan_id",
+            "column": "service_id",
+            "row": "service_id"
+          }
         }
       },
       "anonymous": {
@@ -18239,9 +21378,145 @@
             }
           ]
         }
+      },
+      {
+        "table": "membership_periods",
+        "label": "code",
+        "amount": {
+          "column": "amount"
+        },
+        "currency": {
+          "connection": true
+        },
+        "due": {
+          "column": "due"
+        },
+        "payments": {
+          "kind": "table",
+          "table": "payments",
+          "amount": "amount",
+          "paidAt": "paid_at",
+          "method": {
+            "column": "method",
+            "values": {
+              "*": "online"
+            }
+          },
+          "reference": "payment_ref",
+          "refunded": "refunded",
+          "provider": "provider",
+          "currency": "currency",
+          "link": "period_id"
+        },
+        "status": {
+          "column": "state",
+          "paid": "paid",
+          "refunded": "refunded",
+          "from": [
+            "due"
+          ]
+        },
+        "customerEmail": "holder_email",
+        "payableWhen": [
+          {
+            "column": "state",
+            "eq": "due"
+          }
+        ],
+        "returnTo": "/membership",
+        "receipt": "engine",
+        "instantOnly": true,
+        "refunds": {
+          "model": "rows",
+          "table": "purchase_refunds",
+          "payment": "payment_id",
+          "amount": "amount",
+          "when": [
+            {
+              "column": "method",
+              "eq": "online"
+            }
+          ],
+          "providerRef": "provider_ref",
+          "state": "refund_state",
+          "auto": {
+            "values": {
+              "automatic": true
+            }
+          }
+        }
       }
     ]
   },
+  "memberships": [
+    {
+      "members": "memberships",
+      "plans": {
+        "table": "membership_plans",
+        "name": "name",
+        "amount": "price",
+        "currency": {
+          "connection": true
+        },
+        "period": "period",
+        "periodCount": "period_count",
+        "trialDays": "trial_days",
+        "active": "active",
+        "quantity": null,
+        "joiningFee": "joining_fee",
+        "maxPeriods": "max_periods",
+        "minimumPeriods": "minimum_periods"
+      },
+      "member": {
+        "customer": "customer_id",
+        "email": "email",
+        "plan": "plan_id",
+        "nextPlan": "next_plan_id",
+        "status": {
+          "column": "status",
+          "values": {
+            "pending": "pending",
+            "trialing": "trial",
+            "active": "active",
+            "pastDue": "past_due",
+            "lapsed": "lapsed",
+            "paused": "paused",
+            "cancelling": "ending",
+            "ended": "ended"
+          }
+        },
+        "paidThrough": "paid_through",
+        "renewsAt": "renews_at",
+        "trialEndsAt": "trial_ends_at",
+        "pausesAt": "pauses_at",
+        "priceMovesAt": "price_moves_at",
+        "way": "way",
+        "legal": {
+          "version": "legal_version",
+          "acceptedAt": "terms_accepted_at",
+          "earlyStart": "early_start"
+        }
+      },
+      "periods": {
+        "table": "membership_periods",
+        "membership": "membership_id",
+        "kind": "kind",
+        "start": "starts_on",
+        "end": "ends_on",
+        "amount": "amount",
+        "due": "due",
+        "state": {
+          "column": "state",
+          "due": "due",
+          "paid": "paid",
+          "refunded": "refunded",
+          "disputed": "disputed",
+          "void": "void"
+        }
+      },
+      "returnTo": "/membership"
+    }
+  ],
   "legal": {
     "kinds": [
       "legal_notice",

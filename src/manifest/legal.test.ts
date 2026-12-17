@@ -109,10 +109,10 @@ describe("\"Cancel a contract\" (§ 356a BGB)", () => {
     expect(door.anonymous).toEqual({ perValue: { columns: ["email"], n: 2 }, perIpHour: 3, perKeyHour: 30, plainText: ["name"] });
   });
 
-  it("keeps legal-kit's table, with the links staff set to a booking or a purchase and the studio's note personal", () => {
+  it("keeps legal-kit's table, with the links staff set to a booking, a purchase or a membership and the studio's note personal", () => {
     const kit = withdrawalsTable({ orders: null });
     const ours = table("withdrawals");
-    expect(ours.columns.map((c) => c.ref)).toEqual([...kit.columns.map((c) => c.ref)].flatMap((ref) => (ref === "checked" ? ["booking_id", "purchase_id", ref] : [ref])));
+    expect(ours.columns.map((c) => c.ref)).toEqual([...kit.columns.map((c) => c.ref)].flatMap((ref) => (ref === "checked" ? ["booking_id", "purchase_id", "membership_id", ref] : [ref])));
     for (const kitColumn of kit.columns) {
       const mine = column("withdrawals", kitColumn.ref)!;
       if (kitColumn.ref === "staff_note") expect(mine.rules).toEqual({ personal: true });
@@ -153,7 +153,7 @@ describe("\"Cancel a contract\" (§ 356a BGB)", () => {
     for (const role of ROLES) {
       expect(role.permissions.filter((p) => /@withdrawals:(create|delete)$/.test(p)), role.key).toEqual([]);
       const limits = (role as unknown as { limits?: Record<string, { writable?: string[] } | undefined> }).limits?.["withdrawals"];
-      if (limits !== undefined) expect(limits.writable, role.key).toEqual(["booking_id", "purchase_id", "checked", "staff_note"]);
+      if (limits !== undefined) expect(limits.writable, role.key).toEqual(["booking_id", "purchase_id", "membership_id", "checked", "staff_note"]);
     }
   });
 
@@ -168,7 +168,7 @@ describe("the early-start tick", () => {
   const doors = ENTRIES.filter((e) => e.table === "bookings" && e.methods.includes("POST"));
 
   it("is the customer's own, only ever true, through each booking door; staff never give it", () => {
-    expect(doors.length).toBe(3);
+    expect(doors.length).toBe(4);
     for (const d of doors) {
       expect(d.writable).toContain("early_start");
       expect(d.writableValues?.["early_start"]).toEqual([true]);
@@ -288,7 +288,7 @@ describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () =
   const doc = buildManifest() as { legal?: Record<string, unknown>; compatibility: { minAdminiumVersion: string } };
 
   it("names all four kinds, always needed, the studio's business, and the settings texts 0.2.2 kept", () => {
-    expect(doc.compatibility.minAdminiumVersion).toBe("0.4.0-rc.11");
+    expect(doc.compatibility.minAdminiumVersion).toBe("0.4.0-rc.14");
     expect(doc.legal).toEqual({
       kinds: ["legal_notice", "privacy", "terms", "withdrawal_info"],
       identity: { table: "settings", name: "studio_name", address: ["address_line1", "zip", "city"], email: "email", phone: "phone" },
@@ -309,7 +309,7 @@ describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () =
 
   it("lets every door that makes a booking or a sale send it, and never the moment or the mark", () => {
     const creates = ENTRIES.filter((e) => (e.table === "bookings" || e.table === "purchases") && e.methods.includes("POST"));
-    expect(creates.length).toBe(5);
+    expect(creates.length).toBe(6);
     for (const entry of creates) {
       expect(entry.writable, entry.table).toContain("legal_version");
       expect(entry.writable, entry.table).not.toContain("terms_accepted_at");
