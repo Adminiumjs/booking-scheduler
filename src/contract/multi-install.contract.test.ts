@@ -215,7 +215,7 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         const page = async (which: "next" | "last", path: string) => (await fetch(`${server.base}${mount[which]}${path}`)).text();
         for (const which of ["next", "last"] as const) {
           expect(await page(which, ""), which).not.toContain('data-app="bookings-customer"');
-          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.3");
+          expect((JSON.parse(await page(which, "skin-contract.json")) as Row)["contract"], which).toBe("1.4");
         }
       });
 
@@ -237,10 +237,10 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
           expect(columnsOf(next.refs), column).toContain(column);
           expect(columnsOf(last.refs), column).not.toContain(column);
         }
-        // Each install's booking doors: both take the early-start tick (0.2.2's word), and only the updated one is new.
-        for (const { refs } of [next, last]) {
+        // Each install's booking doors: both take the early-start tick (0.2.2's word); the updated one has the members' too.
+        for (const [{ refs }, doors] of [[next, 4], [last, 3]] as const) {
           const creates = Object.entries(refs).filter(([ref, e]) => ref.startsWith("bookings_bookings") && e.actions.includes("create"));
-          expect(creates.length).toBe(3);
+          expect(creates.length).toBe(doors);
           expect(creates.every(([, e]) => e.writable.includes("early_start"))).toBe(true);
         }
         // This build's page reads the studio a release behind as Studio's own look, with nothing missing.
@@ -263,7 +263,8 @@ describe.skipIf(why !== null)(`two studios on one server, one a release behind${
         expect(next.doc["legal"]).toMatchObject({ version: 1 });
         expect(last.doc["legal"] ?? null).toBeNull();
         const creates = (refs: typeof next.refs, table: string) => Object.entries(refs).filter(([ref, e]) => new RegExp(`^bookings_${table}(_(claimed|verified|\\d).*)?$`).test(ref) && e.actions.includes("create"));
-        for (const { refs } of [next, last]) expect([creates(refs, "bookings").length, creates(refs, "purchases").length]).toEqual([3, 2]);
+        // The updated install has the members' booking door too.
+        for (const [{ refs }, doors] of [[next, 4], [last, 3]] as const) expect([creates(refs, "bookings").length, creates(refs, "purchases").length]).toEqual([doors, 2]);
         for (const table of ["bookings", "purchases"]) {
           expect(creates(next.refs, table).every(([, e]) => e.writable.includes("legal_version")), table).toBe(true);
           expect(creates(last.refs, table).some(([, e]) => e.writable.includes("legal_version")), table).toBe(false);

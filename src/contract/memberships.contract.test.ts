@@ -61,15 +61,6 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
         let served: Served;
         const email = `mia.${engine}@lumen-guests.dev`;
 
-        /** A fresh tab: its own sessions, as a new visitor has. */
-        const tab = () => {
-          const fetcher: typeof fetch = (input, init) => {
-            const headers = new Headers(init?.headers);
-            headers.set("origin", stand.server.base);
-            return fetch(input, { ...init, headers });
-          };
-          return new LumenDoor({ ...served, baseUrl: stand.server.base }, { fetch: fetcher });
-        };
         let door: LumenDoor;
 
         beforeAll(async () => {
@@ -92,7 +83,20 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
             tables: doc["tables"] as Record<string, string>,
             addOns: doc["addOns"] as Record<string, { present?: boolean }>,
           };
-          door = tab();
+          // A sign-up is a test one only while somebody who manages payments rehearses it: no live service stands here.
+          const rehearsal = (await stand.rehearsing()) as unknown as { rehearsal: { cookie: string; csrf: string } };
+          const fetcher: typeof fetch = (input, init) => {
+            const headers = new Headers(init?.headers);
+            headers.set("origin", stand.server.base);
+            headers.set("cookie", rehearsal.rehearsal.cookie);
+            return fetch(input, { ...init, headers });
+          };
+          door = new LumenDoor({ ...served, baseUrl: stand.server.base, rehearsalToken: rehearsal.rehearsal.csrf }, { fetch: fetcher });
+          // The sample's plans have no trial: the studio gives its first one a week.
+          const first = (await stand.rows("membership_plans")).find((p) => p["name"] === "Movement Four")!;
+          await stand.patch("membership_plans", first["id"], { trial_days: 7 });
+          // Known to the studio, so a sign-in code is mailed to them.
+          await stand.create("customers", { name: "Mia Member", email, language: "en-US" });
         }, 900_000);
 
         afterAll(async () => {
@@ -118,7 +122,9 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
           const members = door.memberships()!;
           const plan = (await members.offer()).plans.find((p) => (p.trialDays ?? 0) > 0);
           expect(plan, "a sample plan with trial days").toBeTruthy();
-          const started = await members.start({ plan: plan!.key, way: "trial", locale: "en-US" });
+          // The terms the page showed, accepted as the join step accepts them.
+          const version = (await door.legalTexts())?.version;
+          const started = await members.start({ plan: plan!.key, way: "trial", locale: "en-US", legal: { version: String(version ?? 0), earlyStart: false } });
           expect(started.next).toBe("trialing");
 
           const rows = await stand.rows("memberships");
@@ -136,7 +142,8 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
         it("refuses a second free trial to the same person", async () => {
           const members = door.memberships()!;
           const plan = (await members.offer()).plans.find((p) => (p.trialDays ?? 0) > 0)!;
-          const refused = await members.start({ plan: plan.key, way: "trial", locale: "en-US" }).then(
+          const version = (await door.legalTexts())?.version;
+          const refused = await members.start({ plan: plan.key, way: "trial", locale: "en-US", legal: { version: String(version ?? 0), earlyStart: false } }).then(
             () => null,
             (error: unknown) => error as { code?: string; params?: Record<string, unknown> },
           );
@@ -149,7 +156,8 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
           const one = (await members.mine()).memberships[0]!;
           await members.cancel(one.id, { locale: "en-US" });
           const after = (await members.mine()).memberships.find((m) => m.id === one.id);
-          expect(after === undefined || ["cancelling", "ended"].includes(after.status), JSON.stringify(after)).toBe(true);
+          // A trial without a card runs to its last day, and ends there: it may still be taken back until then.
+          expect(after === undefined || ["cancelling", "ended"].includes(after.status) || (after.status === "trialing" && after.endsAt === after.trialEndsAt && after.actions.includes("undo-cancel")), JSON.stringify(after)).toBe(true);
           expect(after?.actions ?? []).not.toContain("cancel");
         });
       });
