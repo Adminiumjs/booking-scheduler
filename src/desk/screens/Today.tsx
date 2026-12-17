@@ -3,7 +3,7 @@
  * someone. Every line opens what it talks about, and every figure is counted
  * from the rows.
  */
-import { CalendarSync, ChevronRight, FileX, Hourglass, ListOrdered, Rocket, Scale, ShieldAlert, Star, TriangleAlert, Wallet } from "lucide-react";
+import { ArrowRight, Banknote, CalendarSync, ChevronRight, CircleAlert, Flag, FileX, Hourglass, ListOrdered, Rocket, Scale, ShieldAlert, Star, TriangleAlert, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useData, useEnv, useRun } from "../env.tsx";
@@ -15,6 +15,8 @@ import { dayIn } from "../time.ts";
 import { Chip, Fig } from "../ui.tsx";
 import { num, same, text, type Row } from "../wire.ts";
 import { Avatar, StateChip } from "./parts.tsx";
+import { lookOf, memberName, paymentDue, trialEnding } from "../members.ts";
+import type { MemberFilter } from "../store.ts";
 
 /** The legal needs card's lines (Adminium's needs, CD60, V16): one a needed text, the business, the earlier texts. */
 const LEGAL_NEED_WORD = {
@@ -337,6 +339,7 @@ export function TodayScreen() {
         <Fig>{fmt.time(now)}</Fig>
         <span className="lm-muted-sm">{t("today.count", {}, rows.length)}</span>
       </div>
+      <MemberCards />
       <div className="lm-today-grid">
         <section className="lm-card lm-today-now" aria-labelledby="lm-now">
           <div className="lm-card-head">
@@ -351,6 +354,54 @@ export function TodayScreen() {
           {needs.length === 0 ? <p className="lm-empty">{t("today.allClear")}</p> : needs.map((need, i) => <NeedRow key={`${need.kind}-${String(i)}`} need={need} />)}
         </section>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Today's four member cards: payments due in the coming seven days (a payment service's retry, a first
+ * charge after a trial with a card, a pay-link period due), past due, trials ending this week, and what needs a look.
+ * Each opens Members filtered. Only while memberships are on.
+ */
+function MemberCards() {
+  const { door } = useEnv();
+  const data = useData();
+  const t = useDeskT();
+  const fmt = useFmt();
+  const rows = data.members;
+  if (rows === null || rows === undefined || rows.on === false || (rows.on === null && rows.members.length === 0)) return null;
+  const { zone } = door.facts();
+  const now = door.now();
+  const name = (m: Row) => memberName(data.customers, m) ?? t("common.noName");
+  const due = rows.members.map((m) => ({ m, day: paymentDue(rows, m, now, zone) })).filter((x) => x.day !== null);
+  const pastDue = rows.members.filter((m) => m["status"] === "past_due");
+  const trials = rows.members.filter((m) => trialEnding(m, now, zone));
+  const looks = rows.members.filter((m) => lookOf(rows, m) !== null);
+  const list = (items: string[]) => (items.length > 3 ? `${items.slice(0, 3).join(" · ")} · …` : items.join(" · "));
+  const cards: { filter: MemberFilter; icon: ReactNode; tone: "info" | "warn"; title: string; n: number; sub: string }[] = [
+    { filter: "dueSoon", icon: <Banknote size={16} aria-hidden="true" />, tone: "info", title: t("today.m.due"), n: due.length, sub: list(due.map((x) => `${name(x.m)} ${fmt.day(x.day)}`)) },
+    { filter: "pastDue", icon: <CircleAlert size={16} aria-hidden="true" />, tone: "warn", title: t("today.m.pastDue"), n: pastDue.length, sub: list(pastDue.map(name)) },
+    { filter: "trialsEnding", icon: <Hourglass size={16} aria-hidden="true" />, tone: "info", title: t("today.m.trials"), n: trials.length, sub: list(trials.map((m) => `${name(m)} ${fmt.day(m["trial_ends_at"])}`)) },
+    { filter: "look", icon: <Flag size={16} aria-hidden="true" />, tone: "warn", title: t("today.m.look"), n: looks.length, sub: list(looks.map(name)) },
+  ];
+  return (
+    <div className="lm-mcards">
+      {cards.map((card) => (
+        <button key={card.filter} type="button" className="lm-card lm-mcard" onClick={() => go("members", { memberFilter: card.filter })}>
+          <span className="lm-mcard-head">
+            <span className={`lm-mcard-ico lm-tone-${card.tone}`} aria-hidden="true">
+              {card.icon}
+            </span>
+            {card.title}
+          </span>
+          <Fig strong>{card.n}</Fig>
+          <span className="lm-muted-sm" dir="auto">{card.sub === "" ? t("today.m.none") : card.sub}</span>
+          <span className="lm-mcard-go">
+            {t("today.m.open")}
+            <ArrowRight size={13} className="lm-flip" aria-hidden="true" />
+          </span>
+        </button>
+      ))}
     </div>
   );
 }
