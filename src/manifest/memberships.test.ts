@@ -70,7 +70,7 @@ describe("what a paid period gives", () => {
 
   it("makes a pack of the plan's credits, proved, quiet, worth nothing, ending on the period's last day", () => {
     const makes = postings.filter((p) => p.into.action === "sell-pack");
-    expect(makes.map((p) => p.id)).toEqual(["credits", "credits-category", "next-credits", "next-credits-category"]);
+    expect(makes.map((p) => p.id)).toEqual(["credits", "credits-category"]);
     for (const make of makes) {
       expect(make.into).toEqual({ addOn: "offers", ledger: "value", action: "sell-pack" });
       expect(make.post.on).toEqual({ column: "credited", in: [1] });
@@ -78,7 +78,16 @@ describe("what a paid period gives", () => {
       expect([make.map["uses"], make.map["valid_until"], make.map["holder_email"]]).toEqual(["pack_uses", "ends_on", "holder_email"]);
     }
     // Each pack is for one service or one category, as Offers' packs are.
-    expect(makes.map((p) => p.map["what"])).toEqual([{ value: "item" }, { value: "category" }, { value: "item" }, { value: "category" }]);
+    expect(makes.map((p) => p.map["what"])).toEqual([{ value: "item" }, { value: "category" }]);
+  });
+
+  it("reads each period's credits from the plan Adminium names on it, an upgrade's from the plan held before too", () => {
+    expect((MEMBERSHIPS[0]!.periods as Record<string, unknown>)["plan"]).toBe("plan_id");
+    expect(column("membership_periods", "plan_id")?.nullable).toBe(true);
+    for (const name of ["plan_name", "credits", "credits_for", "credits_service_id", "credits_category_id"]) expect(column("membership_periods", name)?.rules?.["copy"], name).toMatchObject({ via: "plan_id" });
+    expect(column("membership_periods", "held_credits")?.rules?.["copy"]).toMatchObject({ via: "membership_id", from: "credits" });
+    const uses = JSON.stringify(column("membership_periods", "pack_uses")!.rules!["formula"]);
+    expect(uses).toContain('"held_credits"');
   });
 
   it("takes the pack back, used or not, when the period's money goes back or a dispute is lost", () => {

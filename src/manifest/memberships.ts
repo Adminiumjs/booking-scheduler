@@ -65,6 +65,7 @@ export const MEMBERSHIPS = [
       end: "ends_on",
       amount: "amount",
       due: "due",
+      plan: "plan_id",
       state: { column: "state", due: "due", paid: "paid", refunded: "refunded", disputed: "disputed", void: "void" },
     },
     returnTo: MEMBERSHIP_RETURN,

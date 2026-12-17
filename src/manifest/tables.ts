@@ -564,34 +564,31 @@ const planCopy = (from: string) => ({ copy: { via: "plan_id", from, mode: "alway
 const nextPlanCopy = (from: string) => ({ copy: { via: "next_plan_id", from, mode: "always" } });
 /** A column of the membership, copied when the period is written and kept as it was. */
 const memberCopy = (from: string) => ({ copy: { via: "membership_id", from, mode: "always" } });
+/** A column of the plan the period pays for, copied when the period is written and kept as it was. */
+const periodPlanCopy = (from: string) => ({ copy: { via: "plan_id", from, mode: "always" } });
 
 /**
- * The credits a period gives. A period of the plan gives the plan's credits: the one in force, or the one a change
- * waits for, since a period written while a change waits is the one that brings it in. The difference of an upgrade at
- * once gives what the new plan gives more than the old. A joining fee gives none, nor does an unlimited plan. Empty
- * when there is nothing to give.
+ * The credits a period gives: the credits of the plan it pays for (Adminium names that plan on every period it
+ * writes: the one in force, or the one a change brings in at the renewal). The difference of an upgrade at once gives
+ * what the new plan gives more than the plan the member holds while it is written. A joining fee gives none, nor does
+ * an unlimited plan. Empty when there is nothing to give.
  */
 const PACK_USES = {
   if: [
     { eq: ["kind", "period"] },
-    { if: [{ isNull: "next_plan_id" }, "credits", "next_credits"] },
+    "credits",
     {
       if: [
-        { and: [{ eq: ["kind", "difference"] }, { gt: [{ sub: [c0("next_credits"), c0("credits")] }, 0] }] },
-        { sub: [c0("next_credits"), c0("credits")] },
+        { and: [{ eq: ["kind", "difference"] }, { gt: [{ sub: [c0("credits"), c0("held_credits")] }, 0] }] },
+        { sub: [c0("credits"), c0("held_credits")] },
         NOTHING,
       ],
     },
   ],
 };
-/** Which plan's pack: 1 or 2 the plan in force's (a service, a category), 3 or 4 the waiting plan's. Empty: no pack. */
-const forWhat = (column: string, item: number) => ({ if: [{ eq: [column, "item"] }, item, { if: [{ eq: [column, "category"] }, item + 1, NOTHING] }] });
+/** Which pack: 1 for a service's, 2 for a category's. Empty: no pack. */
 const PACK_ROUTE = {
-  if: [
-    { isNull: "pack_uses" },
-    NOTHING,
-    { if: [{ and: [{ eq: ["kind", "period"] }, { isNull: "next_plan_id" }] }, forWhat("credits_for", 1), forWhat("next_credits_for", 3)] },
-  ],
+  if: [{ isNull: "pack_uses" }, NOTHING, { if: [{ eq: ["credits_for", "item"] }, 1, { if: [{ eq: ["credits_for", "category"] }, 2, NOTHING] }] }],
 };
 
 /** A pack for a paid period: no money (the period's payment is the sale), no mail of its own, and a hard last day. */
@@ -618,13 +615,11 @@ const periodPack = (id: string, route: number, target: string, name: string, wha
 /**
  * A paid period's credits, as a pack in the member's name (Offers): made when its money stands, recalled when the
  * money goes back (a refund, or a dispute lost), with whatever was used of it standing. Offers keys a pack to one
- * service or one category, so each of the four routes is a rule of its own.
+ * service or one category, so each is a rule of its own.
  */
 const PERIOD_POSTINGS = [
   periodPack("credits", 1, "credits_service_id", "plan_name", "item"),
   periodPack("credits-category", 2, "credits_category_id", "plan_name", "category"),
-  periodPack("next-credits", 3, "next_credits_service_id", "next_plan_name", "item"),
-  periodPack("next-credits-category", 4, "next_credits_category_id", "next_plan_name", "category"),
   {
     id: "credits-recall",
     into: { addOn: "offers", ledger: "value", action: "recall-pack" },
@@ -1490,10 +1485,6 @@ export const TABLES: Table[] = [
       { ref: "offers_group", type: "int", nullable: true, label: l("Member price group"), rules: planCopy("offers_group") },
       // The plan a change waits for, as the period that brings it in reads it.
       text("next_plan_name", 80, "Next plan name", { ...opt, rules: { personal: false, ...nextPlanCopy("name") } }),
-      { ref: "next_credits", type: "int", nullable: true, label: l("Next plan's credits per period"), rules: nextPlanCopy("credits") },
-      { ref: "next_credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Next plan's credits are for"), rules: nextPlanCopy("credits_for") },
-      fk("next_credits_service_id", "services", "Next plan's credits for this service", { ...opt, rules: nextPlanCopy("credits_service_id") }),
-      fk("next_credits_category_id", "categories", "Next plan's credits for this category", { ...opt, rules: nextPlanCopy("credits_category_id") }),
       // 1 while the membership counts for the member price: in a trial, paid, past due or ending. A past-due member
       // keeps it while Adminium's rule keeps them in; a lapsed, paused, ended or unfinished one never has it.
       { ref: "counts", type: "int", nullable: true, label: l("Counts as a member"), rules: { formula: { if: [{ or: COUNTING.map((status) => ({ eq: ["status", status] })) }, 1, 0] } } },
@@ -1526,19 +1517,17 @@ export const TABLES: Table[] = [
       { ref: "due", type: "decimal", scale: "currency", default: 0, label: l("Still to pay") },
       choice("state", "Payment state", PERIOD_STATES, { default: "due", tones: PERIOD_TONES }),
       at("made_at", "Made", { ...opt, rules: stamp("now", "create") }),
-      // Who the pack is made for, and the plan it bills: the one in force, or the one a change waits for.
+      // Who the pack is made for, and the plan it pays for: named by Adminium when it writes the period, and its
+      // credits copied from that plan then, so a later edit of the plan never changes a period's credits.
       text("holder_email", 254, "Holder's e-mail", { ...opt, semantic: "email", rules: memberCopy("email") }),
-      text("plan_name", 80, "Plan name", { ...opt, rules: { personal: false, ...memberCopy("plan_name") } }),
-      { ref: "credits", type: "int", nullable: true, label: l("Credits per period"), rules: memberCopy("credits") },
-      { ref: "credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Credits are for"), rules: memberCopy("credits_for") },
-      fk("credits_service_id", "services", "Credits for this service", { ...opt, rules: memberCopy("credits_service_id") }),
-      fk("credits_category_id", "categories", "Credits for this category", { ...opt, rules: memberCopy("credits_category_id") }),
-      fk("next_plan_id", "membership_plans", "Next plan", { ...opt, rules: memberCopy("next_plan_id") }),
-      text("next_plan_name", 80, "Next plan name", { ...opt, rules: { personal: false, ...memberCopy("next_plan_name") } }),
-      { ref: "next_credits", type: "int", nullable: true, label: l("Next plan's credits per period"), rules: memberCopy("next_credits") },
-      { ref: "next_credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Next plan's credits are for"), rules: memberCopy("next_credits_for") },
-      fk("next_credits_service_id", "services", "Next plan's credits for this service", { ...opt, rules: memberCopy("next_credits_service_id") }),
-      fk("next_credits_category_id", "categories", "Next plan's credits for this category", { ...opt, rules: memberCopy("next_credits_category_id") }),
+      fk("plan_id", "membership_plans", "Plan", opt),
+      text("plan_name", 80, "Plan name", { ...opt, rules: { personal: false, ...periodPlanCopy("name") } }),
+      { ref: "credits", type: "int", nullable: true, label: l("Credits per period"), rules: periodPlanCopy("credits") },
+      { ref: "credits_for", type: "enum", enum: ["item", "category"], nullable: true, label: l("Credits are for"), rules: periodPlanCopy("credits_for") },
+      fk("credits_service_id", "services", "Credits for this service", { ...opt, rules: periodPlanCopy("credits_service_id") }),
+      fk("credits_category_id", "categories", "Credits for this category", { ...opt, rules: periodPlanCopy("credits_category_id") }),
+      // The credits of the plan the member holds while the period is written: what an upgrade's difference adds to.
+      { ref: "held_credits", type: "int", nullable: true, label: l("Credits held before"), rules: memberCopy("credits") },
       { ref: "pack_uses", type: "int", nullable: true, label: l("Credits it gives"), rules: { formula: PACK_USES } },
       { ref: "pack_route", type: "int", nullable: true, label: l("Which pack it makes"), rules: { formula: PACK_ROUTE } },
       // 1 while its money stands: paid, or disputed and not lost yet. What its pack is made on.

@@ -11026,100 +11026,6 @@
             }
           },
           {
-            "ref": "next_credits",
-            "type": "int",
-            "nullable": true,
-            "label": {
-              "en-US": "Next plan's credits per period",
-              "de-DE": "Credits des nächsten Tarifs pro Zeitraum",
-              "fr-FR": "Crédits par période de la formule suivante",
-              "da-DK": "Næste plans klip pr. periode",
-              "cs-CZ": "Kredity dalšího tarifu za období",
-              "ar-EG": "رصيد الخطة التالية لكل فترة",
-              "zh-CN": "下一方案每期次数",
-              "zh-TW": "下一方案每期次數"
-            },
-            "rules": {
-              "copy": {
-                "via": "next_plan_id",
-                "from": "credits",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_credits_for",
-            "type": "enum",
-            "enum": [
-              "item",
-              "category"
-            ],
-            "nullable": true,
-            "label": {
-              "en-US": "Next plan's credits are for",
-              "de-DE": "Credits des nächsten Tarifs gelten für",
-              "fr-FR": "Crédits de la formule suivante valables pour",
-              "da-DK": "Næste plans klip gælder for",
-              "cs-CZ": "Kredity dalšího tarifu platí pro",
-              "ar-EG": "رصيد الخطة التالية مخصص لـ",
-              "zh-CN": "下一方案次数适用于",
-              "zh-TW": "下一方案次數適用於"
-            },
-            "rules": {
-              "copy": {
-                "via": "next_plan_id",
-                "from": "credits_for",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_credits_service_id",
-            "type": "fk",
-            "references": "services",
-            "label": {
-              "en-US": "Next plan's credits for this service",
-              "de-DE": "Credits des nächsten Tarifs für diese Leistung",
-              "fr-FR": "Crédits de la formule suivante pour ce service",
-              "da-DK": "Næste plans klip til denne behandling",
-              "cs-CZ": "Kredity dalšího tarifu pro tuto službu",
-              "ar-EG": "رصيد الخطة التالية لهذه الخدمة",
-              "zh-CN": "下一方案此服务的次数",
-              "zh-TW": "下一方案此服務的次數"
-            },
-            "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "next_plan_id",
-                "from": "credits_service_id",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_credits_category_id",
-            "type": "fk",
-            "references": "categories",
-            "label": {
-              "en-US": "Next plan's credits for this category",
-              "de-DE": "Credits des nächsten Tarifs für diese Kategorie",
-              "fr-FR": "Crédits de la formule suivante pour cette catégorie",
-              "da-DK": "Næste plans klip til denne kategori",
-              "cs-CZ": "Kredity dalšího tarifu pro tuto kategorii",
-              "ar-EG": "رصيد الخطة التالية لهذه الفئة",
-              "zh-CN": "下一方案此类别的次数",
-              "zh-TW": "下一方案此類別的次數"
-            },
-            "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "next_plan_id",
-                "from": "credits_category_id",
-                "mode": "always"
-              }
-            }
-          },
-          {
             "ref": "counts",
             "type": "int",
             "nullable": true,
@@ -11332,92 +11238,6 @@
                 "value": "category"
               },
               "target": "credits_category_id",
-              "holder_email": "holder_email",
-              "proved": {
-                "value": true
-              },
-              "tax_later": {
-                "value": false
-              },
-              "valid_until": "ends_on",
-              "quiet": {
-                "value": true
-              }
-            }
-          },
-          {
-            "id": "next-credits",
-            "into": {
-              "addOn": "offers",
-              "ledger": "value",
-              "action": "sell-pack"
-            },
-            "needs": "memberships",
-            "only": {
-              "column": "pack_route",
-              "eq": 3
-            },
-            "post": {
-              "on": {
-                "column": "credited",
-                "in": [
-                  1
-                ]
-              }
-            },
-            "map": {
-              "amount": {
-                "value": 0
-              },
-              "name": "next_plan_name",
-              "uses": "pack_uses",
-              "what": {
-                "value": "item"
-              },
-              "target": "next_credits_service_id",
-              "holder_email": "holder_email",
-              "proved": {
-                "value": true
-              },
-              "tax_later": {
-                "value": false
-              },
-              "valid_until": "ends_on",
-              "quiet": {
-                "value": true
-              }
-            }
-          },
-          {
-            "id": "next-credits-category",
-            "into": {
-              "addOn": "offers",
-              "ledger": "value",
-              "action": "sell-pack"
-            },
-            "needs": "memberships",
-            "only": {
-              "column": "pack_route",
-              "eq": 4
-            },
-            "post": {
-              "on": {
-                "column": "credited",
-                "in": [
-                  1
-                ]
-              }
-            },
-            "map": {
-              "amount": {
-                "value": 0
-              },
-              "name": "next_plan_name",
-              "uses": "pack_uses",
-              "what": {
-                "value": "category"
-              },
-              "target": "next_credits_category_id",
               "holder_email": "holder_email",
               "proved": {
                 "value": true
@@ -11784,6 +11604,22 @@
             }
           },
           {
+            "ref": "plan_id",
+            "type": "fk",
+            "references": "membership_plans",
+            "label": {
+              "en-US": "Plan",
+              "de-DE": "Tarif",
+              "fr-FR": "Formule",
+              "da-DK": "Plan",
+              "cs-CZ": "Tarif",
+              "ar-EG": "الخطة",
+              "zh-CN": "方案",
+              "zh-TW": "方案"
+            },
+            "nullable": true
+          },
+          {
             "ref": "plan_name",
             "type": "text",
             "maxLength": 80,
@@ -11801,8 +11637,8 @@
             "rules": {
               "personal": false,
               "copy": {
-                "via": "membership_id",
-                "from": "plan_name",
+                "via": "plan_id",
+                "from": "name",
                 "mode": "always"
               }
             }
@@ -11823,7 +11659,7 @@
             },
             "rules": {
               "copy": {
-                "via": "membership_id",
+                "via": "plan_id",
                 "from": "credits",
                 "mode": "always"
               }
@@ -11849,7 +11685,7 @@
             },
             "rules": {
               "copy": {
-                "via": "membership_id",
+                "via": "plan_id",
                 "from": "credits_for",
                 "mode": "always"
               }
@@ -11872,7 +11708,7 @@
             "nullable": true,
             "rules": {
               "copy": {
-                "via": "membership_id",
+                "via": "plan_id",
                 "from": "credits_service_id",
                 "mode": "always"
               }
@@ -11895,149 +11731,30 @@
             "nullable": true,
             "rules": {
               "copy": {
-                "via": "membership_id",
+                "via": "plan_id",
                 "from": "credits_category_id",
                 "mode": "always"
               }
             }
           },
           {
-            "ref": "next_plan_id",
-            "type": "fk",
-            "references": "membership_plans",
-            "label": {
-              "en-US": "Next plan",
-              "de-DE": "Nächster Tarif",
-              "fr-FR": "Formule suivante",
-              "da-DK": "Næste plan",
-              "cs-CZ": "Další tarif",
-              "ar-EG": "الخطة التالية",
-              "zh-CN": "下一方案",
-              "zh-TW": "下一方案"
-            },
-            "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "membership_id",
-                "from": "next_plan_id",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_plan_name",
-            "type": "text",
-            "maxLength": 80,
-            "label": {
-              "en-US": "Next plan name",
-              "de-DE": "Name des nächsten Tarifs",
-              "fr-FR": "Nom de la formule suivante",
-              "da-DK": "Næste plans navn",
-              "cs-CZ": "Název dalšího tarifu",
-              "ar-EG": "اسم الخطة التالية",
-              "zh-CN": "下一方案名称",
-              "zh-TW": "下一方案名稱"
-            },
-            "nullable": true,
-            "rules": {
-              "personal": false,
-              "copy": {
-                "via": "membership_id",
-                "from": "next_plan_name",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_credits",
+            "ref": "held_credits",
             "type": "int",
             "nullable": true,
             "label": {
-              "en-US": "Next plan's credits per period",
-              "de-DE": "Credits des nächsten Tarifs pro Zeitraum",
-              "fr-FR": "Crédits par période de la formule suivante",
-              "da-DK": "Næste plans klip pr. periode",
-              "cs-CZ": "Kredity dalšího tarifu za období",
-              "ar-EG": "رصيد الخطة التالية لكل فترة",
-              "zh-CN": "下一方案每期次数",
-              "zh-TW": "下一方案每期次數"
+              "en-US": "Credits held before",
+              "de-DE": "Credits vorher",
+              "fr-FR": "Crédits détenus avant",
+              "da-DK": "Kreditter før",
+              "cs-CZ": "Kredity předtím",
+              "ar-EG": "الرصيد السابق",
+              "zh-CN": "之前持有的次数",
+              "zh-TW": "之前持有的次數"
             },
             "rules": {
               "copy": {
                 "via": "membership_id",
-                "from": "next_credits",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_credits_for",
-            "type": "enum",
-            "enum": [
-              "item",
-              "category"
-            ],
-            "nullable": true,
-            "label": {
-              "en-US": "Next plan's credits are for",
-              "de-DE": "Credits des nächsten Tarifs gelten für",
-              "fr-FR": "Crédits de la formule suivante valables pour",
-              "da-DK": "Næste plans klip gælder for",
-              "cs-CZ": "Kredity dalšího tarifu platí pro",
-              "ar-EG": "رصيد الخطة التالية مخصص لـ",
-              "zh-CN": "下一方案次数适用于",
-              "zh-TW": "下一方案次數適用於"
-            },
-            "rules": {
-              "copy": {
-                "via": "membership_id",
-                "from": "next_credits_for",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_credits_service_id",
-            "type": "fk",
-            "references": "services",
-            "label": {
-              "en-US": "Next plan's credits for this service",
-              "de-DE": "Credits des nächsten Tarifs für diese Leistung",
-              "fr-FR": "Crédits de la formule suivante pour ce service",
-              "da-DK": "Næste plans klip til denne behandling",
-              "cs-CZ": "Kredity dalšího tarifu pro tuto službu",
-              "ar-EG": "رصيد الخطة التالية لهذه الخدمة",
-              "zh-CN": "下一方案此服务的次数",
-              "zh-TW": "下一方案此服務的次數"
-            },
-            "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "membership_id",
-                "from": "next_credits_service_id",
-                "mode": "always"
-              }
-            }
-          },
-          {
-            "ref": "next_credits_category_id",
-            "type": "fk",
-            "references": "categories",
-            "label": {
-              "en-US": "Next plan's credits for this category",
-              "de-DE": "Credits des nächsten Tarifs für diese Kategorie",
-              "fr-FR": "Crédits de la formule suivante pour cette catégorie",
-              "da-DK": "Næste plans klip til denne kategori",
-              "cs-CZ": "Kredity dalšího tarifu pro tuto kategorii",
-              "ar-EG": "رصيد الخطة التالية لهذه الفئة",
-              "zh-CN": "下一方案此类别的次数",
-              "zh-TW": "下一方案此類別的次數"
-            },
-            "nullable": true,
-            "rules": {
-              "copy": {
-                "via": "membership_id",
-                "from": "next_credits_category_id",
+                "from": "credits",
                 "mode": "always"
               }
             }
@@ -12065,15 +11782,7 @@
                       "period"
                     ]
                   },
-                  {
-                    "if": [
-                      {
-                        "isNull": "next_plan_id"
-                      },
-                      "credits",
-                      "next_credits"
-                    ]
-                  },
+                  "credits",
                   {
                     "if": [
                       {
@@ -12090,13 +11799,13 @@
                                 "sub": [
                                   {
                                     "coalesce": [
-                                      "next_credits",
+                                      "credits",
                                       0
                                     ]
                                   },
                                   {
                                     "coalesce": [
-                                      "credits",
+                                      "held_credits",
                                       0
                                     ]
                                   }
@@ -12111,13 +11820,13 @@
                         "sub": [
                           {
                             "coalesce": [
-                              "next_credits",
+                              "credits",
                               0
                             ]
                           },
                           {
                             "coalesce": [
-                              "credits",
+                              "held_credits",
                               0
                             ]
                           }
@@ -12164,70 +11873,25 @@
                   {
                     "if": [
                       {
-                        "and": [
-                          {
-                            "eq": [
-                              "kind",
-                              "period"
-                            ]
-                          },
-                          {
-                            "isNull": "next_plan_id"
-                          }
+                        "eq": [
+                          "credits_for",
+                          "item"
                         ]
                       },
+                      1,
                       {
                         "if": [
                           {
                             "eq": [
                               "credits_for",
-                              "item"
+                              "category"
                             ]
                           },
-                          1,
+                          2,
                           {
-                            "if": [
-                              {
-                                "eq": [
-                                  "credits_for",
-                                  "category"
-                                ]
-                              },
-                              2,
-                              {
-                                "div": [
-                                  1,
-                                  0
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "if": [
-                          {
-                            "eq": [
-                              "next_credits_for",
-                              "item"
-                            ]
-                          },
-                          3,
-                          {
-                            "if": [
-                              {
-                                "eq": [
-                                  "next_credits_for",
-                                  "category"
-                                ]
-                              },
-                              4,
-                              {
-                                "div": [
-                                  1,
-                                  0
-                                ]
-                              }
+                            "div": [
+                              1,
+                              0
                             ]
                           }
                         ]
@@ -18579,6 +18243,13 @@
               "issued_at"
             ]
           }
+        },
+        {
+          "addOn": "offers",
+          "table": "groups",
+          "actions": [
+            "read"
+          ]
         }
       ]
     },
@@ -22032,6 +21703,7 @@
         "end": "ends_on",
         "amount": "amount",
         "due": "due",
+        "plan": "plan_id",
         "state": {
           "column": "state",
           "due": "due",
@@ -49541,9 +49213,9 @@
         "membership.renews_at.date",
         "period.amount.money",
         "period.ends_on",
-        "period.next_plan.price.money",
-        "period.next_plan_name",
         "period.pack_uses",
+        "period.plan.price.money",
+        "period.plan_name",
         "plan.period.label",
         "practice.address_line1",
         "practice.city",
@@ -49559,10 +49231,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "You're on {{period.next_plan_name}}"
+                "text": "You're on {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "Your upgrade is paid"
             },
@@ -49601,7 +49273,7 @@
                 "lines": [
                   {
                     "label": "From {{membership.renews_at.date}}",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },
@@ -49643,10 +49315,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "Sie sind jetzt bei {{period.next_plan_name}}"
+                "text": "Sie sind jetzt bei {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "Ihre Hochstufung ist bezahlt"
             },
@@ -49685,7 +49357,7 @@
                 "lines": [
                   {
                     "label": "Ab {{membership.renews_at.date}}",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },
@@ -49727,10 +49399,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "Votre formule est désormais {{period.next_plan_name}}"
+                "text": "Votre formule est désormais {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "Votre passage à la formule supérieure est payé"
             },
@@ -49769,7 +49441,7 @@
                 "lines": [
                   {
                     "label": "À partir du {{membership.renews_at.date}}",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },
@@ -49811,10 +49483,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "Du er på {{period.next_plan_name}}"
+                "text": "Du er på {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "Din opgradering er betalt"
             },
@@ -49853,7 +49525,7 @@
                 "lines": [
                   {
                     "label": "Fra {{membership.renews_at.date}}",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },
@@ -49895,10 +49567,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "Máte tarif {{period.next_plan_name}}"
+                "text": "Máte tarif {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "Váš vyšší tarif je zaplacen"
             },
@@ -49937,7 +49609,7 @@
                 "lines": [
                   {
                     "label": "Od {{membership.renews_at.date}}",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },
@@ -49979,10 +49651,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "أنت الآن على {{period.next_plan_name}}"
+                "text": "أنت الآن على {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "تم دفع ترقيتك"
             },
@@ -50021,7 +49693,7 @@
                 "lines": [
                   {
                     "label": "من {{membership.renews_at.date}}",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },
@@ -50063,10 +49735,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "您现在使用 {{period.next_plan_name}}"
+                "text": "您现在使用 {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "您的升级已付款"
             },
@@ -50105,7 +49777,7 @@
                 "lines": [
                   {
                     "label": "自 {{membership.renews_at.date}} 起",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },
@@ -50147,10 +49819,10 @@
               "block": "email.heading",
               "id": "heading",
               "data": {
-                "text": "您現在使用 {{period.next_plan_name}}"
+                "text": "您現在使用 {{period.plan_name}}"
               },
               "showWhen": {
-                "var": "period.next_plan_name"
+                "var": "period.plan_name"
               },
               "otherwise": "您的升級已付款"
             },
@@ -50189,7 +49861,7 @@
                 "lines": [
                   {
                     "label": "自 {{membership.renews_at.date}} 起",
-                    "amount": "{{period.next_plan.price.money}} · {{plan.period.label}}"
+                    "amount": "{{period.plan.price.money}} · {{plan.period.label}}"
                   }
                 ]
               },

@@ -222,7 +222,8 @@ export const ROLES = [
       withdrawals: WITHDRAWAL_LIMITS,
       ...MEMBER_LIMITS,
     },
-    tables: [...REVIEWS_MODERATE, ...OFFERS_READ],
+    // The member groups a plan's price list goes to, picked on the plan form.
+    tables: [...REVIEWS_MODERATE, ...OFFERS_READ, { addOn: "offers", table: "groups", actions: ["read"] }],
   },
   {
     key: "front-desk",

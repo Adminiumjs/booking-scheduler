@@ -60,8 +60,8 @@ const MARKS: Record<string, string> = {
   "{AMOUNT}": "{{period.amount.money}}",
   "{PFROM}": "{{period.starts_on}}",
   "{PTO}": "{{period.ends_on}}",
-  "{NEWPLAN}": "{{period.next_plan_name}}",
-  "{NEWPRICE}": "{{period.next_plan.price.money}}",
+  "{NEWPLAN}": "{{period.plan_name}}",
+  "{NEWPRICE}": "{{period.plan.price.money}}",
   "{EXTRA}": "{{period.pack_uses}}",
   "{STUDIO}": "{{appName}}",
 };
@@ -319,7 +319,7 @@ function memberBlocks(kind: MemberKind, m: MemberWords, tag: Tag): { subject: st
         subject: m.upgradedSubject,
         preheader: m.upgradedPre,
         blocks: [
-          when("period.next_plan_name", heading(m.upgradedHeading), m.upgradedSubject),
+          when("period.plan_name", heading(m.upgradedHeading), m.upgradedSubject),
           card("upgrade", m.upgradedTitle, { label: m.paidToday, amount: "{AMOUNT}" }),
           when("period.pack_uses", lines("classes", { label: m.extraClasses, amount: m.extraUntil })),
           when("membership.renews_at", lines("from", { label: m.fromRenewal, amount: "{NEWPRICE} · {EVERY}" })),
