@@ -4,7 +4,7 @@
  * Every figure is a column Adminium or Offers wrote; this only sorts, filters
  * and counts the rows.
  */
-import type { MemberRecord, MemberRows, MemberStatus } from "./door.ts";
+import type { MemberPanel, MemberPlanLine, MemberRecord, MemberRows, MemberStatus } from "./door.ts";
 import type { DeskKey } from "./i18n/index.ts";
 import type { MemberFilter } from "./store.ts";
 import { addDays, dayIn } from "./time.ts";
@@ -172,3 +172,13 @@ export const FILTER_WORD: Record<MemberFilter, DeskKey> = {
 /** The filters the list always offers, then the three Today's cards open (shown while they hold someone, or are chosen). */
 export const STATUS_FILTERS: MemberFilter[] = ["all", "current", "trial", "pastDue", "lapsed", "paused", "ending", "ended"];
 export const WATCH_FILTERS: MemberFilter[] = ["look", "dueSoon", "trialsEnding"];
+
+/**
+ * The plans an upgrade at once may go to, as Adminium allows one: dearer than the price the member keeps, on the same
+ * cycle as their plan, in its currency. None while the plan they are on cannot be read.
+ */
+export function dearerPlans(panel: MemberPanel): MemberPlanLine[] {
+  const now = panel.plan;
+  if (now === null) return [];
+  return panel.plans.filter((p) => p.key !== now.key && p.currency === panel.membership.currency && p.interval === now.interval && p.intervalCount === now.intervalCount && Number(p.amount) > Number(panel.membership.priceAmount));
+}

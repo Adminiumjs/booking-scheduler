@@ -25,6 +25,7 @@ import type {
   MemberPanel,
   MemberRows,
   MemberSettings,
+  UpgradePreview,
   DeskData,
   DeskDoor,
   DeskFacts,
@@ -455,6 +456,14 @@ export class AdminiumDesk implements DeskDoor {
         await this.t.mutate("/api/v1/payments/memberships/action", "POST", { id, ...input });
       }),
     );
+  }
+
+  memberPreview(id: string, plan: string): Promise<UpgradePreview> {
+    return this.run(async () => {
+      // A read sent as a POST: the session's CSRF token rides with it, and nothing is changed.
+      await this.t.port.config();
+      return (await this.t.mutate<{ data: UpgradePreview }>("/api/v1/payments/memberships/preview", "POST", { id, plan })).data;
+    });
   }
 
   saveMemberSettings(settings: MemberSettings, change: Partial<Omit<MemberSettings, "id" | "version">>): Promise<MemberSettings> {

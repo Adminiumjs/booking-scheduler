@@ -15,7 +15,7 @@ export type View = "today" | "calendar" | "clients" | "members" | "services" | "
 export type MemberFilter = "all" | "current" | "trial" | "pastDue" | "lapsed" | "paused" | "ending" | "ended" | "dueSoon" | "trialsEnding" | "look";
 
 /** The member panel's sheets, one per action. */
-export type MemberSheet = "pause" | "resume" | "cancel" | "undo-cancel" | "change" | "desk-payment" | "cancel-now" | "move-price" | "end-trial" | "refund";
+export type MemberSheet = "pause" | "resume" | "cancel" | "undo-cancel" | "change" | "upgrade" | "desk-payment" | "cancel-now" | "move-price" | "end-trial" | "refund";
 
 /** What New booking opens with; a move locks the service and the client (L2a-F13). */
 export interface BookingDraft {

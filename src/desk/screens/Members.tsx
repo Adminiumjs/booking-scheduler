@@ -7,7 +7,7 @@
  * manager's more under More, never a greyed one. Switched off in
  * Studio, the section says so in one line and shows no member.
  */
-import { ArrowLeft, BadgeCheck, CalendarCheck, CalendarX, ChevronRight, CircleAlert, CirclePause, CircleX, Clock, EllipsisVertical, FlaskConical, Hourglass, Info, Play, RefreshCw, Repeat, Search, Tag, Ticket, Undo2, ArrowRight, Banknote, Flag } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarCheck, CalendarX, ChevronRight, CircleAlert, CirclePause, CircleX, Clock, EllipsisVertical, FlaskConical, Hourglass, Info, Play, RefreshCw, Repeat, Search, Tag, Ticket, Undo2, ArrowRight, Banknote, Flag, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MemberAction, MemberPanel, MemberPeriod, MemberRows } from "../door.ts";
@@ -15,7 +15,7 @@ import { useData, useEnv } from "../env.tsx";
 import { clientFacts, initials, startOf } from "../facts.ts";
 import { useFmt, type Fmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
-import { chipOfRecord, chipOfRow, chipTone, chipWord, classesLeft, FILTER_WORD, inFilter, lookOf, memberName, membershipOf, RECORD_OF_ROW, STATUS_FILTERS, WATCH_FILTERS, type ClassesLeft, type LookReason } from "../members.ts";
+import { chipOfRecord, chipOfRow, chipTone, chipWord, classesLeft, dearerPlans, FILTER_WORD, inFilter, lookOf, memberName, membershipOf, RECORD_OF_ROW, STATUS_FILTERS, WATCH_FILTERS, type ClassesLeft, type LookReason } from "../members.ts";
 import { go, openBooking, openClient, openMember, openSheet, useDesk, type MemberFilter, type MemberSheet } from "../store.ts";
 import { dayIn } from "../time.ts";
 import { Chip, Fig } from "../ui.tsx";
@@ -310,6 +310,7 @@ const ACTION_WORD: Record<MemberAction, DeskKey> = {
   cancel: "member.act.cancel",
   "undo-cancel": "member.act.undoCancel",
   change: "member.act.change",
+  upgrade: "member.act.upgrade",
   "desk-payment": "member.act.deskPayment",
   "cancel-now": "member.act.cancelNow",
   "move-price": "member.act.movePrice",
@@ -321,6 +322,7 @@ const ACTION_ICON: Record<MemberSheet, ReactNode> = {
   cancel: <CalendarX size={15} aria-hidden="true" />,
   "undo-cancel": <Undo2 size={15} aria-hidden="true" />,
   change: <Repeat size={15} aria-hidden="true" />,
+  upgrade: <Sparkles size={15} aria-hidden="true" />,
   "desk-payment": <Banknote size={15} aria-hidden="true" />,
   "cancel-now": <CircleX size={15} aria-hidden="true" />,
   "move-price": <Tag size={15} aria-hidden="true" />,
@@ -335,6 +337,8 @@ export function panelActions(panel: MemberPanel): { front: MemberSheet[]; more: 
   const given = panel.actions.filter((action) => {
     if (action === "desk-payment") return panel.periods.some((p) => p.state === "due");
     if (action === "move-price") return panel.plan !== null && Number(panel.plan.amount) !== Number(panel.membership.priceAmount);
+    // An upgrade with no dearer plan on the same cycle would only be refused.
+    if (action === "upgrade") return dearerPlans(panel).length > 0;
     return true;
   });
   const front: MemberSheet[] = FRONT.filter((a) => given.includes(a));
@@ -398,6 +402,12 @@ const DESK_WAY: Record<string, DeskKey> = { card: "member.desk.card", cash: "mem
 /** The period's last day: Adminium's end is the moment the next one starts. */
 const lastDay = (endsAt: string, zone: string): string => dayIn(Date.parse(endsAt) - 1, zone);
 
+/** A failed charge, by the service that tried it, in the service's own words where it gave some. */
+function failedWords(t: DeskT, provider: string, why: string | null): string {
+  if (why === null) return provider === "" ? t("member.failedRenewal") : t("member.failedRenewalBy", { provider });
+  return provider === "" ? t("member.failedWhy", { why }) : t("member.failedWhyBy", { provider, why });
+}
+
 function PeriodRows({ panel, rows, fmt, t, zone }: { panel: MemberPanel; rows: MemberRows | null; fmt: Fmt; t: DeskT; zone: string }) {
   const data = useData();
   if (panel.periods.length === 0) return <p className="lm-muted-sm">{t("member.noPeriods")}</p>;
@@ -422,8 +432,8 @@ function PeriodRows({ panel, rows, fmt, t, zone }: { panel: MemberPanel; rows: M
                 {way !== null && <Chip>{way}</Chip>}
                 {text(own?.["code"]) !== null && <span className="lm-period-code"><Fig>{text(own?.["code"])}</Fig></span>}
               </div>
-              {period.state === "failed" && <small>{provider === "" ? t("member.failedRenewal") : t("member.failedRenewalBy", { provider })}</small>}
-              {period.state === "disputed" && <small>{t("member.disputeOpen")}</small>}
+              {period.state === "failed" && <small>{failedWords(t, providerName(period.provider ?? null) || provider, text(period.failureMessage))}</small>}
+              {period.state === "disputed" && <small>{text(period.disputedAt) === null ? t("member.disputeOpen") : t("member.disputeOpened", { day: fmt.day(dayIn(period.disputedAt!, zone)) })}</small>}
               {period.state === "due" && <small>{t("member.dueFrom", { day: fmt.day(dayIn(period.startsAt, zone)) })}</small>}
             </div>
             <Fig strong>{fmt.money(period.amount)}</Fig>
@@ -454,7 +464,9 @@ export function MemberPanelView({ panel, member }: { panel: MemberPanel; member:
   const look = rows === null ? null : lookOf(rows, member);
   const rowStatus = RECORD_OF_ROW[String(member["status"])];
   const { front, more } = panelActions(panel);
+  // Upgrade now sits beside Change plan: right after it when that is under More too.
   const menu = [...front.slice(3), ...more];
+  if (menu.includes("change") && menu.includes("upgrade")) menu.splice(menu.indexOf("change") + 1, 0, ...menu.splice(menu.indexOf("upgrade"), 1));
   const open = (sheet: MemberSheet) => openSheet({ kind: "member", sheet, memberId: member.id });
   const day = (value: string | null) => <Fig>{value === null ? "—" : fmt.day(value)}</Fig>;
   const lines: ReactNode[] = [];
@@ -482,7 +494,19 @@ export function MemberPanelView({ panel, member }: { panel: MemberPanel; member:
       </Line>,
     );
   }
-  if (chip === "past_due") lines.push(<Line key="due" icon={<CircleAlert size={15} aria-hidden="true" />}>{t("member.pastDueLine")}</Line>);
+  if (chip === "past_due") {
+    const failed = panel.periods.find((p) => p.state === "failed");
+    const grace = m.graceEndsAt ?? null;
+    lines.push(
+      <Line key="due" icon={<CircleAlert size={15} aria-hidden="true" />}>
+        {grace === null
+          ? t("member.pastDueLine")
+          : failed === undefined
+            ? t("member.pastDueGrace", { grace: fmt.day(dayIn(grace, zone)) })
+            : t("member.pastDueGraceOn", { day: fmt.day(dayIn(failed.startsAt, zone)), grace: fmt.day(dayIn(grace, zone)) })}
+      </Line>,
+    );
+  }
   if (chip === "trial" && m.trialEndsAt !== null) {
     lines.push(
       <Line key="trial" icon={<Hourglass size={15} aria-hidden="true" />}>
@@ -524,7 +548,11 @@ export function MemberPanelView({ panel, member }: { panel: MemberPanel; member:
             {t("member.differs", { row: t(chipWord(chipOfRow(member))), record: t(chipWord(chip)) })}
           </Notice>
         )}
-        {m.signupOpen && <Notice tone="info" icon={<Clock size={15} aria-hidden="true" />}>{t("member.signupOpen", { name })}</Notice>}
+        {m.signupOpen && (
+          <Notice tone="info" icon={<Clock size={15} aria-hidden="true" />}>
+            {m.signupExpiresAt === null || m.signupExpiresAt === undefined ? t("member.signupOpen", { name }) : t("member.signupOpenUntil", { name, day: fmt.dayTime(m.signupExpiresAt) })}
+          </Notice>
+        )}
         {look !== null && look !== "pastDue" && <Notice tone="warn" icon={<Flag size={15} aria-hidden="true" />}>{t(LOOK_WORD[look])}</Notice>}
         <div className="lm-member-lines">{lines}</div>
         {(front.length > 0 || more.length > 0) && (

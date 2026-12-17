@@ -2,21 +2,22 @@
  * The member panel's sheets, each sending one action to Adminium's staff route.
  * A refund of a period goes by the refund flow, by the period's payment.
  * Every figure is Adminium's: the amount a desk payment records, the unused
- * part cancel now offers back, the plans a change picks from.
+ * part cancel now offers back, the plans a change picks from, what an upgrade
+ * at once makes due (read before it is confirmed).
  */
 import { Info, Mail, TriangleAlert } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { MemberActionInput, MemberPanel, MemberPeriod, MemberPlanLine } from "../door.ts";
-import { useData, useEnv, useRun } from "../env.tsx";
+import type { MemberActionInput, MemberPanel, MemberPeriod, MemberPlanLine, UpgradePreview } from "../door.ts";
+import { refusalWords, useData, useEnv, useRun } from "../env.tsx";
 import { firstName } from "../facts.ts";
 import { useFmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
-import { memberName } from "../members.ts";
+import { dearerPlans, memberName } from "../members.ts";
 import { closeSheet, useDesk, type MemberSheet } from "../store.ts";
 import { addDays, dayIn, instantOf } from "../time.ts";
 import { FieldError, Fig } from "../ui.tsx";
-import { ApiError, same, text, type Id, type Row } from "../wire.ts";
+import { ApiError, num, same, text, type Id, type Row } from "../wire.ts";
 import { providerName } from "./Members.tsx";
 import { Frame, REFUND_WHY } from "./Sheets.tsx";
 
@@ -68,6 +69,8 @@ export function MemberSheetFor({ sheet, memberId }: { sheet: MemberSheet; member
       return <UndoCancelSheet {...props} />;
     case "change":
       return <ChangeSheet {...props} />;
+    case "upgrade":
+      return <UpgradeSheet {...props} />;
     case "desk-payment":
       return <DeskPaymentSheet {...props} />;
     case "cancel-now":
@@ -178,12 +181,12 @@ function UndoCancelSheet({ panel, first, name }: SheetProps) {
   );
 }
 
-function PlanChoice({ plan, on, onPick }: { plan: MemberPlanLine; on: boolean; onPick: () => void }) {
+function PlanChoice({ plan, on, onPick, group = "lm-ms-plan" }: { plan: MemberPlanLine; on: boolean; onPick: () => void; group?: string }) {
   const t = useDeskT();
   const fmt = useFmt();
   return (
     <label className="lm-check lm-check--box">
-      <input type="radio" name="lm-ms-plan" checked={on} onChange={onPick} />
+      <input type="radio" name={group} checked={on} onChange={onPick} />
       <span>
         <strong dir="auto">{plan.name}</strong>
         <small>
@@ -236,20 +239,29 @@ function periodDates(period: MemberPeriod, zone: string, fmt: { day(v: unknown):
   return period.kind === "fee" ? fmt.day(dayIn(period.startsAt, zone)) : `${fmt.day(dayIn(period.startsAt, zone))} – ${fmt.day(lastDay(period.endsAt, zone))}`;
 }
 
-function DeskPaymentSheet({ panel, member, name }: SheetProps) {
+function DeskPaymentSheet(props: SheetProps) {
+  const { panel, member, name } = props;
+  const t = useDeskT();
+  // The oldest period due is paid first.
+  const period = [...panel.periods].reverse().find((p) => p.state === "due");
+  if (period === undefined) return null;
+  return <DeskPayStep panel={panel} period={period} planName={panel.plan?.name ?? text(member["plan_name"]) ?? ""} title={t("ms.desk.title", { name })} leave={t("common.cancel")} />;
+}
+
+/**
+ * Taking a period due at the desk: the amount Adminium set, how it was paid, and a reference. Its own sheet, and the
+ * second step of an upgrade, for the difference it made due.
+ */
+function DeskPayStep({ panel, period, planName, title, leave, steps }: { panel: MemberPanel; period: MemberPeriod; planName: string; title: string; leave: string; steps?: ReactNode }) {
   const { door } = useEnv();
   const t = useDeskT();
   const fmt = useFmt();
   const { busy, act } = useAction(panel);
   const { zone } = door.facts();
-  // The oldest period due is paid first.
-  const period = [...panel.periods].reverse().find((p) => p.state === "due");
   const [way, setWay] = useState<(typeof WAYS)[number]["value"] | null>(null);
   const [reference, setReference] = useState("");
   const [err, setErr] = useState(false);
   const retry = useRef<{ what: string; key: string } | null>(null);
-  if (period === undefined) return null;
-  const plan = panel.plan?.name ?? text(member["plan_name"]) ?? "";
   const go = () => {
     if (way === null) {
       setErr(true);
@@ -261,14 +273,28 @@ function DeskPaymentSheet({ panel, member, name }: SheetProps) {
     act({ action: "desk-payment", periodId: period.id, way, reference: ref === "" ? null : ref, key: retry.current.key }, t("ms.desk.done", { amt: fmt.money(period.amount), way: t(WAYS.find((w) => w.value === way)!.word) }));
   };
   return (
-    <OneStep title={t("ms.desk.title", { name })} go={t("ms.desk.go", { amt: fmt.money(period.amount) })} busy={busy} onGo={go}>
+    <Frame
+      title={title}
+      foot={
+        <>
+          <button type="button" className="lm-btn lm-btn--big" onClick={closeSheet}>
+            {leave}
+          </button>
+          <button type="button" className="lm-btn lm-btn--primary lm-btn--big" disabled={busy} onClick={go}>
+            {t("ms.desk.go", { amt: fmt.money(period.amount) })}
+          </button>
+        </>
+      }
+    >
+      {steps}
       <p className="lm-muted-sm">
-        <bdi dir="auto">{plan}</bdi> · <Fig>{periodDates(period, zone, fmt)}</Fig>
+        <bdi dir="auto">{planName}</bdi> · {period.kind === "difference" ? <>{t("member.kind.difference")} · </> : null}
+        <Fig>{periodDates(period, zone, fmt)}</Fig>
       </p>
       <p className="lm-ms-amount">
         <span className="lm-muted-sm">{t("ms.desk.amount")}</span>
         <Fig strong>{fmt.money(period.amount)}</Fig>
-        <span className="lm-muted-sm">{t("ms.desk.fixed")}</span>
+        <span className="lm-muted-sm">{period.kind === "difference" ? t("ms.up.fixed") : t("ms.desk.fixed")}</span>
       </p>
       <fieldset className="lm-fieldset" aria-describedby={err ? "lm-ms-way-err" : undefined}>
         <legend>{t("ms.desk.way")}</legend>
@@ -287,7 +313,126 @@ function DeskPaymentSheet({ panel, member, name }: SheetProps) {
         <label htmlFor="lm-ms-ref">{t("ms.desk.reference")}</label>
         <input id="lm-ms-ref" dir="ltr" className="lm-input-mono" maxLength={64} value={reference} onChange={(e) => setReference(e.target.value)} />
       </div>
-    </OneStep>
+    </Frame>
+  );
+}
+
+/** What the upgrade sheet knows of the figure: read, refused, or still on its way. */
+type Told = { plan: string; preview: UpgradePreview } | { plan: string; refused: string };
+
+/**
+ * Upgrade now, in two steps: a dearer plan on the same cycle, with what it makes due now read from Adminium before it is
+ * confirmed; then the difference it wrote, taken at the desk or left due. The new plan starts once that is paid.
+ */
+function UpgradeSheet({ panel, member, first, name }: SheetProps) {
+  const { door } = useEnv();
+  const data = useData();
+  const t = useDeskT();
+  const fmt = useFmt();
+  const { busy, run } = useRun();
+  const plans = dearerPlans(panel);
+  const [plan, setPlan] = useState<string | null>(plans.length === 1 ? plans[0]!.key : null);
+  const [told, setTold] = useState<Told | null>(null);
+  const [err, setErr] = useState(false);
+  // Set once the upgrade is booked: the panel it was booked from, so the next one read is known to hold its difference.
+  const [booked, setBooked] = useState<{ from: MemberPanel; plan: MemberPlanLine } | null>(null);
+  const id = panel.membership.id;
+  useEffect(() => {
+    if (plan === null) return;
+    let live = true;
+    setTold(null);
+    const read = door.memberPreview === undefined ? Promise.reject(new ApiError(404, "NOT_FOUND", "")) : door.memberPreview(id, plan);
+    read.then(
+      (preview) => live && setTold({ plan, preview }),
+      (error: unknown) => live && setTold({ plan, refused: refusalWords(t, error).text }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [door, id, plan, t]);
+  const chosen = plans.find((p) => p.key === plan);
+  const current = told !== null && told.plan === plan ? told : null;
+  const planName = (key: string) => panel.plans.find((p) => p.key === key)?.name ?? panel.plan?.name ?? text(member["plan_name"]) ?? "";
+
+  if (booked !== null) {
+    const steps = <p className="lm-steps"><Fig>2 / 2</Fig> {t("ms.up.step2")}</p>;
+    const title = t("ms.up.title", { name });
+    // The panel is read again after the upgrade: its difference is the period it wrote due.
+    const difference = panel === booked.from ? undefined : panel.periods.find((p) => p.kind === "difference" && p.state === "due");
+    if (difference !== undefined) return <DeskPayStep panel={panel} period={difference} planName={booked.plan.name} title={title} leave={t("ms.up.leave")} steps={steps} />;
+    return (
+      <OneStep title={title} go={t("common.close")} busy={false} onGo={closeSheet}>
+        {steps}
+        <p className="lm-muted-sm" aria-busy={panel === booked.from}>{panel === booked.from ? t("common.loading") : t("ms.up.nothingDue", { name: first, plan: booked.plan.name })}</p>
+      </OneStep>
+    );
+  }
+
+  const go = () => {
+    if (chosen === undefined) {
+      setErr(true);
+      return;
+    }
+    if (current === null || !("preview" in current)) return;
+    const amount = current.preview.amount;
+    const from = panel;
+    void run(async (d) => {
+      if (d.memberAction === undefined) throw new ApiError(404, "NOT_FOUND", "");
+      await d.memberAction(id, { action: "upgrade", plan: chosen.key });
+      // Nothing due now (no paid period running): the upgrade is all there is.
+      if (Number(amount) > 0) setBooked({ from, plan: chosen });
+      else closeSheet();
+      return t("ms.up.done", { name, plan: chosen.name });
+    });
+  };
+  // What the new plan gives more each period, from the studio's own plan rows.
+  const creditsOf = (key: string | undefined) => num(data.members?.plans.find((p) => same(p.id, key))?.["credits"]);
+  const more = chosen === undefined ? null : (() => {
+    const was = creditsOf(panel.membership.planKey);
+    const now = creditsOf(chosen.key);
+    return was !== null && now !== null && now > was ? now - was : null;
+  })();
+  return (
+    <Frame
+      title={t("ms.up.title", { name })}
+      foot={
+        <>
+          <button type="button" className="lm-btn lm-btn--big" onClick={closeSheet}>
+            {t("ms.up.keep", { plan: planName(panel.membership.planKey) })}
+          </button>
+          <button type="button" className="lm-btn lm-btn--primary lm-btn--big" disabled={busy || (chosen !== undefined && (current === null || !("preview" in current)))} onClick={go}>
+            {t("member.act.upgrade")}
+          </button>
+        </>
+      }
+    >
+      <p className="lm-steps"><Fig>1 / 2</Fig> {t("ms.up.step1")}</p>
+      <fieldset className="lm-fieldset" aria-describedby={err ? "lm-ms-up-err" : "lm-ms-up-only"}>
+        <legend>{t("ms.change.plan")}</legend>
+        {plans.map((p) => (
+          <PlanChoice key={p.key} group="lm-ms-up" plan={p} on={plan === p.key} onPick={() => { setPlan(p.key); setErr(false); }} />
+        ))}
+      </fieldset>
+      {err && <FieldError id="lm-ms-up-err">{t("ms.change.err")}</FieldError>}
+      <p id="lm-ms-up-only" className="lm-muted-sm">{t("ms.up.only")}</p>
+      {chosen !== undefined && (
+        <div role="status" aria-live="polite" className="lm-stack-col lm-gap-8">
+          {current === null ? (
+            <p className="lm-muted-sm" aria-busy="true">{t("ms.up.reading")}</p>
+          ) : "refused" in current ? (
+            <FieldError id="lm-ms-up-refused">{current.refused}</FieldError>
+          ) : (
+            <p className="lm-strong">
+              {current.preview.until === null
+                ? t("ms.up.figureNow", { name: first, amt: fmt.money(current.preview.amount), then: fmt.money(current.preview.then), every: everyWord(t, chosen.interval, chosen.intervalCount) })
+                : t("ms.up.figure", { name: first, amt: fmt.money(current.preview.amount), then: fmt.money(current.preview.then), every: everyWord(t, chosen.interval, chosen.intervalCount), day: fmt.day(current.preview.until) })}
+            </p>
+          )}
+          {more !== null && current !== null && "preview" in current && Number(current.preview.amount) > 0 && <Line icon={<Info size={15} aria-hidden="true" />}>{t("ms.up.more", { name: first }, more)}</Line>}
+        </div>
+      )}
+      <Line icon={<Info size={15} aria-hidden="true" />}>{t("ms.up.due")}</Line>
+    </Frame>
   );
 }
 

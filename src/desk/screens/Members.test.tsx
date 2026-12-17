@@ -126,6 +126,52 @@ describe("the member panel's actions", () => {
   });
 });
 
+describe("upgrade now", () => {
+  const eight = { key: "p8", name: "Eight classes", amount: "280.00", currency: "USD", interval: "month", intervalCount: 1, active: true };
+  const year = { key: "py", name: "A year", amount: "1140.00", currency: "USD", interval: "year", intervalCount: 1, active: true };
+  const cheaper = { key: "p2", name: "Two classes", amount: "90.00", currency: "USD", interval: "month", intervalCount: 1, active: true };
+
+  it("is a payment manager's, beside Change plan, while a dearer plan on the same cycle is on sale", () => {
+    const p = panel(["pause", "cancel", "change", "upgrade", "desk-payment", "cancel-now", "move-price"], { plans: [eight, year, cheaper] });
+    expect(panelActions(p).more).toEqual(["upgrade", "cancel-now", "move-price"]);
+    const html = draw(<MemberPanelView panel={p} member={ada} />);
+    expect(html).toContain(en["member.more"]);
+  });
+
+  it("is not offered when no plan on sale is dearer on the same cycle: it would only be refused", () => {
+    expect(panelActions(panel([...MANAGER, "upgrade"], { plans: [year, cheaper] })).more).toEqual(["cancel-now", "move-price"]);
+  });
+});
+
+describe("the panel's facts from Adminium", () => {
+  it("says when a past-due member's grace ends, after the renewal that failed", () => {
+    const p = panel(FRONT_DESK);
+    const due = { ...p, membership: { ...p.membership, status: "past_due" as const, graceEndsAt: "2026-12-09T00:00:00Z" } };
+    const html = draw(<MemberPanelView panel={due} member={{ ...ada, status: "past_due" }} />);
+    expect(html).toContain("The Wed 2 Dec renewal failed. Grace ends Wed 9 Dec.");
+    expect(html).not.toContain(en["member.pastDueLine"]);
+  });
+
+  it("gives the service's own words for a failed charge, and the day a dispute was opened", () => {
+    const p = panel(FRONT_DESK);
+    const periods = [
+      { ...p.periods[0]!, provider: "payments-stripe", failureMessage: "Your card was declined." },
+      { ...p.periods[1]!, state: "disputed" as const, disputedAt: "2026-12-10T18:00:00Z" },
+    ];
+    const html = draw(<MemberPanelView panel={{ ...p, periods }} member={ada} />);
+    expect(html).toContain("The renewal failed · Stripe: Your card was declined.");
+    expect(html).toContain("Open dispute, opened");
+  });
+
+  it("says until when an open sign-up's page lasts", () => {
+    const p = panel(FRONT_DESK);
+    const open = { ...p, membership: { ...p.membership, status: "pending" as const, signupOpen: true, signupExpiresAt: "2026-12-15T17:12:00Z" } };
+    const html = draw(<MemberPanelView panel={open} member={{ ...ada, status: "pending" }} />);
+    expect(html).toContain("sign-up page is open until");
+    expect(html).not.toContain("is still open");
+  });
+});
+
 describe("the member panel's head and periods", () => {
   const html = draw(<MemberPanelView panel={panel(FRONT_DESK)} member={ada} />);
 

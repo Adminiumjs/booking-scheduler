@@ -150,7 +150,7 @@ export interface OfferLine {
 
 /** A membership's status, in Adminium's words (its record), and the actions its staff routes give. */
 export type MemberStatus = "pending" | "trialing" | "active" | "past_due" | "lapsed" | "paused" | "cancelling" | "ended";
-export type MemberAction = "pause" | "resume" | "cancel" | "undo-cancel" | "change" | "desk-payment" | "cancel-now" | "move-price" | "end-trial";
+export type MemberAction = "pause" | "resume" | "cancel" | "undo-cancel" | "change" | "upgrade" | "desk-payment" | "cancel-now" | "move-price" | "end-trial";
 
 /** One membership as Adminium keeps it: its record, never the app's mirror row. Moments are ISO strings. */
 export interface MemberRecord {
@@ -174,6 +174,10 @@ export interface MemberRecord {
   needsLook: boolean;
   needsLookReason: string | null;
   signupOpen: boolean;
+  /** Until when an open sign-up's page lasts; null when none is open or it lasts until used (absent before 0.4.0-rc.14). */
+  signupExpiresAt?: string | null;
+  /** When a past-due member's grace ends under the rule in force; null outside a grace (absent before 0.4.0-rc.14). */
+  graceEndsAt?: string | null;
   createdAt: string;
   endedAt: string | null;
 }
@@ -191,6 +195,12 @@ export interface MemberPeriod {
   attemptId: string | null;
   /** The app's own period row. */
   periodKey: string | null;
+  /** The service that charged it; null for one paid by link or at the desk (absent before 0.4.0-rc.14, as are the two below). */
+  provider?: string | null;
+  /** The service's own words for its last failed charge; null once paid. */
+  failureMessage?: string | null;
+  /** When the member's bank opened a dispute on it. */
+  disputedAt?: string | null;
 }
 
 /** A plan as Adminium reads it now. */
@@ -220,10 +230,19 @@ export interface MemberPanel {
 /** One action on one membership, as the panel's sheets send it. */
 export type MemberActionInput =
   | { action: "pause" | "resume" | "cancel" | "undo-cancel" | "move-price" }
-  | { action: "change"; plan: string }
+  | { action: "change" | "upgrade"; plan: string }
   | { action: "desk-payment"; periodId: string; way: "card" | "cash" | "bank-transfer"; reference: string | null; key: string }
   | { action: "cancel-now"; refund: string | null }
   | { action: "end-trial"; endsAt: string };
+
+/** What an upgrade at once makes due now (until the running period's end), then each period's price. */
+export interface UpgradePreview {
+  amount: string;
+  currency: string;
+  /** The running period's end, the moment the next starts; null when no paid period runs (nothing is due now). */
+  until: string | null;
+  then: string;
+}
 
 /** The admin's memberships settings for this app, as Studio › Payments › Memberships keeps them. */
 export interface MemberSettings {
@@ -437,6 +456,8 @@ export interface DeskDoor {
   memberPanel?(member: Row): Promise<MemberPanel | null>;
   /** One action on a membership (Adminium's id), by its staff route; a refusal is an ApiError with its reason. */
   memberAction?(id: string, input: MemberActionInput): Promise<void>;
+  /** What an upgrade at once to a plan would make due now, read before it is confirmed; a refusal is an ApiError. */
+  memberPreview?(id: string, plan: string): Promise<UpgradePreview>;
   /** The admin's memberships settings changed, from the version read (a stale one is refused). */
   saveMemberSettings?(settings: MemberSettings, change: Partial<Omit<MemberSettings, "id" | "version">>): Promise<MemberSettings>;
   createPlan?(values: Record<string, unknown>): Promise<Row>;
