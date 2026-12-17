@@ -232,6 +232,7 @@ describe("the guest pages' skin contract", () => {
     const changes = diffContracts(read("skin-contracts/1.3.json") as SkinContract, contract).filter((c) => c.path !== "$comment");
     expect(changes.every((c) => c.kind === "additive"), JSON.stringify(changes)).toBe(true);
     expect(contract.screens.rules).toEqual(expect.arrayContaining(["plans", "membership"]));
+    expect(contract.routes).toEqual(expect.arrayContaining(["plans", "membership"]));
     expect(FREE_SCREENS as readonly string[]).not.toContain("plans");
     for (const icon of ["circle-pause", "credit-card", "mail", "refresh-cw", "repeat", "undo-2"]) expect(contract.icons).toContain(icon);
     const files = (read("skins/fernlight/manifest.json") as { addOn: { skin: { assets: string[] } } }).addOn.skin.assets;
