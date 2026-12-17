@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PublicMembership, PublicMembershipPlan } from "./api.ts";
-import { actionsOf, addPeriods, backFrom, classesOf, inTrialsLastDays, minimumTermEnd, packsInOrder, upgradesFor, type Sent } from "./state.ts";
+import { actionsOf, addPeriods, backFrom, classesOf, inTrialsLastDays, minimumTermEnd, packsInOrder, stateLineOf, upgradesFor, type Sent } from "./state.ts";
 
 const plan = (key: string, amount: string, more: Partial<PublicMembershipPlan> = {}): PublicMembershipPlan => ({ key, name: `Plan ${key}`, amount, currency: "USD", period: "month", periodCount: 1, trialDays: 0, joiningFee: null, minimumPeriods: null, maxPeriods: null, maxQuantity: 1, ...more });
 const member = (more: Partial<PublicMembership> = {}): PublicMembership => ({ id: "m1", status: "active", current: true, plan: "a", nextPlan: null, quantity: 1, way: "provider", paidThrough: null, renewsAt: null, trialEndsAt: null, endsAt: null, actions: ["upgrade", "change", "manage", "cancel", "withdraw"], ...more });
@@ -92,5 +92,12 @@ describe("coming back from the payment page", () => {
   it("says whether an upgrade went through", () => {
     expect(backFrom(sent("upgrade", "b"), [member({ plan: "b" })], false)).toBe("upgraded");
     expect(backFrom(sent("upgrade", "b"), [member({ plan: "a" })], false)).toBe("notThrough");
+  });
+});
+
+describe("a sign-up not finished", () => {
+  it("is paid on its pay page when Adminium offers one, since starting again is refused while it waits", () => {
+    expect(stateLineOf(member({ status: "pending", current: false, way: "link", actions: ["pay"] }))).toEqual({ kind: "pending", action: "pay" });
+    expect(stateLineOf(member({ status: "pending", current: false, actions: [] }))).toEqual({ kind: "pending", action: "again" });
   });
 });

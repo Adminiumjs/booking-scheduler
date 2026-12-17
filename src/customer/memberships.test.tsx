@@ -284,6 +284,26 @@ describe("joining", () => {
   });
 });
 
+describe("a trial with a card, and a payment behind", () => {
+  it("can still be cancelled from Your membership, and a card changed once", async () => {
+    const demo = makeDemo();
+    demo.guest.signInAs("ava@example.com");
+    withMemberships(demo, fakeDoor({}, [ava({ status: "trialing", trialEndsAt: "2026-09-25T07:00:00.000Z", actions: ["cancel", "manage", "withdraw"] })]));
+    await draw(demo, "/membership");
+    expect(buttons(EN["mb.cancel"])).toHaveLength(1);
+    expect(buttons(EN["mb.withdraw"])).toHaveLength(1);
+  });
+
+  it("past due, shows Cancel beside the state line's own Change card, which is not repeated", async () => {
+    const demo = makeDemo();
+    demo.guest.signInAs("ava@example.com");
+    withMemberships(demo, fakeDoor({}, [ava({ status: "past_due", actions: ["cancel", "manage"] })]));
+    await draw(demo, "/membership");
+    expect(buttons(EN["mb.cancel"])).toHaveLength(1);
+    expect(buttons(EN["mb.changeCard"])).toHaveLength(1);
+  });
+});
+
 describe("coming back from the payment page", () => {
   it("welcomes a member whose sign-up went through", async () => {
     const demo = makeDemo();

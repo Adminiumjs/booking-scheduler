@@ -87,7 +87,7 @@ export type StateLine =
   | { kind: "trial"; action: "join" | null }
   | { kind: "due"; action: "pay" }
   | { kind: "ended"; action: "again" }
-  | { kind: "pending"; action: "again" };
+  | { kind: "pending"; action: "again" | "pay" };
 
 export function stateLineOf(m: PublicMembership): StateLine | null {
   const has = (a: PublicMembership["actions"][number]) => m.actions.includes(a);
@@ -105,7 +105,8 @@ export function stateLineOf(m: PublicMembership): StateLine | null {
     case "ended":
       return { kind: "ended", action: "again" };
     case "pending":
-      return { kind: "pending", action: "again" };
+      // A pay-link sign-up not paid yet: its pay page. Starting again is refused while it waits.
+      return { kind: "pending", action: has("pay") ? "pay" : "again" };
     case "active":
       // A membership paid by pay link with its next period due: pay it.
       return m.way === "link" && has("pay") ? { kind: "due", action: "pay" } : null;

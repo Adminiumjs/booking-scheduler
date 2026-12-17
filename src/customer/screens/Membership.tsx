@@ -436,8 +436,11 @@ const ACTION: Record<MemberAction, { word: Word; icon: string }> = {
 function Actions({ m, onSheet, onProblem }: { m: PublicMembership; payments: Payment[]; onSheet: (s: Sheet) => void; onProblem: (p: string | null) => void }) {
   const { t, members, go, locale } = useApp();
   const handOff = useHandOff();
-  const actions = actionsOf(m, members.offer?.plans ?? []);
-  if (stateLineOf(m) !== null && stateLineOf(m)!.kind !== "due") return null;
+  // Whatever Adminium offers shows here, in every state it offers something (a trial and a payment behind can be
+  // cancelled), except the one action the state line above already carries.
+  const line = stateLineOf(m);
+  if (line !== null && (line.kind === "ended" || line.kind === "pending")) return null;
+  const actions = actionsOf(m, members.offer?.plans ?? []).filter((a) => !(a === "card" && line?.action === "card"));
   if (actions.length === 0) return null;
   const press = (a: MemberAction) => {
     if (a === "upgrade" || a === "change" || a === "cancel") onSheet({ kind: a, m });
