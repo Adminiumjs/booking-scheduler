@@ -9,7 +9,7 @@
  *
  * DEMO BUILD ONLY: nothing in a real build imports it.
  */
-import type { BusyBlock, Clash, DayCount, DeskData, DeskDoor, DeskFacts, EmbedFacts, NewBooking, OfferLine, PaymentPanel, Person, Slot, StaffPayments } from "../desk/door.ts";
+import type { BusyBlock, Clash, DayCount, DeskData, DeskDoor, DeskFacts, EmbedFacts, MemberActionInput, MemberPanel, MemberSettings, NewBooking, OfferLine, PaymentPanel, Person, Slot, StaffPayments, UpgradePreview } from "../desk/door.ts";
 import { ApiError, same, type Id, type Row } from "../desk/wire.ts";
 import type { PreviewValues } from "@adminiumjs/skin-kit/preview";
 import { showPreview, stopPreview } from "../customer/preview.tsx";
@@ -92,6 +92,7 @@ export class DemoDesk implements DeskDoor {
         calendars,
         clashes: copy(w.clashes),
         capReached: 0,
+        members: w.members.rows(),
       };
     });
   }
@@ -189,6 +190,11 @@ export class DemoDesk implements DeskDoor {
   refund(input: { attemptId: string; amount: string; reason: string; note: string; key: string }): Promise<{ state: string; failureMessage: string | null }> {
     return run(() => {
       const w = this.world;
+      // A membership's period, paid online: given back through the same flow.
+      if (w.members.refund(input.attemptId, n(input.amount))) {
+        w.changed();
+        return { state: "succeeded", failureMessage: null };
+      }
       const payment = w.get("payments", input.attemptId);
       if (payment === undefined) throw new DemoRefusal(404, "NOT_FOUND", "No such payment.");
       const amount = n(input.amount);
@@ -196,6 +202,64 @@ export class DemoDesk implements DeskDoor {
       Object.assign(payment, { kept: n(payment["kept"]) - amount, returned: n(payment["returned"]) + amount, refunded: n(payment["refunded"]) + amount });
       w.changed();
       return { state: "done", failureMessage: null };
+    });
+  }
+
+  // ── memberships ───────────────────────────────────────────────────────────
+
+  memberPanel(member: Row): Promise<MemberPanel | null> {
+    return run(() => this.world.members.panel(member));
+  }
+
+  memberAction(id: string, input: MemberActionInput): Promise<void> {
+    return run(() => {
+      this.world.members.act(id, input);
+      this.world.changed();
+    });
+  }
+
+  memberPreview(id: string, plan: string): Promise<UpgradePreview> {
+    return run(() => this.world.members.preview(id, plan));
+  }
+
+  saveMemberSettings(settings: MemberSettings, change: Partial<Omit<MemberSettings, "id" | "version">>): Promise<MemberSettings> {
+    return run(() => {
+      const saved = this.world.members.saveSettings(settings.version, change);
+      this.world.changed();
+      return saved;
+    });
+  }
+
+  createPlan(values: Record<string, unknown>): Promise<Row> {
+    return run(() => {
+      const row = this.world.insert("membership_plans", { id: this.world.code("plan-"), credits_for: null, credits_service_id: null, credits_category_id: null, trial_days: null, joining_fee: null, max_periods: null, minimum_periods: null, offers_group: null, active: true, period_count: 1, sort: this.world.all("membership_plans").length + 1, ...values });
+      this.world.changed();
+      return copy(row);
+    });
+  }
+
+  savePlan(plan: Row, values: Record<string, unknown>): Promise<Row> {
+    return run(() => {
+      const row = this.world.update("membership_plans", plan.id, values);
+      // The plan's own words, copied to its members' rows, as the copies in the tables keep them.
+      this.world.members.mirror();
+      this.world.changed();
+      return copy(row);
+    });
+  }
+
+  addPlanService(plan: Id, service: Id): Promise<Row> {
+    return run(() => {
+      const row = this.world.insert("plan_services", { id: `${String(plan)}:${String(service)}`, plan_id: plan, service_id: service });
+      this.world.changed();
+      return copy(row);
+    });
+  }
+
+  removePlanService(link: Row): Promise<void> {
+    return run(() => {
+      this.world.remove("plan_services", link.id);
+      this.world.changed();
     });
   }
 

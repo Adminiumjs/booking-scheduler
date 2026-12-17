@@ -224,6 +224,11 @@ export function payHandOff(): void {
   const guest = demo().guest;
   const path = guestPath();
   window.history.replaceState(null, "", `${BASE}${path}${window.location.search}`);
+  // A membership's page (joining, paying a period, an upgrade's difference, the card): paid, and back to the membership.
+  if (guest.settleMemberPage()) {
+    openPath("/membership");
+    return;
+  }
   const sale = path === "/gift-cards" || path === "/packs" ? guest.saleInHand() : null;
   const visit = sale === null ? guest.paying : null;
   openPath("/paid");

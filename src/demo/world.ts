@@ -20,6 +20,7 @@ import type { BusyBlock, CalendarAccount, CalendarSyncState, Clash, DayCount, Pe
 import { addDays, weekdayOf } from "../desk/time.ts";
 import { same, type Id, type Row } from "../desk/wire.ts";
 import { DEMO_START, DEMO_ZONE, instantAt, moment, MORNING, sampleTables, WORLD, type Tables } from "./sample.ts";
+import { DemoMemberships } from "./memberships.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -129,6 +130,8 @@ export class LumenWorld {
   readonly codes = new Map<string, string>();
   readonly calendars = new Map<string, PersonCalendar>();
   clashes: Clash[] = [];
+  /** Adminium's memberships, mirrored into the member and period rows. */
+  readonly members: DemoMemberships;
   private readonly listeners = new Set<() => void>();
   private readonly keys = new Map<string, Id>();
   private readonly format = new Intl.DateTimeFormat("en-CA", { timeZone: DEMO_ZONE, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -140,6 +143,7 @@ export class LumenWorld {
     this.now = start;
     this.tables = sampleTables();
     this.startCalendars();
+    this.members = new DemoMemberships(this);
     this.derive();
   }
 
@@ -866,6 +870,8 @@ export class LumenWorld {
         Object.assign(row, { state: "done", arrived_at: row["arrived_at"] ?? new Date(start).toISOString(), done_at: new Date(start + n(row["minutes"]) * MINUTE).toISOString() });
       }
     }
+    // Memberships move as Adminium's hourly run moves them: renewals, trials, pauses, ends.
+    this.members.moveTo(target);
     this.fireMail(from, target);
     this.changed();
   }

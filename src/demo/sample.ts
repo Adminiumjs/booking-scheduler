@@ -81,6 +81,9 @@ interface ExtraCard {
 const REVIEWS = EXTRAS.reviews as ExtraReview[];
 const CARDS = EXTRAS.giftCards as ExtraCard[];
 
+/** The days of a free trial on the two Movement plans: the demo's own, as the installable sample sells no trial. */
+export const DEMO_TRIAL_DAYS: Readonly<Record<string, number>> = { "movement-four": 7, "movement-eight": 7 };
+
 /** When a visit's reminder is written, and its review request: 10 AM (D26, A9). */
 export const MORNING = "10:00";
 
@@ -386,6 +389,27 @@ export function sampleTables(): Tables {
     messages,
     gift_amounts: WORLD.giftAmounts.map((a, i) => ({ id: i + 1, amount: a, position: i + 1, active: true })),
     pack_products: WORLD.packs.map((p, i) => ({ id: p.id, name: p.name, price: p.price, uses: p.uses, service_id: p.service, what: "item", valid_days: 365, position: i + 1, active: true })),
+    // The sample's plans. Their members and periods are Adminium's to write (`memberships.ts`).
+    membership_plans: WORLD.plans.map((p, i) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      price: p.price,
+      period: p.period,
+      period_count: 1,
+      credits: p.credits,
+      credits_for: "item",
+      credits_service_id: p.service,
+      credits_category_id: null,
+      trial_days: DEMO_TRIAL_DAYS[p.id] ?? null,
+      active: true,
+      joining_fee: null,
+      max_periods: null,
+      minimum_periods: null,
+      sort: i + 1,
+      offers_group: null,
+    })),
+    plan_services: WORLD.plans.flatMap((p) => p.covers.map((service) => ({ id: `${p.id}:${service}`, plan_id: p.id, service_id: service }))),
     purchases: [],
     reviews,
     vouchers,

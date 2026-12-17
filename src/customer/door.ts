@@ -1252,7 +1252,8 @@ export class LumenDoor {
  * no legal texts of Adminium's (the demo) has no `rereadLegal`; one that serves no Landing pages may have no `pages`;
  * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`; one that counts no visits (the
  * demo) has no `seen` or `looked`, and no `client` for the visit banner, which then draws nothing; one with no
- * memberships (the demo) has no `memberships` or `hasMemberDoor`, and the pages show none.
+ * memberships has no `memberships`, and the pages show none; one with no members' door (the demo) has no
+ * `hasMemberDoor`, and sells no members-only service.
  */
 export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked" | "client" | "memberships" | "hasMemberDoor">> & Pick<
   LumenDoor,

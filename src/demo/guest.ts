@@ -13,6 +13,8 @@
 import { newClientKey, PublicApiError, type ForgetMeResult, type VerifyCodeResult } from "@adminiumjs/public-client";
 
 import type { Booked, BookingValues, CustomerDoor, Held, ReviewLink, ReviewPage, ReviewSent, Row, Served, StudioPages, StudioRows } from "../customer/door.ts";
+import type { PublicMemberships } from "../customer/memberships/api.ts";
+import { membershipDoor, type MembershipDoor } from "../customer/memberships/door.ts";
 import { usesLeft, type DoorName } from "../customer/rules.ts";
 import { same, type Id } from "../desk/wire.ts";
 import { DEMO_LOCALES } from "../demo-types.ts";
@@ -65,6 +67,9 @@ export class DemoGuest implements CustomerDoor {
   private provedAt: number | null = null;
   /** The visit whose Pay was pressed last, for the way back from the pay step. */
   paying: unknown = null;
+  /** The membership sent to the payment service's "page" last, and why: what the way back settles. */
+  private memberPage: { id: string; kind: "start" | "pay" | "join" | "manage" } | null = null;
+  private membersDoor: MembershipDoor | null = null;
 
   constructor(world: LumenWorld) {
     this.world = world;
@@ -556,5 +561,66 @@ export class DemoGuest implements CustomerDoor {
       // `boot.tsx` keeps every outside link in the page, so these two open nothing.
       return { ics, google: "https://calendar.google.com/calendar/render", outlook: "https://outlook.live.com/calendar/" };
     });
+  }
+
+  // ── memberships ───────────────────────────────────────────────────────────
+
+  /**
+   * Memberships, as the public client's `memberships` answers them, over the demo's Adminium. The payment service's
+   * page is the pay mark, as for a visit: its way back (`payHandOff`) settles what was sent there.
+   */
+  memberships(): MembershipDoor {
+    if (this.membersDoor !== null) return this.membersDoor;
+    const members = this.world.members;
+    const who = () => this.customer()?.["id"] as Id | undefined;
+    const signedIn = () => {
+      const me = this.customer();
+      if (me === undefined) throw new DemoRefusal(401, "PUBLIC_CLAIM_LEVEL", "Sign in first.");
+      return me;
+    };
+    const page = (id: string, kind: "start" | "pay" | "join" | "manage") => {
+      this.memberPage = { id, kind };
+      return PAY_MARK;
+    };
+    const changed = <T>(value: T): T => {
+      this.world.changed();
+      return value;
+    };
+    const calls: PublicMemberships = {
+      available: () => run(() => copy(members.available())),
+      start: (input) =>
+        run(() => {
+          const m = members.start(signedIn()["id"] as Id, input.plan, input.way);
+          const record = members.mine(who()).memberships.find((one) => one.id === m.id)!;
+          return changed(record.status === "trialing" && input.way === "trial" ? { id: m.id, next: "trialing" as const, url: null } : { id: m.id, next: "page" as const, url: page(m.id, "start") });
+        }),
+      mine: () => run(() => copy(members.mine(signedIn().id as Id))),
+      pay: (id) => run(() => ({ url: page(members.theirs(id, who()).id, "pay") })),
+      cancel: (id) => run(() => changed({ url: members.memberAct(members.theirs(id, who()), "cancel") === "page" ? page(id, "pay") : null })),
+      undoCancel: (id) => run(() => changed({ url: members.memberAct(members.theirs(id, who()), "undo-cancel") === "page" ? page(id, "pay") : null })),
+      manage: (id) => run(() => ({ url: page(members.theirs(id, who()).id, "manage") })),
+      change: (id, plan, when) => run(() => changed({ url: members.memberAct(members.theirs(id, who()), when === "now" ? "upgrade" : "change", plan) === "page" ? page(id, "pay") : null })),
+      preview: (id, plan) => run(() => members.preview(members.theirs(id, who()).id, plan, false)),
+      join: (id) => run(() => ({ url: page(members.theirs(id, who()).id, "join") })),
+      withdraw: (id) => run(() => changed({ url: members.memberAct(members.theirs(id, who()), "withdraw") === "page" ? page(id, "pay") : null })),
+    };
+    const own = () => members.ownRows(this.signedIn() ? who() : undefined);
+    this.membersDoor = membershipDoor(calls, {
+      plans: () => run(() => copy(this.world.all("membership_plans").filter((p) => p["active"] !== false))),
+      planServices: () => run(() => copy(this.world.all("plan_services"))),
+      members: () => run(() => own().members),
+      periods: () => run(() => own().periods),
+    });
+    return this.membersDoor;
+  }
+
+  /** Back from the payment service's page: what was sent there is settled (a manage changes nothing), once. */
+  settleMemberPage(): boolean {
+    const sent = this.memberPage;
+    if (sent === null) return false;
+    this.memberPage = null;
+    if (sent.kind !== "manage") this.world.members.settlePage(sent.id, sent.kind);
+    this.world.changed();
+    return true;
   }
 }

@@ -144,7 +144,8 @@ describe("the home page's sections", () => {
   it("are Studio's own, all of them, while the owner set none, and in a frame whatever the owner set", async () => {
     await draw("/apps/bookings/customer/", {});
     expect(order()).toEqual(["home.hero", "home.services", "home.team", "home.visit", "home.reviews"]);
-    expect(navLinks()).toEqual(["Services", "Team", "Reviews", "Gift cards", "Find us"]);
+    // The demo sells memberships: their page follows Services.
+    expect(navLinks()).toEqual(["Services", "Memberships", "Team", "Reviews", "Gift cards", "Find us"]);
     act(() => root?.unmount());
     host.remove();
     await draw("/apps/bookings/customer/", { home_sections: "visit,-team,-hero" }, inlineFrame());

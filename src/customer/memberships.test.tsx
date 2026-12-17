@@ -2,7 +2,7 @@
 /**
  * MEMBERSHIPS ON THE GUEST PAGES, drawn over the demo studio with a memberships door of the test's own.
  *
- *   - off (the demo as it is): no Memberships in the header, no plans page, no Membership tab;
+ *   - off (the demo's switched off in Studio): no Memberships in the header, no plans page, no Membership tab;
  *   - the plans: each card's price, fee, minimum term and trial, "Sign in to join" signed out, loading, one refusal
  *     line where the button was;
  *   - joining: three steps in the stepper, the early-start tick required above "Join and pay", the start sent with the
@@ -97,6 +97,11 @@ function fakeDoor(over: Partial<MembershipDoor> = {}, mine: PublicMembership[] =
 
 type Demo = ReturnType<typeof makeDemo>;
 
+/** Memberships switched off in Studio, as a payment manager does it. */
+function switchOff(demo: Demo): void {
+  demo.world.members.settings = { ...demo.world.members.settings, enabled: false };
+}
+
 function withMemberships(demo: Demo, fake: MembershipDoor | null, memberDoor = true): void {
   Object.assign(demo.guest, { memberships: () => fake, hasMemberDoor: async () => memberDoor });
 }
@@ -143,6 +148,7 @@ afterEach(() => {
 describe("memberships switched off", () => {
   it("leaves the pages as they were: no Memberships link, no plans page, no Membership tab", async () => {
     const demo = makeDemo();
+    switchOff(demo);
     await draw(demo, "/");
     expect([...document.querySelectorAll("nav a")].map((a) => a.textContent)).not.toContain(EN.navMemberships);
     act(() => root?.unmount());
@@ -413,6 +419,7 @@ describe("join to book", () => {
 
   it("hides a members-only service while memberships are off", async () => {
     const demo = makeDemo();
+    switchOff(demo);
     await draw(demo, "/book", withMat(demo));
     expect(text()).not.toContain("Members' Mat Class");
   });
