@@ -72,6 +72,8 @@ export interface World {
   bookings: WorldBooking[];
   giftAmounts: number[];
   packs: { id: string; name: string; service: string; uses: number; price: number }[];
+  /** Membership plans on sale: credits for one service each period, and the services each plan opens to its members. */
+  plans: { id: string; name: string; description: string; price: number; period: "month" | "year"; credits: number; service: string; covers: string[] }[];
   giftSales: { code: string; amount: number; from: string; to: string; day: number; message: string | null }[];
   packSales: { pack: string; customer: string; day: number; used: number }[];
   waitlist: { customer: string; service: string; team: string | null; day: number; state: "waiting" | "offered" }[];
@@ -317,6 +319,25 @@ export function sampleBundle(): SampleBundle {
         ref: "pack_products",
         rows: WORLD.packs.map((p, i) => ({ "@label": `pack:${p.id}`, name: p.name, price: p.price, uses: p.uses, service_id: ref(`service:${p.service}`), what: "item", position: i + 1, active: true })),
       },
+      // Plans only: no member, no period. Adminium writes those once memberships are switched on, and that switch,
+      // with what happens when a renewal fails, is the studio's own to set.
+      {
+        ref: "membership_plans",
+        rows: WORLD.plans.map((p, i) => ({
+          "@label": `plan:${p.id}`,
+          name: p.name,
+          description: p.description,
+          price: p.price,
+          period: p.period,
+          period_count: 1,
+          credits: p.credits,
+          credits_for: "item",
+          credits_service_id: ref(`service:${p.service}`),
+          active: true,
+          sort: i + 1,
+        })),
+      },
+      { ref: "plan_services", rows: WORLD.plans.flatMap((p) => p.covers.map((service) => ({ plan_id: ref(`plan:${p.id}`), service_id: ref(`service:${service}`) }))) },
       {
         ref: "purchases",
         rows: [
