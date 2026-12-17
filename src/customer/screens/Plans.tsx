@@ -28,6 +28,13 @@ import { addPeriods, holdsOne, inTrialsLastDays, keepSent, openSignUp, sentOf } 
 import { Blank, Err, Icon, Rows } from "../parts.tsx";
 import type { Word } from "../words/index.ts";
 
+
+/**
+ * The version of the terms a person accepts by joining: the published one, or "0" for the studio's own texts from its
+ * settings, which have none. Adminium takes no sign-up without the person's yes to the terms.
+ */
+const termsVersion = (published: number | null): string => String(published ?? 0);
+
 export default function Plans() {
   const { members, route, frame } = useApp();
   const join = route.query.get("join");
@@ -360,7 +367,7 @@ function Join({ plan, from }: { plan: Plan | null; from: string | null }) {
         window.location.assign(url);
         return;
       }
-      const answer = await members.door!.start({ plan: plan.key, way, locale, ...(studio.legalVersion === null ? {} : { legal: { version: String(studio.legalVersion), earlyStart: early } }) });
+      const answer = await members.door!.start({ plan: plan.key, way, locale, legal: { version: termsVersion(studio.legalVersion), earlyStart: early } });
       keepSent({ id: answer.id, plan: plan.key, kind: "join", url: answer.url, at: now() });
       if (answer.next === "page" && answer.url !== null) {
         setLeaving(true);
@@ -545,7 +552,7 @@ function Trial({ plan }: { plan: Plan | null }) {
     setBusy(true);
     setRefused(null);
     try {
-      const answer = await members.door!.start({ plan: plan.key, way: "trial", locale, ...(studio.legalVersion === null ? {} : { legal: { version: String(studio.legalVersion), earlyStart: false } }) });
+      const answer = await members.door!.start({ plan: plan.key, way: "trial", locale, legal: { version: termsVersion(studio.legalVersion), earlyStart: false } });
       keepSent({ id: answer.id, plan: plan.key, kind: "trial", url: null, at: now() });
       await members.rereadMine();
       go("/membership", { replace: true });

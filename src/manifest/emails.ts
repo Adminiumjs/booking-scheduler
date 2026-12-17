@@ -181,7 +181,7 @@ function memberLegalParts(tag: Tag, m: MemberWords): Block[] {
     subheading("terms-title", lw.termsTitle),
     when("legal.terms", para("terms", "{{legal.terms}}")),
     onlyWithout("legal.terms", when("practice.terms", para("terms-own", "{{practice.terms}}"), m.appTerms)),
-    when("membership.legal_version", para("terms-version", lw.versionLine.replace("{N}", "{{membership.legal_version}}"))),
+    when("membership.legal_versioned", para("terms-version", lw.versionLine.replace("{N}", "{{membership.legal_version}}"))),
     when("membership.terms_accepted_at", para("terms-accepted", lw.acceptedLine.replace("{AT}", moment))),
     subheading("withdraw-title", lw.withdrawTitle),
     when("legal.withdrawal_info", para("withdraw", "{{legal.withdrawal_info}}")),

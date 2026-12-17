@@ -1492,6 +1492,9 @@ export const TABLES: Table[] = [
       // 1 once the membership began (a period paid or a trial started), else empty: an unfinished sign-up that Adminium
       // ends is never told its membership ended.
       { ref: "began", type: "int", nullable: true, label: l("Began"), rules: { formula: { if: [{ and: [{ isNull: "paid_through" }, { isNull: "trial_ends_at" }] }, NOTHING, 1] } } },
+      // 1 when the member accepted a published version of the legal texts, else empty ("0": the studio's own texts from
+      // its settings, which have no version): what the welcome's version line reads.
+      { ref: "legal_versioned", type: "int", nullable: true, label: l("Accepted a published version"), rules: { formula: { if: [{ or: [{ isNull: "legal_version" }, { eq: ["legal_version", "0"] }] }, NOTHING, 1] } } },
       // The language the member's mails are written in: their customer row's when they joined.
       { ref: "language", type: "text", maxLength: 16, nullable: true, label: l("Language"), rules: { copy: { via: "customer_id", from: "language", mode: "always" } } },
       // 1 when the member asked to start within the withdrawal period, else empty: what the welcome's legal lines read.

@@ -11115,6 +11115,47 @@
             }
           },
           {
+            "ref": "legal_versioned",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Accepted a published version",
+              "de-DE": "Veröffentlichte Version angenommen",
+              "fr-FR": "Version publiée acceptée",
+              "da-DK": "Accepterede en offentliggjort version",
+              "cs-CZ": "Přijata zveřejněná verze",
+              "ar-EG": "وافق على نسخة منشورة",
+              "zh-CN": "已接受已发布的版本",
+              "zh-TW": "已接受已發布的版本"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "legal_version"
+                      },
+                      {
+                        "eq": [
+                          "legal_version",
+                          "0"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  },
+                  1
+                ]
+              }
+            }
+          },
+          {
             "ref": "language",
             "type": "text",
             "maxLength": 16,
@@ -41188,7 +41229,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
@@ -41464,7 +41505,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
@@ -41740,7 +41781,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
@@ -42016,7 +42057,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
@@ -42292,7 +42333,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
@@ -42568,7 +42609,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
@@ -42844,7 +42885,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
@@ -43120,7 +43161,7 @@
                 ]
               },
               "showWhen": {
-                "var": "membership.legal_version"
+                "var": "membership.legal_versioned"
               }
             },
             {
