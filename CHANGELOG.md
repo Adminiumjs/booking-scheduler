@@ -8,6 +8,10 @@ updates a studio on 0.2.13 in place and changes no table.
 - **A plan change moves the member's price group.** A member who moves to a plan with another Offers group now leaves
   the old group and joins the new one when the change takes effect; a move to a plan with no group takes them out.
   Before, they stayed in the group of the plan they joined on.
+- **A cancelled free trial can be kept.** A guest who cancels a trial sees the day it ends and a "Keep it" button
+  until then. Before, their membership page still read as a running trial and offered no way back.
+- **Prices add up to the cent.** A plan's price and its joining fee, and a price for several places, are added in
+  cents before they are shown.
 
 ## 0.2.13 (December 2026)
 
