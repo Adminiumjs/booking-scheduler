@@ -110,9 +110,9 @@ function linked(text: string, links: Record<string, ReactNode>): ReactNode[] {
 /**
  * Directly above a contract button: the terms, the policy, privacy and the withdrawal information, each a link that
  * opens in a new tab, so nothing typed on the page is lost. A leisure booking on a set date carries no right of
- * withdrawal, so its line leaves that part out.
+ * withdrawal, so its line leaves that part out. Joining a membership names all four.
  */
-export function AcceptLine({ buying = false, leisure = false }: { buying?: boolean; leisure?: boolean }) {
+export function AcceptLine({ buying = false, leisure = false, joining = false }: { buying?: boolean; leisure?: boolean; joining?: boolean }) {
   const { l } = useLegal();
   const { base, frame } = useApp();
   const link = (to: string, word: LegalWord) =>
@@ -128,7 +128,7 @@ export function AcceptLine({ buying = false, leisure = false }: { buying?: boole
     );
   return (
     <p className="lm-accept" data-accept="">
-      {linked(l(buying ? "acceptBuying" : leisure ? "acceptLeisure" : "acceptBooking"), {
+      {linked(l(joining ? "acceptJoining" : buying ? "acceptBuying" : leisure ? "acceptLeisure" : "acceptBooking"), {
         terms: link("/terms", "termsLink"),
         policy: link("/policy", "policyLink"),
         privacy: link("/privacy", "privacyLink"),

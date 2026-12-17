@@ -42,13 +42,19 @@ const PART_SECTIONS: Readonly<Record<string, HomeSection>> = { services: "servic
  * drawn would lead nowhere. A frame draws every section (`Home.tsx`), so its nav (it has none) is not asked.
  */
 function useNav(): typeof NAV {
-  const { studio } = useApp();
+  const { studio, members } = useApp();
   const shown = shownSections(studio.rows.settings["home_sections"]);
-  return NAV.filter((n) => {
+  const nav = NAV.filter((n) => {
     const section = PART_SECTIONS[n.to.split("#")[1] ?? ""];
     return section === undefined || shown.includes(section);
   });
+  // Memberships, after Services, only while the studio sells them.
+  if (members.state !== "on") return nav;
+  const after = nav.findIndex((n) => n.word === "navServices") + 1;
+  return [...nav.slice(0, after), MEMBERSHIPS, ...nav.slice(after)];
 }
+
+const MEMBERSHIPS = { word: "navMemberships", to: "/plans" } as const satisfies { word: Word; to: string };
 
 /**
  * A part of the home page by its name (`team`): Studio's section, or, while a skin draws that slot, the skin's own
@@ -75,7 +81,7 @@ function NavHost() {
   const { t, route, go, gate } = useApp();
   const nav = useNav();
   const pages = useOwnerPages();
-  const screenOf: Record<string, string> = { "/reviews": "reviews", "/gift-cards": "giftCards" };
+  const screenOf: Record<string, string> = { "/reviews": "reviews", "/gift-cards": "giftCards", "/plans": "plans" };
   if (gate !== null) return null;
   return (
     <nav aria-label={t("mainNav")} className="lm-nav">
@@ -179,7 +185,7 @@ function PhoneMenu({ onClose }: { onClose: () => void }) {
   const box = useTrap(onClose);
   const nav = useNav();
   const pages = useOwnerPages();
-  const ICON: Partial<Record<Word, string>> = { navServices: "sparkles", navTeam: "users", navReviews: "star", navGifts: "gift", navFind: "map-pin" };
+  const ICON: Partial<Record<Word, string>> = { navServices: "sparkles", navMemberships: "badge-check", navTeam: "users", navReviews: "star", navGifts: "gift", navFind: "map-pin" };
   return (
     <div className="lm-scrim" onClick={onClose}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={t("menu")} className="lm-menu" onClick={(e) => e.stopPropagation()}>

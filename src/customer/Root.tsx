@@ -32,7 +32,7 @@ import SignIn from "./screens/SignIn.tsx";
 import { Shell } from "./Shell.tsx";
 
 function Screen() {
-  const { route, drawn, t, go, frame } = useApp();
+  const { route, drawn, t, go, frame, members } = useApp();
   // A framed page never draws a screen it does not declare, whatever the address says.
   if (frame !== null && !FRAMED_SCREENS.includes(route.screen)) {
     return (
@@ -89,7 +89,8 @@ function Screen() {
         </Blank>
       );
     case "plans":
-      return <Plans key={route.query.get("join") ?? ""} />;
+      // Memberships off: there is no plans page.
+      return members.state === "off" ? <NotFound /> : <Plans key={`${route.query.get("join") ?? ""}:${route.query.get("trial") ?? ""}`} />;
     case "membership":
       return <Membership />;
     case "page":
