@@ -16,6 +16,8 @@ import { openSheet, toast, useDesk, type DeskState } from "../store.ts";
 import { instantOf } from "../time.ts";
 import { FieldError, Fig, Switch } from "../ui.tsx";
 import { SkinTab } from "./Skin.tsx";
+import { MemberSettingsTab } from "./MemberSettings.tsx";
+import { PlansTab } from "./Plans.tsx";
 import { num, text, type Row } from "../wire.ts";
 
 type Tab = DeskState["settingsTab"];
@@ -24,6 +26,9 @@ const TABS: { id: Tab; word: DeskKey }[] = [
   { id: "skin", word: "settings.skin" },
   { id: "rules", word: "settings.rules" },
   { id: "payments", word: "settings.payments" },
+  // Memberships: Adminium's settings block, and the plans. Only where the app's member tables are read.
+  { id: "memberships", word: "settings.memberships" },
+  { id: "plans", word: "settings.plans" },
   { id: "requests", word: "settings.requests" },
   { id: "website", word: "settings.website" },
   { id: "emails", word: "settings.emails" },
@@ -542,6 +547,8 @@ export function SettingsScreen() {
     if (tab === "skin") body = <SkinTab settings={settings} />;
     if (tab === "rules") body = <RulesTab settings={settings} />;
     if (tab === "payments") body = <PaymentsTab settings={settings} />;
+    if (tab === "memberships") body = <MemberSettingsTab />;
+    if (tab === "plans") body = <PlansTab />;
     if (tab === "requests") body = <RequestsTab settings={settings} />;
     if (tab === "website") body = <WebsiteTab />;
     if (tab === "emails") body = <EmailsTab settings={settings} />;
@@ -551,7 +558,7 @@ export function SettingsScreen() {
     <div className="lm-page lm-page--narrow">
       <h1 className="lm-page-title">{t("nav.settings")}</h1>
       <div role="tablist" aria-label={t("nav.settings")} className="lm-chip-row">
-        {TABS.map((x) => (
+        {TABS.filter((x) => (x.id !== "memberships" && x.id !== "plans") || (data.members !== null && data.members !== undefined)).map((x) => (
           <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} className={`lm-chip${tab === x.id ? " is-on" : ""}`} onClick={() => useDesk.setState({ settingsTab: x.id })}>
             {t(x.word)}
           </button>

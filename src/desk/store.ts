@@ -5,11 +5,17 @@
  */
 import { create } from "zustand";
 
-import type { Clash, DeskData } from "./door.ts";
+import type { Clash, DeskData, MemberPanel } from "./door.ts";
 import type { WaitFit } from "./facts.ts";
 import type { Id } from "./wire.ts";
 
-export type View = "today" | "calendar" | "clients" | "services" | "team" | "waiting" | "reviews" | "settings";
+export type View = "today" | "calendar" | "clients" | "members" | "services" | "team" | "waiting" | "reviews" | "settings";
+
+/** The member list's filters: by status, or what needs someone (Today's cards open these). */
+export type MemberFilter = "all" | "current" | "trial" | "pastDue" | "lapsed" | "paused" | "ending" | "ended" | "dueSoon" | "trialsEnding" | "look";
+
+/** The member panel's sheets, one per action. */
+export type MemberSheet = "pause" | "resume" | "cancel" | "undo-cancel" | "change" | "desk-payment" | "cancel-now" | "move-price" | "end-trial" | "refund";
 
 /** What New booking opens with; a move locks the service and the client (L2a-F13). */
 export interface BookingDraft {
@@ -35,6 +41,8 @@ export type Overlay =
   | { kind: "hide"; reviewId: Id }
   | { kind: "deleteReview"; reviewId: Id }
   | { kind: "closure" }
+  | { kind: "member"; sheet: MemberSheet; memberId: Id }
+  | { kind: "plan"; planId: Id | null }
   | { kind: "more" }
   | null;
 
@@ -56,7 +64,12 @@ export interface DeskState {
   /** A refused drop's sentence, and an accepted one's outcome, on the calendar. */
   notice: { tone: "pos" | "danger"; text: string } | null;
   reviewTab: "waiting" | "published" | "hidden";
-  settingsTab: "studio" | "skin" | "rules" | "payments" | "requests" | "website" | "emails" | "legal";
+  settingsTab: "studio" | "skin" | "rules" | "payments" | "memberships" | "plans" | "requests" | "website" | "emails" | "legal";
+  memberFilter: MemberFilter;
+  /** The member page open in Members, by the app's member row; null for the list. */
+  memberId: Id | null;
+  /** The member panel last read for the member page, which its sheets act from. */
+  memberPanel: { memberId: Id; panel: MemberPanel } | null;
   clientSegment: "all" | "new" | "away";
   query: string;
   toasts: Toast[];
@@ -79,6 +92,9 @@ export const useDesk = create<DeskState>(() => ({
   notice: null,
   reviewTab: "waiting",
   settingsTab: "studio",
+  memberFilter: "all",
+  memberId: null,
+  memberPanel: null,
   clientSegment: "all",
   query: "",
   toasts: [],
@@ -91,9 +107,12 @@ export const useDesk = create<DeskState>(() => ({
 }));
 
 /** Open a section, closing whatever lay over the last one. */
-export function go(view: View, more: Partial<Pick<DeskState, "calendarDay" | "calendarMode" | "calendarPerson" | "reviewTab" | "settingsTab">> = {}): void {
-  useDesk.setState({ view, ...more, overlay: null, panel: null, query: "", notice: null });
+export function go(view: View, more: Partial<Pick<DeskState, "calendarDay" | "calendarMode" | "calendarPerson" | "reviewTab" | "settingsTab" | "memberFilter" | "memberId">> = {}): void {
+  useDesk.setState({ view, memberId: null, ...more, overlay: null, panel: null, query: "", notice: null });
 }
+
+/** A member's page, in Members. */
+export const openMember = (id: Id): void => go("members", { memberId: id });
 
 export const currentView = (): View => useDesk.getState().view;
 export const openSheet = (overlay: Overlay): void => useDesk.setState({ overlay });

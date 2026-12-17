@@ -4,16 +4,18 @@
  * offer, a person's calendar, a connect link, time off, the service editor,
  * hiding a review, a closure, and the phone's More.
  */
-import { IdCard, Info, Link2, Settings, Sparkles, Star, Undo2, X } from "lucide-react";
+import { BadgeCheck, IdCard, Info, Link2, ListOrdered, Settings, Sparkles, Star, Undo2, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useData, useEnv, useRun } from "../env.tsx";
+import { MemberSheetFor } from "./MemberSheets.tsx";
+import { PlanSheet } from "./Plans.tsx";
 import type { DayCount, Slot } from "../door.ts";
 import { byId, firstName, letGoAt, moveRefusal, onlinePaid, personDay } from "../facts.ts";
 import { useFmt } from "../format.ts";
 import { offerText, useMailWords } from "../mailPreview.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
-import { DESK_NAV } from "../nav.ts";
+import { DESK_NAV, phoneTabs } from "../nav.ts";
 import { NAME_MAX } from "../../limits.ts";
 import { closeSheet, go, toast, useDesk, type BookingDraft, type Overlay, type View } from "../store.ts";
 import { addDays, dayIn, instantOf, minuteOfDay } from "../time.ts";
@@ -23,7 +25,7 @@ import { ApiError, num, same, text, type Id } from "../wire.ts";
 const key = () => crypto.randomUUID().replace(/-/g, "");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function Frame({ title, wide = false, alert = false, children, foot }: { title: string; wide?: boolean; alert?: boolean; children: ReactNode; foot: ReactNode }) {
+export function Frame({ title, wide = false, alert = false, children, foot }: { title: string; wide?: boolean; alert?: boolean; children: ReactNode; foot: ReactNode }) {
   const t = useDeskT();
   const id = useId();
   return (
@@ -559,7 +561,7 @@ function LetGoSheet({ bookingId }: { bookingId: Id }) {
 
 // ── Refund, in two steps ────────────────────────────────────────────────────
 
-const REFUND_WHY: { word: DeskKey; reason: string }[] = [
+export const REFUND_WHY: { word: DeskKey; reason: string }[] = [
   { word: "refund.whyStudio", reason: "other" },
   { word: "refund.whyGoodwill", reason: "requested_by_customer" },
   { word: "refund.whyMistake", reason: "duplicate" },
@@ -1011,6 +1013,7 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
     bring: text(service?.["bring"]) ?? "",
     anyone: String(service?.["anyone_pick"] ?? "even"),
     leisure: service?.["leisure"] === true,
+    membersOnly: service?.["members_only"] === true,
   });
   const [who, setWho] = useState<string[]>(() => links.map((l) => String(l["team_id"])));
   const [errs, setErrs] = useState<Record<string, boolean>>({});
@@ -1036,6 +1039,8 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
       bring: form.bring.trim() === "" ? null : form.bring.trim(),
       anyone_pick: form.anyone,
       leisure: form.leisure,
+      // Only where the studio's tables have it (a role that reads no member rows leaves it as it is).
+      ...(data.members !== null && data.members !== undefined ? { members_only: form.membersOnly } : {}),
     };
     void run(async (d) => {
       const row = service === undefined ? await d.createService(values) : await d.saveService(service, values);
@@ -1117,6 +1122,17 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
         </span>
         <Switch on={form.leisure} labelledBy="lm-se-leisure" describedBy="lm-se-leisure-help" onChange={(on) => set({ leisure: on })} />
       </div>
+      {data.members !== null && data.members !== undefined && (
+        <div className="lm-switch-row lm-switch-row--accent">
+          <span>
+            <strong id="lm-se-members">{t("service.membersOnly")}</strong>
+            <small id="lm-se-members-help" className="lm-hint">
+              {t("service.membersOnlyHelp")}
+            </small>
+          </span>
+          <Switch on={form.membersOnly} labelledBy="lm-se-members" describedBy="lm-se-members-help" onChange={(on) => set({ membersOnly: on })} />
+        </div>
+      )}
       <div className="lm-field">
         <label htmlFor="lm-se-bring">{t("service.bring")}</label>
         <input id="lm-se-bring" dir="auto" maxLength={200} value={form.bring} onChange={(e) => set({ bring: e.target.value })} />
@@ -1333,6 +1349,8 @@ const MORE_ICON: Record<string, ReactNode> = {
   services: <Sparkles size={16} aria-hidden="true" />,
   team: <IdCard size={16} aria-hidden="true" />,
   reviews: <Star size={16} aria-hidden="true" />,
+  waiting: <ListOrdered size={16} aria-hidden="true" />,
+  members: <BadgeCheck size={16} aria-hidden="true" />,
   settings: <Settings size={16} aria-hidden="true" />,
 };
 
@@ -1341,7 +1359,8 @@ function MoreSheet({ sections }: { sections: readonly string[] }) {
   const { door } = useEnv();
   const t = useDeskT();
   const who = door.who();
-  const items = DESK_NAV.filter((n) => sections.includes(n.id) && !["today", "calendar", "clients", "waiting"].includes(n.id));
+  const tabs = phoneTabs(sections);
+  const items = DESK_NAV.filter((n) => sections.includes(n.id) && !tabs.includes(n.id));
   return (
     <Frame title={t("nav.more")} foot={<span className="lm-muted-sm">{who.name}</span>}>
       {items.map((n) => (
@@ -1386,6 +1405,10 @@ export function Sheets({ sections }: { sections: readonly string[] }) {
       return <ClosureSheet />;
     case "more":
       return <MoreSheet sections={sections} />;
+    case "member":
+      return <MemberSheetFor key={`${overlay.sheet}:${String(overlay.memberId)}`} sheet={overlay.sheet} memberId={overlay.memberId} />;
+    case "plan":
+      return <PlanSheet key={String(overlay.planId)} planId={overlay.planId} />;
   }
 }
 

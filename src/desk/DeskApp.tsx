@@ -7,7 +7,7 @@
  * A section shows only to someone whose grants reach it, and a control a person
  * may not use is absent. What their roles cannot do, Adminium refuses anyway.
  */
-import { CalendarDays, House, IdCard, ListOrdered, Menu, Plus, Search, Settings, Sparkles, Star, Sun, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, House, IdCard, ListOrdered, Menu, Plus, Search, Settings, Sparkles, Star, Sun, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { DeskData, Person } from "./door.ts";
@@ -15,9 +15,11 @@ import { reload, useData, useEnv } from "./env.tsx";
 import { byId, initials, needsOf, search } from "./facts.ts";
 import { useFmt } from "./format.ts";
 import { useDeskT } from "./i18n/index.ts";
-import { DESK_NAV } from "./nav.ts";
+import { lookOf } from "./members.ts";
+import { DESK_NAV, phoneTabs } from "./nav.ts";
 import { CalendarScreen, usePhone } from "./screens/Calendar.tsx";
 import { ClientsScreen } from "./screens/Clients.tsx";
+import { MembersScreen } from "./screens/Members.tsx";
 import { BookingPanel, ClientPanel } from "./screens/Panels.tsx";
 import { ReviewsScreen } from "./screens/Reviews.tsx";
 import { ServicesScreen } from "./screens/Services.tsx";
@@ -34,6 +36,7 @@ const ICON: Record<string, ReactNode> = {
   house: <House size={18} aria-hidden="true" />,
   "calendar-days": <CalendarDays size={18} aria-hidden="true" />,
   users: <Users size={18} aria-hidden="true" />,
+  "badge-check": <BadgeCheck size={18} aria-hidden="true" />,
   sparkles: <Sparkles size={18} aria-hidden="true" />,
   "id-card": <IdCard size={18} aria-hidden="true" />,
   "list-ordered": <ListOrdered size={18} aria-hidden="true" />,
@@ -51,6 +54,9 @@ export function sectionsFor(who: Person, data: DeskData): string[] {
         return who.can("bookings", "create");
       case "waiting":
         return who.can("waitlist", "read");
+      // Whoever reads the member rows: the front desk and the owner. Switched off in Studio, it says so in one line.
+      case "members":
+        return data.members !== null && data.members !== undefined;
       case "reviews":
         return data.reviews !== null;
       case "settings":
@@ -69,6 +75,8 @@ function Screen({ view }: { view: View }) {
       return <CalendarScreen />;
     case "clients":
       return <ClientsScreen />;
+    case "members":
+      return <MembersScreen />;
     case "services":
       return <ServicesScreen />;
     case "team":
@@ -133,6 +141,11 @@ function Shell() {
       const need = needs.find((n) => n.kind === "waiting");
       return need?.kind === "waiting" ? need.count : null;
     }
+    if (id === "members" && data.members !== null && data.members !== undefined && data.members.on !== false) {
+      const rows = data.members;
+      const n = rows.members.filter((m) => lookOf(rows, m) !== null).length;
+      return n > 0 ? n : null;
+    }
     if (id === "reviews") {
       const need = needs.find((n) => n.kind === "reviews");
       return need?.kind === "reviews" ? need.count : null;
@@ -144,7 +157,7 @@ function Shell() {
   const studio = text(data.settings?.["studio_name"]) ?? "";
   const line = text(data.settings?.["address_line1"]);
   const roleWord = who.can("settings", "update") ? t("shell.owner") : who.can("bookings", "create") ? t("shell.frontDesk") : t("shell.specialist");
-  const tabs = DESK_NAV.filter((n) => sections.includes(n.id) && ["today", "calendar", "clients", "waiting"].includes(n.id));
+  const tabs = phoneTabs(sections).map((id) => DESK_NAV.find((n) => n.id === id)!);
   // Inside the console its sidebar and header name the section: the desk draws neither twice.
   const framed = isEmbedded();
   return (

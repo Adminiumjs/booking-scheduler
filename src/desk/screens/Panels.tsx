@@ -17,6 +17,7 @@ import { isTextKind, textOutcome } from "../texts.ts";
 import { addDays, dayIn, minuteOfDay } from "../time.ts";
 import { Chip, Fig, Switch } from "../ui.tsx";
 import { num, same, text, type Id, type Row } from "../wire.ts";
+import { MembershipLine } from "./Members.tsx";
 import { StateChip } from "./parts.tsx";
 
 /** The frame both panels share: a landmark beside the page when wide, a dialog otherwise. */
@@ -530,6 +531,7 @@ export function ClientPanel({ id }: { id: Id }) {
             ))}
           </section>
         )}
+        <MembershipLine customer={customer} />
         {data.offers !== null && (
           <section className="lm-offers">
             <h3>
