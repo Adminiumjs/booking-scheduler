@@ -58,13 +58,13 @@ export const VERSION = "0.2.14";
  * posts the new one when the member moves to a plan with another group while their membership counts (a posting's
  * `onChange: "repost"`).
  */
-export const MIN_ADMINIUM = "0.4.0-rc.15";
+export const MIN_ADMINIUM = "0.4.3";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
  * own skin package written for it is served to this install's pages. Adminium reads it from 0.3.82.
  */
-export const SKIN_CONTRACT = "1.4";
+export const SKIN_CONTRACT = "1.5";
 
 /**
  * The studio's legal texts, kept by Adminium for each install from 0.3.86 (Studio › Legal texts), numbered as versions.
@@ -115,6 +115,7 @@ export const CUSTOMER_ROUTES = {
   legalNotice: "/legal-notice",
   withdrawal: "/withdrawal",
   withdraw: "/withdraw",
+  cancel: "/cancel",
   // The screens the pages count for the owner's Visitors tab by these names (Adminium 0.3.98), beside those above: an
   // expired link, and one of the studio's pages (`/pages/<address>`; `/pages` alone names no page, as before).
   expired: "/expired",

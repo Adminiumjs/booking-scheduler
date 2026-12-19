@@ -10,7 +10,10 @@
  *   - a membership's payment service (`service`, the add-on's key: `payments-paypal` for PayPal), when a cancel
  *     takes effect (`cancelTakesAt`), a grace's end (`graceEndsAt`) and a pause's start (`pausesAt`), from 0.4.0-rc.14;
  *   - whether a trial without a card gives classes (`ways.trialCredits`), from 0.4.0-rc.14;
- *   - what a withdrawal pays and gives back, before it is confirmed (`withdrawPreview`), not answered yet.
+ *   - what a withdrawal pays and gives back, before it is confirmed (`withdrawPreview`), not answered yet;
+ *   - the cancel page's type, reason and end day, and what it was sent with its moment (`cancelForm`), from 0.4.3,
+ *     which this release of Bookings needs (an older Adminium refuses those fields);
+ *   - whether the UK subscription rules apply (`ukRules`), and each plan's `minimumTotal` and `reminderDays`, from 0.4.3.
  */
 import type { PublicClient } from "@adminiumjs/public-client";
 
@@ -32,6 +35,10 @@ export interface PublicMembershipPlan {
   /** The periods it runs for and then ends, or null for until cancelled. */
   maxPeriods: number | null;
   maxQuantity: number;
+  /** The least a member pays by doing nothing (0.4.3): the price over the minimum term and the joining fee. */
+  minimumTotal?: string;
+  /** Days before a renewal its reminder goes, where the UK rules ask for one (0.4.3). */
+  reminderDays?: number;
 }
 
 /** Which ways of joining are open now: all false while no live payment service is on. */
@@ -106,9 +113,29 @@ export interface PublicMembershipStart {
   locale?: string;
 }
 
+/** What the cancel page sends (§ 312k BGB): the type and its reason, who, which plan, and the end day (none: earliest). */
+export interface PublicCancelFormInput {
+  kind: "ordinary" | "extraordinary";
+  reason?: string;
+  name: string;
+  email: string;
+  plan?: string;
+  endsOn?: string;
+  locale?: string;
+}
+
+/** The same answer for any address: where the confirmation goes (masked), when it arrived, and what was sent. */
+export interface PublicCancelFormReceipt {
+  sentTo: string;
+  receivedAt: string;
+  kind: "ordinary" | "extraordinary";
+  endsOn: string | null;
+  plan: string | null;
+}
+
 /** The calls, as `client.memberships` makes them. */
 export interface PublicMemberships {
-  available(options?: { members?: string; signal?: AbortSignal }): Promise<{ plans: PublicMembershipPlan[]; ways: PublicMembershipWays }>;
+  available(options?: { members?: string; signal?: AbortSignal }): Promise<{ plans: PublicMembershipPlan[]; ways: PublicMembershipWays; ukRules?: boolean }>;
   start(input: PublicMembershipStart): Promise<{ id: string; next: "page" | "trialing"; url: string | null }>;
   mine(options?: { members?: string; signal?: AbortSignal }): Promise<{ member: boolean; memberships: PublicMembership[] }>;
   pay(id: string): Promise<{ url: string | null }>;
@@ -121,6 +148,8 @@ export interface PublicMemberships {
   withdraw(id: string): Promise<{ url: string | null }>;
   /** Not answered yet: what a withdrawal keeps and gives back. */
   withdrawPreview?(id: string): Promise<PublicWithdrawPreview>;
+  /** The cancel page, with no sign-in (0.4.3: the type, reason and end day; the moment and what was sent). */
+  cancelForm?(input: PublicCancelFormInput): Promise<PublicCancelFormReceipt>;
 }
 
 /** The client's own `memberships`, where the client and the Adminium behind it have them; null otherwise. */

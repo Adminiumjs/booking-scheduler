@@ -11,8 +11,12 @@
  * of work, solved before the write is sent); its caps per address and per IP answer "Too many tries" on step 2.
  * A field Adminium refuses is said on that field (Maker's review fix).
  *
+ * The cancel page ("Verträge hier kündigen", § 312k BGB) is its own page, below: one page with only the law's fields
+ * and "jetzt kündigen", then the declaration to print or save.
+ *
  * Product research, not legal advice (`workplan/84-research/F-law-per-app.md`).
  */
+import { checkCancellation } from "@adminiumjs/legal-kit";
 import { PublicApiError } from "@adminiumjs/public-client";
 import { useEffect, useRef, useState } from "react";
 
@@ -21,7 +25,7 @@ import { useApp } from "../app.tsx";
 import type { WithdrawalReceipt, WithdrawState } from "../door.ts";
 import { dayOf, fmtDayYear, fmtTime, minutesOf } from "../format.ts";
 import { ModelForm, OwnerText, PrintButton, useLegal } from "../legal.tsx";
-import type { PublicWithdrawPreview } from "../memberships/api.ts";
+import type { PublicCancelFormReceipt, PublicWithdrawPreview } from "../memberships/api.ts";
 import { Amount, planMoney, said as withParts } from "../memberships/parts.tsx";
 import { Err, Icon, Rows } from "../parts.tsx";
 import { looksLikeEmail } from "../rules.ts";
@@ -420,6 +424,220 @@ export function WithdrawPage() {
         </Field>
         <button type="submit" className="lm-btn primary large" disabled={open === null}>
           {l("wdNext")}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+// ── The cancel page (§ 312k BGB) ───────────────────────────────────────────
+
+interface Cancelling {
+  kind: "ordinary" | "extraordinary";
+  reason: string;
+  name: string;
+  email: string;
+  plan: string;
+  /** "" for the earliest possible end, else a day (`YYYY-MM-DD`). */
+  endsOn: string;
+  endsWhen: "earliest" | "day";
+}
+type CancelField = "name" | "email" | "reason" | "endsOn";
+const CX_ID: Record<CancelField, string> = { name: "lm-cx-name", email: "lm-cx-email", reason: "lm-cx-reason", endsOn: "lm-cx-day" };
+const CX_REASON_MAX = 500;
+
+/** The page's own check, by the kit's rules (`checkCancellation`); Adminium holds what it is sent to the same. */
+export function cancelErrorsOf(v: Cancelling, l: ReturnType<typeof useLegal>["l"]): Partial<Record<CancelField, string>> {
+  const found = checkCancellation({ kind: v.kind, name: v.name, email: v.email, reason: v.kind === "extraordinary" ? v.reason : null, endsOn: v.endsWhen === "day" ? v.endsOn : null });
+  const out: Partial<Record<CancelField, string>> = {};
+  if (found.name !== undefined) out.name = found.name === "missing" ? l("cxErrName") : found.name === "digits" ? l("wdErrDigits") : l("wdErrPlain");
+  if (found.email !== undefined) out.email = l("wdErrEmail");
+  if (found.reason !== undefined) out.reason = found.reason === "missing" ? l("cxErrReason") : found.reason === "digits" ? l("wdErrDigits") : l("wdErrPlain");
+  if (found.endsOn !== undefined || (v.endsWhen === "day" && v.endsOn.trim() === "")) out.endsOn = l("cxErrDay");
+  return out;
+}
+
+/**
+ * "Verträge hier kündigen": the page that button opens, with no sign-in and nothing between. It holds only what the
+ * law asks for — the type of cancellation and, for an extraordinary one, its reason; the name; the e-mail the
+ * confirmation goes to; the membership, where more than one is sold; the end, the earliest possible unless a day is
+ * named — and "jetzt kündigen". No offer, no pause and no feedback here (BGH I ZR 200/25). Once sent, the declaration is
+ * shown with the moment it arrived, to print or save (§ 312k(3) BGB); the confirmation goes by e-mail at once.
+ */
+export function CancelPage() {
+  const app = useApp();
+  const { me, clock, studio, locale, announce, members } = app;
+  const { l, locked } = useLegal();
+  const words = locked.cancelPage;
+  const plans = members.offer?.plans ?? [];
+  const held = members.mine?.memberships.filter((m) => m.status !== "ended") ?? [];
+  const [v, setV] = useState<Cancelling>({ kind: "ordinary", reason: "", name: String(me?.["name"] ?? ""), email: String(me?.["email"] ?? ""), plan: held.length === 1 ? held[0]!.plan : "", endsOn: "", endsWhen: "earliest" });
+  const [errors, setErrors] = useState<Partial<Record<CancelField, string>>>({});
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<"tooMany" | "failed" | null>(null);
+  const [receipt, setReceipt] = useState<PublicCancelFormReceipt | null>(null);
+  const focusNext = useRef<string | null>(null);
+  const send = members.door?.cancelForm;
+
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+
+  const edit = (next: Partial<Cancelling>, field?: CancelField) => {
+    setV({ ...v, ...next });
+    if (field !== undefined && errors[field] !== undefined) setErrors({ ...errors, [field]: undefined });
+  };
+  const planName = (key: string) => plans.find((p) => p.key === key)?.name ?? key;
+  const day = (iso: string) => fmtDayYear(clock, iso.slice(0, 10));
+
+  const submit = async () => {
+    if (busy || send === undefined) return;
+    const found = cancelErrorsOf(v, l);
+    setErrors(found);
+    const first = (["name", "email", "reason", "endsOn"] as const).find((k) => found[k] !== undefined);
+    if (first !== undefined) {
+      focusNext.current = CX_ID[first];
+      announce(found[first]!);
+      return;
+    }
+    setBusy(true);
+    setRefusal(null);
+    try {
+      const made = await send({
+        kind: v.kind,
+        ...(v.kind === "extraordinary" ? { reason: v.reason.replace(/\s+/g, " ").trim() } : {}),
+        name: v.name.trim(),
+        email: v.email.trim(),
+        ...(v.plan === "" ? {} : { plan: v.plan }),
+        ...(v.endsWhen === "day" ? { endsOn: v.endsOn } : {}),
+        locale,
+      });
+      setReceipt(made);
+      focusNext.current = "lm-cx-h";
+      announce(l("cxDone"));
+    } catch (error) {
+      const tooMany = error instanceof PublicApiError && (error.status === 429 || error.code === "PUBLIC_LIMIT_REACHED" || error.code === "PUBLIC_RATE_LIMITED");
+      setRefusal(tooMany ? "tooMany" : "failed");
+      announce(l(tooMany ? "wdTooMany" : "wdFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (send === undefined) {
+    return (
+      <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+        <h1 id="lm-cx-h" className="lm-title" tabIndex={-1}>
+          {words.start}
+        </h1>
+        <p className="lm-note info">{l("cxUnavailable", { email: studio.email })}</p>
+      </main>
+    );
+  }
+
+  if (receipt !== null) {
+    const received = `${fmtDayYear(clock, dayOf(clock, receipt.receivedAt))} · ${fmtTime(clock, minutesOf(clock, receipt.receivedAt))}`;
+    return (
+      <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+        <section className="lm-card lm-legal-done" role="status" aria-labelledby="lm-cx-h">
+          <span className="lm-badge" aria-hidden="true">
+            <Icon name="check" size={26} />
+          </span>
+          <h1 id="lm-cx-h" className="lm-title" tabIndex={-1}>
+            {l("cxDone")}
+          </h1>
+          <p>{l("cxDoneBody", { when: received, email: receipt.sentTo })}</p>
+          <Rows
+            rows={[
+              { label: l("cxKKind"), value: receipt.kind === "extraordinary" ? words.extraordinary : words.ordinary },
+              ...(receipt.kind === "extraordinary" ? [{ label: words.reason, value: v.reason.replace(/\s+/g, " ").trim() }] : []),
+              ...(receipt.plan === null ? [] : [{ label: l("cxKPlan"), value: planName(receipt.plan) }]),
+              { label: l("cxKEnd"), value: receipt.endsOn === null ? words.earliest : day(receipt.endsOn) },
+              { label: l("wdKName"), value: v.name.trim() },
+              { label: l("wdKReceipt"), value: v.email.trim() },
+              { label: l("wdKReceived"), value: received, mono: 5 },
+            ]}
+          />
+          <div className="lm-legal-actions" data-noprint="">
+            <PrintButton label={l("wdPrint")} />
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main id="lm-main" className="lm-narrow-page lm-legal-page" style={{ maxWidth: 640, paddingBlock: "clamp(24px,4cqi,44px)" }}>
+      <h1 id="lm-cx-h" className="lm-title" tabIndex={-1}>
+        {words.start}
+      </h1>
+      <p className="lm-sub">{l("cxLead")}</p>
+      <form
+        noValidate
+        className="lm-card lm-legal-card lm-col"
+        aria-labelledby="lm-cx-h"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <fieldset className="lm-legal-scope">
+          <legend className="lm-label">{l("cxKind")}</legend>
+          {(["ordinary", "extraordinary"] as const).map((kind) => (
+            <label key={kind} className="lm-check">
+              <input type="radio" name="lm-cx-kind" value={kind} checked={v.kind === kind} onChange={() => edit({ kind }, "reason")} />
+              <span>{kind === "ordinary" ? words.ordinary : words.extraordinary}</span>
+            </label>
+          ))}
+          {v.kind === "extraordinary" ? (
+            <Field id={CX_ID.reason} label={words.reason} error={errors.reason}>
+              <textarea id={CX_ID.reason} className="lm-input" dir="auto" rows={3} maxLength={CX_REASON_MAX} value={v.reason} aria-invalid={errors.reason !== undefined} aria-describedby={describedBy(CX_ID.reason, false, errors.reason)} onChange={(e) => edit({ reason: e.target.value }, "reason")} />
+            </Field>
+          ) : null}
+        </fieldset>
+        <Field id={CX_ID.name} label={l("wdName")} error={errors.name}>
+          <input id={CX_ID.name} className="lm-input" dir="auto" autoComplete="name" maxLength={NAME_MAX} value={v.name} aria-invalid={errors.name !== undefined} aria-describedby={describedBy(CX_ID.name, false, errors.name)} onChange={(e) => edit({ name: e.target.value }, "name")} />
+        </Field>
+        <Field id={CX_ID.email} label={l("cxEmail")} error={errors.email}>
+          <input id={CX_ID.email} className="lm-input" type="email" dir="ltr" inputMode="email" autoComplete="email" maxLength={254} value={v.email} aria-invalid={errors.email !== undefined} aria-describedby={describedBy(CX_ID.email, false, errors.email)} onChange={(e) => edit({ email: e.target.value }, "email")} />
+        </Field>
+        {plans.length > 1 ? (
+          <div className="lm-field">
+            <label htmlFor="lm-cx-plan">{l("cxPlan")}</label>
+            <select id="lm-cx-plan" className="lm-input" value={v.plan} onChange={(e) => edit({ plan: e.target.value })}>
+              <option value="">{l("cxPlanAny")}</option>
+              {plans.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        <fieldset className="lm-legal-scope">
+          <legend className="lm-label">{l("cxEnd")}</legend>
+          {(["earliest", "day"] as const).map((when) => (
+            <label key={when} className="lm-check">
+              <input type="radio" name="lm-cx-end" value={when} checked={v.endsWhen === when} onChange={() => edit({ endsWhen: when }, "endsOn")} />
+              <span>{when === "earliest" ? words.earliest : words.onDay}</span>
+            </label>
+          ))}
+          {v.endsWhen === "day" ? (
+            <Field id={CX_ID.endsOn} label={l("cxDay")} error={errors.endsOn}>
+              <input id={CX_ID.endsOn} className="lm-input" type="date" dir="ltr" value={v.endsOn} aria-invalid={errors.endsOn !== undefined} aria-describedby={describedBy(CX_ID.endsOn, false, errors.endsOn)} onChange={(e) => edit({ endsOn: e.target.value }, "endsOn")} />
+            </Field>
+          ) : null}
+        </fieldset>
+        {refusal !== null ? (
+          <div role="alert">
+            <Err id="lm-cx-err">{l(refusal === "tooMany" ? "wdTooMany" : "wdFailed")}</Err>
+          </div>
+        ) : null}
+        <button type="submit" className="lm-btn primary large" aria-busy={busy} disabled={busy}>
+          {busy ? <Icon name="loader-circle" size={17} className="lm-spin" /> : null}
+          {words.confirm}
         </button>
       </form>
     </main>

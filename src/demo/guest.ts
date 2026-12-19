@@ -603,6 +603,12 @@ export class DemoGuest implements CustomerDoor {
       preview: (id, plan) => run(() => members.preview(members.theirs(id, who()).id, plan, false)),
       join: (id) => run(() => ({ url: page(members.theirs(id, who()).id, "join") })),
       withdraw: (id) => run(() => changed({ url: members.memberAct(members.theirs(id, who()), "withdraw") === "page" ? page(id, "pay") : null })),
+      cancelForm: (input) =>
+        run(() => {
+          members.cancelByForm(input.email, input.plan);
+          const [box = "", host = ""] = input.email.trim().split("@");
+          return changed({ sentTo: `${box.slice(0, 1)}•••@${host.slice(0, 1)}•••${host.includes(".") ? host.slice(host.lastIndexOf(".")) : ""}`, receivedAt: new Date(this.world.now).toISOString(), kind: input.kind, endsOn: input.endsOn ?? null, plan: input.plan ?? null });
+        }),
     };
     const own = () => members.ownRows(this.signedIn() ? who() : undefined);
     this.membersDoor = membershipDoor(calls, {

@@ -48,7 +48,7 @@ describe("the guest pages' skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.4", "1.3"]);
+    expect([parsed.app, parsed.contract, parsed.kit]).toEqual(["bookings", "1.5", "1.3"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -252,6 +252,6 @@ describe("the guest pages' skin contract", () => {
     expect(SKIN_CONTRACT).toBe(contract.contract);
     expect(manifest.frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: contract.contract });
     expect(manifest.frontends.find((f) => f.side === "staff")?.skin).toBeUndefined();
-    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.4" });
+    expect((read("manifest.json") as typeof manifest).frontends.find((f) => f.side === "customer")?.skin).toEqual({ contract: "1.5" });
   });
 });

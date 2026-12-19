@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { boxesFor } from "../customer/door.ts";
-import { BUTTON_WORDS, EARLY_START_REQUEST, MODEL_FORM as KIT_FORM, NO_WITHDRAWAL, WITHDRAWAL_BUTTONS } from "@adminiumjs/legal-kit";
+import { BUTTON_WORDS, CANCEL_PAGE_WORDS, EARLY_START_REQUEST, MODEL_FORM as KIT_FORM, NO_WITHDRAWAL, WITHDRAWAL_BUTTONS } from "@adminiumjs/legal-kit";
 import { receiptProducer, withdrawalPeopleCopies, withdrawalsTable, withdrawEntry } from "@adminiumjs/legal-kit/manifest";
 
 import { LOCKED } from "../legal/locked.ts";
@@ -38,10 +38,12 @@ describe("the contract buttons' words (§ 312j(3) BGB)", () => {
   it("are in every language the app ships, each its own", () => {
     for (const tag of LOCALES) {
       const set = LOCKED[tag];
-      for (const [key, value] of Object.entries(set)) expect(value.trim(), `${tag} ${key}`).not.toBe("");
+      for (const [key, value] of Object.entries(set)) for (const word of typeof value === "string" ? [value] : Object.values(value as Record<string, string>)) expect(word.trim(), `${tag} ${key}`).not.toBe("");
       if (tag !== "en-US") expect(set.earlyStart, tag).not.toBe(LOCKED["en-US"].earlyStart);
     }
     expect(LOCKED["de-DE"].cancelContract).toBe("Vertrag widerrufen");
+    // The cancel page's two buttons, in the statute's words (§ 312k(2) BGB).
+    expect([LOCKED["de-DE"].cancelPage.start, LOCKED["de-DE"].cancelPage.confirm]).toEqual(["Verträge hier kündigen", "jetzt kündigen"]);
   });
 
   it("carry § 356(5) and § 357a(2) in the tick: start early, the right lapses once fully done, and what was done is paid for", () => {
@@ -54,10 +56,11 @@ describe("the contract buttons' words (§ 312j(3) BGB)", () => {
       const set = LOCKED[tag];
       expect([set.bookPay, set.buyPay, set.book], tag).toEqual([BUTTON_WORDS[tag].book, BUTTON_WORDS[tag].buy, BUTTON_WORDS[tag].bookPrepaid]);
       expect([set.cancelContract, set.confirmCancel], tag).toEqual([WITHDRAWAL_BUTTONS[tag].start, WITHDRAWAL_BUTTONS[tag].confirm]);
+      expect(set.cancelPage, tag).toEqual(CANCEL_PAGE_WORDS[tag]);
       expect([set.earlyStart, set.noWithdrawal], tag).toEqual([EARLY_START_REQUEST[tag], NO_WITHDRAWAL[tag].leisureSetDate]);
       expect(MODEL_FORM[tag], tag).toBe(KIT_FORM[tag]);
     }
-    expect(Object.keys(LOCKED["en-US"]).sort()).toEqual(["book", "bookPay", "buyPay", "cancelContract", "confirmCancel", "earlyRequired", "earlyStart", "noWithdrawal", "rightStays"]);
+    expect(Object.keys(LOCKED["en-US"]).sort()).toEqual(["book", "bookPay", "buyPay", "cancelContract", "cancelPage", "confirmCancel", "earlyRequired", "earlyStart", "noWithdrawal", "rightStays"]);
   });
 
   it("has the statutory model form in each EU language it ships, and says a translation is one", () => {
@@ -93,10 +96,10 @@ describe("the studio's legal texts", () => {
     expect(read.select).toEqual(expect.arrayContaining(["legal_notice", "privacy", "terms", "withdrawal_info"]));
   });
 
-  it("routes the legal notice, the withdrawal information and \"Cancel a contract\", and never frames them", () => {
-    expect([CUSTOMER_ROUTES.legalNotice, CUSTOMER_ROUTES.withdrawal, CUSTOMER_ROUTES.withdraw]).toEqual(["/legal-notice", "/withdrawal", "/withdraw"]);
+  it("routes the legal notice, the withdrawal information, \"Cancel a contract\" and the cancel page, and never frames them", () => {
+    expect([CUSTOMER_ROUTES.legalNotice, CUSTOMER_ROUTES.withdrawal, CUSTOMER_ROUTES.withdraw, CUSTOMER_ROUTES.cancel]).toEqual(["/legal-notice", "/withdrawal", "/withdraw", "/cancel"]);
     const paths = manifest.frontends.find((f) => f.side === "customer")!.embed!.paths.map((p) => (typeof p === "string" ? p : p.path));
-    for (const legal of ["/legal-notice", "/withdrawal", "/withdraw", "/terms", "/privacy", "/policy"]) expect(paths, legal).not.toContain(legal);
+    for (const legal of ["/legal-notice", "/withdrawal", "/withdraw", "/cancel", "/terms", "/privacy", "/policy"]) expect(paths, legal).not.toContain(legal);
   });
 });
 
@@ -288,7 +291,7 @@ describe("the studio's legal texts, kept by Adminium per install (0.3.86)", () =
   const doc = buildManifest() as { legal?: Record<string, unknown>; compatibility: { minAdminiumVersion: string } };
 
   it("names all four kinds, always needed, the studio's business, and the settings texts 0.2.2 kept", () => {
-    expect(doc.compatibility.minAdminiumVersion).toBe("0.4.0-rc.15");
+    expect(doc.compatibility.minAdminiumVersion).toBe("0.4.3");
     expect(doc.legal).toEqual({
       kinds: ["legal_notice", "privacy", "terms", "withdrawal_info"],
       identity: { table: "settings", name: "studio_name", address: ["address_line1", "zip", "city"], email: "email", phone: "phone" },

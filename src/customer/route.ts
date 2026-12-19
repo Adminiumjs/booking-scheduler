@@ -23,6 +23,7 @@ export type Screen =
   | "legalNotice"
   | "withdrawal"
   | "withdraw"
+  | "cancel"
   | "expired"
   | "plans"
   | "membership"
@@ -64,10 +65,11 @@ const PATHS: Record<string, Screen> = {
   "/policy": "policy",
   "/privacy": "privacy",
   "/terms": "terms",
-  // The legal notice, the withdrawal information, and "Cancel a contract". Never framed.
+  // The legal notice, the withdrawal information, "Cancel a contract" and the cancel page (§ 312k BGB). Never framed.
   "/legal-notice": "legalNotice",
   "/withdrawal": "withdrawal",
   "/withdraw": "withdraw",
+  "/cancel": "cancel",
   "/expired": "expired",
   // The membership plans on sale and joining one (`?join=<plan>`), and a member's own membership: where they come back
   // to from the payment service's page. Shown only while the studio sells memberships.
@@ -85,7 +87,7 @@ export const SCREENS: readonly Screen[] = [...new Set(Object.values(PATHS)), "pa
 export const pathOf = (screen: Screen): string => Object.entries(PATHS).find(([, s]) => s === screen)?.[0] ?? "/";
 
 /** The pages every customer surface keeps open, a closed one too: the legal pages and "Cancel a contract". */
-export const LEGAL_SCREENS: readonly Screen[] = ["legalNotice", "withdrawal", "withdraw", "privacy", "terms", "policy"];
+export const LEGAL_SCREENS: readonly Screen[] = ["legalNotice", "withdrawal", "withdraw", "cancel", "privacy", "terms", "policy"];
 
 /**
  * The screens a frame may show (cQ7). `/b` and everything with a person's details never are. The plans are, but never

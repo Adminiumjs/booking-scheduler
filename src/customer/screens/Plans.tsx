@@ -477,6 +477,15 @@ function Join({ plan, from }: { plan: Plan | null; from: string | null }) {
                       : { label: t("mb.payToday"), value: fee > 0 ? said(t("mb.todayWithFee"), { amt: <Amount>{total}</Amount>, fee: <Amount>{planMoney(app, plan.currency, fee)}</Amount> }) : <Amount>{total}</Amount> },
                     { label: t("mb.howYouPay"), value: way === "provider" ? t("mb.howAuto") : t("mb.howLink") },
                     { label: t("mb.cancelling"), value: minimum === null ? t("mb.cancelOnline") : `${t("mb.cancelOnline")} · ${minimum}` },
+                    // The UK subscription rules' key information, together and right above the button (s.256 DMCCA).
+                    ...(members.offer?.ukRules === true
+                      ? [
+                          { label: t("mb.ukRuns"), value: t("mb.ukRunsValue") },
+                          ...(plan.minimumTotal === undefined ? [] : [{ label: t("mb.ukMinimum"), value: <Amount>{planMoney(app, plan.currency, plan.minimumTotal)}</Amount> }]),
+                          { label: t("mb.ukReminders"), value: t("mb.ukRemindersValue", { days: plan.reminderDays ?? 7 }) },
+                          { label: t("mb.ukCooling"), value: t("mb.ukCoolingValue") },
+                        ]
+                      : []),
                   ]}
                 />
                 <StepsFold kind="buy" />

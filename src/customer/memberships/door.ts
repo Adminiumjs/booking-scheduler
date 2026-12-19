@@ -10,7 +10,7 @@
  */
 import type { Row } from "@adminiumjs/public-client";
 
-import type { PublicMembership, PublicMembershipPlan, PublicMemberships, PublicMembershipWays } from "./api.ts";
+import type { PublicCancelFormInput, PublicMembership, PublicMembershipPlan, PublicMemberships, PublicMembershipWays } from "./api.ts";
 
 export interface Plan extends PublicMembershipPlan {
   /** The studio's own line for what it gives; null where it wrote none. */
@@ -25,6 +25,8 @@ export interface Plan extends PublicMembershipPlan {
 export interface Offer {
   plans: Plan[];
   ways: PublicMembershipWays;
+  /** Whether the UK subscription rules apply to what is joined here now: the join shows the key information. */
+  ukRules?: boolean;
   /** The services each plan covers, by its key: those no longer on sale too, which their members keep. */
   coverOf?: Record<string, string[]>;
 }
@@ -101,7 +103,7 @@ export function membershipDoor(calls: PublicMemberships, rows: MembershipRows): 
         .sort((a, b) => sort(a.key) - sort(b.key));
       const coverOf: Record<string, string[]> = {};
       for (const c of covers) (coverOf[String(c["plan_id"])] ??= []).push(String(c["service_id"]));
-      return { plans, ways: answer.ways, coverOf };
+      return { plans, ways: answer.ways, coverOf, ...(answer.ukRules === true ? { ukRules: true } : {}) };
     },
     async payments(membership) {
       const members = await quiet(rows.members);
@@ -124,5 +126,6 @@ export function membershipDoor(calls: PublicMemberships, rows: MembershipRows): 
     join: (id, options) => calls.join(id, options),
     withdraw: (id) => calls.withdraw(id),
     ...(calls.withdrawPreview === undefined ? {} : { withdrawPreview: (id: string) => calls.withdrawPreview!(id) }),
+    ...(calls.cancelForm === undefined ? {} : { cancelForm: (input: PublicCancelFormInput) => calls.cancelForm!(input) }),
   };
 }

@@ -5,7 +5,8 @@
  * contract buttons' words ("Book and pay" for a booking, "Buy and pay" for a gift card or a pack, a plain "Book" for a
  * visit already paid from a pack), the two withdrawal buttons (§ 356a BGB), the "no right of withdrawal" line for a
  * leisure booking on a set date (§ 312g(2) no. 9 BGB) and the express request to start a service inside the 14 days
- * (§ 356(5), § 357a(2) BGB). The app never words or translates them, and no skin reaches them. Each is read through
+ * (§ 356(5), § 357a(2) BGB), and the cancel page's words (§ 312k BGB: "Verträge hier kündigen", "jetzt kündigen", the
+ * type of cancellation and the end). The app never words or translates them, and no skin reaches them. Each is read through
  * the kit's `kitSetIn`, set by set: in the kit's eight languages its own words, locked; in a language the server added,
  * the words written there for the kit (by its ids, `_words/legal`), else the English.
  *
@@ -18,7 +19,7 @@
  *
  * Product research, not legal advice. Drafts until a native speaker and the owner's legal review have read them.
  */
-import { BUTTON_WORDS, EARLY_START_REQUEST, kitSetIn, MODEL_FORM, NO_WITHDRAWAL, WITHDRAWAL_BUTTONS, type ModelForm } from "@adminiumjs/legal-kit";
+import { BUTTON_WORDS, CANCEL_PAGE_WORDS, EARLY_START_REQUEST, kitSetIn, MODEL_FORM, NO_WITHDRAWAL, WITHDRAWAL_BUTTONS, type CancelPageWords, type ModelForm } from "@adminiumjs/legal-kit";
 
 export { MODEL_FORM, type ModelForm };
 
@@ -33,6 +34,8 @@ export interface Locked {
   /** The withdrawal button (§ 356a BGB), and the one that sends the declaration. */
   cancelContract: string;
   confirmCancel: string;
+  /** The cancel page (§ 312k BGB): its button on every page, its send button, the type and the end it asks for. */
+  cancelPage: CancelPageWords;
   /** The early-start tick (§ 356(5), § 357a(2) BGB). */
   earlyStart: string;
   earlyRequired: string;
@@ -58,6 +61,7 @@ export function lockedIn(tag: string, own: OwnLines, written: Readonly<Record<st
     book: buttons.bookPrepaid,
     cancelContract: withdrawal.start,
     confirmCancel: withdrawal.confirm,
+    cancelPage: kitSetIn(CANCEL_PAGE_WORDS, "cancelPage", tag, written),
     earlyStart: kitSetIn(EARLY_START_REQUEST, "earlyStart", tag, written),
     noWithdrawal: kitSetIn(NO_WITHDRAWAL, "noWithdrawal", tag, written).leisureSetDate,
     ...own,

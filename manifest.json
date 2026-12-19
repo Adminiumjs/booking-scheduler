@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.0-rc.15",
+    "minAdminiumVersion": "0.4.3",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -96,6 +96,7 @@
         "legalNotice": "/legal-notice",
         "withdrawal": "/withdrawal",
         "withdraw": "/withdraw",
+        "cancel": "/cancel",
         "expired": "/expired",
         "page": "/pages",
         "plans": "/plans",
@@ -127,7 +128,7 @@
         ]
       },
       "skin": {
-        "contract": "1.4"
+        "contract": "1.5"
       }
     }
   ],

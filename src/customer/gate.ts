@@ -108,13 +108,13 @@ export function listenForSurface(base: typeof fetch | undefined, ears: SurfaceEa
 }
 
 /**
- * The screens a gated page still draws: the legal pages and "Cancel a contract" on every surface, a closed one too;
+ * The screens a gated page still draws: the legal pages, "Cancel a contract" and the cancel page on every surface, a closed one too;
  * and where the visitor may yet sign in, the sign-in itself (a sign-in link lands there, `/c#<token>`).
  */
 export const OPEN_PAST_GATE: Readonly<Record<Gate, readonly Screen[]>> = {
-  closed: ["legalNotice", "privacy", "terms", "policy", "withdrawal", "withdraw"],
-  "sign-in": ["legalNotice", "privacy", "terms", "policy", "withdrawal", "withdraw", "signIn"],
-  "not-member": ["legalNotice", "privacy", "terms", "policy", "withdrawal", "withdraw", "signIn"],
+  closed: ["legalNotice", "privacy", "terms", "policy", "withdrawal", "withdraw", "cancel"],
+  "sign-in": ["legalNotice", "privacy", "terms", "policy", "withdrawal", "withdraw", "cancel", "signIn"],
+  "not-member": ["legalNotice", "privacy", "terms", "policy", "withdrawal", "withdraw", "cancel", "signIn"],
 };
 
 /** The screen the page draws: the one the address names, or the gate while the visitor may not see it. */

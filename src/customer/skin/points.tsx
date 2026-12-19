@@ -11,7 +11,7 @@ import { checkTarget, type Rich } from "@adminiumjs/skin-kit";
 import { useApp, type Service, type Studio } from "../app.tsx";
 import type { ReviewPage, Row } from "../door.ts";
 import { dayOf, fmtDay, fmtMoney, fmtTime, hhmm, initials, type Clock, type Weekday } from "../format.ts";
-import { bandLinks, useLegal } from "../legal.tsx";
+import { bandLinks, sellsMemberships, useLegal } from "../legal.tsx";
 import { doorFor } from "../rules.ts";
 import type { T } from "../words/index.ts";
 import { iconName } from "../parts.tsx";
@@ -78,10 +78,14 @@ const openPastGate = (gate: Gate, to: string): boolean => {
 };
 
 export function FooterPoint() {
-  const { t, studio, gate } = useApp();
+  const { t, studio, gate, members } = useApp();
   const { l, locked } = useLegal();
-  // The legal band's links, read-only: the band's own, in its order, "Cancel a contract" last (`LegalBand`).
-  const legal: Link[] = [...bandLinks(studio).map((link) => ({ label: l(link.word), to: link.route })), { label: locked.cancelContract, to: "withdraw" }];
+  // The legal band's links, read-only: the band's own, in its order, then the cancel page where memberships are sold, "Cancel a contract" last (`LegalBand`).
+  const legal: Link[] = [
+    ...bandLinks(studio).map((link) => ({ label: l(link.word), to: link.route })),
+    ...(sellsMemberships(members) ? [{ label: locked.cancelPage.start, to: "cancel" }] : []),
+    { label: locked.cancelContract, to: "withdraw" },
+  ];
   // Behind the surface's gate the hours were never read: no column of them, rather than a week of "Closed".
   const week = grouped(useHours());
   const hours = gate === null ? week : [];

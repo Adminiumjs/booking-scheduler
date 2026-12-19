@@ -140,7 +140,7 @@ describe.skipIf(why !== null)(`a studio's own skin on a built Adminium${why === 
         // The customer build carries the contract Adminium read it from.
         const contract = (await (await read(`${at("fern")}skin-contract.json`)).json()) as Json;
         // 1.4 since the membership screens (1.3 took the Landing pages in the site format): Fernlight, written for 1.0, is worn on it.
-        expect([contract["app"], contract["contract"]]).toEqual(["bookings", "1.4"]);
+        expect([contract["app"], contract["contract"]]).toEqual(["bookings", "1.5"]);
       });
 
       it("says in Studio which studio wears which skin", async () => {

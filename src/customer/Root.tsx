@@ -21,7 +21,7 @@ import Docs from "./screens/Docs.tsx";
 import Home from "./screens/Home.tsx";
 import GateScreen from "./screens/Gate.tsx";
 import Page from "./screens/Page.tsx";
-import { LegalNoticePage, WithdrawalPage, WithdrawPage } from "./screens/Legal.tsx";
+import { CancelPage, LegalNoticePage, WithdrawalPage, WithdrawPage } from "./screens/Legal.tsx";
 import Membership from "./screens/Membership.tsx";
 import Paid from "./screens/Paid.tsx";
 import Plans from "./screens/Plans.tsx";
@@ -80,6 +80,8 @@ function Screen() {
       return <WithdrawalPage />;
     case "withdraw":
       return <WithdrawPage />;
+    case "cancel":
+      return <CancelPage />;
     case "expired":
       return (
         <Blank icon="link-2-off" title={t("exTitle")} sub={t("exSub")}>

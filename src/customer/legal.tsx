@@ -28,6 +28,7 @@ import { LOCALE_TAGS, type LocaleTag } from "../i18n/locales.ts";
 import { lockedIn, modelFormIn, type Locked } from "../legal/texts.ts";
 import { A, useApp, type Studio } from "./app.tsx";
 import { Icon } from "./parts.tsx";
+import type { Members } from "./memberships/members.tsx";
 import type { Word } from "./words/index.ts";
 
 /** A legal word of the customer pages: their `law.*` keys, without the `law.`. */
@@ -153,10 +154,17 @@ export const BAND_LINKS: { to: string; route: "legal-notice" | "terms" | "privac
  */
 export const bandLinks = (studio: Studio): typeof BAND_LINKS => BAND_LINKS.filter((link) => link.route !== "legal-notice" || studio.legal.legalNotice !== null);
 
-/** On every page after the footer, outside every slot: the legal pages and "Cancel a contract", always. */
+/**
+ * Whether the page sells memberships (paid contracts that run on), or the person holds one: then "Verträge hier
+ * kündigen" stands on every page (§ 312k BGB), its page asking no sign-in.
+ */
+export const sellsMemberships = (members: Pick<Members, "offer" | "mine">): boolean => (members.offer?.plans.length ?? 0) > 0 || (members.mine?.memberships.some((m) => m.status !== "ended") ?? false);
+
+/** On every page after the footer, outside every slot: the legal pages and "Cancel a contract", always; the cancel page's button where memberships are sold. */
 export function LegalBand() {
   const { l, locked } = useLegal();
-  const { route, studio, door, locale } = useApp();
+  const { route, studio, door, locale, members } = useApp();
+  const sells = sellsMemberships(members);
   const here = (screen: string) => (route.screen === screen ? { "aria-current": "page" as const } : {});
   return (
     <nav className="lm-band" data-legal-band="" data-kit-band="" aria-label={l("bandLabel")}>
@@ -168,6 +176,12 @@ export function LegalBand() {
         ))}
         {/* "Visit counting", beside the legal links, where Adminium counts more than page views or holds an answer. */}
         <VisitCountingLink client={door.client ?? null} language={locale} className="lm-band-link" />
+        {sells ? (
+          <A to="/cancel" className="lm-band-cancel" data-band-terminate="" {...here("cancel")}>
+            <Icon name="file-x" size={14} />
+            {locked.cancelPage.start}
+          </A>
+        ) : null}
         <A to="/withdraw" className="lm-band-cancel" data-band-cancel="" {...here("withdraw")}>
           <Icon name="file-x" size={14} />
           {locked.cancelContract}
@@ -180,7 +194,7 @@ export function LegalBand() {
 /** The same links in a frame's small foot: none of them is framed, so each opens in a new tab. */
 export function FrameLegal() {
   const { l, locked } = useLegal();
-  const { studio, door, locale } = useApp();
+  const { studio, door, locale, members } = useApp();
   return (
     <div className="lm-frame-links lm-frame-legal" data-legal-band="">
       {bandLinks(studio).map((link) => (
@@ -189,6 +203,11 @@ export function FrameLegal() {
         </A>
       ))}
       <VisitCountingLink client={door.client ?? null} language={locale} />
+      {sellsMemberships(members) ? (
+        <A to="/cancel" data-band-terminate="">
+          {locked.cancelPage.start}
+        </A>
+      ) : null}
       <A to="/withdraw" data-band-cancel="">
         {locked.cancelContract}
       </A>

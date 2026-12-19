@@ -135,10 +135,10 @@ describe("where a link for another surface goes", () => {
 });
 
 describe("the gate on the guest pages", () => {
-  it("leaves open only the legal pages and Cancel a contract, and the sign-in where one may sign in", () => {
+  it("leaves open only the legal pages, Cancel a contract and the cancel page, and the sign-in where one may sign in", () => {
     const open = (gate: Gate) => SCREENS.filter((s) => drawnScreen(s, gate) === s);
-    expect(open("closed").sort()).toEqual(["gate", "legalNotice", "policy", "privacy", "terms", "withdraw", "withdrawal"].sort());
-    expect(open("sign-in").sort()).toEqual(["gate", "legalNotice", "policy", "privacy", "terms", "withdraw", "withdrawal", "signIn"].sort());
+    expect(open("closed").sort()).toEqual(["cancel", "gate", "legalNotice", "policy", "privacy", "terms", "withdraw", "withdrawal"].sort());
+    expect(open("sign-in").sort()).toEqual(["cancel", "gate", "legalNotice", "policy", "privacy", "terms", "withdraw", "withdrawal", "signIn"].sort());
     expect(open("not-member")).toEqual(open("sign-in"));
     for (const screen of SCREENS) expect(drawnScreen(screen, null)).toBe(screen);
   });

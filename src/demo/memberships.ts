@@ -1022,6 +1022,18 @@ export class DemoMemberships {
     };
   }
 
+  /**
+   * The cancel page, as Adminium's job does it: the one live membership of the person with that address (of the plan
+   * named, where they hold two) is cancelled at its period's end; anything else is left for the studio to look at.
+   * The answer says nothing of what matched.
+   */
+  cancelByForm(email: string, plan: string | undefined): void {
+    const customer = this.world.customerByEmail(email);
+    if (customer === undefined) return;
+    const live = this.ofCustomer(customer.id as Id).filter((m) => m.status !== "ended" && m.status !== "pending" && (plan === undefined || m.plan === plan));
+    if (live.length === 1 && live[0]!.status !== "cancelling") this.memberAct(live[0]!, "cancel");
+  }
+
   /** One of the person's own, or the refusal the public door gives for anyone else's. */
   theirs(id: string, customer: Id | undefined): Membership {
     const m = this.list.find((x) => x.id === id);

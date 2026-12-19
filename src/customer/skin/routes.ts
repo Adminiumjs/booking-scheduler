@@ -26,6 +26,7 @@ export const FIXED: Readonly<Record<string, Screen>> = {
   "legal-notice": "legalNotice",
   withdrawal: "withdrawal",
   withdraw: "withdraw",
+  cancel: "cancel",
   plans: "plans",
   membership: "membership",
 };
