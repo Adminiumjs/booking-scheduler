@@ -94,7 +94,7 @@ export type ValidateManifestResult =
   | { ok: false; issues: ManifestIssue[]; warnings: ManifestIssue[] };
 
 /** Rules that fill a column, so an insert may leave it out. */
-const FILLING_RULES = ['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'perNight'] as const;
+const FILLING_RULES = ['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'linkBy', 'perNight'] as const;
 
 /** A setting key that reads like bank details (an IBAN, an account or routing number). */
 const BANK_SETTING = /(^|_)(bank|iban|swift|routing)(_|$)|account_?(number|no|name)|sort_?code/i;
@@ -444,6 +444,10 @@ export function hasPhoneSide(manifest: Manifest): boolean {
 /** `sampleData.people` and `.teams`: an app's, each key once, each role one of the app's own, each team of the people listed. */
 function samplePeopleIssues(manifest: Manifest): ManifestIssue[] {
   const out: ManifestIssue[] = [];
+  // Sample memberships are recorded from the sample's member rows: an app's, with a member table to read them from.
+  if ((manifest.sampleData as { memberships?: true } | undefined)?.memberships === true && (manifest.kind !== 'app' || (manifest.memberships ?? []).length === 0)) {
+    out.push({ path: 'sampleData.memberships', message: 'sample memberships are recorded from an app\'s member rows: the app maps them in "memberships"' });
+  }
   const sample = manifest.sampleData as { people?: { key: string; role?: string | undefined }[] | undefined; teams?: { name: string; lead?: string | undefined; members: string[] }[] | undefined } | undefined;
   const people = sample?.people;
   const teams = sample?.teams;

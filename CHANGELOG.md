@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.15 (December 2026)
+
+Bookings 0.2.15 needs **Adminium 0.4.3 or later** (0.2.14 needed 0.4.0-rc.15): update Adminium first. Adminium 0.4.4
+adds the price consent below. It updates a studio on 0.2.14 in place and changes no table.
+
+- **Cancel contracts here.** A "Cancel contracts here" link stands next to "Withdraw from contract" in the footer of
+  every page and opens the cancel page at once, with no sign-in (§ 312k BGB). It asks only what the law names: ordinary
+  or extraordinary (with the serious reason), the name, the e-mail for the confirmation, which membership where the
+  guest holds more than one, and the end day (the earliest possible unless they pick one); then "Cancel now". Once
+  sent, the page shows the declaration with the moment it arrived, ready to print or save, and Adminium mails the
+  confirmation. The page's words are the legal kit's, in eight languages.
+- **Key information for UK members.** Where Adminium's UK subscription rules apply, the join step shows how long a
+  plan runs, the least a member pays, when the reminders come and the 14-day cooling-off, above the join button.
+- **A dearer price waits for the member's yes.** With Adminium 0.4.4 and price consent on (a German studio, or the
+  switch in Studio › Payments › Memberships), "Move to the plan's new price" on the Members screen offers the new
+  price instead of moving it, and says so. The member gets an e-mail; their membership page then shows both prices and
+  the day, and "Accept the new price" in a second step. Until they accept, their renewal is charged, and shown, at
+  their own price. The Members screen shows whether the offer still waits or was accepted, and from when it is charged.
+- Built with the 0.4.4 public client and legal kit.
+
 ## 0.2.14 (December 2026)
 
 Bookings 0.2.14 needs **Adminium 0.4.0-rc.15 or later** (0.2.13 needed 0.4.0-rc.14): update Adminium first. It

@@ -30,7 +30,8 @@ import { isSlotId } from './slots.ts';
 import type { AddOnStep } from './add-on-steps.ts';
 import { z } from 'zod';
 
-import { addOnNeedsIssues, addOnsSchema, requiresAddOn, type AddOnNeeds } from './add-ons.ts';
+import { addOnNeedsIssues, addOnsSchema, namedAddOns, requiresAddOn, type AddOnNeeds } from './add-ons.ts';
+import { publicReadIssues, publicReadSchema, publicReadsIssues, publicReadsSchema } from './public-reads.ts';
 import { NAV_LINK_SCREENS, RECORD_ADDRESS_MESSAGE, SIDE_PATH_MESSAGE, isRecordAddress, isSidePath, railIssues } from './rail.ts';
 import { addOnModuleIssues, moduleIdSchema, moduleIssues, modulesSchema, optionalShapeAddOns, roleNamesSchema, shapeIsOptional, withoutModules } from './modules.ts';
 import { bookingIssues, bookingSchema } from './booking.ts';
@@ -49,7 +50,7 @@ import { pageBoardIssues } from './page-board.ts';
 import { pageCalendarIssues } from './page-calendar.ts';
 import { pageConfigIssues } from './page-config.ts';
 import { emailTemplateSchema, mustCarryIssues, outboxIssues, outboxProducerSchema, outboxSchema } from './outbox.ts';
-import { CHAT_KEY, FORMS_KEY, SITE_KEY, chatKeyReserved, siteKeyReserved, codeWhereSchema, personalColumn, plainTextMax, plainTextRef, publicAccessIssues, publicAccessSchema, publicKeysSchema, shareCodeColumns, unlistedColumn, type PublicAccess } from './public-access.ts';
+import { CHAT_KEY, FORMS_KEY, PUBLIC_ENTRIES_MAX, SITE_KEY, chatKeyReserved, siteKeyReserved, codeWhereSchema, personalColumn, plainTextMax, plainTextRef, publicAccessIssues, publicAccessSchema, publicKeysSchema, shareCodeColumns, unlistedColumn, type PublicAccess } from './public-access.ts';
 import { appGrantsIssues, appGrantsSchema, roleTableHold, type AppGrantTableShape, type RoleTableHold } from './app-grants.ts';
 import { personImportIssues, personImportSchema } from './person-import.ts';
 import { PEOPLE_MANAGE_GRANT, followsFromSchema, invitedByAppSchema, staffAccountsIssues, staffAccountsSchema } from './staff-accounts.ts';
@@ -91,6 +92,7 @@ import { LEGAL_EDIT_GRANT, LEGAL_VERSION_ID_LENGTH, LEGAL_VERSION_WRITTEN_ALONE,
 import { fromTemplateIssues, fromTemplateSchema, type FromTemplate } from './from-template.ts';
 import { expiryNoticeIssues, expiryNoticeSchema, type ExpiryNotice } from './expiry-notice.ts';
 import { recordClassIssues, recordClassesSchema } from './record-classes.ts';
+import { issueIssues, issuesSchema } from './issues.ts';
 import { expireIssues, expireSchema } from './expire.ts';
 import { retiredIssues, retiredSchema } from './retired.ts';
 import { holdersIssues, holdersSchema } from './holders.ts';
@@ -99,6 +101,7 @@ import { changeGuardIssues, changeGuardsSchema } from './change-guards.ts';
 import { adjustDecidedColumns, adjustIssues, adjustSchema, adjusterIssues, adjusterSchema, type Adjuster, type AdjustTableShape } from './adjust.ts';
 import { checkIssues, checkSchema, checkerIssues, checkerSchema, type Checker, type CheckTableShape } from './check.ts';
 import { addOnReviewsSchema, reviewIssues, reviewSchema, reviewsBlockIssues, type ReviewHostEntryShape, type ReviewHostTableShape, type ReviewTableShape } from './review.ts';
+import { quizIssues, quizSchema, type QuizEntryShape, type QuizTableShape } from './quiz.ts';
 import { ledgerIssues, ledgersSchema, postingIssues, postingsSchema, receiptTableIssues, wordsIssues, wordsListSchema, type Ledger, type LedgerScopeTable, type LedgerTableShape, type StockWords } from './ledgers.ts';
 import { addOnFormsSchema, formsBlockIssues, type AddOnForms, type FormsTableShape } from './forms.ts';
 import { addOnChatSchema, chatBlockIssues, type AddOnChat } from './chat.ts';
@@ -185,7 +188,7 @@ export const identityShape = {
   name: z.string().min(1).max(80),
   version: semver,
   publisher: publisherSchema,
-  // SPDX id — the FRONTEND's license (informational; core is AGPL-3.0).
+  // SPDX id — the FRONTEND's license (informational; core is MIT).
   license: z.string().min(1).max(80),
   description: i18nMessageSchema,
 };
@@ -325,7 +328,14 @@ export const COLUMN_SEMANTICS = [
  * anything that could run (`files/svg.ts`); a model (GLB, STL, 3MF) and a web
  * font (WOFF2) only when their whole bytes are what they say (`files/models.ts`).
  */
-export const FILE_COLUMN_KINDS = ['png', 'jpeg', 'webp', 'gif', 'pdf', 'office', 'zip', 'csv', 'text', 'markdown', 'json', 'mp4', 'webm', 'mp3', 'wav', 'ogg', 'tiff', 'svg', 'glb', 'stl', '3mf', 'woff2'] as const;
+export const FILE_COLUMN_KINDS = ['png', 'jpeg', 'webp', 'gif', 'pdf', 'office', 'zip', 'csv', 'text', 'markdown', 'json', 'mp4', 'webm', 'mp3', 'wav', 'ogg', 'tiff', 'svg', 'glb', 'stl', '3mf', 'woff2', 'm4a', 'vtt'] as const;
+
+/**
+ * The kinds a file column's `accept` names that only a newer Adminium takes
+ * (`file.mediaKinds` in `words.ts`): audio alone in an MP4 box (`m4a`) and a
+ * video's captions (`vtt`).
+ */
+export const MEDIA_FILE_KINDS = ['m4a', 'vtt'] as const satisfies readonly (typeof FILE_COLUMN_KINDS)[number][];
 
 /**
  * The kinds of file a guest may upload into a file column (`rules.file.upload`),
@@ -333,12 +343,32 @@ export const FILE_COLUMN_KINDS = ['png', 'jpeg', 'webp', 'gif', 'pdf', 'office',
  * (`accept`) it is: pictures, PDF, plain text, TIFF (a print shop's artwork,
  * kept and handed back as a download, never drawn on a page) and SVG (a
  * customer's logo, kept only as the server writes it again, and never served
- * to anyone but staff and the guest who sent it). The column's `accept` names
+ * to anyone but staff and the guest who sent it), and since `file.guestKinds`
+ * an Office document, a zip and a recording. The column's `accept` names
  * each kind its upload takes. Models and fonts are no guest's: customers send
  * logos, photos and finished print files, and the shop makes its own assets.
  */
-export const FILE_UPLOAD_KINDS = { jpg: 'jpeg', png: 'png', pdf: 'pdf', text: 'text', tiff: 'tiff', svg: 'svg' } as const satisfies Readonly<Record<string, (typeof FILE_COLUMN_KINDS)[number]>>;
+export const FILE_UPLOAD_KINDS = {
+  jpg: 'jpeg',
+  png: 'png',
+  pdf: 'pdf',
+  text: 'text',
+  tiff: 'tiff',
+  svg: 'svg',
+  // A student's essay or a filled-in sheet (Word, Excel, PowerPoint), a folder of work as a zip, and a spoken answer
+  // (MP3, a phone's M4A, WAV, Ogg): kept, scanned when the owner has a scanner, and handed to staff as a download
+  // (a recording may play in the dashboard), never drawn as a page.
+  office: 'office',
+  zip: 'zip',
+  mp3: 'mp3',
+  m4a: 'm4a',
+  wav: 'wav',
+  ogg: 'ogg',
+} as const satisfies Readonly<Record<string, (typeof FILE_COLUMN_KINDS)[number]>>;
 export type FileUploadKind = keyof typeof FILE_UPLOAD_KINDS;
+
+/** The guest kinds only a newer Adminium takes (`file.guestKinds` in `words.ts`). */
+export const LATER_UPLOAD_KINDS = ['office', 'zip', 'mp3', 'm4a', 'wav', 'ogg'] as const satisfies readonly FileUploadKind[];
 
 /**
  * The kinds a file column's `accept` names that only a newer Adminium takes
@@ -383,6 +413,25 @@ export function takesPicturesOnly(accept: readonly string[]): boolean {
  * upload, and the owner may set it lower.
  */
 export const FILE_COLUMN_MAX_BYTES = 100 * 1024 * 1024;
+
+/**
+ * The most a file column of films and recordings may say (`maxBytes`): 2 GiB,
+ * the install's own hard ceiling (`files.maxBytes`). Only a column whose
+ * `accept` names nothing but video and audio kinds ({@link MEDIA_PLAY_KINDS})
+ * goes past {@link FILE_COLUMN_MAX_BYTES}, a lesson's film being larger than
+ * any print file; a guest's upload stays within the smaller one. The install's
+ * own `files.maxBytes` (200 MiB unless the owner raises it) still holds every
+ * upload. Past 100 MiB, a column needs the release that reads it (`file.mediaLarge`).
+ */
+export const FILE_COLUMN_MEDIA_MAX_BYTES = 2 * 1024 * 1024 * 1024;
+
+/** The kinds a file column of films and recordings takes, and nothing else, to go past 100 MiB. */
+export const MEDIA_PLAY_KINDS = ['mp4', 'webm', 'mp3', 'm4a', 'wav', 'ogg'] as const satisfies readonly (typeof FILE_COLUMN_KINDS)[number][];
+
+/** Whether a file rule takes films and recordings and nothing else. */
+export function takesMediaOnly(accept: readonly string[]): boolean {
+  return accept.length > 0 && accept.every((kind) => (MEDIA_PLAY_KINDS as readonly string[]).includes(kind));
+}
 
 /**
  * The largest picture served to every visitor (an entry's `pictures`, through
@@ -826,6 +875,23 @@ export const columnRulesSchema = z
      * Adminium writes the link. A `value` that is a total of child rows, or
      * a formula, is picked again whenever the total settles.
      */
+    /**
+     * A foreign key filled with the one row of `table` whose `on` columns hold
+     * what this row's `equals` columns hold: a lesson's progress linked to the
+     * learner's enrolment on its course (person and course). The `on` columns
+     * are a unique key of `table`, so it is one row or none (empty). Picked on
+     * a create and whenever an `equals` column moves; a row of `table` made
+     * later (or moved onto these values) links the rows naming none. Only
+     * Adminium writes the link: a writer's value is dropped (an import and an
+     * undo keep theirs), and no public entry may list it.
+     */
+    linkBy: z
+      .object({
+        table: refSchema,
+        on: z.array(z.object({ column: refSchema, equals: refSchema }).strict()).min(1).max(3),
+      })
+      .strict()
+      .optional(),
     band: z
       .object({
         table: refSchema,
@@ -860,6 +926,13 @@ export const columnRulesSchema = z
         unlessSet: refSchema.optional(),
         /** Only child rows whose column equals the value are added up (`voided = false`). */
         where: z.object({ column: refSchema, eq: scalarSchema }).strict().optional(),
+        /**
+         * Only child rows whose date (or moment) `column` falls between two of this row's own columns, both ends
+         * counted: a member's courses of one month, between the month's first and last day. Settled again when a
+         * child's date moves into or out of the range, and when this row's `from` or `to` moves. An empty bound or
+         * child date counts nothing.
+         */
+        within: z.object({ column: refSchema, from: refSchema, to: refSchema }).strict().optional(),
         /**
          * A second column of this row kept in step: `of − Σminus − total`
          * (`balance = fee − waived − paid`). Adminium writes it; nobody else may.
@@ -1066,12 +1139,13 @@ export const columnRulesSchema = z
     file: z
       .object({
         accept: z.array(z.enum(FILE_COLUMN_KINDS)).min(1).max(FILE_COLUMN_KINDS.length),
-        maxBytes: z.number().int().min(1024).max(FILE_COLUMN_MAX_BYTES),
+        // Past FILE_COLUMN_MAX_BYTES only for a column of films and recordings (checked with the column's rules).
+        maxBytes: z.number().int().min(1024).max(FILE_COLUMN_MEDIA_MAX_BYTES),
         maxCount: z.number().int().min(1).max(FILE_COLUMN_MAX_COUNT).optional(),
         /**
          * What a GUEST may upload into the column, through a public entry that
-         * lists it in `uploads`: the kinds (pictures, PDF, plain text, TIFF, SVG;
-         * each one the column's `accept` names), the most bytes of one (at most
+         * lists it in `uploads`: the kinds (pictures, PDF, plain text, TIFF, SVG,
+         * Office documents, a zip, a recording; each one the column's `accept` names), the most bytes of one (at most
          * the column's `maxBytes`) and, in a list, how many (at most the
          * column's `maxCount`). The file is kept unattached for a day; the
          * guest's next write through the entry names it, and it becomes the
@@ -1380,6 +1454,8 @@ export const requiredTableSchema = z
     check: checkSchema.optional(),
     /** What a customer's review of a row is about, kept by an add-on (see `review.ts`). */
     review: reviewSchema.optional(),
+    /** A student's go at a quiz, made, moved and scored by Adminium's quiz door (see `quiz.ts`). */
+    quiz: quizSchema.optional(),
     /** How a person belongs to a row, so a role's rows can be limited to their own or their team's (see `roles.ts`). */
     belongs: belongsSchema.optional(),
     /** Rows read by the people they belong to and by nobody and nothing else: no rule, public entry, document or export. */
@@ -1394,6 +1470,8 @@ export const requiredTableSchema = z
     expiryNotice: expiryNoticeSchema.optional(),
     /** An add-on's table: the most an app's role may be given of it (see `app-grants.ts`). */
     appGrants: appGrantsSchema.optional(),
+    /** An add-on's table: what a person whose app row links it may read of it, and by which link (see `public-reads.ts`). */
+    publicRead: publicReadSchema.optional(),
     /** What a removal of a row takes (a reason) and keeps (the removed row's history, read through a parent): see `removal.ts`. */
     removal: removalSchema.optional(),
     /** Left out of Adminium: no list, form or link shows it. Installed as the table's exclude mark. */
@@ -1663,7 +1741,7 @@ export function shapeDefinitionIssues(
       out.push(...mappingIssues(profile.part, profile.mapping, index, at));
     });
     (shape.outbox?.producers ?? []).forEach((producer, p) => {
-      const source = 'onCreate' in producer ? producer.onCreate : 'onChange' in producer ? producer.onChange : 'onDelete' in producer ? producer.onDelete : producer.before;
+      const source = 'onCreate' in producer ? producer.onCreate : 'onChange' in producer ? producer.onChange : 'onDelete' in producer ? producer.onDelete : 'before' in producer ? producer.before : producer.every;
       if (shape.parts[source.table] === undefined) {
         out.push({ path: ['addOn', 'shapes', s, 'outbox', 'producers', p], message: `"${id}" has no part "${source.table}"` });
       }
@@ -1750,6 +1828,8 @@ export const roleSchema = z
     limits: roleLimitsSchema.optional(),
     /** Grants on tables of add-ons the app names (roles.ts): live while that add-on is connected to the app. */
     tables: roleAddOnTablesSchema.optional(),
+    /** Grants nothing to a person until they have set up a second factor (plan 92 LA23; word `roles.secondFactor`). */
+    secondFactor: z.literal(true).optional(),
   })
   .strict();
 
@@ -2000,7 +2080,19 @@ export const sampleDataSchema = z
     addOns: z
       .record(
         z.string().regex(/^[a-z][a-z0-9-]{1,79}$/, 'an add-on key'),
-        z.object({ file: z.string().regex(/^seeds\/[a-z0-9][a-z0-9._-]*\.json$/, 'a file in seeds/, ending .json') }).strict(),
+        z
+          .object({
+            file: z.string().regex(/^seeds\/[a-z0-9][a-z0-9._-]*\.json$/, 'a file in seeds/, ending .json'),
+            /**
+             * A forms add-on's quizzes among those rows: their keys, by the
+             * `@label` of each form's row, in a file of their own
+             * (`adminium.quiz-keys/1`, see `quiz.ts`). Kept in Adminium's own
+             * store, never in a table, marked sample: one serves an attempt
+             * only while its form is still a sample row (plan 92, CF22).
+             */
+            quizKeys: z.string().regex(/^seeds\/[a-z0-9][a-z0-9._-]*\.json$/, 'a file in seeds/, ending .json').optional(),
+          })
+          .strict(),
       )
       .optional(),
     /**
@@ -2041,6 +2133,11 @@ export const sampleDataSchema = z
       .min(1)
       .max(50)
       .optional(),
+    /**
+     * The sample's member rows (and their period rows) recorded as Adminium's own test memberships, so the demo has
+     * members whose staff actions work (plan 92 LA28; word `sampleData.memberships`). Needs a `memberships` entry.
+     */
+    memberships: z.literal(true).optional(),
   })
   .strict();
 
@@ -2257,7 +2354,7 @@ function rollupChainIssues(tables: readonly ShapeTable[]): ReferenceIssue[] {
     table.columns.forEach((column, c) => {
       const r = column.rules?.rollup;
       if (r === undefined) return;
-      const read = [r.sum, r.times, r.unlessSet, r.where?.column, r.latest?.of, r.latest?.by].filter((ref): ref is string => ref !== undefined);
+      const read = [r.sum, r.times, r.unlessSet, r.where?.column, r.within?.column, r.latest?.of, r.latest?.by].filter((ref): ref is string => ref !== undefined);
       const childTotals = totals.get(r.from) ?? new Map<string, Set<string>>();
       const reads = new Set<string>();
       for (const ref of read) for (const total of childTotals.get(ref) ?? []) reads.add(`${r.from}.${total}`);
@@ -2383,7 +2480,7 @@ function followIssues(
       const rollup = c.rules?.rollup;
       if (rollup?.from !== table.ref) return false;
       // The link a total groups its rows by counts too: a copy that moves a row to another parent moves it between that table's totals.
-      return [rollup.via, rollup.sum, rollup.times, rollup.unlessSet, rollup.where?.column, rollup.latest?.of, rollup.latest?.by].some((ref) => ref !== undefined && written.has(ref));
+      return [rollup.via, rollup.sum, rollup.times, rollup.unlessSet, rollup.where?.column, rollup.within?.column, rollup.latest?.of, rollup.latest?.by].some((ref) => ref !== undefined && written.has(ref));
     });
     if (reads) {
       out.push({ path: here('copy', 'follow'), message: `"${table.ref}" totals into "${other.ref}" too, so its copies cannot follow "${parent.ref}": a total "${other.ref}" keeps reads what the follow writes` });
@@ -2667,7 +2764,7 @@ export function appReferenceIssues(
       const rules = column.rules;
       if (rules === undefined) return;
       const here = (...rest: (string | number)[]) => at('columns', c, 'rules', ...rest);
-      const deciders = (['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'perNight'] as const).filter(
+      const deciders = (['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'linkBy', 'perNight'] as const).filter(
         (name) => rules[name] !== undefined,
       );
       if (deciders.length > 0) decide(table.ref, column.ref);
@@ -2923,6 +3020,20 @@ export function appReferenceIssues(
             // An empty value equals nothing: a row left empty would drop out of the total unseen.
             else if (filter.nullable === true) out.push({ path: here('rollup', 'where'), message: `"${r.from}.${r.where.column}" may be empty, so a row could drop out of the total; make it not nullable` });
           }
+          if (r.within !== undefined) {
+            // A day between two days, or a moment between two moments: one kind on both sides, compared as stored.
+            const dated = index.column(r.from, r.within.column) as { type?: string } | undefined;
+            if (dated === undefined) out.push({ path: here('rollup', 'within', 'column'), message: `"${r.from}" has no column "${r.within.column}"` });
+            else if (dated.type !== 'date' && dated.type !== 'timestamptz') out.push({ path: here('rollup', 'within', 'column'), message: `"${r.from}.${r.within.column}" is not a date or a moment (date, timestamptz)` });
+            for (const side of ['from', 'to'] as const) {
+              const bound = index.column(table.ref, r.within[side]) as { type?: string } | undefined;
+              if (bound === undefined) out.push({ path: here('rollup', 'within', side), message: `"${table.ref}" has no column "${r.within[side]}"` });
+              else if (dated !== undefined && bound.type !== dated.type) out.push({ path: here('rollup', 'within', side), message: `"${table.ref}.${r.within[side]}" is a ${String(bound.type)}, and "${r.from}.${r.within.column}" a ${String(dated.type)}: a range compares one kind` });
+            }
+            if (r.within.from === r.within.to) out.push({ path: here('rollup', 'within', 'to'), message: 'a range runs between two columns' });
+            // A balance and a cap are judged from child rows without this row's range: a total in a range keeps neither.
+            if (r.balance !== undefined || r.cap !== undefined) out.push({ path: here('rollup', 'within'), message: 'a total between two dates keeps no balance and no cap: those are judged without the range' });
+          }
         }
         if (r.balance !== undefined) {
           const b = r.balance;
@@ -3120,7 +3231,7 @@ export function appReferenceIssues(
             out.push({ path: [...path, 'filled'], message: `"${table.ref}.${watched.ref}" is never empty, so it is never first filled` });
           }
         });
-        const others = (['copy', 'sequence', 'code', 'rollup', 'formula', 'format', 'default', 'lookup', 'band', 'perNight'] as const).filter((name) => rules[name] !== undefined);
+        const others = (['copy', 'sequence', 'code', 'rollup', 'formula', 'format', 'default', 'lookup', 'band', 'linkBy', 'perNight'] as const).filter((name) => rules[name] !== undefined);
         if (others.length > 0) out.push({ path: here('stamp'), message: `a stamped column is not also decided by ${others.join(', ')}` });
         if (stamp.clearOnBack === true) out.push(...clearOnBackIssues(table, column, triggers, here('stamp', 'clearOnBack')));
       }
@@ -3132,12 +3243,13 @@ export function appReferenceIssues(
         out.push(...codeLookupIssues(table, column, rules.lookup, here('lookup'), { index, tables, shareCodes: (ref) => shareCodeColumns(m.publicAccess ?? [], ref, index) }));
       }
       if (rules.band !== undefined) out.push(...bandIssues(table, column, rules.band, here('band'), tables));
+      if (rules.linkBy !== undefined) out.push(...linkByIssues(table, column, rules.linkBy, here('linkBy'), tables));
       if (rules.addOnLink !== undefined) {
         const link = rules.addOnLink;
         if (!['int', 'bigint', 'text'].includes(column.type) || column.nullable !== true || column.references !== undefined) {
           out.push({ path: here('addOnLink'), message: `a link into an add-on is a nullable int, bigint or text column with no "references": the add-on may not be there` });
         }
-        const others = (['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'band', 'perNight'] as const).filter((name) => rules[name] !== undefined);
+        const others = (['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'band', 'linkBy', 'perNight'] as const).filter((name) => rules[name] !== undefined);
         if (others.length > 0) out.push({ path: here('addOnLink'), message: `a link into an add-on is filled by a person, a lookup or the settings row, not by ${others.join(', ')}` });
         if (rules.default !== undefined) {
           /*
@@ -3202,6 +3314,9 @@ export function appReferenceIssues(
           out.push({ path: here('file'), message: `a file is kept in a text column, a list of files in a json column, and "${table.ref}.${column.ref}" is ${column.type}` });
         }
         if (new Set(rules.file.accept).size !== rules.file.accept.length) out.push({ path: here('file', 'accept'), message: 'each kind of file is named once' });
+        if (rules.file.maxBytes > FILE_COLUMN_MAX_BYTES && !takesMediaOnly(rules.file.accept)) {
+          out.push({ path: here('file', 'maxBytes'), message: `a file column takes at most ${String(FILE_COLUMN_MAX_BYTES)} bytes; only a column of films and recordings (${MEDIA_PLAY_KINDS.join(', ')}) takes more` });
+        }
         // What a guest uploads is a file the column takes, no larger, and no more of them than it holds.
         const upload = rules.file.upload;
         if (upload !== undefined) {
@@ -3326,6 +3441,22 @@ export function appReferenceIssues(
             named: new Set([...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => need.key)),
             features: new Map((m.addOns?.features ?? []).map((feature) => [feature.id, feature.requires])),
             entries: (m.publicAccess ?? []) as unknown as readonly ReviewHostEntryShape[],
+          },
+          at,
+        ),
+      );
+    }
+    if (table.quiz !== undefined) {
+      out.push(
+        ...quizIssues(
+          table as unknown as QuizTableShape,
+          table.quiz,
+          {
+            kind: shapeOf !== undefined || m.kind === 'add-on' ? 'add-on' : 'app',
+            tables: tables as unknown as ReadonlyMap<string, QuizTableShape>,
+            named: new Set([...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => need.key)),
+            features: new Map((m.addOns?.features ?? []).map((feature) => [feature.id, feature.requires])),
+            entries: (m.publicAccess ?? []) as unknown as readonly QuizEntryShape[],
           },
           at,
         ),
@@ -3469,7 +3600,7 @@ export function appReferenceIssues(
     for (const column of table.columns) {
       const rules = column.rules;
       if (rules === undefined) continue;
-      if ((['copy', 'sequence', 'code', 'rollup', 'stamp', 'lookup', 'band', 'perNight', 'customerKey', 'codeLast4'] as const).some((name) => rules[name] !== undefined)) filled.add(column.ref);
+      if ((['copy', 'sequence', 'code', 'rollup', 'stamp', 'lookup', 'band', 'linkBy', 'perNight', 'customerKey', 'codeLast4'] as const).some((name) => rules[name] !== undefined)) filled.add(column.ref);
       if (rules.rollup?.balance !== undefined) filled.add(rules.rollup.balance.column);
     }
     if (table.booking?.cancel?.flag !== undefined) filled.add(table.booking.cancel.flag);
@@ -3486,6 +3617,8 @@ export function appReferenceIssues(
       index,
       appKey: m.key,
       memberTables: new Set(((m as { memberships?: readonly { members: string }[] }).memberships ?? []).map((one) => one.members)),
+      memberPlans: new Map(((m as { memberships?: readonly { members: string; plans: { table: string } }[] }).memberships ?? []).map((one) => [one.members, one.plans.table])),
+      uniqueSets: (table) => [...(tables.get(table)?.unique ?? []), ...(tables.get(table)?.columns ?? []).filter((column) => column.unique === true).map((column) => [column.ref])],
       decided: (table) => decided.get(table) ?? new Set(),
       filled: filledOf,
       answersAvailability: (table) => tables.get(table)?.capacity !== undefined || tables.get(table)?.booking !== undefined,
@@ -3529,10 +3662,13 @@ export function appReferenceIssues(
     });
   }
   // What an app's role may be given of an add-on's table: the add-on's to say, of its own tables.
-  if (m.kind === 'add-on') out.push(...appGrantsIssues(m.requiredSchema.tables as unknown as readonly AppGrantTableShape[], m.ledgers ?? []));
-  else {
+  if (m.kind === 'add-on') {
+    out.push(...appGrantsIssues(m.requiredSchema.tables as unknown as readonly AppGrantTableShape[], m.ledgers ?? []));
+    out.push(...publicReadIssues(m.requiredSchema.tables as never));
+  } else {
     m.requiredSchema.tables.forEach((table, t) => {
       if ((table as { appGrants?: unknown }).appGrants !== undefined) out.push({ path: ['requiredSchema', 'tables', t, 'appGrants'], message: 'an app\'s table is granted by its own roles: "appGrants" is how an add-on says what an app may be given of its tables' });
+      if ((table as { publicRead?: unknown }).publicRead !== undefined) out.push({ path: ['requiredSchema', 'tables', t, 'publicRead'], message: 'an app reads its own tables through its public entries: "publicRead" is how an add-on lets an app\'s people read one of its tables' });
     });
   }
   // A role's grants on an add-on's tables: an app's to give, on the add-ons it names.
@@ -3543,7 +3679,12 @@ export function appReferenceIssues(
         if (role.tables !== undefined) out.push({ path: ['roles', r, 'tables'], message: 'an add-on\'s role grants its own tables (permissions): "tables" is how an app\'s role reaches an add-on\'s' });
       });
     } else {
-      out.push(...roleAddOnTableIssues(roles, new Set([...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => need.key))));
+      const hosts = m.requiredSchema.tables.map((table) => ({
+        ref: table.ref,
+        belongs: (table as { belongs?: unknown }).belongs !== undefined,
+        columns: table.columns.map((column) => ({ ref: column.ref, addOnLink: (column as { rules?: { addOnLink?: { addOn: string; table: string } } }).rules?.addOnLink })),
+      }));
+      out.push(...roleAddOnTableIssues(roles, new Set([...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => need.key)), hosts));
     }
   }
   // The rules it ships: about its own tables, roles and templates, and only what a rule can do.
@@ -3816,7 +3957,7 @@ function slotPartyIssues(m: { requiredSchema: { tables: readonly RequiredTableSh
 }
 
 /** The rules through which Adminium decides a column: nobody else writes it. */
-const DECIDING_RULES = ['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band'] as const;
+const DECIDING_RULES = ['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'linkBy'] as const;
 const decidedByRules = (rules: ColumnRules | undefined) => DECIDING_RULES.some((name) => rules?.[name] !== undefined);
 
 /**
@@ -4033,6 +4174,53 @@ function bandIssues(
 }
 
 /**
+ * A link filled by matching columns: a nullable foreign key to `table`; each
+ * pair a column of `table` and one of this row holding the same kind of
+ * value, never the link itself; the `on` columns exactly a unique key of
+ * `table` (its own `unique`, or one column marked unique), so the match is one
+ * row or none; and no copy reads through it (the copies run before it picks).
+ */
+function linkByIssues(
+  table: RequiredTableShape,
+  column: RequiredTableShape['columns'][number],
+  linkBy: NonNullable<ColumnRules['linkBy']>,
+  path: (string | number)[],
+  tables: ReadonlyMap<string, RequiredTableShape>,
+): { path: (string | number)[]; message: string }[] {
+  const out: { path: (string | number)[]; message: string }[] = [];
+  if (column.type !== 'fk' || column.nullable !== true || column.references !== linkBy.table) {
+    out.push({ path: [...path, 'table'], message: `a match fills this table's link to "${linkBy.table}": the column is a nullable foreign key to it` });
+  }
+  const found = tables.get(linkBy.table);
+  if (found === undefined) {
+    out.push({ path: [...path, 'table'], message: `"${linkBy.table}" is not a table of this app` });
+    return out;
+  }
+  const seen = new Set<string>();
+  linkBy.on.forEach((pair, k) => {
+    const at = [...path, 'on', k];
+    const theirs = found.columns.find((c) => c.ref === pair.column);
+    const ours = table.columns.find((c) => c.ref === pair.equals);
+    if (theirs === undefined) out.push({ path: [...at, 'column'], message: `"${linkBy.table}" has no column "${pair.column}"` });
+    if (ours === undefined) out.push({ path: [...at, 'equals'], message: `"${table.ref}" has no column "${pair.equals}"` });
+    else if (ours.ref === column.ref) out.push({ path: [...at, 'equals'], message: 'a link is matched by other columns than itself' });
+    if (theirs !== undefined && ours !== undefined && (theirs.type !== ours.type || (theirs.type === 'fk' && theirs.references !== ours.references))) {
+      out.push({ path: at, message: `"${table.ref}.${ours.ref}" and "${linkBy.table}.${theirs.ref}" hold different things` });
+    }
+    if (seen.has(pair.column)) out.push({ path: [...at, 'column'], message: `"${pair.column}" is matched twice` });
+    seen.add(pair.column);
+  });
+  const keys = [...(found.unique ?? []).map((set) => [...set]), ...found.columns.filter((c) => c.unique === true).map((c) => [c.ref])];
+  const on = [...seen].sort();
+  if (!keys.some((set) => set.length === on.length && [...set].sort().every((ref, i) => ref === on[i]))) {
+    out.push({ path: [...path, 'on'], message: `${on.map((ref) => `"${ref}"`).join(' and ')} are not a unique key of "${linkBy.table}", so more than one row could match` });
+  }
+  const readThrough = table.columns.some((other) => (other.rules as ColumnRules | undefined)?.copy?.via === column.ref);
+  if (readThrough) out.push({ path, message: `a copy reads through "${table.ref}.${column.ref}", which is matched after the copies: copy from "${linkBy.table}" another way` });
+  return out;
+}
+
+/**
  * Whether a band's number reads its own link: followed through the row's
  * formulas, the totals it adds up from child rows, the copies it takes
  * through a link and other bands, at most a few tables deep.
@@ -4159,6 +4347,7 @@ export interface RequiredTableShape {
   adjust?: z.infer<typeof adjustSchema> | undefined;
   check?: z.infer<typeof checkSchema> | undefined;
   review?: z.infer<typeof reviewSchema> | undefined;
+  quiz?: z.infer<typeof quizSchema> | undefined;
   belongs?: z.infer<typeof belongsSchema> | undefined;
   private?: true | undefined;
   access?: 'named' | undefined;
@@ -4166,6 +4355,8 @@ export interface RequiredTableShape {
   fromTemplate?: FromTemplate | undefined;
   expiryNotice?: ExpiryNotice | undefined;
   module?: string | undefined;
+  /** Sets of columns unique together. */
+  unique?: readonly (readonly string[])[] | undefined;
 }
 
 /**
@@ -4237,7 +4428,7 @@ const installBlocksShape = {
   navGroups: z.array(navGroupSchema).max(12).optional(),
   /** Keyed by a kebab-case name; a column names one with `options: {list: name}`. */
   optionLists: z.record(z.string().regex(/^[a-z][a-z0-9-]*$/, 'a list name is kebab-case'), optionListSchema).optional(),
-  publicAccess: z.array(publicAccessSchema).max(64).optional(),
+  publicAccess: z.array(publicAccessSchema).max(PUBLIC_ENTRIES_MAX).optional(),
   /** Browser keys besides the app's own `customer` key (see `public-access.ts`). */
   publicKeys: publicKeysSchema.optional(),
   /** The emails: an outbox table and what queues rows in it (see `outbox.ts`). */
@@ -4310,6 +4501,10 @@ export const appManifestSchema = z
     personImport: personImportSchema.optional(),
     /** What the app keeps, for how long, and what happens then (see `record-classes.ts`). */
     recordClasses: recordClassesSchema.optional(),
+    /** A row issued when another moves: a certificate on completion (see `issues.ts`). */
+    issues: issuesSchema.optional(),
+    /** Reads of an add-on's tables by the person whose own row of the app links them (see `public-reads.ts`). */
+    publicReads: publicReadsSchema.optional(),
     /** Where a self-made app was saved (see `saved-apps.ts`). */
     provenance: provenanceSchema.optional(),
     /** The site template a remix was copied from: its credit, kept in its files (see `remix.ts`). */
@@ -4338,6 +4533,10 @@ export const appManifestSchema = z
     for (const issue of installFloorIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of mailClassFloorIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of recordClassIssues(m.recordClasses, m.requiredSchema.tables)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of issueIssues(m.issues, m.requiredSchema.tables)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    for (const issue of publicReadsIssues(m.publicReads, { tables: m.requiredSchema.tables as never, entries: (m.publicAccess ?? []) as never, addOns: new Set(namedAddOns(m.addOns).map((need) => need.key)) })) {
+      ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    }
     for (const issue of peopleIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of publicConsentIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of shippingIssues(m, tableIndex(m.requiredSchema.tables))) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
@@ -5196,11 +5395,13 @@ function addOnInstallIssues(m: AddOnManifest): { path: (string | number)[]; mess
     if (role.screensOnly !== undefined) out.push({ path: ['roles', r, 'screensOnly'], message: 'an add-on has no screens outside the dashboard, so its roles are never screensOnly' });
     if (role.invitedByApp !== undefined) out.push({ path: ['roles', r, 'invitedByApp'], message: 'who gets an account is said by an app\'s roles, never an add-on\'s' });
     if (role.followsFrom !== undefined) out.push({ path: ['roles', r, 'followsFrom'], message: 'a role that follows the data is an app\'s, never an add-on\'s' });
+    if (role.secondFactor !== undefined) out.push({ path: ['roles', r, 'secondFactor'], message: 'a role that needs a second factor is an app\'s, never an add-on\'s' });
     if ((role.permissions ?? []).includes(PEOPLE_MANAGE_GRANT)) out.push({ path: ['roles', r, 'permissions'], message: `"${PEOPLE_MANAGE_GRANT}" is given by an app's role, never an add-on's` });
     if ((role.permissions ?? []).includes('leave:@:report')) out.push({ path: ['roles', r, 'permissions'], message: '"leave:@:report" is given by an app\'s role, never an add-on\'s' });
     for (const grant of (role.permissions ?? []).filter((one) => DESK_GRANT.test(one))) out.push({ path: ['roles', r, 'permissions'], message: `"${grant}" is given by an app's role, never an add-on's` });
     if ((role.permissions ?? []).includes(LEGAL_EDIT_GRANT)) out.push({ path: ['roles', r, 'permissions'], message: `"${LEGAL_EDIT_GRANT}" is given by an app's role, never an add-on's` });
     if ((role.permissions ?? []).includes('memberships:@:manage')) out.push({ path: ['roles', r, 'permissions'], message: '"memberships:@:manage" is given by an app\'s role, never an add-on\'s' });
+    if ((role.permissions ?? []).includes('holds:@:enrol')) out.push({ path: ['roles', r, 'permissions'], message: '"holds:@:enrol" is given by an app\'s role, never an add-on\'s' });
     (role.permissions ?? []).forEach((grant, g) => {
       const at = ['roles', r, 'permissions', g];
       const [resource, ref, action] = grant.split(':');

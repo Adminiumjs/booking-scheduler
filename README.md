@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.4.0-rc.15** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.3** or later, on SQLite, Postgres or MySQL (0.4.4 for price consent).
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -148,6 +148,18 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.15
+
+0.2.15 needs Adminium 0.4.3: update Adminium first (0.4.4 for price consent). It updates a studio on 0.2.14 in place
+and changes no table.
+
+- **The cancel page.** Every page's footer gains "Cancel contracts here" (§ 312k BGB), which opens the cancel page
+  without a sign-in. A studio's own skin may link to it as the `cancel` route (skin contract 1.5); a skin made for an
+  earlier contract fits as it is.
+- **UK key information** shows on the join step where Adminium's UK subscription rules apply.
+- **Price consent.** With Adminium 0.4.4 and price consent on, a dearer price is offered to each member, who accepts
+  it on their membership page; members who never accept keep their price.
 
 ## Updating to 0.2.14
 
