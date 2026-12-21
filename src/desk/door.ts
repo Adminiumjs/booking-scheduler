@@ -225,6 +225,23 @@ export interface MemberPanel {
   /** The plans it may change to. */
   plans: MemberPlanLine[];
   mayRefund: boolean;
+  /**
+   * The newest dearer price offered that needs the member's yes, and when they accepted it (null: not yet); null when
+   * none was offered (absent before Adminium 0.4.4).
+   */
+  priceOffer?: MemberPriceOffer | null;
+  /** Whether a dearer price waits for the member's yes on this table: the switch, or a German shop (absent before 0.4.4). */
+  priceConsent?: boolean;
+}
+
+/** A dearer price offered to one member, as the panel answers it. Moments are ISO strings. */
+export interface MemberPriceOffer {
+  amount: string;
+  previous: string;
+  currency: string;
+  movesFrom: string;
+  offeredAt: string;
+  acceptedAt: string | null;
 }
 
 /** One action on one membership, as the panel's sheets send it. */

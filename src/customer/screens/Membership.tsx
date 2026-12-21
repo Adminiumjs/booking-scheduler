@@ -26,6 +26,8 @@ import {
   lastDayOf,
   paidByPaypal,
   minimumTermEnd,
+  priceOfferOf,
+  renewalPriceOf,
   sentOf,
   shownMembership,
   stateLineOf,
@@ -219,7 +221,7 @@ function BackFrom({ back, sent, held, onDone }: { back: Back | "checking"; sent:
 
 // ── the membership ────────────────────────────────────────────────────────
 
-type Sheet = { kind: "upgrade" | "change" | "cancel" | "keep"; m: PublicMembership } | null;
+type Sheet = { kind: "upgrade" | "change" | "cancel" | "keep" | "price"; m: PublicMembership } | null;
 
 function Yours({ held }: { held: Held }) {
   const app = useApp();
@@ -309,8 +311,10 @@ function MemberCard({ m, held, onSheet, onProblem }: { m: PublicMembership; held
   const today = dayOf(clock, new Date(now()).toISOString());
   const classes = plan === undefined ? null : classesOf(held.packs, plan, today);
   const next = m.nextPlan === null ? null : members.offer?.plans.find((p) => p.key === m.nextPlan);
-  const amount = plan === undefined ? null : planMoney(app, plan.currency, sumMoney(...Array.from({ length: m.quantity }, () => plan.amount)));
+  const amount = plan === undefined ? null : planMoney(app, plan.currency, sumMoney(...Array.from({ length: m.quantity }, () => renewalPriceOf(m, plan))));
   const [busy, setBusy] = useState(false);
+  const offer = priceOfferOf(m, members.door?.acceptPrice !== undefined);
+  const times = (sum: string) => sumMoney(...Array.from({ length: m.quantity }, () => sum));
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -379,6 +383,21 @@ function MemberCard({ m, held, onSheet, onProblem }: { m: PublicMembership; held
           <span>{said(t(paidByPaypal(m) ? "mb.nextPlanPaypal" : "mb.nextPlan", { plan: next.name }), { day: <Day day={dayAt(clock, m.renewsAt)} /> })}</span>
         </p>
       ) : null}
+      {offer === null ? null : (
+        <div className="lm-note info lm-mb-offer">
+          <Icon name="info" size={16} />
+          <span style={{ flex: 1 }}>
+            {said(t("mb.priceOffer", { plan: name }), {
+              amt: <Amount strong>{planMoney(app, offer.currency, times(offer.amount))}</Amount>,
+              previous: <Amount>{planMoney(app, offer.currency, times(offer.previous))}</Amount>,
+              day: <Day day={dayAt(clock, offer.from)} />,
+            })}
+          </span>
+          <button type="button" className="lm-btn mid" onClick={() => onSheet({ kind: "price", m })}>
+            {t("mb.acceptPrice")}
+          </button>
+        </div>
+      )}
       {line === null ? null : (
         <p className={`lm-note ${STATE_TONE[line.kind]}`}>
           <Icon name={STATE_ICON[line.kind]} size={16} />
@@ -669,6 +688,42 @@ function MemberSheet({ sheet, payments, held, onClose, onProblem }: { sheet: Non
           onClose();
           toast(t("mb.kept"));
         }),
+    };
+  } else if (sheet.kind === "price" && m.priceOffer != null && door.acceptPrice !== undefined) {
+    const offer = m.priceOffer;
+    const accept = door.acceptPrice;
+    const times = (sum: string) => sumMoney(...Array.from({ length: m.quantity }, () => sum));
+    const from = dayAt(clock, offer.from);
+    const amt = <Amount strong>{planMoney(app, offer.currency, times(offer.amount))}</Amount>;
+    title = t("mb.priceTitle");
+    body = (
+      <>
+        <p>{said(t("mb.priceSheet"), { amt, previous: <Amount>{planMoney(app, offer.currency, times(offer.previous))}</Amount>, day: <Day day={from} /> })}</p>
+        <p className="lm-muted lm-mb-sub">{t("mb.priceNoYes")}</p>
+      </>
+    );
+    keep = { word: t("mb.notNow"), go: onClose };
+    go = {
+      word: said(t("mb.priceGo"), { amt: <Amount>{planMoney(app, offer.currency, times(offer.amount))}</Amount> }),
+      go: () => {
+        setBusy(true);
+        setFailed(null);
+        onProblem(null);
+        void accept(m.id)
+          .then(async () => {
+            await members.rereadMine();
+            onClose();
+            toast(t("mb.priceAccepted", { day: from === null ? "" : fmtDay(clock, from) }));
+          })
+          .catch(async (error: unknown) => {
+            // An offer taken back or overtaken meanwhile: the page shows the membership as it now is.
+            if ((error as { code?: unknown } | null)?.code === "PUBLIC_MEMBERSHIP_REFUSED") {
+              setFailed(t("mb.priceGone"));
+              await members.rereadMine();
+            } else setFailed(t("somethingWrong"));
+          })
+          .finally(() => setBusy(false));
+      },
     };
   } else if (sheet.kind === "keep") {
     title = t("mb.keepTitle");

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { MemberAction, MemberPanel, MemberPeriod, MemberRows } from "../door.ts";
 import { useData, useEnv } from "../env.tsx";
-import { clientFacts, initials, startOf } from "../facts.ts";
+import { clientFacts, firstName, initials, startOf } from "../facts.ts";
 import { useFmt, type Fmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
 import { chipOfRecord, chipOfRow, chipTone, chipWord, classesLeft, dearerPlans, FILTER_WORD, inFilter, lookOf, memberName, membershipOf, RECORD_OF_ROW, STATUS_FILTERS, WATCH_FILTERS, type ClassesLeft, type LookReason } from "../members.ts";
@@ -329,6 +329,16 @@ const ACTION_ICON: Record<MemberSheet, ReactNode> = {
   "end-trial": <Hourglass size={15} aria-hidden="true" />,
   refund: <Undo2 size={15} aria-hidden="true" />,
 };
+/**
+ * Whether the plan's price was offered to this member already: waiting for their yes, or accepted and set to move.
+ * Offering it again would only be refused (or mail them twice).
+ */
+export function priceOffered(panel: MemberPanel): boolean {
+  const offer = panel.priceOffer ?? null;
+  if (offer === null || panel.plan === null || Number(offer.amount) !== Number(panel.plan.amount)) return false;
+  return offer.acceptedAt === null || panel.membership.priceMoveFrom !== null;
+}
+
 /** The front desk's actions: buttons. The rest are a payment manager's, under More. */
 const FRONT: readonly MemberAction[] = ["pause", "resume", "cancel", "undo-cancel", "change", "desk-payment"];
 
@@ -336,7 +346,7 @@ const FRONT: readonly MemberAction[] = ["pause", "resume", "cancel", "undo-cance
 export function panelActions(panel: MemberPanel): { front: MemberSheet[]; more: MemberSheet[] } {
   const given = panel.actions.filter((action) => {
     if (action === "desk-payment") return panel.periods.some((p) => p.state === "due");
-    if (action === "move-price") return panel.plan !== null && Number(panel.plan.amount) !== Number(panel.membership.priceAmount);
+    if (action === "move-price") return panel.plan !== null && Number(panel.plan.amount) !== Number(panel.membership.priceAmount) && !priceOffered(panel);
     // An upgrade with no dearer plan on the same cycle would only be refused.
     if (action === "upgrade") return dearerPlans(panel).length > 0;
     return true;
@@ -484,6 +494,16 @@ export function MemberPanelView({ panel, member }: { panel: MemberPanel; member:
     lines.push(
       <Line key="kept" icon={<Tag size={15} aria-hidden="true" />}>
         {t("member.keeps", { kept: fmt.money(m.priceAmount), now: fmt.money(panel.plan.amount) })}
+      </Line>,
+    );
+  }
+  const offer = panel.priceOffer ?? null;
+  if (offer !== null && chip !== "ended" && (offer.acceptedAt === null || m.priceMoveFrom !== null)) {
+    lines.push(
+      <Line key="offer" icon={<Tag size={15} aria-hidden="true" />}>
+        {offer.acceptedAt === null
+          ? t("member.offerWaiting", { amt: fmt.money(offer.amount), day: fmt.day(offer.offeredAt), name: firstName(name) || name })
+          : t("member.offerAccepted", { amt: fmt.money(offer.amount), day: fmt.day(offer.acceptedAt), from: fmt.day(m.priceMoveFrom ?? offer.movesFrom) })}
       </Line>,
     );
   }

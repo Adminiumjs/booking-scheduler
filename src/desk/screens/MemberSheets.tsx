@@ -526,9 +526,20 @@ function MovePriceSheet({ panel, first, name }: SheetProps) {
   const fmt = useFmt();
   const { busy, act } = useAction(panel);
   const price = panel.plan?.amount ?? panel.membership.priceAmount;
+  const kept = fmt.money(panel.membership.priceAmount);
+  // A dearer price where the member's yes is needed (a German shop, or the switch): offered, never moved.
+  const offer = panel.priceConsent === true && Number(price) > Number(panel.membership.priceAmount);
+  if (offer) {
+    return (
+      <OneStep title={t("ms.offer.title", { name })} go={t("ms.offer.go", { amt: fmt.money(price) })} busy={busy} onGo={() => act({ action: "move-price" }, t("ms.offer.done", { name, amt: fmt.money(price) }))}>
+        <p>{t("ms.move.lead", { name: first, kept, amt: fmt.money(price) })}</p>
+        <Line icon={<Mail size={15} aria-hidden="true" />}>{t("ms.offer.note", { name: first, kept })}</Line>
+      </OneStep>
+    );
+  }
   return (
     <OneStep title={t("ms.move.title", { name })} go={t("ms.move.go", { amt: fmt.money(price) })} busy={busy} onGo={() => act({ action: "move-price" }, t("ms.move.done", { name, amt: fmt.money(price) }))}>
-      <p>{t("ms.move.lead", { name: first, kept: fmt.money(panel.membership.priceAmount), amt: fmt.money(price) })}</p>
+      <p>{t("ms.move.lead", { name: first, kept, amt: fmt.money(price) })}</p>
       <Line icon={<Mail size={15} aria-hidden="true" />}>{t("ms.move.note", { name: first })}</Line>
     </OneStep>
   );

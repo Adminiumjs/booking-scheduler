@@ -410,6 +410,65 @@ describe("Your membership", () => {
   });
 });
 
+describe("a dearer price offered, which changes only with the member's yes", () => {
+  const offered = (more: Partial<PublicMembership> = {}) =>
+    ava({ priceOffer: { amount: "180.00", previous: "150.00", currency: "USD", from: "2026-11-13T07:00:00.000Z" }, actions: ["cancel", "manage", "change", "upgrade", "accept-price"], ...more });
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+  const go = () => [...dialog()!.querySelectorAll<HTMLElement>("button")].find((b) => b.classList.contains("primary"));
+
+  it("says both prices and the day, keeps the member's price on the renewal, and accepts in a second step", async () => {
+    const demo = makeDemo();
+    demo.guest.signInAs("ava@example.com");
+    const fake = fakeDoor({ acceptPrice: vi.fn(async () => ({ url: null })) }, [offered()]);
+    withMemberships(demo, fake);
+    await draw(demo, "/membership");
+    const card = document.querySelector(".lm-mb-card")!;
+    const note = card.querySelector(".lm-mb-offer")!;
+    expect(note.textContent).toContain("Movement 4 has a new price: $180 instead of $150, from");
+    // Until the member says yes, the renewal is charged at their own price.
+    expect([...card.querySelectorAll(".lm-mb-line")].map((l) => l.textContent).join(" ")).toContain("$150");
+    await press(buttons(EN["mb.acceptPrice"])[0]);
+    expect(dialog()?.querySelector("h2")?.textContent).toBe(EN["mb.priceTitle"]);
+    expect(dialog()?.textContent).toContain(EN["mb.priceNoYes"]);
+    expect(fake.acceptPrice).not.toHaveBeenCalled();
+    fake.mineList = [ava({ priceOffer: null })];
+    await press(go());
+    expect(fake.acceptPrice).toHaveBeenCalledWith("m1");
+    expect(dialog()).toBeNull();
+    expect(text()).toContain(EN["mb.priceAccepted"].split("{day}")[0]!.trim());
+    expect(document.querySelector(".lm-mb-offer")).toBeNull();
+  });
+
+  it("says the offer changed when Adminium refuses it, and reads the membership again", async () => {
+    const demo = makeDemo();
+    demo.guest.signInAs("ava@example.com");
+    const refused = new PublicApiError("PUBLIC_MEMBERSHIP_REFUSED" as never, 409, "There is no new price to accept.", undefined, { reason: "not-now" });
+    const fake = fakeDoor({ acceptPrice: vi.fn(async () => Promise.reject(refused)) }, [offered()]);
+    withMemberships(demo, fake);
+    await draw(demo, "/membership");
+    await press(buttons(EN["mb.acceptPrice"])[0]);
+    const reads = vi.mocked(fake.mine).mock.calls.length;
+    await press(go());
+    expect(dialog()?.textContent).toContain(EN["mb.priceGone"]);
+    expect(vi.mocked(fake.mine).mock.calls.length).toBeGreaterThan(reads);
+  });
+
+  it("shows no offer where the client cannot send the yes, or Adminium gives no accept-price", async () => {
+    for (const [door, m] of [
+      [fakeDoor({}, [offered()]), "no acceptPrice"],
+      [fakeDoor({ acceptPrice: vi.fn(async () => ({ url: null })) }, [offered({ actions: ["cancel", "manage"] })]), "no accept-price action"],
+    ] as const) {
+      const demo = makeDemo();
+      demo.guest.signInAs("ava@example.com");
+      withMemberships(demo, door);
+      await draw(demo, "/membership");
+      expect(document.querySelector(".lm-mb-offer"), m).toBeNull();
+      act(() => root?.unmount());
+      document.body.innerHTML = "";
+    }
+  });
+});
+
 describe("join to book", () => {
   const withMat = (demo: Demo) => {
     const rows = demo.guest.rows();

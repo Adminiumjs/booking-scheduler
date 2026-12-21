@@ -13,7 +13,9 @@
  *   - what a withdrawal pays and gives back, before it is confirmed (`withdrawPreview`), not answered yet;
  *   - the cancel page's type, reason and end day, and what it was sent with its moment (`cancelForm`), from 0.4.3,
  *     which this release of Bookings needs (an older Adminium refuses those fields);
- *   - whether the UK subscription rules apply (`ukRules`), and each plan's `minimumTotal` and `reminderDays`, from 0.4.3.
+ *   - whether the UK subscription rules apply (`ukRules`), and each plan's `minimumTotal` and `reminderDays`, from 0.4.3;
+ *   - a dearer price offered that changes only with the member's yes (`priceOffer`, the `accept-price` action and
+ *     `acceptPrice`), and a UK renewal's cooling-off (`coolingOffUntil`), from 0.4.4.
  */
 import type { PublicClient } from "@adminiumjs/public-client";
 
@@ -56,7 +58,18 @@ export interface PublicMembershipWays {
 }
 
 export type PublicMembershipStatus = "pending" | "trialing" | "active" | "past_due" | "lapsed" | "paused" | "cancelling" | "ended";
-export type PublicMembershipAction = "pay" | "cancel" | "undo-cancel" | "manage" | "change" | "upgrade" | "join" | "withdraw";
+export type PublicMembershipAction = "pay" | "cancel" | "undo-cancel" | "manage" | "change" | "upgrade" | "join" | "withdraw" | "accept-price";
+
+/**
+ * A dearer price the studio offered, which changes only if the member accepts it (Germany: silence is no yes). Per
+ * period, before the quantity; `from` is the renewal it would be charged from. Whoever never accepts keeps `previous`.
+ */
+export interface PublicPriceOffer {
+  amount: string;
+  previous: string;
+  currency: string;
+  from: string;
+}
 
 /** One membership the signed-in person holds, as `memberships.mine` answers it. Moments are ISO instants. */
 export interface PublicMembership {
@@ -86,6 +99,10 @@ export interface PublicMembership {
   pausesAt?: string | null;
   /** When a cancel asked now takes effect (the end of what was paid, or of the minimum term), or null. */
   cancelTakesAt?: string | null;
+  /** A dearer price waiting for the member's yes, or null (0.4.4). */
+  priceOffer?: PublicPriceOffer | null;
+  /** Until when withdraw stands for a UK renewal's cooling-off, or null (0.4.4). */
+  coolingOffUntil?: string | null;
 }
 
 /** What an upgrade at once would charge now, before the member confirms it. */
@@ -150,6 +167,8 @@ export interface PublicMemberships {
   withdrawPreview?(id: string): Promise<PublicWithdrawPreview>;
   /** The cancel page, with no sign-in (0.4.3: the type, reason and end day; the moment and what was sent). */
   cancelForm?(input: PublicCancelFormInput): Promise<PublicCancelFormReceipt>;
+  /** The member's yes to a dearer price offered, signed in (0.4.4). */
+  acceptPrice?(id: string): Promise<{ url: string | null }>;
 }
 
 /** The client's own `memberships`, where the client and the Adminium behind it have them; null otherwise. */

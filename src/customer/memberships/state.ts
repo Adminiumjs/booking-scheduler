@@ -7,7 +7,7 @@ import { keyOf } from "../../browser-keys.ts";
 import type { Clock } from "../format.ts";
 import { addDays, dayOf } from "../format.ts";
 import type { Word } from "../words/index.ts";
-import type { PublicMembership, PublicMembershipPlan } from "./api.ts";
+import type { PublicMembership, PublicMembershipPlan, PublicPriceOffer } from "./api.ts";
 import type { Payment, Plan } from "./door.ts";
 
 export type Tone = "pos" | "warn" | "danger" | "mute" | "info";
@@ -122,6 +122,19 @@ export const dayAt = (clock: Clock, iso: string | null): string | null => (iso =
  * The last day a paid period covers, for "classes until <last day>": the day before the moment it is paid through.
  * Adminium's moment is the start of the next period; the classes end the day before.
  */
+/**
+ * The dearer price a membership waits for the member's yes on: only where Adminium offers `accept-price` and the
+ * client can send it. Null otherwise: no offer, one already answered, or an Adminium before 0.4.4.
+ */
+export function priceOfferOf(m: Pick<PublicMembership, "actions" | "priceOffer">, canAccept: boolean): PublicPriceOffer | null {
+  if (!canAccept || !m.actions.includes("accept-price")) return null;
+  return m.priceOffer ?? null;
+}
+
+/** What a membership's next renewal charges for one place: the member's own price while a dearer one waits for their yes. */
+export const renewalPriceOf = (m: Pick<PublicMembership, "priceOffer">, plan: Pick<PublicMembershipPlan, "amount" | "currency">): string =>
+  m.priceOffer !== undefined && m.priceOffer !== null && m.priceOffer.currency === plan.currency ? m.priceOffer.previous : plan.amount;
+
 /** Whether a membership is paid through PayPal, which changes a price only once the member approves it there. */
 export const paidByPaypal = (membership: { service?: string | null }): boolean => typeof membership.service === "string" && membership.service.includes("paypal");
 

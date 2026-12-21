@@ -127,5 +127,6 @@ export function membershipDoor(calls: PublicMemberships, rows: MembershipRows): 
     withdraw: (id) => calls.withdraw(id),
     ...(calls.withdrawPreview === undefined ? {} : { withdrawPreview: (id: string) => calls.withdrawPreview!(id) }),
     ...(calls.cancelForm === undefined ? {} : { cancelForm: (input: PublicCancelFormInput) => calls.cancelForm!(input) }),
+    ...(calls.acceptPrice === undefined ? {} : { acceptPrice: (id: string) => calls.acceptPrice!(id) }),
   };
 }

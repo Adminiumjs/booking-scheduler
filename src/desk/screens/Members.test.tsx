@@ -126,6 +126,29 @@ describe("the member panel's actions", () => {
   });
 });
 
+describe("a dearer price that waits for the member's yes", () => {
+  const offer = { amount: "160.00", previous: "140.00", currency: "USD", movesFrom: "2027-01-02T00:00:00Z", offeredAt: "2026-12-10T09:00:00Z", acceptedAt: null as string | null };
+
+  it("offers the new price once: not again while it waits, nor once accepted", () => {
+    expect(panelActions(panel(MANAGER, { priceConsent: true, priceOffer: offer })).more).toEqual(["cancel-now"]);
+    const accepted = panel(MANAGER, { priceConsent: true, priceOffer: { ...offer, acceptedAt: "2026-12-12T09:00:00Z" } });
+    accepted.membership.priceMoveFrom = "2027-01-02T00:00:00Z";
+    expect(panelActions(accepted).more).toEqual(["cancel-now"]);
+    // An offer of another price (the plan's price moved again) may be made.
+    expect(panelActions(panel(MANAGER, { priceConsent: true, priceOffer: { ...offer, amount: "150.00" } })).more).toEqual(["cancel-now", "move-price"]);
+  });
+
+  it("says the offer waits for the member, then when it was accepted and charged from", () => {
+    const waiting = draw(<MemberPanelView panel={panel(MANAGER, { priceConsent: true, priceOffer: offer })} member={ada} />);
+    expect(waiting).toContain("waits for Ada");
+    const accepted = panel(MANAGER, { priceConsent: true, priceOffer: { ...offer, acceptedAt: "2026-12-12T09:00:00Z" } });
+    accepted.membership.priceMoveFrom = "2027-01-02T00:00:00Z";
+    const html = draw(<MemberPanelView panel={accepted} member={ada} />);
+    expect(html).toContain("accepted on");
+    expect(html).toContain("charged from");
+  });
+});
+
 describe("upgrade now", () => {
   const eight = { key: "p8", name: "Eight classes", amount: "280.00", currency: "USD", interval: "month", intervalCount: 1, active: true };
   const year = { key: "py", name: "A year", amount: "1140.00", currency: "USD", interval: "year", intervalCount: 1, active: true };
