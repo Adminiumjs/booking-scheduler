@@ -149,6 +149,11 @@ tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
 
+## Updating to 0.2.16
+
+0.2.16 needs Adminium 0.4.3, as 0.2.15 did. It updates a studio on 0.2.15 in place and changes no table. It is the
+first version licensed under MIT (earlier versions stay AGPL-3.0).
+
 ## Updating to 0.2.15
 
 0.2.15 needs Adminium 0.4.3: update Adminium first (0.4.4 for price consent). It updates a studio on 0.2.14 in place

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.16 (December 2026)
+
+Bookings 0.2.16 needs **Adminium 0.4.3 or later**, as 0.2.15 did. It updates a studio on 0.2.15 in place and changes no
+table.
+
+- Licensed under MIT from this version (earlier versions stay AGPL-3.0); built on Adminium's MIT packages 0.4.4.
+
 ## 0.2.15 (December 2026)
 
 Bookings 0.2.15 needs **Adminium 0.4.3 or later** (0.2.14 needed 0.4.0-rc.15): update Adminium first. Adminium 0.4.4
