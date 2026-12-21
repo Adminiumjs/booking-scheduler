@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Booking Scheduler — an open-source appointment-booking example app for Adminium.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "npm run manifest && tsc -b && vite build",

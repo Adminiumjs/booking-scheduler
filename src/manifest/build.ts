@@ -157,7 +157,7 @@ export function buildManifest(): Record<string, unknown> {
     name: "Bookings",
     version: VERSION,
     publisher: { id: "adminium", name: "Adminium", url: "https://adminium.dev" },
-    license: "AGPL-3.0-only",
+    license: "MIT",
     description: {
       key: "mft.bookings.desc",
       fallback: "Online booking for a studio of specialists: services, each person's hours, deposits, a waiting list and reviews, with a desk for the day's work, all decided by your own database.",

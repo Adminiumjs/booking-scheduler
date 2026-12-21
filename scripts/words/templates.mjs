@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * CODEMOD (LAYOUT `templates`): WORDS WRITTEN AS FUNCTIONS OF A FEW FACTS.
  *
