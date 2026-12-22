@@ -34,7 +34,8 @@ import { PAGE_ADDRESS } from "./route.ts";
 import { forgetPurchase } from "./session.ts";
 import type { SkinId } from "./skins/looks.ts";
 import { membershipsOf } from "./memberships/api.ts";
-import { membershipDoor, type MembershipDoor } from "./memberships/door.ts";
+import { membershipDoor, readStillPaying, type MembershipDoor } from "./memberships/door.ts";
+import { refusedStillPaying, StillPays, type StillPaying } from "./memberships/state.ts";
 import { keyOf, sessionKeyOf } from "../browser-keys.ts";
 
 export type { Row };
@@ -909,8 +910,8 @@ export class LumenDoor {
   }
 
   /**
-   * Whether the delete would still be taken: the server wants a mailbox proved in the last ten minutes. Asked before
-   * anything is cancelled, so a refused delete has changed nothing. A minute short, for the time the cancels take.
+   * Whether the delete would still be taken: the server wants a mailbox proved in the last ten minutes. Asked first, so
+   * the page asks for a new code before the sheet, not after it. A minute short, for the time it takes to read the sheet.
    */
   mayForget(): boolean {
     const at = this.provedAt ?? Number(this.store.get(PROVED_SLOT()) ?? 0);
@@ -1000,21 +1001,40 @@ export class LumenDoor {
     }
   }
 
+  /** Why the person may not delete their details yet, or null: read before the page asks, and again before the delete. */
+  async stillPaying(): Promise<StillPaying | null> {
+    return readStillPaying(this.memberships(), Date.now());
+  }
+
   /**
-   * Cancels the visits ahead and leaves the list first (cQ29), then deletes the person's details. A visit still being paid
-   * cannot be cancelled: its hold runs out by itself. Letting an offer go puts its row back to waiting, so the list is read
-   * again before it is left.
+   * Deletes the person's details, and nothing before it: Adminium takes the delete or refuses it whole, and their visits
+   * ahead are cancelled and the waiting list left by the studio's own rules once it is done (`manifest/automations.ts`).
+   * So a refused delete, or a connection lost on the way, never leaves somebody with their details kept and their visits
+   * gone. Looks at their memberships first, whatever the Adminium behind it: one that goes on charging would do so after
+   * they can no longer open the page that cancels it.
    */
-  async forgetMe(ahead: readonly Row[]): Promise<ForgetMeResult> {
-    const refs = await this.refs();
-    for (const row of ahead) {
-      if (row["state"] === "booked" && refs.cancel !== null) await this.client.update(refs.cancel, String(row["id"]), { state: "cancelled" });
-      if (row["state"] === "offered" && refs.letOfferGo !== null) await this.client.update(refs.letOfferGo, String(row["id"]), { state: "lapsed", lapsed_by: "guest" });
+  async forgetMe(): Promise<ForgetMeResult> {
+    let left: ForgetMeResult;
+    try {
+      const paying = await this.stillPaying();
+      if (paying !== null) throw new StillPays(paying);
+      left = await this.client.forgetMe();
+    } catch (error) {
+      const refused = refusedStillPaying(error);
+      if (refused !== null) throw new StillPays(refused);
+      // No answer came back, now or the time before: the delete may have been made all the same, and the session says so.
+      const said = error instanceof StillPays || (error instanceof PublicApiError && error.status >= 400 && error.status < 500);
+      if (said || !(await this.wasForgotten())) throw error;
+      left = { keptBalances: 0, giftsNotLinked: true };
     }
-    for (const row of await this.myWaitlist()) if (row["state"] === "waiting") await this.leaveList(row["id"]);
-    const left = await this.client.forgetMe();
     forgetPurchase();
     return left;
+  }
+
+  /** Whether Adminium ended this person's session because their details are deleted. */
+  private async wasForgotten(): Promise<boolean> {
+    if (this.client.sessionEnded() === null) await this.me().catch(() => null);
+    return this.client.sessionEnded() === "forgotten";
   }
 
   // ── changing a booking, signed in or by its link ──────────────────────────
@@ -1259,7 +1279,7 @@ export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "on
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"
-  | "myBookings" | "myWaitlist" | "leaveList" | "held" | "forgetMe" | "cancelBooking" | "moveBooking" | "startPaying"
+  | "myBookings" | "myWaitlist" | "leaveList" | "held" | "stillPaying" | "forgetMe" | "cancelBooking" | "moveBooking" | "startPaying"
   | "payState" | "pressedGoogle" | "takeOffer" | "reviews" | "googlePlace" | "readReviewLink" | "sendReviewLink"
   | "reviewState" | "sendReview" | "buyCard" | "buyPack" | "payPurchase" | "purchaseState" | "joinList" | "openLink"
   | "linkBooking" | "linkCalendar" | "takesTick" | "takesOfferTick" | "withdrawState" | "withdraw" | "essentials"

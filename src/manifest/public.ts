@@ -419,8 +419,8 @@ export const PUBLIC_ACCESS = [
     writable: ["name", "phone", "language", "review_requests"],
     claim: { verify: "email-link", email: "email" },
     humanCheck: true,
-    // "Delete my details" also stops every link of their bookings and blanks what those rows copied of them. The page cancels
-    // the visits ahead first, and says so (cQ29).
+    // "Delete my details" also stops every link of their bookings and blanks what those rows copied of them. Their visits ahead
+    // are cancelled after it, by the studio's own rules (`automations.ts`): the page says so first (cQ29).
     forget: { columns: ["email", "name", "phone", "review_requests"], stamp: "forgotten_at", links: true, copies: true },
   },
   { table: "bookings", methods: ["GET"], ...SIGNED_IN, select: BOOKING_SELECT, filters: [{ column: "who_hidden", op: "eq", value: 0 }] },

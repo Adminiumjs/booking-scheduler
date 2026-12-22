@@ -28,10 +28,9 @@ describe("a gift order kept in the tab", () => {
 
   it("is gone after deleting my details", async () => {
     const door = new LumenDoor({ baseUrl: "http://127.0.0.1:1", publishableKey: "adm_pub_test" }, { fetch: silent });
-    vi.spyOn(door, "refs").mockResolvedValue({ cancel: null, letOfferGo: null } as never);
-    vi.spyOn(door, "myWaitlist").mockResolvedValue([]);
+    vi.spyOn(door, "memberships").mockReturnValue(null);
     vi.spyOn(door.client, "forgetMe").mockResolvedValue(undefined as never);
-    await door.forgetMe([]);
+    await door.forgetMe();
     expect(held.has(PURCHASE_SLOT())).toBe(false);
   });
 });

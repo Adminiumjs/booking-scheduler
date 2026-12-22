@@ -278,8 +278,17 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
           expect((await stand.row("bookings", offer["id"]))["state"]).toBe("booked");
         }, 120_000);
 
-        it("cancels the visits ahead, leaves the list, and blanks only what is linked to them", async () => {
+        it("cancels the visits ahead, lets an open offer go, leaves the list, and blanks only what is linked to them", async () => {
           await nextHour();
+          // Somebody the studio itself erases, in Adminium: their visit is the studio's to cancel, before and after the rules ran.
+          const erased = `sol.${engine}@lumen-guests.dev`;
+          const theirs = await tab().book("studio", values("Cut & Style", pdt("2026-10-09", "14:00"), "Sol Erased", { email: erased }), retryKey("e1"));
+          ok(await stand.staff.post("/api/v1/privacy/erase", { address: erased, confirm: erased }));
+          const left = await stand.row("bookings", theirs.row["id"]);
+          expect([left["name"] ?? null, left["email"] ?? null, left["state"]]).toEqual([null, null, "booked"]);
+          const sol = await stand.row("customers", left["customer_id"]);
+          expect([sol["name"] ?? null, sol["forgotten_at"] == null, sol["left_at"] ?? null]).toEqual([null, false, null]);
+
           const email = `rae.${engine}@lumen-guests.dev`;
           const first = await tab().book("studio", values("Cut & Style", pdt("2026-10-09", "10:00"), "Rae Forget", { email, note: "Allergic to latex" }), retryKey("f1"));
           const guest = tab();
@@ -287,6 +296,11 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
           // The same address, typed at the desk with no link to the customer.
           const unlinked = await stand.create("bookings", { service_id: services["Cut & Style"]!["id"], team_id: team["Elin"]!["id"], name: "Someone Else", email, starts_at: pdt("2026-10-09", "12:00") });
           expect(unlinked["customer_id"] ?? null).toBeNull();
+          // A second entry of theirs, with a time offered and not taken.
+          await guest.joinList({ service_id: services["Gel Manicure"]!["id"], team_id: null, day: "2026-10-19", name: "Rae Forget", email, language: "en-US" }, retryKey("f3"));
+          const asked = (await stand.rows("waitlist")).find((w) => w["name"] === "Rae Forget" && w["service_id"] === services["Gel Manicure"]!["id"])!;
+          const offer = await stand.create("bookings", { waitlist_id: asked["id"], service_id: asked["service_id"], team_id: team["Ivy"]!["id"], customer_id: asked["customer_id"], name: asked["name"], email: asked["email"], starts_at: pdt("2026-10-19", "11:00"), state: "offered" });
+          expect(offer["state"]).toBe("offered");
 
           const rae = tab();
           await signIn(rae, email);
@@ -296,23 +310,38 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
           // Booked as a guest, with only a typed address behind it.
           expect(Number(ahead[0]!["made_proved"])).toBe(0);
           // Nothing of theirs still holds value, and Offers is installed, so only a gift from someone else could remain.
-          expect(await rae.forgetMe(ahead)).toEqual({ keptBalances: 0, giftsNotLinked: true });
+          expect(await rae.forgetMe()).toEqual({ keptBalances: 0, giftsNotLinked: true });
 
-          const row = await stand.row("bookings", first.row["id"]);
-          expect(row["state"]).toBe("cancelled");
+          // The studio's own rules end what was ahead, minutes after the delete.
+          clock += 6 * 60_000;
+          await stand.server.setClock(clock);
+          const row = await until(async () => {
+            const now = await stand.row("bookings", first.row["id"]);
+            return now["state"] === "cancelled" ? now : undefined;
+          }, "the visit cancelled by the rule", 150_000);
+          expect(row["cancelled_by"]).toBe("customer");
           expect(String(row["email"] ?? "")).not.toContain("rae.");
           expect(String(row["name"] ?? "")).not.toContain("Rae");
           expect(row["note"] ?? null).toBeNull();
-          const waiting = (await stand.rows("waitlist")).find((w) => w["customer_id"] === row["customer_id"])!;
-          expect(waiting["state"]).toBe("closed");
+          const waiting = await until(async () => (await stand.rows("waitlist")).find((w) => w["customer_id"] === row["customer_id"] && w["state"] === "closed"), "the waiting list left by the rule", 150_000);
           expect(String(waiting["email"] ?? "")).not.toContain("rae.");
+          const gone = await until(async () => {
+            const now = await stand.row("bookings", offer["id"]);
+            return now["state"] === "lapsed" ? now : undefined;
+          }, "the offer let go by the rule", 150_000);
+          expect(gone["lapsed_by"]).toBe("guest");
+          // An offer let go puts its entry back on the list, and the next run takes it off.
+          clock += 6 * 60_000;
+          await stand.server.setClock(clock);
+          await until(async () => ((await stand.row("waitlist", asked["id"]))["state"] === "closed" ? true : undefined), "the offered entry off the list", 150_000);
           const person = await stand.row("customers", row["customer_id"]);
-          expect([person["email"], person["name"]]).toEqual([null, null]);
+          expect([person["email"], person["name"], person["left_at"] == null]).toEqual([null, null, false]);
+          expect((await stand.row("bookings", theirs.row["id"]))["state"], "erased by the studio").toBe("booked");
           const other = await stand.row("bookings", unlinked["id"]);
           expect([other["name"], other["email"]]).toEqual(["Someone Else", email]);
-        }, 180_000);
+        }, 400_000);
 
-        it("asks for a fresh code before anything is cancelled", async () => {
+        it("asks for a fresh code before anything is asked or sent", async () => {
           const door = tab();
           expect(door.mayForget()).toBe(false);
         }, 10_000);
@@ -583,9 +612,8 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
           await paidPurchase(gift.row["id"]);
           const card = await until(async () => (await kit.held()).cards.find((c) => num(c["balance"]) === 100), "the card held");
 
-          const ahead = (await kit.myBookings()).filter((b) => b["state"] === "booked");
           // Counted once: the pack is theirs, and the gift is only named by the address its buyer typed.
-          expect(await kit.forgetMe(ahead)).toEqual({ keptBalances: 1, giftsNotLinked: true });
+          expect(await kit.forgetMe()).toEqual({ keptBalances: 1, giftsNotLinked: true });
           const keptPack = (await stand.rows("offers_vouchers")).find((v) => v["id"] === pack["id"])!;
           expect(String(keptPack["holder_email"]).toLowerCase()).toBe(address);
           const keptCard = (await stand.rows("offers_gift_cards")).find((c) => c["id"] === card["id"])!;

@@ -18,6 +18,7 @@ import { DeskProvider, reload } from "../desk/env.tsx";
 import { en } from "../desk/i18n/index.ts";
 import { go, openMember, openSheet, useDesk } from "../desk/store.ts";
 import { I18nProvider } from "../i18n/index.tsx";
+import { MembershipsUnread } from "../customer/memberships/state.ts";
 import { makeDemo } from "./adminium.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -112,6 +113,45 @@ describe("the guest pages on the demo", () => {
     await settle();
     return demo;
   }
+
+  const press = async (label: string) => {
+    const button = [...document.querySelectorAll("button")].find((b) => b.textContent === label);
+    expect(button, label).toBeTruthy();
+    await act(async () => button!.click());
+    await settle();
+  };
+
+  it("does not delete Ava's details while her membership runs: says so, and leads to where she cancels it", async () => {
+    const demo = await drawGuest("/account", "ava.reyes@example.com");
+    const before = JSON.stringify([demo.world.all("bookings"), demo.world.all("waitlist"), demo.world.all("customers")]);
+    await press(EN.deleteDetails);
+    expect(text()).toContain(EN.delRunning);
+    expect(text()).not.toContain(EN.delTitle);
+    expect(document.querySelector('[role="alert"] a')?.getAttribute("href")).toMatch(/\/membership$/);
+    await expect(demo.guest.forgetMe()).rejects.toMatchObject({ paying: { reason: "running" } });
+    expect(JSON.stringify([demo.world.all("bookings"), demo.world.all("waitlist"), demo.world.all("customers")])).toBe(before);
+  });
+
+  it.each([
+    [{ reason: "ends-later", until: "2027-04-03T10:00:00.000Z" }, "Your membership is cancelled and paid until Sat 3 Apr 2027. You can delete your details after that."],
+    [{ reason: "starting", until: null }, EN.delStarting],
+  ] as const)("says why the details stay: %o", async (paying, words) => {
+    const demo = await drawGuest("/account", "ava.reyes@example.com");
+    demo.guest.stillPaying = async () => paying;
+    await press(EN.deleteDetails);
+    expect(text()).toContain(words);
+  });
+
+  it("says when the memberships cannot be read, and asks again on Try again", async () => {
+    const demo = await drawGuest("/account", "ava.reyes@example.com");
+    demo.guest.stillPaying = async () => Promise.reject(new MembershipsUnread(new Error("offline")));
+    await press(EN.deleteDetails);
+    expect(text()).toContain(EN.delUnread);
+    demo.guest.stillPaying = async () => null;
+    await press(EN.tryAgain);
+    expect(text()).toContain(EN.delTitle);
+    expect(text()).not.toContain(EN.delUnread);
+  });
 
   it("sells the three plans", async () => {
     await drawGuest("/plans", null);

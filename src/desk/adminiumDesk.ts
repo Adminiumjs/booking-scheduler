@@ -56,7 +56,7 @@ const RARELY_CHANGES: ReadonlySet<string> = new Set(["settings", "opening_hours"
 /** The moments each table holds: SQLite hands them back without a zone. */
 export const MOMENTS: Readonly<Partial<Record<string, readonly string[]>>> = {
   time_off: ["starts_at", "ends_at"],
-  customers: ["forgotten_at", "created_at"],
+  customers: ["forgotten_at", "left_at", "created_at"],
   waitlist: ["created_at"],
   bookings: ["made_at", "starts_at", "free_until", "link_until", "pay_until", "offer_until", "arrived_at", "done_at", "cancelled_at", "link_expires", "reviewed_at", "google_pressed_at", "early_start_at"],
   payments: ["paid_at"],

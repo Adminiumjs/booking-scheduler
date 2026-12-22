@@ -853,6 +853,9 @@ export const TABLES: Table[] = [
       bool("review_requests", "Ask for reviews", true),
       text("staff_note", 500, "Note for the studio", { ...opt, rules: { personal: true } }),
       at("forgotten_at", "Details deleted", opt),
+      // Written only when the customer deletes their own details: an erasure the studio makes sets the moment above and
+      // runs no rule. What ends their visits reads this one (`automations.ts`).
+      at("left_at", "Deleted by the customer", { ...opt, rules: stamp("now", { column: "forgotten_at", filled: true }) }),
       at("created_at", "Added", { ...opt, role: "created_at", rules: stamp("now", "create") }),
       // When they last bought a pack, paid: a visit from a pack bought less than 14 days before it asks for the
       // early-start tick. The latest of their paid packs, so it never says "older" than the pack a visit is paid from.

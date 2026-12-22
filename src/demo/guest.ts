@@ -14,7 +14,8 @@ import { newClientKey, PublicApiError, type ForgetMeResult, type VerifyCodeResul
 
 import type { Booked, BookingValues, CustomerDoor, Held, ReviewLink, ReviewPage, ReviewSent, Row, Served, StudioPages, StudioRows } from "../customer/door.ts";
 import type { PublicMemberships } from "../customer/memberships/api.ts";
-import { membershipDoor, type MembershipDoor } from "../customer/memberships/door.ts";
+import { membershipDoor, readStillPaying, type MembershipDoor } from "../customer/memberships/door.ts";
+import { StillPays, type StillPaying } from "../customer/memberships/state.ts";
 import { usesLeft, type DoorName } from "../customer/rules.ts";
 import { same, type Id } from "../desk/wire.ts";
 import { DEMO_LOCALES } from "../demo-types.ts";
@@ -299,7 +300,13 @@ export class DemoGuest implements CustomerDoor {
     });
   }
 
-  forgetMe(ahead: readonly Row[]): Promise<ForgetMeResult> {
+  stillPaying(): Promise<StillPaying | null> {
+    return readStillPaying(this.memberships(), this.world.now);
+  }
+
+  async forgetMe(): Promise<ForgetMeResult> {
+    const paying = await this.stillPaying();
+    if (paying !== null) throw new StillPays(paying);
     return run(() => {
       // As the real door answers: the packs that still hold a visit keep their holder until they end.
       const today = this.world.nowIso().slice(0, 10);
@@ -307,7 +314,10 @@ export class DemoGuest implements CustomerDoor {
         const ends = String(v["expires_on"] ?? "").slice(0, 10);
         return String(v["holder_email"] ?? "").toLowerCase() === this.email && usesLeft({ uses_left: v["uses_left"], uses_total: v["uses_total"] }) > 0 && (ends === "" || ends >= today);
       }).length;
-      for (const row of ahead) {
+      // As the studio's rules do it once the details are gone.
+      const nowIso = this.world.nowIso();
+      const theirs = this.world.all("bookings").filter((b) => String(b["email"] ?? "").toLowerCase() === this.email && new Date(String(b["starts_at"])).toISOString() > nowIso);
+      for (const row of theirs) {
         if (row["state"] === "booked") this.world.moveVisit(row["id"], "booked", "cancelled", { cancelled_by: "customer" });
         if (row["state"] === "offered") this.world.moveVisit(row["id"], "offered", "lapsed", { lapsed_by: "guest" });
       }

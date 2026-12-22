@@ -3463,6 +3463,30 @@
             "nullable": true
           },
           {
+            "ref": "left_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Deleted by the customer",
+              "de-DE": "Vom Kunden gelöscht",
+              "fr-FR": "Supprimées par le client",
+              "da-DK": "Slettet af kunden",
+              "cs-CZ": "Smazáno zákazníkem",
+              "ar-EG": "حذفها العميل",
+              "zh-CN": "由顾客删除",
+              "zh-TW": "由顧客刪除"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "forgotten_at",
+                  "filled": true
+                }
+              }
+            }
+          },
+          {
             "ref": "created_at",
             "type": "timestamptz",
             "label": {
@@ -51472,6 +51496,396 @@
               },
               "vars": {
                 "service_name": "{{service_id.name}}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "deleted-details-visits",
+      "name": {
+        "en-US": "Details deleted: the visits ahead are cancelled",
+        "de-DE": "Daten gelöscht: Die bevorstehenden Besuche werden storniert",
+        "fr-FR": "Données supprimées : les visites à venir sont annulées",
+        "da-DK": "Oplysninger slettet: de kommende besøg aflyses",
+        "cs-CZ": "Údaje smazány: nadcházející návštěvy se zruší",
+        "ar-EG": "حُذفت البيانات: تُلغى الزيارات القادمة",
+        "zh-CN": "信息已删除：取消即将到来的预约",
+        "zh-TW": "資料已刪除：取消即將到來的預約"
+      },
+      "description": {
+        "en-US": "Within five minutes of a customer deleting their details, their visits ahead are cancelled as if they had cancelled them. Switched off, those visits stay booked.",
+        "de-DE": "Innerhalb von fünf Minuten, nachdem ein Kunde seine Daten gelöscht hat, werden seine bevorstehenden Besuche storniert, als hätte er sie selbst storniert. Ist die Regel ausgeschaltet, bleiben diese Besuche gebucht.",
+        "fr-FR": "Dans les cinq minutes après qu'un client a supprimé ses données, ses visites à venir sont annulées comme s'il les avait annulées. Si la règle est désactivée, ces visites restent réservées.",
+        "da-DK": "Inden for fem minutter efter at en kunde har slettet sine oplysninger, aflyses kundens kommende besøg, som om kunden selv havde aflyst dem. Er reglen slået fra, forbliver besøgene booket.",
+        "cs-CZ": "Do pěti minut poté, co zákazník smaže své údaje, se jeho nadcházející návštěvy zruší, jako by je zrušil sám. Je-li pravidlo vypnuté, tyto návštěvy zůstanou rezervované.",
+        "ar-EG": "خلال خمس دقائق من حذف العميل لبياناته، تُلغى زياراته القادمة كما لو أنه ألغاها بنفسه. عند إيقاف هذه القاعدة تبقى تلك الزيارات محجوزة.",
+        "zh-CN": "顾客删除信息后五分钟内，其即将到来的预约会被取消，如同顾客自己取消。关闭此规则后，这些预约会保留。",
+        "zh-TW": "顧客刪除資料後五分鐘內，其即將到來的預約會被取消，如同顧客自行取消。關閉此規則後，這些預約會保留。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "interval",
+          "everyMinutes": "5"
+        },
+        "forEach": {
+          "table": "bookings",
+          "where": [
+            {
+              "left": {
+                "field": "state"
+              },
+              "op": "is",
+              "right": "booked"
+            },
+            {
+              "left": {
+                "field": "name"
+              },
+              "op": "is_empty"
+            },
+            {
+              "left": {
+                "field": "customer_id"
+              },
+              "op": "not_empty"
+            },
+            {
+              "left": {
+                "field": "starts_at"
+              },
+              "op": "within_next",
+              "right": {
+                "amount": 3650,
+                "unit": "days"
+              }
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Every five minutes",
+              "de-DE": "Alle fünf Minuten",
+              "fr-FR": "Toutes les cinq minutes",
+              "da-DK": "Hvert femte minut",
+              "cs-CZ": "Každých pět minut",
+              "ar-EG": "كل خمس دقائق",
+              "zh-CN": "每五分钟",
+              "zh-TW": "每五分鐘"
+            }
+          },
+          {
+            "id": "left",
+            "kind": "condition",
+            "title": {
+              "en-US": "They deleted their details",
+              "de-DE": "Der Kunde hat seine Daten gelöscht",
+              "fr-FR": "Le client a supprimé ses données",
+              "da-DK": "Kunden har slettet sine oplysninger",
+              "cs-CZ": "Zákazník smazal své údaje",
+              "ar-EG": "حذف العميل بياناته",
+              "zh-CN": "顾客已删除信息",
+              "zh-TW": "顧客已刪除資料"
+            },
+            "condition": {
+              "left": {
+                "count": {
+                  "table": "customers",
+                  "matchColumn": "id",
+                  "equalsField": "customer_id",
+                  "where": {
+                    "left": {
+                      "field": "left_at"
+                    },
+                    "op": "not_empty"
+                  }
+                }
+              },
+              "op": "is",
+              "right": 1
+            }
+          },
+          {
+            "id": "write",
+            "kind": "action",
+            "title": {
+              "en-US": "Cancel the visit",
+              "de-DE": "Den Besuch stornieren",
+              "fr-FR": "Annuler la visite",
+              "da-DK": "Aflys besøget",
+              "cs-CZ": "Zrušit návštěvu",
+              "ar-EG": "إلغاء الزيارة",
+              "zh-CN": "取消预约",
+              "zh-TW": "取消預約"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "state": "cancelled",
+                "cancelled_by": "customer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "deleted-details-offers",
+      "name": {
+        "en-US": "Details deleted: an open offer is let go",
+        "de-DE": "Daten gelöscht: Ein offenes Angebot wird freigegeben",
+        "fr-FR": "Données supprimées : une offre ouverte est libérée",
+        "da-DK": "Oplysninger slettet: et åbent tilbud frigives",
+        "cs-CZ": "Údaje smazány: otevřená nabídka se uvolní",
+        "ar-EG": "حُذفت البيانات: يُترك العرض المفتوح",
+        "zh-CN": "信息已删除：释放未接受的名额",
+        "zh-TW": "資料已刪除：釋出未接受的名額"
+      },
+      "description": {
+        "en-US": "The time held for a customer who deleted their details is free again.",
+        "de-DE": "Die Zeit, die für einen Kunden mit gelöschten Daten gehalten wurde, ist wieder frei.",
+        "fr-FR": "L'heure réservée pour un client qui a supprimé ses données est de nouveau libre.",
+        "da-DK": "Tiden, der blev holdt til en kunde, som har slettet sine oplysninger, er ledig igen.",
+        "cs-CZ": "Čas držený pro zákazníka, který smazal své údaje, je znovu volný.",
+        "ar-EG": "الوقت المحجوز لعميل حذف بياناته يصبح متاحًا من جديد.",
+        "zh-CN": "为已删除信息的顾客保留的时间重新开放。",
+        "zh-TW": "為已刪除資料的顧客保留的時間重新開放。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "interval",
+          "everyMinutes": "5"
+        },
+        "forEach": {
+          "table": "bookings",
+          "where": [
+            {
+              "left": {
+                "field": "state"
+              },
+              "op": "is",
+              "right": "offered"
+            },
+            {
+              "left": {
+                "field": "name"
+              },
+              "op": "is_empty"
+            },
+            {
+              "left": {
+                "field": "customer_id"
+              },
+              "op": "not_empty"
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Every five minutes",
+              "de-DE": "Alle fünf Minuten",
+              "fr-FR": "Toutes les cinq minutes",
+              "da-DK": "Hvert femte minut",
+              "cs-CZ": "Každých pět minut",
+              "ar-EG": "كل خمس دقائق",
+              "zh-CN": "每五分钟",
+              "zh-TW": "每五分鐘"
+            }
+          },
+          {
+            "id": "left",
+            "kind": "condition",
+            "title": {
+              "en-US": "They deleted their details",
+              "de-DE": "Der Kunde hat seine Daten gelöscht",
+              "fr-FR": "Le client a supprimé ses données",
+              "da-DK": "Kunden har slettet sine oplysninger",
+              "cs-CZ": "Zákazník smazal své údaje",
+              "ar-EG": "حذف العميل بياناته",
+              "zh-CN": "顾客已删除信息",
+              "zh-TW": "顧客已刪除資料"
+            },
+            "condition": {
+              "left": {
+                "count": {
+                  "table": "customers",
+                  "matchColumn": "id",
+                  "equalsField": "customer_id",
+                  "where": {
+                    "left": {
+                      "field": "left_at"
+                    },
+                    "op": "not_empty"
+                  }
+                }
+              },
+              "op": "is",
+              "right": 1
+            }
+          },
+          {
+            "id": "write",
+            "kind": "action",
+            "title": {
+              "en-US": "Let the offer go",
+              "de-DE": "Das Angebot freigeben",
+              "fr-FR": "Libérer l'offre",
+              "da-DK": "Frigiv tilbuddet",
+              "cs-CZ": "Uvolnit nabídku",
+              "ar-EG": "ترك العرض",
+              "zh-CN": "释放名额",
+              "zh-TW": "釋出名額"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "state": "lapsed",
+                "lapsed_by": "guest"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "deleted-details-waiting-list",
+      "name": {
+        "en-US": "Details deleted: they leave the waiting list",
+        "de-DE": "Daten gelöscht: Der Kunde verlässt die Warteliste",
+        "fr-FR": "Données supprimées : le client quitte la liste d'attente",
+        "da-DK": "Oplysninger slettet: kunden forlader ventelisten",
+        "cs-CZ": "Údaje smazány: zákazník opustí čekací listinu",
+        "ar-EG": "حُذفت البيانات: يغادر العميل قائمة الانتظار",
+        "zh-CN": "信息已删除：退出候补名单",
+        "zh-TW": "資料已刪除：退出候補名單"
+      },
+      "description": {
+        "en-US": "A customer who deleted their details is no longer offered a time.",
+        "de-DE": "Einem Kunden, der seine Daten gelöscht hat, wird keine Zeit mehr angeboten.",
+        "fr-FR": "Un client qui a supprimé ses données ne se voit plus proposer d'heure.",
+        "da-DK": "En kunde, der har slettet sine oplysninger, får ikke længere tilbudt en tid.",
+        "cs-CZ": "Zákazníkovi, který smazal své údaje, se už čas nenabízí.",
+        "ar-EG": "العميل الذي حذف بياناته لا يُعرض عليه وقت بعد ذلك.",
+        "zh-CN": "已删除信息的顾客不再收到时间安排。",
+        "zh-TW": "已刪除資料的顧客不再收到時間安排。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "schedule",
+        "schedule": {
+          "kind": "interval",
+          "everyMinutes": "5"
+        },
+        "forEach": {
+          "table": "waitlist",
+          "where": [
+            {
+              "left": {
+                "field": "state"
+              },
+              "op": "is",
+              "right": "waiting"
+            },
+            {
+              "left": {
+                "field": "name"
+              },
+              "op": "is_empty"
+            },
+            {
+              "left": {
+                "field": "customer_id"
+              },
+              "op": "not_empty"
+            }
+          ],
+          "once": true
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "Every five minutes",
+              "de-DE": "Alle fünf Minuten",
+              "fr-FR": "Toutes les cinq minutes",
+              "da-DK": "Hvert femte minut",
+              "cs-CZ": "Každých pět minut",
+              "ar-EG": "كل خمس دقائق",
+              "zh-CN": "每五分钟",
+              "zh-TW": "每五分鐘"
+            }
+          },
+          {
+            "id": "left",
+            "kind": "condition",
+            "title": {
+              "en-US": "They deleted their details",
+              "de-DE": "Der Kunde hat seine Daten gelöscht",
+              "fr-FR": "Le client a supprimé ses données",
+              "da-DK": "Kunden har slettet sine oplysninger",
+              "cs-CZ": "Zákazník smazal své údaje",
+              "ar-EG": "حذف العميل بياناته",
+              "zh-CN": "顾客已删除信息",
+              "zh-TW": "顧客已刪除資料"
+            },
+            "condition": {
+              "left": {
+                "count": {
+                  "table": "customers",
+                  "matchColumn": "id",
+                  "equalsField": "customer_id",
+                  "where": {
+                    "left": {
+                      "field": "left_at"
+                    },
+                    "op": "not_empty"
+                  }
+                }
+              },
+              "op": "is",
+              "right": 1
+            }
+          },
+          {
+            "id": "write",
+            "kind": "action",
+            "title": {
+              "en-US": "Close the entry",
+              "de-DE": "Den Eintrag schließen",
+              "fr-FR": "Clore l'inscription",
+              "da-DK": "Luk posten",
+              "cs-CZ": "Uzavřít záznam",
+              "ar-EG": "إغلاق التسجيل",
+              "zh-CN": "关闭候补记录",
+              "zh-TW": "關閉候補紀錄"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "state": "closed"
               }
             }
           }

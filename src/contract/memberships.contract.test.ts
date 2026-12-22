@@ -22,14 +22,19 @@
  *         switches them on.
  */
 import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LumenDoor, type Served } from "../customer/door.ts";
-import { appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { refusedStillPaying, StillPays } from "../customer/memberships/state.ts";
+import { ADMINIUM_REPO, appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { MANIFEST_TEXT } from "./release.ts";
-import { ADD_ONS, ADMIN, inbox, standUp, type Row, type Stand } from "./stand.ts";
+import { ADD_ONS, ADMIN, CLOCK, inbox, retryKey, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the memberships contract must run here, and cannot: ${why}`);
@@ -43,10 +48,34 @@ const LAST_COMMIT = "e527f9d";
 const NEXT = (JSON.parse(MANIFEST_TEXT) as { version: string }).version;
 const shipped = (file: string) => execFileSync("git", ["-C", REPO, "show", `${LAST_COMMIT}:${file}`], { encoding: "utf8", maxBuffer: 64_000_000 });
 
+const SERVED_ROUTES = join(ADMINIUM_REPO, "apps", "server", "dist", "routes", "public", "index.js");
+
 const isCodeMail = (mail: { text: string }) => /\b\d{6}\b/.test(mail.text);
 
 interface TablesReply {
   data: { tables: { settings: { id: string; version: number; appKey: string; enabled: boolean }; trialCredits: boolean }[] };
+}
+
+/** Whether the Adminium under test refuses the delete itself (0.4.10); one before it leaves that to the page. */
+const REFUSES = existsSync(SERVED_ROUTES) && readFileSync(SERVED_ROUTES, "utf8").includes("PUBLIC_MEMBERSHIP_RUNNING");
+
+/**
+ * Writes the state only a live payment service brings about into Adminium's own store, where the contract has no such
+ * service: the kept membership becomes a real one, cancelled for a later day, or a sign-up left open.
+ */
+function keepAs(port: number, id: string, values: Row): void {
+  const load = createRequire(join(ADMINIUM_REPO, "apps", "e2e", "package.json"));
+  const Database = load("better-sqlite3") as new (file: string) => { prepare(sql: string): { run(...values: unknown[]): { changes: number } }; close(): void };
+  const dir = readFileSync(join(tmpdir(), `adminium-e2e-datadir-${String(port)}.txt`), "utf8").trim();
+  const file = readdirSync(dir).filter((name) => name.endsWith(".db")).map((name) => join(dir, name))[0]!;
+  const db = new Database(file);
+  try {
+    const names = Object.keys(values);
+    const done = db.prepare(`UPDATE adminium_memberships SET ${names.map((name) => `${name} = ?`).join(", ")} WHERE id = ?`).run(...Object.values(values), id);
+    if (done.changes !== 1) throw new Error("no such membership in Adminium's store");
+  } finally {
+    db.close();
+  }
 }
 
 /** The studio's member table, as Studio's Memberships tab reads it. */
@@ -251,6 +280,81 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
           expect([row!["plan_name"], String(row!["offers_group"]), Number(row!["counts"])]).toEqual(["Movement Eight", String(groups.eight), 1]);
           expect((await membership()).membership.planKey).toBe(eight.key);
         });
+
+        it("keeps the member's details, visits and list entry while they pay, says why, and lets them go once it is cancelled", async () => {
+          const port = ports + 2 * PORTS_PER_ENGINE;
+          const { id } = (await membership()).membership;
+          let clock = CLOCK + 2 * 60 * 60_000;
+          await stand.server.setClock(clock);
+          // As anybody's own browser: no rehearsal, so the membership is a real one.
+          const doc = ok(await new Caller(stand.server.base).get<Record<string, unknown>>("/apps/bookings/customer/surface-config.json"));
+          const noor = new LumenDoor(
+            { baseUrl: stand.server.base, publishableKey: stand.studioKey, publicKeys: doc["publicKeys"] as Record<string, string>, tables: doc["tables"] as Record<string, string>, addOns: doc["addOns"] as Record<string, { present?: boolean }> },
+            { fetch: (input, init) => fetch(input, { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), origin: stand.server.base } }) },
+          );
+          keepAs(port, id, { mode: "live" });
+
+          const services = await stand.rows("services");
+          const cut = services.find((s) => s["name"] === "Cut & Style")!["id"];
+          const day = (await noor.days(String(cut), null, "2026-10-19", 14)).find((d) => d.state === "open" && d.open > 0)!.date;
+          const time = (await noor.times(String(cut), null, day)).find((t) => t.state === "free")!.time;
+          const visit = await noor.book("studio", { service_id: cut, starts_at: new Date(`${day}T${time}:00-07:00`).toISOString(), name: "Noor Member", email, language: "en-US", channel: "page", early: true } as never, retryKey("n1"));
+          await noor.joinList({ service_id: cut, team_id: null, day: "2026-10-29", name: "Noor Member", email, language: "en-US" }, retryKey("n2"));
+          const customer = (await stand.row("bookings", visit.row["id"]))["customer_id"];
+          const waiting = (await stand.rows("waitlist")).find((w) => String(w["customer_id"]) === String(customer) && w["state"] === "waiting")!;
+          const theirs = async () => JSON.stringify([await stand.row("bookings", visit.row["id"]), await stand.row("waitlist", waiting["id"]), await stand.row("customers", customer)]);
+          expect((await stand.row("bookings", visit.row["id"]))["state"]).toBe("booked");
+
+          const before = (await inbox(stand.server)).length;
+          await noor.requestSignIn(email, "en-US");
+          const mail = await until(async () => (await inbox(stand.server)).slice(before).find((m) => m.to.includes(email) && isCodeMail(m)), `the code for ${email}`, 90_000);
+          expect((await noor.verifySignIn(email, /\b(\d{6})\b/.exec(mail.text)![1]!)).ok).toBe(true);
+          const asTheyWere = await theirs();
+
+          const until1 = "2099-04-03T10:00:00.000Z";
+          const opens = Date.parse("2099-01-01T00:00:00.000Z");
+          for (const [reason, values, said] of [
+            ["running", {}, null],
+            ["ends-later", { ends_on: Date.parse(until1) }, until1],
+            ["starting", { ends_on: null, status: "pending", way: "provider", provider: "demo", signup_ref: "open_signup", signup_expires_at: opens }, null],
+          ] as const) {
+            if (Object.keys(values).length > 0) keepAs(port, id, values);
+            // The page asks first and sends nothing.
+            const refused = await noor.forgetMe().then(() => null, (error: unknown) => error);
+            expect(refused, reason).toBeInstanceOf(StillPays);
+            expect((refused as StillPays).paying, reason).toEqual({ reason, until: said });
+            // Sent all the same, Adminium refuses it with the same reason.
+            if (REFUSES) {
+              const answer = refusedStillPaying(await noor.client.forgetMe().then(() => null, (error: unknown) => error));
+              expect(answer, reason).toEqual({ reason, until: reason === "starting" ? new Date(opens).toISOString() : said });
+            }
+            expect(await theirs(), reason).toBe(asTheyWere);
+          }
+
+          keepAs(port, id, { status: "active", way: "link", provider: null, signup_ref: null, signup_expires_at: null });
+          // One they pay for a child: no page of this app makes one, so the page reads none, and Adminium's refusal alone stands.
+          if (REFUSES) {
+            const child = (await stand.create("customers", { name: "Nia Child" }))["id"];
+            keepAs(port, id, { customer_key: String(child), payer_key: String(customer) });
+            expect(await noor.stillPaying()).toBeNull();
+            const refused = await noor.forgetMe().then(() => null, (error: unknown) => error);
+            expect(refused, "a child's").toBeInstanceOf(StillPays);
+            expect((refused as StillPays).paying).toEqual({ reason: "running", until: null });
+            expect(await theirs(), "a child's").toBe(asTheyWere);
+            keepAs(port, id, { customer_key: String(customer), payer_key: null });
+          }
+
+          // Cancelled by the member, a pay link asks for nothing more: the delete goes through.
+          await noor.memberships()!.cancel(id, { locale: "en-US" });
+          await noor.forgetMe();
+          expect(await noor.me().catch(() => null)).toBeNull();
+          const person = await stand.row("customers", customer);
+          expect([person["email"], person["name"]]).toEqual([null, null]);
+          clock += 10 * 60_000;
+          await stand.server.setClock(clock);
+          await until(async () => ((await stand.row("bookings", visit.row["id"]))["state"] === "cancelled" ? true : undefined), "the visit cancelled by the rule", 150_000);
+          await until(async () => ((await stand.row("waitlist", waiting["id"]))["state"] === "closed" ? true : undefined), "the list left by the rule", 150_000);
+        }, 600_000);
       });
 
       describe(`B. a studio on ${LAST}, updated in place to this build`, () => {

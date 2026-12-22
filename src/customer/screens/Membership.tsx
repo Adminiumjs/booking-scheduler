@@ -7,7 +7,7 @@
  * It is also where the payment service's page sends a person back: the page reads the membership again and says how
  * it went (checking, welcome, the bank confirming, didn't finish, the sign-up page closed; an upgrade done or not).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { A, useApp } from "../app.tsx";
 import type { Held } from "../door.ts";
@@ -271,15 +271,18 @@ function Yours({ held }: { held: Held }) {
         <div className="lm-mb-grid">
           <div className="lm-col" style={{ gap: 18 }}>
             <MemberCard m={shown} held={held} onSheet={setSheet} onProblem={setProblem} />
-            <Actions m={shown} payments={payments} onSheet={setSheet} onProblem={setProblem} />
+            <Actions m={shown} onSheet={setSheet} onProblem={setProblem} />
             {others.map((m) => (
-              <MemberCard key={m.id} m={m} held={held} onSheet={setSheet} onProblem={setProblem} />
+              <Fragment key={m.id}>
+                <MemberCard m={m} held={held} onSheet={setSheet} onProblem={setProblem} />
+                <Actions m={m} onSheet={setSheet} onProblem={setProblem} />
+              </Fragment>
             ))}
           </div>
           {payments.length > 0 ? <LastPayments m={shown} payments={payments.slice(0, 3)} /> : null}
         </div>
       )}
-      {sheet === null ? null : <MemberSheet sheet={sheet} payments={payments} held={held} onClose={() => setSheet(null)} onProblem={setProblem} />}
+      {sheet === null ? null : <MemberSheet sheet={sheet} payments={sheet.m === shown ? payments : []} held={held} onClose={() => setSheet(null)} onProblem={setProblem} />}
     </main>
   );
 }
@@ -453,7 +456,7 @@ const ACTION: Record<MemberAction, { word: Word; icon: string }> = {
 };
 
 /** "Change your membership": the actions in their order, Cancel and Withdraw apart. */
-function Actions({ m, onSheet, onProblem }: { m: PublicMembership; payments: Payment[]; onSheet: (s: Sheet) => void; onProblem: (p: string | null) => void }) {
+function Actions({ m, onSheet, onProblem }: { m: PublicMembership; onSheet: (s: Sheet) => void; onProblem: (p: string | null) => void }) {
   const { t, members, go, locale } = useApp();
   const handOff = useHandOff();
   // Whatever Adminium offers shows here, in every state it offers something (a trial and a payment behind can be

@@ -211,6 +211,90 @@ export function minimumTermEnd(plan: Pick<PublicMembershipPlan, "minimumPeriods"
   return endsOn === null || last > endsOn ? last : null;
 }
 
+// ── still paying ──────────────────────────────────────────────────────────
+
+/**
+ * Why a person may not delete their details yet, in the words Adminium refuses with (`PUBLIC_MEMBERSHIP_RUNNING`):
+ *   - `running`: a membership they pay for goes on; they cancel it first;
+ *   - `ends-later`: it is cancelled and still charged until `until`;
+ *   - `starting`: a sign-up left open at the payment service may still be paid, until `until` where Adminium says.
+ */
+export interface StillPaying {
+  reason: "running" | "ends-later" | "starting";
+  until: string | null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a membership this person pays for, their own or one for a child, would go on asking them for money after they
+ * deleted their details: read from what Adminium answers of each, so the page asks before it deletes anything, on an
+ * Adminium that does not refuse by itself too. A trial without a card ends by itself, what somebody else pays for is
+ * theirs to end, and a membership cancelled for the end of its paid days charges nothing more.
+ */
+export function stillPaying(list: readonly PublicMembership[], plans: readonly PublicMembershipPlan[], now: number): StillPaying | null {
+  const found: StillPaying[] = [];
+  const later = (until: string) => {
+    if (Date.parse(until) > now) found.push({ reason: "ends-later", until });
+  };
+  for (const m of list) {
+    if (m.status === "ended" || m.status === "lapsed" || m.way === "trial" || m.paidByOther === true) continue;
+    if (m.status === "pending") {
+      // An unpaid pay link charges nobody.
+      if (m.way === "provider") found.push({ reason: "starting", until: null });
+      continue;
+    }
+    if (m.endsAt === null) {
+      found.push({ reason: "running", until: null });
+      continue;
+    }
+    const paid = Math.max(...[m.paidThrough, m.trialEndsAt].map((at) => (at === null ? 0 : Date.parse(at))));
+    // Cancelled for a later day than it is paid to: charged at each renewal until then.
+    if (m.status !== "cancelling" && Date.parse(m.endsAt) > paid) later(m.endsAt);
+    else if (m.way === "provider") {
+      // Cancelled inside a minimum term. Adminium names the paid days alone, so the term is worked out from the plan.
+      const plan = plans.find((p) => p.key === m.plan);
+      const start = m.startsAt ?? m.startedAt;
+      if (plan === undefined || plan.minimumPeriods === null || plan.minimumPeriods <= 0 || start === undefined || start === null) continue;
+      const until = `${addPeriods(start.slice(0, 10), plan.period, plan.minimumPeriods * plan.periodCount)}${start.slice(10)}`;
+      if (Date.parse(until) - paid > DAY_MS) later(until);
+    }
+  }
+  // What they can act on now is said first.
+  return found.find((one) => one.reason === "running") ?? found.find((one) => one.reason === "starting") ?? found[0] ?? null;
+}
+
+/** The delete was not made: a membership they pay for goes on. */
+export class StillPays extends Error {
+  readonly paying: StillPaying;
+  constructor(paying: StillPaying) {
+    super(`still paying for a membership: ${paying.reason}`);
+    this.name = "StillPays";
+    this.paying = paying;
+  }
+}
+
+/** The delete was not made: the person's memberships could not be read just now. */
+export class MembershipsUnread extends Error {
+  constructor(cause: unknown) {
+    super("the memberships could not be read", { cause });
+    this.name = "MembershipsUnread";
+  }
+}
+
+/** The same, as Adminium's own refusal of the delete says it; null for any other error. */
+export function refusedStillPaying(error: unknown): StillPaying | null {
+  const e = error as { code?: unknown; status?: unknown; params?: Record<string, unknown> } | null;
+  if (e === null || typeof e !== "object") return null;
+  const { reason, until } = e.params ?? {};
+  const known = reason === "running" || reason === "ends-later" || reason === "starting";
+  // A public client before 0.4.10 does not know the code and reports an unavailable server (a passing fault, by its
+  // `isTransient`): the status and the reason come through as Adminium sent them, so they decide.
+  if (e.code !== "PUBLIC_MEMBERSHIP_RUNNING" && !(e.status === 409 && known)) return null;
+  // A reason this page does not know: a membership stands in the way, and the membership page says which.
+  return { reason: known ? reason : "running", until: typeof until === "string" && !Number.isNaN(Date.parse(until)) ? until : null };
+}
+
 // ── coming back from the payment service's page ───────────────────────────
 
 /** What this browser remembers of a sign-up or a change sent to the payment service's page. */

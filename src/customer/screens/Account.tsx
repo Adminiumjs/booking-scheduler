@@ -11,8 +11,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { A, useApp, yes } from "../app.tsx";
 import type { Held, Row } from "../door.ts";
-import { dayOf, fmtDay, fmtDayYear, fmtMoney, fmtWhen } from "../format.ts";
+import { dayOf, fmtDay, fmtDayYear, fmtMoment, fmtMoney, fmtWhen } from "../format.ts";
 import { AccountTabs, showsTabs } from "../memberships/parts.tsx";
+import { dayAt, MembershipsUnread, StillPays, type StillPaying } from "../memberships/state.ts";
 import { Blank, Icon, Tile } from "../parts.tsx";
 import { usesLeft } from "../rules.ts";
 import { forgetBooking } from "../session.ts";
@@ -86,6 +87,9 @@ export default function Account() {
   const [problem, setProblem] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [stepUp, setStepUp] = useState(false);
+  // Why the details were not deleted: a membership still paid for, or memberships that could not be read.
+  const [notYet, setNotYet] = useState<StillPaying | "unread" | null>(null);
+  const [looking, setLooking] = useState(false);
   // What a delete could not reach. It stays on the page, because a toast would be gone before it is read.
   const [left, setLeft] = useState<ForgetMeResult | null>(null);
 
@@ -163,13 +167,39 @@ export default function Account() {
     }
   };
 
-  const askDelete = () => {
+  /** Says why the details are still there. Nothing was deleted, and no visit was cancelled. */
+  const notDeleted = (error: unknown) => {
+    if (error instanceof StillPays) setNotYet(error.paying);
+    else if (error instanceof PublicApiError && error.code === "PUBLIC_CODE_STEP_UP") setStepUp(true);
+    // Signed out meanwhile: there is no session left to delete with.
+    else if (!door.signedIn()) go("/sign-in", { replace: true });
+    else if (error instanceof MembershipsUnread) setNotYet("unread");
+    else setProblem(t("somethingWrong"));
+  };
+
+  const askDelete = async () => {
     // A visit still being paid has no cancel: its hold runs out by itself. It is not one of the visits this cancels.
     const ahead = [...upcoming, ...typed].filter((r) => r["state"] === "booked" || r["state"] === "offered");
-    // Asked first: the server takes the delete only just after a code, and nothing may be cancelled for one it would refuse.
+    setNotYet(null);
+    setProblem(null);
+    // Asked first: the server takes the delete only just after a code.
     if (!door.mayForget()) {
       setStepUp(true);
       return;
+    }
+    // A membership they pay for is theirs to cancel first: said before the sheet asks anything.
+    setLooking(true);
+    try {
+      const paying = await door.stillPaying();
+      if (paying !== null) {
+        setNotYet(paying);
+        return;
+      }
+    } catch (error) {
+      notDeleted(error);
+      return;
+    } finally {
+      setLooking(false);
     }
     openSheet({
       icon: "trash-2",
@@ -178,9 +208,8 @@ export default function Account() {
       keep: t("delKeep"),
       go: t("delGo"),
       onGo: async () => {
-        setProblem(null);
         try {
-          const result = await door.forgetMe(ahead);
+          const result = await door.forgetMe();
           forgetBooking();
           setMe(null);
           if (result.keptBalances > 0 || result.giftsNotLinked) {
@@ -190,12 +219,19 @@ export default function Account() {
           toast(t("deleted"));
           go("/", { replace: true });
         } catch (error) {
-          if (error instanceof PublicApiError && error.code === "PUBLIC_CODE_STEP_UP") setStepUp(true);
-          else setProblem(t("somethingWrong"));
+          notDeleted(error);
           await load().catch(() => undefined);
         }
       },
     });
+  };
+
+  const notYetLine = (why: StillPaying | "unread"): string => {
+    if (why === "unread") return t("delUnread");
+    const day = dayAt(clock, why.until);
+    if (why.reason === "ends-later" && day !== null) return t("delEndsLater", { day: fmtDayYear(clock, day) });
+    if (why.reason === "starting") return why.until === null ? t("delStarting") : t("delStartingUntil", { time: fmtMoment(clock, why.until) });
+    return t("delRunning");
   };
 
   const leave = async (id: unknown) => {
@@ -380,10 +416,25 @@ export default function Account() {
                 <span className="lm-switch-knob" />
               </span>
             </button>
-            <button type="button" onClick={askDelete} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: "14px 18px", border: "none", background: "transparent", color: "var(--danger)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", textAlign: "start" }}>
+            <button type="button" onClick={() => void askDelete()} disabled={looking} aria-busy={looking || undefined} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: "14px 18px", border: "none", background: "transparent", color: "var(--danger)", fontSize: "var(--text-md)", fontWeight: "var(--weight-bold)", textAlign: "start" }}>
               <Icon name="trash-2" size={16} />
               {t("deleteDetails")}
             </button>
+            {notYet === null ? null : (
+              <div role="alert" className="lm-note warn" style={{ margin: "0 18px 16px", alignItems: "center", flexWrap: "wrap" }}>
+                <Icon name="circle-alert" size={16} />
+                <span style={{ flex: "1 1 180px" }}>{notYetLine(notYet)}</span>
+                {notYet === "unread" ? (
+                  <button type="button" className="lm-btn" onClick={() => void askDelete()} disabled={looking}>
+                    {t("tryAgain")}
+                  </button>
+                ) : (
+                  <A to="/membership" className="lm-btn">
+                    {t("mb.seeMembership")}
+                  </A>
+                )}
+              </div>
+            )}
           </section>
           <button
             type="button"

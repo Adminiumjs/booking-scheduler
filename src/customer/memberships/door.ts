@@ -10,6 +10,7 @@
  */
 import type { Row } from "@adminiumjs/public-client";
 
+import { MembershipsUnread, stillPaying, type StillPaying } from "./state.ts";
 import type { PublicCancelFormInput, PublicMembership, PublicMembershipPlan, PublicMemberships, PublicMembershipWays } from "./api.ts";
 
 export interface Plan extends PublicMembershipPlan {
@@ -129,4 +130,22 @@ export function membershipDoor(calls: PublicMemberships, rows: MembershipRows): 
     ...(calls.cancelForm === undefined ? {} : { cancelForm: (input: PublicCancelFormInput) => calls.cancelForm!(input) }),
     ...(calls.acceptPrice === undefined ? {} : { acceptPrice: (id: string) => calls.acceptPrice!(id) }),
   };
+}
+
+/**
+ * What stands in the way of deleting one's details: a membership this person still pays for (`state.ts`), or null. A
+ * failed read throws `MembershipsUnread`: not knowing is no reason to delete.
+ */
+export async function readStillPaying(calls: MembershipDoor | null, now: number): Promise<StillPaying | null> {
+  if (calls === null) return null;
+  try {
+    const { memberships } = await calls.mine();
+    // The plans say how long a cancelled membership is bound: read only for one.
+    const bound = memberships.some((m) => m.way === "provider" && m.status !== "ended" && m.endsAt !== null);
+    return stillPaying(memberships, bound ? (await calls.offer()).plans : [], now);
+  } catch (error) {
+    // The answer of an install that has no memberships at all.
+    if ((error as { code?: unknown } | null)?.code === "PUBLIC_REF_NOT_FOUND") return null;
+    throw new MembershipsUnread(error);
+  }
 }

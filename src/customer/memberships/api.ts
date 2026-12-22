@@ -93,6 +93,10 @@ export interface PublicMembership {
   service?: string | null;
   /** When it was taken out. */
   startedAt?: string;
+  /** The day it starts and is first charged, where that is later (0.4.9), or null. */
+  startsAt?: string | null;
+  /** Somebody else pays for it (0.4.9): the signed-in person is its member and may do nothing with it. */
+  paidByOther?: boolean;
   /** When a past-due membership's grace ends, or null. */
   graceEndsAt?: string | null;
   /** When a booked pause begins, or null. */
