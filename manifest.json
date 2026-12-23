@@ -32728,8 +32728,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "The {{was.shown_paid.money}} you paid is on its way back.",
-                  "It goes back the way you paid. Your bank decides when it shows on your statement."
+                  "We give you back the {{was.shown_paid.money}} you paid, the way you paid.",
+                  "Your bank decides when it shows on your statement."
                 ]
               },
               "showWhen": {
@@ -32805,8 +32805,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "Die von Ihnen gezahlten {{was.shown_paid.money}} sind auf dem Weg zurück.",
-                  "Das Geld geht auf demselben Weg zurück. Wann es auf Ihrem Kontoauszug erscheint, entscheidet Ihre Bank."
+                  "Wir geben Ihnen die {{was.shown_paid.money}}, die Sie gezahlt haben, auf demselben Zahlungsweg zurück.",
+                  "Wann das Geld auf Ihrem Kontoauszug erscheint, entscheidet Ihre Bank."
                 ]
               },
               "showWhen": {
@@ -32882,8 +32882,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "Les {{was.shown_paid.money}} que vous avez payés vous sont remboursés.",
-                  "Le remboursement suit le même moyen de paiement. Votre banque décide quand il apparaît sur votre relevé."
+                  "Nous vous rendons les {{was.shown_paid.money}} que vous avez payés, par le même moyen de paiement.",
+                  "Votre banque décide quand le remboursement apparaît sur votre relevé."
                 ]
               },
               "showWhen": {
@@ -32959,8 +32959,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "De {{was.shown_paid.money}}, du betalte, er på vej tilbage.",
-                  "Pengene går tilbage samme vej, som du betalte. Din bank afgør, hvornår de vises på din kontoudskrift."
+                  "Vi giver dig de {{was.shown_paid.money}}, du betalte, tilbage på samme måde, som du betalte.",
+                  "Din bank afgør, hvornår pengene vises på din kontoudskrift."
                 ]
               },
               "showWhen": {
@@ -33036,8 +33036,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "Zaplacená částka {{was.shown_paid.money}} je na cestě zpět.",
-                  "Vrací se stejnou cestou, jakou jste platili. Kdy se objeví na výpisu, rozhoduje vaše banka."
+                  "Zaplacenou částku {{was.shown_paid.money}} vám vrátíme stejným způsobem, jakým jste platili.",
+                  "Kdy se peníze objeví na výpisu, rozhoduje vaše banka."
                 ]
               },
               "showWhen": {
@@ -33113,8 +33113,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "المبلغ الذي دفعته ({{was.shown_paid.money}}) في طريقه إليك.",
-                  "يعود بالطريقة التي دفعت بها. ويحدد مصرفك موعد ظهوره في كشف حسابك."
+                  "نعيد إليك المبلغ الذي دفعته ({{was.shown_paid.money}}) بالطريقة التي دفعت بها.",
+                  "يحدد مصرفك موعد ظهوره في كشف حسابك."
                 ]
               },
               "showWhen": {
@@ -33190,8 +33190,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "您支付的 {{was.shown_paid.money}} 正在退回。",
-                  "款项将按原支付方式退回，到账时间取决于您的银行。"
+                  "我们会将您支付的 {{was.shown_paid.money}} 按原支付方式退还给您。",
+                  "到账时间取决于您的银行。"
                 ]
               },
               "showWhen": {
@@ -33267,8 +33267,8 @@
               "id": "back",
               "data": {
                 "paras": [
-                  "您支付的 {{was.shown_paid.money}} 正在退回。",
-                  "款項將依原付款方式退回，入帳時間取決於您的銀行。"
+                  "我們會將您支付的 {{was.shown_paid.money}} 依原付款方式退還給您。",
+                  "入帳時間取決於您的銀行。"
                 ]
               },
               "showWhen": {
@@ -34144,7 +34144,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "The {{was.shown_paid.money}} you paid is refunded in full."
+                  "We give you back the {{was.shown_paid.money}} you paid, the way you paid."
                 ]
               },
               "showWhen": {
@@ -34232,7 +34232,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "Die von Ihnen gezahlten {{was.shown_paid.money}} werden vollständig erstattet."
+                  "Wir geben Ihnen die {{was.shown_paid.money}}, die Sie gezahlt haben, auf demselben Zahlungsweg zurück."
                 ]
               },
               "showWhen": {
@@ -34320,7 +34320,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "Les {{was.shown_paid.money}} que vous avez payés sont remboursés intégralement."
+                  "Nous vous rendons les {{was.shown_paid.money}} que vous avez payés, par le même moyen de paiement."
                 ]
               },
               "showWhen": {
@@ -34408,7 +34408,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "De {{was.shown_paid.money}}, du betalte, refunderes fuldt ud."
+                  "Vi giver dig de {{was.shown_paid.money}}, du betalte, tilbage på samme måde, som du betalte."
                 ]
               },
               "showWhen": {
@@ -34496,7 +34496,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "Zaplacená částka {{was.shown_paid.money}} se vrací v plné výši."
+                  "Zaplacenou částku {{was.shown_paid.money}} vám vrátíme stejným způsobem, jakým jste platili."
                 ]
               },
               "showWhen": {
@@ -34584,7 +34584,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "يُعاد المبلغ الذي دفعته ({{was.shown_paid.money}}) بالكامل."
+                  "نعيد إليك المبلغ الذي دفعته ({{was.shown_paid.money}}) بالطريقة التي دفعت بها."
                 ]
               },
               "showWhen": {
@@ -34672,7 +34672,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "您支付的 {{was.shown_paid.money}} 将全额退还。"
+                  "我们会将您支付的 {{was.shown_paid.money}} 按原支付方式退还给您。"
                 ]
               },
               "showWhen": {
@@ -34760,7 +34760,7 @@
               "id": "refund",
               "data": {
                 "paras": [
-                  "您支付的 {{was.shown_paid.money}} 將全額退還。"
+                  "我們會將您支付的 {{was.shown_paid.money}} 依原付款方式退還給您。"
                 ]
               },
               "showWhen": {

@@ -437,7 +437,7 @@ describe.skipIf(why !== null)(`the e-mails${why === null ? "" : ` — skipped: $
         await desk.moveBooking((await desk.load()).bookings.find((b) => String(b.id) === String(made["id"]))!, "cancelled", { cancelled_by: "studio", cancel_reason: "The room is closed." });
         const off = await until(async () => (await to(address("dana"))).find((m) => /had to cancel/.test(m.subject) && m.text.includes("The room is closed.")), "the studio's cancel", 120_000);
         expect(off.text).toContain(EN.studioNothing);
-        expect(off.text).not.toContain("refunded in full.");
+        expect(off.text).not.toContain("We give you back");
       });
 
       // No text provider is connected here, as on a studio that never set texts up. The page asks and hides its box;

@@ -188,9 +188,9 @@ export type PaidRow =
 export function paidRow(b: BookingFacts): PaidRow {
   const full = b.payMode === "full";
   if (b.refunded > 0) return { word: "refunded", amount: b.refunded, full };
-  // Cancelled in time, or by the studio: it is on its way back, whether or not the refund has landed yet (MON-16).
-  if (b.state === "cancelled" && !b.lateCancel && b.paid > 0) return { word: "refunded", amount: b.paid, full };
   if (b.state === "paying") return b.payDue > 0 ? { word: "notYet", amount: b.payDue, full } : { word: "nothing" };
+  // Cancelled in time, or by the studio, the refund not landed yet: still paid. The line under the title says at once that
+  // the money comes back (MON-16, `cancelledLine`).
   if (b.paid > 0) {
     const kept = b.state === "no_show" || (b.state === "cancelled" && b.lateCancel);
     return { word: kept ? "kept" : "paid", amount: b.paid, full };
