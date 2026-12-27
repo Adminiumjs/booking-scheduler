@@ -44,13 +44,13 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
           { fetch: (input, init) => fetch(input, { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), origin: stand.server.base } }) },
         );
       };
-      const book = async (guest: LumenDoor): Promise<Row> => {
+      const book = async (guest: LumenDoor, email = OLU): Promise<Row> => {
         clock += 61 * 60_000;
         await stand.server.setClock(clock);
         const service = (await stand.rows("services")).find((s) => s["name"] === "Cut & Style")!;
         const day = (await guest.days(String(service["id"]), null, "2026-09-18", 20)).find((d) => d.state === "open" && d.open > 0)!.date;
         const time = (await guest.times(String(service["id"]), null, day)).find((t) => t.state === "free")!.time;
-        const made = await guest.book("studio", { service_id: service["id"], starts_at: new Date(`${day}T${time}:00-07:00`).toISOString(), name: "Olu Before", email: OLU, language: "en-US", channel: "page", early: true }, retryKey("up"));
+        const made = await guest.book("studio", { service_id: service["id"], starts_at: new Date(`${day}T${time}:00-07:00`).toISOString(), name: "Olu Before", email, language: "en-US", channel: "page", early: true }, retryKey("up"));
         return stand.row("bookings", made.row["id"]);
       };
       const done = async (id: unknown, settled?: () => Promise<true | undefined>) => {
@@ -114,7 +114,8 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         expect([await guest.pointsProgram(), await door.clientPoints(OLU), await stand.rows("points_rules")]).toEqual([null, null, []]);
         await done(earlier[0]!["id"]);
         expect(await back(earlier[0]!["id"])).toBe(8);
-        const now = await book(guest);
+        // Of somebody else: an address books three times a day online.
+        const now = await book(guest, `other.points.${engine}@lumen-guests.dev`);
         await done(now["id"]);
         expect(await back(now["id"])).toBe(8);
         expect([now["points_on"] ?? null, (await stand.row("bookings", now["id"]))["points_due"] ?? null]).toEqual([null, null]);

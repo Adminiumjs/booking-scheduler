@@ -292,3 +292,21 @@ review e-mail" tick with its sentence to read out.
 Axe sweeps each new desk state's own pane: the page for the Reviews screen,
 the sheet for the other two. The 250 earlier shots compared in the same run on
 the PC: 248 passed, the two above moved.
+
+## 15. Points (0.2.17)
+
+The demo's customer now collects points: the account page has the card "Your
+points" above the packs, and a reward can go on a visit while booking.
+
+**States moved: 1**, `account` at 1280 light: the points card.
+
+**New: 11 shots**, made in the Playwright image on the PC:
+
+- `account-points` (the card, scrolled to): 1280 light and dark, 390 light,
+  Arabic and dark;
+- `points-swap` (the sheet that asks before a swap): 1280 light, 390 Arabic;
+- `book-reward` (a reward on the visit, and what the visit brings): 1280
+  light and dark, 390 light and Arabic.
+
+The 256 earlier shots compared in the same run: 255 passed, the one above
+moved.
