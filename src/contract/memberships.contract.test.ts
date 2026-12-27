@@ -382,7 +382,7 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
           const where = `/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`;
           const tables = await stand.staff.post(where, { planChecksum: plan.checksum, publicAccess: true, roleGrants: true });
           expect([tables.status, tables.details["reason"]], JSON.stringify(tables.body).slice(0, 1500)).toEqual([422, "ROLE_TABLES_WIDER"]);
-          expect((tables.details["roleTables"] as { addOn: string; table: string }[]).map((t) => `${t.addOn}.${t.table}`)).toEqual(["offers.groups"]);
+          expect([...new Set((tables.details["roleTables"] as { addOn: string; table: string }[]).map((t) => `${t.addOn}.${t.table}`))].sort()).toEqual(["offers.gift_cards", "offers.groups", "offers.points_levels", "offers.points_members", "offers.settings", "offers.vouchers"]);
           const asked = await stand.staff.post(where, { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, roleTables: true });
           expect([asked.status, asked.details["reason"]], JSON.stringify(asked.body).slice(0, 1500)).toEqual([422, "PUBLIC_WIDER"]);
           expect(((asked.details["publicWider"] ?? []) as { columns: string[] }[]).flatMap((w) => w.columns)).toContain("members_only");

@@ -66,7 +66,11 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         await stand.server.setClock(to);
         if (page !== undefined && (await page.me().catch(() => null)) === null) await signIn(page, AMA);
       };
+      // Three visits an hour from one visitor: the fourth waits for the next one, as a person would.
+      let made = 0;
       const nextHour = async () => {
+        made += 1;
+        if (made % 3 !== 0) return;
         clock += 61 * 60_000;
         await setClock(clock);
       };
@@ -87,10 +91,12 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
       };
       const move = async (door: AdminiumDesk, id: unknown, to: string) => door.moveBooking((await stand.row("bookings", id)) as never, to);
       /** Come and done, on the visit's own day: nobody has arrived before it. */
-      const done = async (id: unknown, door = doors.desk) => {
+      const done = async (id: unknown, door = doors.desk, settled?: () => Promise<true | undefined>) => {
         await stand.server.setClock(Date.parse(String((await stand.row("bookings", id))["starts_at"])));
         await move(door, id, "arrived");
         await move(door, id, "done");
+        // What a rule does with it is done on that day too: the server's clock is not turned back before.
+        if (settled !== undefined) await until(settled, "what follows from the visit", 90_000);
         await setClock(clock);
         expect((await stand.row("bookings", id))["state"]).toBe("done");
       };
@@ -177,8 +183,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
 
       it("a visit booked before points were on brings them too, marked done by its specialist", async () => {
         const before = (await balance())!;
-        await done(early["id"], doors.noor);
-        await until(async () => (num((await stand.row("bookings", early["id"]))["points_due"]) === 1 ? true : undefined), "the visit counting for points", 60_000);
+        await done(early["id"], doors.noor, async () => (num((await stand.row("bookings", early["id"]))["points_due"]) === 1 ? true : undefined));
         expect(await balance()).toBe(before + Math.floor(num(early["net_price"])));
       }, 180_000);
 
@@ -204,7 +209,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
       it("what went back before the visit was done brings none; a refund after it leaves the points to a manager", async () => {
         const held = (await balance())!;
         const visited = await book(page, "Signature Facial", AMA);
-        const back = (amount: string) => stand.create("payments", { booking_id: visited["id"], kind: "given_back", amount, method: "cash", state: "captured" });
+        const back = (amount: string) => stand.create("payments", { booking_id: visited["id"], kind: "given_back", amount, method: "cash" });
         await back("20.00");
         await done(visited["id"]);
         expect([num((await stand.row("bookings", visited["id"]))["points_base"]), await balance()]).toEqual([90, held + 90]);
@@ -220,7 +225,9 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         await stand.patch("offers_offers", friends, { status: "active" });
         const held = (await balance())!;
         await nextHour();
-        const quote = await page.priceVisit("studio", await visit("Signature Facial", AMA), null);
+        const quote = await page.priceVisit("studio", await visit("Signature Facial", AMA), null).catch((error: unknown) => {
+          throw new Error(`${String(error)} ${JSON.stringify((error as { params?: unknown }).params)}`);
+        });
         expect([quote.price, quote.discount]).toEqual([110, 11]);
         const visited = await book(page, "Signature Facial", AMA);
         expect(num(visited["net_price"])).toBe(99);
@@ -243,6 +250,11 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         await stand.payDemo(bought.payUrl!);
         const pack = await until(async () => (await page.held()).packs.find((p) => p["public_name"] === "Movement Ten"), "the pack held", 60_000);
         await stand.patch("settings", setting, { online_payments: "off" });
+        // A visit two days ahead, whose early-start box nobody has ticked yet: the pack is offered for it all the same.
+        expect(await page.packCovers("studio", { ...(await visit("Reformer Pilates, private", AMA)), early: false }, pack["id"])).toBe(true);
+        // The desk names it beside its client.
+        const kept = Object.values((await (await deskOf(callers.desk)).load()).offers ?? {}).flat().filter((line) => line.title === "Movement Ten" && line.figure === "0/10");
+        expect(kept.map((line) => line.kind)).toEqual(["pack"]);
         // The sale of a pack brings none either: points are for the visits.
         expect(await balance()).toBe(held);
         for (const by of ["money", "order"]) {
@@ -270,7 +282,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         for (let i = 0; i < 2; i += 1) await act({ kind: "swap", reward: String(tenOff["id"]) });
         expect([(await refusal(act({ kind: "swap", reward: String(tenOff["id"]) }))).status, await balance()]).toEqual([409, 20]);
         // At the desk they are rewards, never a pack.
-        const lines = Object.values((await doors.desk.load()).offers ?? {}).flat().filter((line) => line.title === "$10 off");
+        const lines = Object.values((await (await deskOf(callers.desk)).load()).offers ?? {}).flat().filter((line) => line.title === "$10 off");
         expect(lines.map((line) => line.kind)).toEqual(["reward", "reward"]);
       }, 120_000);
 
@@ -281,11 +293,11 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         const theirs = await visit("Signature Facial", `eve.${engine}@lumen-guests.dev`);
         expect(refusalOf((await refusal(other.priceVisit("studio", theirs, reward!.id))) as never, true)).toBe("offers-refused");
         expect(await page.priceVisit("studio", await visit("Signature Facial", AMA), reward!.id)).toMatchObject({ price: 110, discount: 10 });
-        // Beside a member's price that may be combined: both come off.
+        // Beside a member's price that may be combined: both come off, a tenth and $10.
         const friends = (await stand.rows("offers_offers")).find((o) => o["name"] === "Friends")!["id"];
         await stand.patch("offers_offers", friends, { status: "active" });
         const both = await page.priceVisit("studio", await visit("Signature Facial", AMA), reward!.id);
-        expect([both.price, both.discount]).toEqual([110, 20]);
+        expect([both.price, both.discount]).toEqual([110, 21]);
         await stand.patch("offers_offers", friends, { status: "paused" });
         const visited = await book(page, "Signature Facial", AMA, { reward: reward!.id });
         expect([num(visited["net_price"]), (await mine()).held.length]).toEqual([100, 1]);

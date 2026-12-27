@@ -378,10 +378,10 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           const plan = ok(await stand.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>("/api/v1/apps/plan", { key: "bookings", version: NEXT, connectionId: stand.connectionId })).plan;
           expect([plan.installable, plan.problems], JSON.stringify(plan).slice(0, 2000)).toEqual([true, []]);
           const where = `/api/v1/apps/bookings/update?connectionId=${encodeURIComponent(stand.connectionId)}`;
-          // The owner now reads Offers' groups, for member prices: asked first.
+          // The owner now reads Offers' groups for member prices, whose packs and gift cards are, and the points program: asked first.
           const tables = await stand.staff.post(where, { planChecksum: plan.checksum });
           expect([tables.status, tables.details["reason"]], JSON.stringify(tables.body).slice(0, 1500)).toEqual([422, "ROLE_TABLES_WIDER"]);
-          expect((tables.details["roleTables"] as { addOn: string; table: string }[]).map((t) => `${t.addOn}.${t.table}`)).toEqual(["offers.groups"]);
+          expect([...new Set((tables.details["roleTables"] as { addOn: string; table: string }[]).map((t) => `${t.addOn}.${t.table}`))].sort()).toEqual(["offers.gift_cards", "offers.groups", "offers.points_levels", "offers.points_members", "offers.settings", "offers.vouchers"]);
           // The guest pages now read the settings' "Show reviews on our site", how reviews go out, and which services are for members.
           const asked = await stand.staff.post(where, { planChecksum: plan.checksum, roleTables: true });
           expect([asked.status, asked.details["reason"]], JSON.stringify(asked.body).slice(0, 1500)).toEqual([422, "PUBLIC_WIDER"]);

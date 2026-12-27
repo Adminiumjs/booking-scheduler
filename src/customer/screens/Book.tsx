@@ -1227,7 +1227,8 @@ export default function Book({ move }: { move?: MoveTarget }) {
                     {t("paused")}
                   </div>
                 ) : null}
-                <div role="status">
+                {/* Always there, so a reader hears it when it speaks; no room taken while it is silent. */}
+                <div role="status" style={checking ? undefined : { marginTop: -10 }}>
                   {checking ? (
                     <span id="lm-checking" className="lm-muted" style={{ fontSize: "var(--text-sm)" }}>
                       {t("offersChecking")}

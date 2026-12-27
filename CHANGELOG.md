@@ -19,12 +19,16 @@ Offers & gift cards. It updates a studio on 0.2.16 in place and keeps every row.
 - **Deleting your details** asks first whether a membership still has to be cancelled, and changes nothing if so.
   Before, the visits ahead could already be cancelled when the delete was then refused. After a cancellation the pages
   promise that money comes back, not that it has already been sent.
+- **A pack is offered for a visit in the next 14 days too.** Before, the page asked about the pack without the box such a
+  visit needs, got no answer, and did not offer it.
+- **The front desk sees a client's packs and gift cards** on their panel. Before, only an administrator did: whose they
+  are is an e-mail address, which the front desk's role could not read.
 - **Offers & gift cards switched off, not removed,** no longer stops bookings: a visit with nothing of it is taken as
   ever, and a code, a pack, a gift card or a reward is refused with words that say it can't be used right now.
 - **A page left open during an update** says so and offers "Load again", instead of going blank.
 - **Without Offers & gift cards nothing changes** for your customers.
 - **The update asks you to allow** visitors' pages to read the points program, and the front desk and the owner to keep
-  it and to read Offers' points settings, members and levels.
+  it, to read Offers' points settings, members and levels, and to read whose a pack or a gift card is.
 
 ## 0.2.16 (December 2026)
 

@@ -1012,10 +1012,20 @@ export class LumenDoor {
     return { packs, cards };
   }
 
+  /**
+   * A visit as a question, with nothing saved. A door that asks for the early-start tick (a visit less than 14 days
+   * ahead) refuses the question without it as well, so the question carries it; whether the person asks for it is
+   * between them and the box, and only the booking itself says so.
+   */
+  private async askedOf(ref: string, values: BookingValues): Promise<Record<string, unknown>> {
+    const { no_review: _box, texts: _texts, early: _early, ...sent } = values;
+    return { ...sent, ...boxesFor((await this.client.config()).refs[ref]?.writable ?? [], { early: true }) };
+  }
+
   /** Whether Offers would take this pack on this booking: asked of Offers itself, with nothing saved. */
   async packCovers(door: BookingDoor, values: BookingValues, packId: unknown): Promise<boolean> {
     const refs = await this.refs();
-    const { no_review: _box, texts: _texts, ...sent } = values;
+    const sent = await this.askedOf(refs.doors[door], values);
     try {
       const quote = await this.client.quote<Row>(refs.doors[door], { values: sent, children: { booking_codes: [{ values: { typed: `held:${String(packId)}` } }] } });
       return quote.applied.some((one) => one.kind === "pack" || one.kind === "voucher") || Number(quote.data["discount"] ?? 0) > 0;
@@ -1062,7 +1072,7 @@ export class LumenDoor {
   /** What this visit comes to, with a reward they hold when one is named: asked of Adminium, with nothing saved. */
   async priceVisit(door: BookingDoor, values: BookingValues, reward: string | null): Promise<Priced> {
     const refs = await this.refs();
-    const { no_review: _box, texts: _texts, early: _early, ...sent } = values;
+    const sent = await this.askedOf(refs.doors[door], values);
     const quote = await this.client.quote<Row>(refs.doors[door], { values: sent, ...(reward === null ? {} : { children: { booking_codes: [{ values: { typed: heldCode(reward) } }] } }) });
     return { price: Number(quote.data["price"] ?? 0), discount: Number(quote.data["discount"] ?? 0), due: Number(quote.data["pay_due"] ?? 0) };
   }

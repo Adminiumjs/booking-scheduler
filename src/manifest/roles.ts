@@ -131,12 +131,15 @@ const REVIEWS_MODERATE = [
   { addOn: "forms", table: "review_totals", actions: ["read"] },
 ];
 
-/** A client's packs and gift cards, as the desk's panel shows them: never a whole code or a card's link. */
+/**
+ * A client's packs and gift cards, as the desk's panel shows them: never a whole code or a card's link. Whose they are is
+ * their address, which Adminium masks for a role that may not read personal details: without it no pack is anybody's.
+ */
 export const VOUCHER_READS = ["id", "code_last4", "public_name", "worth", "what", "points_spent", "uses_total", "uses_taken", "uses_left", "holder_email", "holder_key", "holder_name", "status", "expires_on", "issued_at"];
 export const GIFT_CARD_READS = ["id", "kind", "label", "owner_email", "owner_key", "status", "opening", "taken", "balance", "expires_on", "recipient_name", "recipient_email", "sender_name", "send_on", "issued_at"];
 const OFFERS_READ = [
-  { addOn: "offers", table: "vouchers", actions: ["read"], limit: { readable: VOUCHER_READS } },
-  { addOn: "offers", table: "gift_cards", actions: ["read"], limit: { readable: GIFT_CARD_READS } },
+  { addOn: "offers", table: "vouchers", actions: ["read", "read_pii"], limit: { readable: VOUCHER_READS } },
+  { addOn: "offers", table: "gift_cards", actions: ["read", "read_pii"], limit: { readable: GIFT_CARD_READS } },
 ];
 
 /**

@@ -18723,7 +18723,8 @@
           "addOn": "offers",
           "table": "vouchers",
           "actions": [
-            "read"
+            "read",
+            "read_pii"
           ],
           "limit": {
             "readable": [
@@ -18749,7 +18750,8 @@
           "addOn": "offers",
           "table": "gift_cards",
           "actions": [
-            "read"
+            "read",
+            "read_pii"
           ],
           "limit": {
             "readable": [
@@ -19057,7 +19059,8 @@
           "addOn": "offers",
           "table": "vouchers",
           "actions": [
-            "read"
+            "read",
+            "read_pii"
           ],
           "limit": {
             "readable": [
@@ -19083,7 +19086,8 @@
           "addOn": "offers",
           "table": "gift_cards",
           "actions": [
-            "read"
+            "read",
+            "read_pii"
           ],
           "limit": {
             "readable": [

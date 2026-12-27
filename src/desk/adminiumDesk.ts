@@ -364,7 +364,7 @@ export class AdminiumDesk implements DeskDoor {
         continue;
       }
       if (v["uses_total"] === null || v["uses_total"] === undefined) continue;
-      add(v["holder_email"], { key: `v${String(v.id)}`, kind: "pack", title: String(v["public_name"] ?? ""), sub: "", figure: `${str(v["uses_taken"])}/${str(v["uses_total"])}` });
+      add(v["holder_email"], { key: `v${String(v.id)}`, kind: "pack", title: String(v["public_name"] ?? ""), sub: "", figure: `${str(v["uses_taken"] ?? 0)}/${str(v["uses_total"])}` });
     }
     for (const c of cards ?? []) {
       const line: OfferLine = { key: `c${String(c.id)}`, kind: "card", title: String(c["label"] ?? ""), sub: String(c["recipient_name"] ?? ""), figure: str(c["balance"]) };

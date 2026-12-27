@@ -53,9 +53,11 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         const made = await guest.book("studio", { service_id: service["id"], starts_at: new Date(`${day}T${time}:00-07:00`).toISOString(), name: "Olu Before", email: OLU, language: "en-US", channel: "page", early: true }, retryKey("up"));
         return stand.row("bookings", made.row["id"]);
       };
-      const done = async (id: unknown) => {
+      const done = async (id: unknown, settled?: () => Promise<true | undefined>) => {
         await stand.server.setClock(Date.parse(String((await stand.row("bookings", id))["starts_at"])));
         for (const to of ["arrived", "done"]) await door.moveBooking((await stand.row("bookings", id)) as never, to);
+        // What a rule does with it is done on that day too: the server's clock is not turned back before.
+        if (settled !== undefined) await until(settled, "what follows from the visit", 90_000);
         await stand.server.setClock(clock);
         expect((await stand.row("bookings", id))["state"]).toBe("done");
       };
@@ -66,7 +68,7 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         expect((await guest.verifySignIn(OLU, /\b(\d{6})\b/.exec(mail.text)![1]!)).ok).toBe(true);
       };
       const back = async (id: unknown) => {
-        await stand.create("payments", { booking_id: id, kind: "given_back", amount: "8.00", method: "cash", state: "captured" });
+        await stand.create("payments", { booking_id: id, kind: "given_back", amount: "8.00", method: "cash" });
         return num((await stand.row("bookings", id))["refunded"]);
       };
 
@@ -139,9 +141,9 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         if ((await guest.me().catch(() => null)) === null) await signIn(guest);
         const balance = async () => (await guest.myPoints(program, "2026-09-15")).member!.balance;
         expect(await balance()).toBe(78);
-        await done(earlier[1]!["id"]);
+        await done(earlier[1]!["id"], async () => (num((await stand.row("bookings", earlier[1]!["id"]))["points_due"]) === 1 ? true : undefined));
         if ((await guest.me().catch(() => null)) === null) await signIn(guest);
-        await until(async () => ((await balance()) === 156 ? true : undefined), "the earlier visit's points", 60_000);
+        expect(await balance()).toBe(156);
         expect((await door.clientPoints(OLU))?.balance).toBe(156);
       }, 300_000);
     });
