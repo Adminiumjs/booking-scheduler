@@ -54,7 +54,13 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         return stand.row("bookings", made.row["id"]);
       };
       const done = async (id: unknown, settled?: () => Promise<true | undefined>) => {
-        await stand.server.setClock(Date.parse(String((await stand.row("bookings", id))["starts_at"])));
+        const day = Date.parse(String((await stand.row("bookings", id))["starts_at"]));
+        // A session nobody used for seven days ends: on the way to a visit further off, both look in every few days.
+        for (let at = clock + 5 * 86_400_000; at < day; at += 5 * 86_400_000) {
+          await stand.server.setClock(at);
+          await Promise.all([stand.row("bookings", id), desk.get("/api/v1/bootstrap")]);
+        }
+        await stand.server.setClock(day);
         for (const to of ["arrived", "done"]) await door.moveBooking((await stand.row("bookings", id)) as never, to);
         // What a rule does with it is done on that day too: the server's clock is not turned back before.
         if (settled !== undefined) await until(settled, "what follows from the visit", 90_000);
@@ -77,7 +83,9 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         expect((JSON.parse(manifest) as Row)["version"]).toBe(LAST);
         stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, "points_up", { manifest, sampleText: shipped("seeds/bookings.sample.json"), addOnsRepo: OLD_ADD_ONS_REPO });
         await stand.create("customers", { name: "Olu Before", email: OLU, language: "en-US" });
-        for (let i = 0; i < 2; i += 1) earlier.push(await book(await tab()));
+        // The first is somebody else's: it is done just before points are switched on, and the rule that looks at a done visit
+        // comes by once a minute, so it may still count.
+        for (const email of [`other.points.${engine}@lumen-guests.dev`, OLU]) earlier.push(await book(await tab(), email));
       }, 900_000);
       afterAll(async () => {
         await stand?.server.stop();
@@ -146,6 +154,11 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         if ((await guest.me().catch(() => null)) === null) await signIn(guest);
         expect(await balance()).toBe(156);
         expect((await door.clientPoints(OLU))?.balance).toBe(156);
+        // Switching on reaches back to no visit done long before: of the sample's hundreds none counts.
+        const all = await stand.rows("bookings");
+        const ours = [...earlier.map((one) => String(one["id"])), String(next["id"])];
+        expect(all.filter((one) => one["state"] === "done").length).toBeGreaterThan(300);
+        expect(all.filter((one) => num(one["points_due"]) === 1 && !ours.includes(String(one["id"])) && one["email"] !== `other.points.${engine}@lumen-guests.dev`)).toEqual([]);
       }, 300_000);
     });
   });
