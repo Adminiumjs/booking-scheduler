@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useI18n } from "../i18n/index.tsx";
 import type { LocaleTag } from "../i18n/locales.ts";
 import type { CustomerDoor, PageEntry, Row, StudioRows } from "./door.ts";
-import type { Clock } from "./format.ts";
+import { dayOf, type Clock } from "./format.ts";
 import { drawnScreen, type Gate } from "./gate.ts";
 import { FRAMED_SCREENS, routeOf, type Route, type Screen } from "./route.ts";
 import type { PayMode } from "./rules.ts";
@@ -18,6 +18,7 @@ import { webLink } from "../safeLink.ts";
 import { brandOf, type Brand } from "./brand.ts";
 import { shownTexts, type LegalIdentity, type LegalTexts } from "./legal-texts.ts";
 import { useMembersState, type Members } from "./memberships/members.tsx";
+import { usePointsState, type Points } from "./points/state.ts";
 import { previewed, usePreview } from "./preview.tsx";
 import { withServedLook } from "./skins/served.ts";
 
@@ -146,6 +147,8 @@ export interface SheetSpec {
   lines: string[];
   keep: string;
   go: string;
+  /** A question about nothing that is lost for good: its button is the page's own, not the red one. */
+  calm?: boolean;
   onGo: () => void | Promise<void>;
 }
 
@@ -190,6 +193,10 @@ export interface AppValue {
   drawn: Screen;
   /** Memberships: what is on sale, and the signed-in person's own (`memberships/members.tsx`). */
   members: Members;
+  /** The points of Offers & gift cards: the studio's program, and the signed-in person's own (`points/state.ts`). */
+  points: Points;
+  /** Signed in, and who it is not read yet: what they hold is not known either. */
+  meComing: boolean;
 }
 
 const Ctx = createContext<AppValue | null>(null);
@@ -214,13 +221,15 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
     return () => door.onSurfaceRefused?.(null);
   }, [door]);
   const [me, setMe] = useState<Row | null>(null);
+  const skew = useRef(rows.now.getTime() - Date.now());
+  const [meComing, setMeComing] = useState(() => door.signedIn());
   const members = useMembersState(door, me, gate === null);
+  const points = usePointsState(door, me, gate === null, () => dayOf({ locale, timezone: rows.timezone, currency: rows.currency }, new Date(clockNow?.() ?? Date.now() + skew.current).toISOString()));
   const [sheet, setSheet] = useState<SheetSpec | null>(null);
   const [toastText, setToast] = useState<string | null>(null);
   const [liveText, setLive] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const preview = usePreview();
-  const skew = useRef(rows.now.getTime() - Date.now());
   // The legal texts as last read: the rows' own at first, read again after a refusal for a version moved on.
   const [legal, setLegal] = useState<LegalTexts | null | undefined>(rows.legal);
   const rereadLegal = useCallback(async () => {
@@ -257,7 +266,7 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
   }, [door]);
 
   useEffect(() => {
-    if (door.signedIn()) void refreshMe();
+    if (door.signedIn()) void refreshMe().finally(() => setMeComing(false));
   }, [door, refreshMe]);
 
   // The studio's live Landing pages: read at the start, and again when the tab is shown again (a page switched off
@@ -339,8 +348,10 @@ export function AppProvider({ door, rows, base, frame, clockNow, gate: startGate
       gate,
       drawn: drawnScreen(route.screen, gate),
       members,
+      points,
+      meComing,
     };
-  }, [door, rows, preview, legal, words, changed, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate, members]);
+  }, [door, rows, preview, legal, words, changed, locale, route, base, frame, go, me, refreshMe, sheet, toastText, liveText, clockNow, rereadLegal, landingPages, gate, members, points, meComing]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

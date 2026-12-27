@@ -1037,5 +1037,19 @@
   "today.m.none": "Niemand",
   "today.m.open": "Mitglieder öffnen",
   "member.nextVisit": "Nächster Termin",
-  "member.firstVisit": "erster Besuch {day}"
+  "member.firstVisit": "erster Besuch {day}",
+  "client.points": "Punkte",
+  "client.pointsLine": "{count} Punkt|{count} Punkte",
+  "client.pointsWhere": "Geführt von Offers. Die Leitung ändert sie dort.",
+  "client.rewardUntil": "Prämie, gültig bis {day}",
+  "client.reward": "Prämie",
+  "refund.points": "Dieser Besuch ist erledigt und hat Punkte gebracht. Eine Erstattung nimmt sie jetzt nicht zurück: Die Leitung kann sie in Offers korrigieren.",
+  "payments.points": "Punkte",
+  "payments.pointsOn": "Kunden sammeln Punkte mit ihren Besuchen.",
+  "payments.pointsOff": "Es ist kein Punkteprogramm eingeschaltet.",
+  "payments.pointsHow": "Punkte schaltest du in Offers ein und änderst sie dort. Die Buchungsseite erfährt davon, wenn jemand diesen Empfang öffnet, und solange er offen ist etwa alle zehn Minuten. Öffne den Empfang also nach jeder Änderung dort einmal.",
+  "err.offersOff": "Offers ist ausgeschaltet oder fehlt und wird hierfür gebraucht. Es wurde nichts geändert.",
+  "shell.gone": "Diese Seite ließ sich nicht öffnen",
+  "shell.goneSub": "Sie wurde wahrscheinlich gerade aktualisiert. Lade sie neu und mach weiter, wo du warst.",
+  "shell.loadAgain": "Neu laden"
 }

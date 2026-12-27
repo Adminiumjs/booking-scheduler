@@ -672,6 +672,7 @@ function RefundSheet({ bookingId }: { bookingId: Id }) {
         </>
       )}
       {payment !== undefined && step === 2 && <p className="lm-strong">{t("refund.sentence", { amt: fmt.money(amount), name, provider })}</p>}
+      {payment !== undefined && data.pointsOn === true && booking["state"] === "done" && Number(booking["points_due"] ?? 0) === 1 && Number(booking["points_base"] ?? 0) > 0 && <p className="lm-muted-sm">{t("refund.points")}</p>}
     </Frame>
   );
 }

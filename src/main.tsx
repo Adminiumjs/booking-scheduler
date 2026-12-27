@@ -35,4 +35,23 @@ async function boot(mount: HTMLElement): Promise<void> {
   await bootCustomer(mount);
 }
 
-void boot(container);
+/** A start whose own file is gone (the app was updated this minute) says so, with the way on, and is never a blank page. */
+function startFailed(mount: HTMLElement): void {
+  const box = document.createElement("div");
+  box.setAttribute("role", "alert");
+  box.style.cssText = "max-width:440px;margin:15vh auto;padding:24px;text-align:center;font-family:system-ui,sans-serif";
+  const line = document.createElement("p");
+  line.textContent = "This page could not be opened. It was probably updated a moment ago.";
+  const again = document.createElement("button");
+  again.type = "button";
+  again.textContent = "Load again";
+  again.style.cssText = "margin-top:16px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer";
+  again.onclick = () => window.location.reload();
+  box.append(line, again);
+  mount.replaceChildren(box);
+}
+
+boot(container).catch((error: unknown) => {
+  startFailed(container);
+  throw error;
+});

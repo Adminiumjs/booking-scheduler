@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "bookings",
   "name": "Bookings",
-  "version": "0.2.16",
+  "version": "0.2.17",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.3",
+    "minAdminiumVersion": "0.4.17",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -151,17 +151,17 @@
       },
       {
         "key": "offers",
-        "range": "^1.0.34",
+        "range": "^1.0.58",
         "checked": true,
         "reason": {
-          "en-US": "Sell gift cards and packs of visits, and take them at booking.",
-          "de-DE": "Geschenkkarten und Besuchspakete verkaufen und bei der Buchung einlösen.",
-          "fr-FR": "Vendez des cartes cadeaux et des forfaits de visites, utilisables à la réservation.",
-          "da-DK": "Sælg gavekort og klippekort, og modtag dem ved booking.",
-          "cs-CZ": "Prodávejte dárkové karty a balíčky návštěv a uplatňujte je při rezervaci.",
-          "ar-EG": "بِع بطاقات الهدايا وباقات الزيارات واقبلها عند الحجز.",
-          "zh-CN": "销售礼品卡和次卡套餐，并在预约时使用。",
-          "zh-TW": "銷售禮品卡和套票，並在預約時使用。"
+          "en-US": "Sell gift cards and packs of visits, take them at booking, and let customers collect points.",
+          "de-DE": "Geschenkkarten und Besuchspakete verkaufen, beim Buchen annehmen und Kunden Punkte sammeln lassen.",
+          "fr-FR": "Vendre cartes cadeaux et forfaits, les accepter à la réservation et laisser les clients collecter des points.",
+          "da-DK": "Sælg gavekort og pakker med besøg, tag imod dem ved booking, og lad kunder samle point.",
+          "cs-CZ": "Prodávejte dárkové karty a balíčky návštěv, přijímejte je při rezervaci a nechte zákazníky sbírat body.",
+          "ar-EG": "بِع بطاقات الهدايا وباقات الزيارات واقبلها عند الحجز ودع العملاء يجمعون النقاط.",
+          "zh-CN": "出售礼品卡和次数套票，预约时可以使用，并让顾客累积积分。",
+          "zh-TW": "販售禮品卡和次數套票，預約時可以使用，並讓顧客累積點數。"
         }
       },
       {
@@ -293,6 +293,22 @@
           "ar-EG": "رصيد العضوية وأسعار الأعضاء",
           "zh-CN": "会员次数和会员价",
           "zh-TW": "會員次數和會員價"
+        },
+        "requires": [
+          "offers"
+        ]
+      },
+      {
+        "id": "points",
+        "label": {
+          "en-US": "Points",
+          "de-DE": "Punkte",
+          "fr-FR": "Points",
+          "da-DK": "Point",
+          "cs-CZ": "Body",
+          "ar-EG": "النقاط",
+          "zh-CN": "积分",
+          "zh-TW": "點數"
         },
         "requires": [
           "offers"
@@ -1725,6 +1741,212 @@
               "ar-EG": "معلومات الانسحاب",
               "zh-CN": "撤销须知",
               "zh-TW": "撤銷須知"
+            },
+            "rules": {
+              "personal": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "points_rules",
+        "label": {
+          "en-US": "Points program",
+          "de-DE": "Punkteprogramm",
+          "fr-FR": "Programme de points",
+          "da-DK": "Pointprogram",
+          "cs-CZ": "Bodový program",
+          "ar-EG": "برنامج النقاط",
+          "zh-CN": "积分计划",
+          "zh-TW": "點數計畫"
+        },
+        "labelPlural": {
+          "en-US": "Points program",
+          "de-DE": "Punkteprogramm",
+          "fr-FR": "Programme de points",
+          "da-DK": "Pointprogram",
+          "cs-CZ": "Bodový program",
+          "ar-EG": "برنامج النقاط",
+          "zh-CN": "积分计划",
+          "zh-TW": "點數計畫"
+        },
+        "keyField": "name",
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "name",
+            "type": "text",
+            "maxLength": 16,
+            "label": {
+              "en-US": "Name",
+              "de-DE": "Name",
+              "fr-FR": "Nom",
+              "da-DK": "Navn",
+              "cs-CZ": "Jméno",
+              "ar-EG": "الاسم",
+              "zh-CN": "名称",
+              "zh-TW": "名稱"
+            },
+            "default": "points",
+            "unique": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_on",
+            "type": "int",
+            "label": {
+              "en-US": "Points are on",
+              "de-DE": "Punkte sind eingeschaltet",
+              "fr-FR": "Points activés",
+              "da-DK": "Point er slået til",
+              "cs-CZ": "Body jsou zapnuté",
+              "ar-EG": "النقاط مفعّلة",
+              "zh-CN": "积分已开启",
+              "zh-TW": "點數已開啟"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_by",
+            "type": "enum",
+            "enum": [
+              "money",
+              "order"
+            ],
+            "label": {
+              "en-US": "Points are counted by",
+              "de-DE": "Punkte zählen nach",
+              "fr-FR": "Points comptés par",
+              "da-DK": "Point tælles efter",
+              "cs-CZ": "Body se počítají podle",
+              "ar-EG": "تُحسب النقاط حسب",
+              "zh-CN": "积分计算方式",
+              "zh-TW": "點數計算方式"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "money": {
+                    "en-US": "Money spent",
+                    "de-DE": "Ausgegebenes Geld",
+                    "fr-FR": "Montant dépensé",
+                    "da-DK": "Brugte penge",
+                    "cs-CZ": "Utracené částky",
+                    "ar-EG": "المبلغ المدفوع",
+                    "zh-CN": "消费金额",
+                    "zh-TW": "消費金額"
+                  },
+                  "order": {
+                    "en-US": "Visit",
+                    "de-DE": "Besuch",
+                    "fr-FR": "Visite",
+                    "da-DK": "Besøg",
+                    "cs-CZ": "Návštěva",
+                    "ar-EG": "زيارة",
+                    "zh-CN": "到店",
+                    "zh-TW": "到店"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "points_each",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "label": {
+              "en-US": "Points for each",
+              "de-DE": "Punkte je Einheit",
+              "fr-FR": "Points par unité",
+              "da-DK": "Point pr. enhed",
+              "cs-CZ": "Bodů za každou jednotku",
+              "ar-EG": "النقاط لكل وحدة",
+              "zh-CN": "每单位积分",
+              "zh-TW": "每單位點數"
+            },
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_from",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Points from a visit of",
+              "de-DE": "Punkte ab einem Besuch von",
+              "fr-FR": "Points à partir d’une visite de",
+              "da-DK": "Point fra et besøg på",
+              "cs-CZ": "Body od návštěvy za",
+              "ar-EG": "النقاط من زيارة بقيمة",
+              "zh-CN": "预约满多少起计积分",
+              "zh-TW": "預約滿多少起計點"
+            },
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_months",
+            "type": "int",
+            "label": {
+              "en-US": "Months points are kept",
+              "de-DE": "Monate, die Punkte gelten",
+              "fr-FR": "Mois de validité des points",
+              "da-DK": "Måneder, point gælder",
+              "cs-CZ": "Měsíce platnosti bodů",
+              "ar-EG": "أشهر الاحتفاظ بالنقاط",
+              "zh-CN": "积分保留月数",
+              "zh-TW": "點數保留月數"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_warn_days",
+            "type": "int",
+            "label": {
+              "en-US": "Days a customer is told before points end",
+              "de-DE": "Tage Vorwarnung, bevor Punkte enden",
+              "fr-FR": "Jours de préavis avant la fin des points",
+              "da-DK": "Dages varsel, før point udløber",
+              "cs-CZ": "Kolik dní předem upozornit na konec bodů",
+              "ar-EG": "أيام إشعار العميل قبل انتهاء النقاط",
+              "zh-CN": "积分到期前提前几天通知顾客",
+              "zh-TW": "點數到期前提前幾天通知顧客"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_terms",
+            "type": "text",
+            "nullable": true,
+            "label": {
+              "en-US": "Terms of the points program",
+              "de-DE": "Bedingungen des Punkteprogramms",
+              "fr-FR": "Conditions du programme de points",
+              "da-DK": "Vilkår for pointprogrammet",
+              "cs-CZ": "Podmínky bodového programu",
+              "ar-EG": "شروط برنامج النقاط",
+              "zh-CN": "积分计划条款",
+              "zh-TW": "點數計畫條款"
             },
             "rules": {
               "personal": false
@@ -4135,6 +4357,39 @@
               }
             },
             "map": {}
+          },
+          {
+            "id": "points",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-earn"
+            },
+            "needs": "points",
+            "post": {
+              "on": {
+                "column": "points_due",
+                "set": true
+              }
+            },
+            "reverse": {
+              "on": {
+                "to": [
+                  "arrived"
+                ],
+                "from": [
+                  "done"
+                ]
+              }
+            },
+            "map": {
+              "email": "email",
+              "base": "points_base",
+              "app": {
+                "value": "bookings"
+              },
+              "label": "code"
+            }
           }
         ],
         "review": {
@@ -7308,6 +7563,146 @@
                 }
               }
             }
+          },
+          {
+            "ref": "points_on",
+            "type": "int",
+            "label": {
+              "en-US": "Counts for points",
+              "de-DE": "Zählt für Punkte",
+              "fr-FR": "Compte pour les points",
+              "da-DK": "Tæller til point",
+              "cs-CZ": "Počítá se do bodů",
+              "ar-EG": "يُحتسب للنقاط",
+              "zh-CN": "计入积分",
+              "zh-TW": "計入點數"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "personal": false,
+              "default": {
+                "from": {
+                  "table": "points_rules",
+                  "column": "points_on"
+                }
+              }
+            }
+          },
+          {
+            "ref": "points_later",
+            "type": "int",
+            "label": {
+              "en-US": "Counts for points since it is done",
+              "de-DE": "Zählt für Punkte, seit er erledigt ist",
+              "fr-FR": "Compte pour les points depuis qu’elle est terminée",
+              "da-DK": "Tæller til point, siden det sluttede",
+              "cs-CZ": "Počítá se do bodů od chvíle, kdy proběhla",
+              "ar-EG": "تُحتسب للنقاط منذ انتهائها",
+              "zh-CN": "完成后计入积分",
+              "zh-TW": "完成後計入點數"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_due",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Brings points",
+              "de-DE": "Bringt Punkte",
+              "fr-FR": "Rapporte des points",
+              "da-DK": "Giver point",
+              "cs-CZ": "Přináší body",
+              "ar-EG": "يمنح نقاطًا",
+              "zh-CN": "可得积分",
+              "zh-TW": "可得點數"
+            },
+            "rules": {
+              "personal": false,
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "state",
+                          "done"
+                        ]
+                      },
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "points_on",
+                              1
+                            ]
+                          },
+                          {
+                            "eq": [
+                              "points_later",
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "points_base",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Points are counted from",
+              "de-DE": "Punkte zählen aus",
+              "fr-FR": "Montant qui compte pour les points",
+              "da-DK": "Point regnes af",
+              "cs-CZ": "Body se počítají z",
+              "ar-EG": "تُحسب النقاط من",
+              "zh-CN": "积分计算依据",
+              "zh-TW": "點數計算依據"
+            },
+            "rules": {
+              "formula": {
+                "max": [
+                  0,
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "net_price",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "refunded",
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "legal_version",
@@ -18014,6 +18409,10 @@
         "table:@settings:create",
         "table:@settings:update",
         "table:@settings:delete",
+        "table:@points_rules:read",
+        "table:@points_rules:create",
+        "table:@points_rules:update",
+        "table:@points_rules:delete",
         "table:@opening_hours:read",
         "table:@opening_hours:create",
         "table:@opening_hours:update",
@@ -18331,7 +18730,9 @@
               "id",
               "code_last4",
               "public_name",
+              "worth",
               "what",
+              "points_spent",
               "uses_total",
               "uses_taken",
               "uses_left",
@@ -18367,6 +18768,59 @@
               "sender_name",
               "send_on",
               "issued_at"
+            ]
+          }
+        },
+        {
+          "addOn": "offers",
+          "table": "settings",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "points_state",
+              "points_by",
+              "points_each",
+              "points_from",
+              "points_months",
+              "points_warn_days",
+              "points_terms"
+            ]
+          }
+        },
+        {
+          "addOn": "offers",
+          "table": "points_members",
+          "actions": [
+            "read",
+            "read_pii"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "name",
+              "email",
+              "state",
+              "merged_into",
+              "forgotten",
+              "balance",
+              "ever",
+              "level_id"
+            ]
+          }
+        },
+        {
+          "addOn": "offers",
+          "table": "points_levels",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "name",
+              "from_points"
             ]
           }
         },
@@ -18414,8 +18868,11 @@
         "table:@messages:read",
         "table:@membership_plans:read",
         "table:@plan_services:read",
+        "table:@points_rules:read",
         "table:@memberships:read",
         "table:@membership_periods:read",
+        "table:@points_rules:create",
+        "table:@points_rules:update",
         "table:@bookings:create",
         "table:@bookings:update",
         "table:@customers:create",
@@ -18607,7 +19064,9 @@
               "id",
               "code_last4",
               "public_name",
+              "worth",
               "what",
+              "points_spent",
               "uses_total",
               "uses_taken",
               "uses_left",
@@ -18643,6 +19102,59 @@
               "sender_name",
               "send_on",
               "issued_at"
+            ]
+          }
+        },
+        {
+          "addOn": "offers",
+          "table": "settings",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "points_state",
+              "points_by",
+              "points_each",
+              "points_from",
+              "points_months",
+              "points_warn_days",
+              "points_terms"
+            ]
+          }
+        },
+        {
+          "addOn": "offers",
+          "table": "points_members",
+          "actions": [
+            "read",
+            "read_pii"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "name",
+              "email",
+              "state",
+              "merged_into",
+              "forgotten",
+              "balance",
+              "ever",
+              "level_id"
+            ]
+          }
+        },
+        {
+          "addOn": "offers",
+          "table": "points_levels",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "name",
+              "from_points"
             ]
           }
         }
@@ -18732,6 +19244,9 @@
             "review_ask",
             "google_pressed",
             "google_pressed_at",
+            "points_on",
+            "points_later",
+            "points_due",
             "legal_version",
             "terms_accepted_at",
             "legal_assumed",
@@ -19670,6 +20185,21 @@
         "name",
         "icon",
         "position"
+      ]
+    },
+    {
+      "table": "points_rules",
+      "methods": [
+        "GET"
+      ],
+      "select": [
+        "points_on",
+        "points_by",
+        "points_each",
+        "points_from",
+        "points_months",
+        "points_warn_days",
+        "points_terms"
       ]
     },
     {
@@ -51496,6 +52026,101 @@
               },
               "vars": {
                 "service_name": "{{service_id.name}}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "done-visit-points",
+      "name": {
+        "en-US": "A visit is done: it counts for points",
+        "de-DE": "Ein Besuch ist erledigt: er zählt für Punkte",
+        "fr-FR": "Une visite est terminée : elle compte pour les points",
+        "da-DK": "Et besøg er slut: Det tæller til point",
+        "cs-CZ": "Návštěva proběhla: počítá se do bodů",
+        "ar-EG": "انتهت زيارة: تُحتسب للنقاط",
+        "zh-CN": "到店已完成：计入积分",
+        "zh-TW": "到店已完成：計入點數"
+      },
+      "description": {
+        "en-US": "A visit booked before you switched points on brings them too, once it is done. Without a points program it does nothing.",
+        "de-DE": "Auch ein Besuch, der vor dem Einschalten der Punkte gebucht wurde, bringt Punkte, sobald er erledigt ist. Ohne Punkteprogramm passiert nichts.",
+        "fr-FR": "Une visite réservée avant l’activation des points en rapporte aussi, une fois terminée. Sans programme de points, rien ne se passe.",
+        "da-DK": "Et besøg, der blev booket, før du slog point til, giver også point, når det er slut. Uden et pointprogram sker der ikke noget.",
+        "cs-CZ": "Body přinese i návštěva rezervovaná před zapnutím bodů, jakmile proběhne. Bez bodového programu se nestane nic.",
+        "ar-EG": "الزيارة المحجوزة قبل تشغيل النقاط تجلب نقاطًا أيضًا بعد انتهائها. ومن دون برنامج نقاط لا يحدث شيء.",
+        "zh-CN": "开启积分之前预约的到店，完成后同样会带来积分。没有积分计划时不会有任何影响。",
+        "zh-TW": "開啟點數之前預約的到店，完成後同樣會帶來點數。沒有點數計畫時不會有任何影響。"
+      },
+      "enabled": true,
+      "trigger": {
+        "kind": "record",
+        "event": "updated",
+        "table": "bookings",
+        "changedColumn": "state",
+        "when": [
+          {
+            "left": {
+              "field": "state"
+            },
+            "op": "is",
+            "right": "done"
+          },
+          {
+            "left": {
+              "field": "points_on"
+            },
+            "op": "is_empty"
+          },
+          {
+            "left": {
+              "field": "points_later"
+            },
+            "op": "is_empty"
+          }
+        ]
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "t",
+            "kind": "trigger",
+            "title": {
+              "en-US": "A visit is done",
+              "de-DE": "Ein Besuch ist erledigt",
+              "fr-FR": "Une visite est terminée",
+              "da-DK": "Et besøg er slut",
+              "cs-CZ": "Návštěva proběhla",
+              "ar-EG": "انتهت زيارة",
+              "zh-CN": "到店已完成",
+              "zh-TW": "到店已完成"
+            }
+          },
+          {
+            "id": "write",
+            "kind": "action",
+            "title": {
+              "en-US": "Count it as the program stands now",
+              "de-DE": "Nach dem jetzigen Stand des Programms zählen",
+              "fr-FR": "La compter selon le programme actuel",
+              "da-DK": "Tæl det efter programmet, som det er nu",
+              "cs-CZ": "Započítat podle současného programu",
+              "ar-EG": "احتسابها وفق البرنامج كما هو الآن",
+              "zh-CN": "按现在的计划计算",
+              "zh-TW": "依現在的計畫計算"
+            },
+            "action": {
+              "kind": "record.update",
+              "values": {
+                "points_later": {
+                  "setting": {
+                    "table": "points_rules",
+                    "column": "points_on"
+                  }
+                }
               }
             }
           }

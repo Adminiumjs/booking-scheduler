@@ -15,6 +15,7 @@ import { dayOf, fmtDay, fmtDayYear, fmtMoment, fmtMoney, fmtWhen } from "../form
 import { AccountTabs, showsTabs } from "../memberships/parts.tsx";
 import { dayAt, MembershipsUnread, StillPays, type StillPaying } from "../memberships/state.ts";
 import { Blank, Icon, Tile } from "../parts.tsx";
+import { PointsSection } from "../points/parts.tsx";
 import { usesLeft } from "../rules.ts";
 import { forgetBooking } from "../session.ts";
 
@@ -78,7 +79,7 @@ const H2 = ({ id, children }: { id: string; children: string }) => (
 );
 
 export default function Account() {
-  const { t, clock, studio, door, me, setMe, go, now, openSheet, toast, members } = useApp();
+  const { t, clock, studio, door, me, setMe, go, now, openSheet, toast, members, points } = useApp();
   // With memberships, the account has two tabs: Your visits and Membership.
   const tabs = showsTabs(members);
   const [bookings, setBookings] = useState<Row[] | null>(null);
@@ -204,7 +205,7 @@ export default function Account() {
     openSheet({
       icon: "trash-2",
       title: t("delTitle"),
-      lines: [t("delLine1"), ...(ahead.length > 0 ? [t("delAhead", { n: ahead.length })] : []), t("delKeeps")],
+      lines: [t("delLine1"), ...(ahead.length > 0 ? [t("delAhead", { n: ahead.length })] : []), t("delKeeps"), ...(points.mine?.member != null ? [t("delPoints")] : [])],
       keep: t("delKeep"),
       go: t("delGo"),
       onGo: async () => {
@@ -339,6 +340,7 @@ export default function Account() {
           </section>
         </div>
         <div className="lm-col" style={{ gap: 18 }}>
+          <PointsSection />
           <section aria-labelledby="lm-h-packs">
             <H2 id="lm-h-packs">{t("packsH")}</H2>
             <div className="lm-col" style={{ gap: 10 }}>

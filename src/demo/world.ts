@@ -21,6 +21,7 @@ import { addDays, weekdayOf } from "../desk/time.ts";
 import { same, type Id, type Row } from "../desk/wire.ts";
 import { DEMO_START, DEMO_ZONE, instantAt, moment, MORNING, sampleTables, WORLD, type Tables } from "./sample.ts";
 import { DemoMemberships } from "./memberships.ts";
+import { DemoPoints } from "./points.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -105,6 +106,8 @@ export interface NewVisit {
   proved: boolean;
   /** Offers' pack, by its id: it covers the visit. */
   pack?: Id | null;
+  /** What a reward takes off, once it was found to be theirs. */
+  reward?: number;
   /** Offers' gift card, by its id: it pays what is asked online, as far as it goes. */
   card?: Id | null;
   key?: string;
@@ -132,6 +135,8 @@ export class LumenWorld {
   clashes: Clash[] = [];
   /** Adminium's memberships, mirrored into the member and period rows. */
   readonly members: DemoMemberships;
+  /** The points Offers & gift cards keeps, on the visits held here. */
+  readonly points: DemoPoints;
   private readonly listeners = new Set<() => void>();
   private readonly keys = new Map<string, Id>();
   private readonly format = new Intl.DateTimeFormat("en-CA", { timeZone: DEMO_ZONE, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -144,6 +149,11 @@ export class LumenWorld {
     this.tables = sampleTables();
     this.startCalendars();
     this.members = new DemoMemberships(this);
+    this.points = new DemoPoints(
+      () => this.now,
+      () => this.today(),
+      () => this.all("bookings"),
+    );
     this.derive();
   }
 
@@ -493,6 +503,7 @@ export class LumenWorld {
     });
     if (input.key !== undefined) this.keys.set(input.key, row.id);
     if (input.pack !== null && input.pack !== undefined) this.usePack(row, input.pack);
+    if (input.reward !== undefined) row["discount"] = Math.min(n(row["price"]), input.reward);
     if (input.card !== null && input.card !== undefined) this.useCard(row, input.card);
     this.derive();
     if (n(row["pay_due"]) > 0) {

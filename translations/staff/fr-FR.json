@@ -1037,5 +1037,19 @@
   "today.m.none": "Personne",
   "today.m.open": "Ouvrir Membres",
   "member.nextVisit": "Prochaine visite",
-  "member.firstVisit": "première visite {day}"
+  "member.firstVisit": "première visite {day}",
+  "client.points": "Points",
+  "client.pointsLine": "{count} point|{count} points|{count} points",
+  "client.pointsWhere": "Tenus par Offers. Un responsable les modifie là-bas.",
+  "client.rewardUntil": "Récompense, valable jusqu’au {day}",
+  "client.reward": "Récompense",
+  "refund.points": "Cette visite est terminée et a rapporté des points. Un remboursement ne les reprend plus : un responsable peut les corriger dans Offers.",
+  "payments.points": "Points",
+  "payments.pointsOn": "Les clients collectent des points avec leurs visites.",
+  "payments.pointsOff": "Aucun programme de points n’est activé.",
+  "payments.pointsHow": "Vous activez et modifiez les points dans Offers. La page de réservation l’apprend quand quelqu’un ouvre ce poste d’accueil, puis environ toutes les dix minutes tant qu’il reste ouvert. Ouvrez donc le poste d’accueil une fois après chaque changement.",
+  "err.offersOff": "Offers est désactivé ou absent, et cette action en a besoin. Rien n’a été modifié.",
+  "shell.gone": "Cette page n’a pas pu s’ouvrir",
+  "shell.goneSub": "Elle vient probablement d’être mise à jour. Rechargez-la et reprenez où vous en étiez.",
+  "shell.loadAgain": "Recharger"
 }

@@ -3,6 +3,7 @@
  * holds it. A start hands it the door and the studio's rows; `CustomerApp.tsx`
  * is the real one.
  */
+import { Catch, type AgainWords } from "../Catch.tsx";
 import { readFrame, type FrameLink } from "@adminiumjs/public-client/frame";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -211,20 +212,45 @@ export function Root({ door, rows, base, frame, clockNow, gate = null }: { door:
   }, [setLocale]);
   if (!ready) return null;
   return (
-    <AppProvider door={door} rows={rows} base={base} frame={frame} gate={gate} {...(clockNow === undefined ? {} : { clockNow })}>
-      {frame === null || frame.mode === "inline" ? (
-        <Shell>
-          <Screen />
-        </Shell>
-      ) : (
-        <FramedSheet frame={frame}>
+    <Catch words={useAgainWords}>
+      <AppProvider door={door} rows={rows} base={base} frame={frame} gate={gate} {...(clockNow === undefined ? {} : { clockNow })}>
+        {frame === null || frame.mode === "inline" ? (
           <Shell>
             <Screen />
           </Shell>
-        </FramedSheet>
-      )}
-    </AppProvider>
+        ) : (
+          <FramedSheet frame={frame}>
+            <Shell>
+              <Screen />
+            </Shell>
+          </FramedSheet>
+        )}
+      </AppProvider>
+    </Catch>
   );
+}
+
+/** The words with no app around them: the closed page, and the page that could not be drawn. */
+function useWordsAlone(): (word: Word) => string {
+  const { locale, changed } = useI18n();
+  const [words, setWords] = useState<Words>(EN);
+  useEffect(() => {
+    let on = true;
+    void loadWords(locale).then(
+      (w) => on && setWords(w),
+      () => undefined,
+    );
+    return () => {
+      on = false;
+    };
+  }, [locale]);
+  return (word) => say(words, locale, word, {}, changed.screens);
+}
+
+/** "Load again", in the visitor's language (`Catch.tsx`). */
+function useAgainWords(): AgainWords {
+  const t = useWordsAlone();
+  return { title: t("catch.title"), body: t("catch.body"), again: t("catch.again") };
 }
 
 /**
@@ -233,16 +259,7 @@ export function Root({ door, rows, base, frame, clockNow, gate = null }: { door:
  * read, so no header, footer or legal band: there is nothing to link them to.
  */
 export function ClosedAlone() {
-  const { locale } = useI18n();
-  const [words, setWords] = useState<Words>(EN);
-  useEffect(() => {
-    let on = true;
-    void loadWords(locale).then((w) => on && setWords(w));
-    return () => {
-      on = false;
-    };
-  }, [locale]);
-  const t = (word: Word) => say(words, locale, word);
+  const t = useWordsAlone();
   return (
     <div className="lm-root">
       <div className="lm-shell">

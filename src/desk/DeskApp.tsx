@@ -7,6 +7,7 @@
  * A section shows only to someone whose grants reach it, and a control a person
  * may not use is absent. What their roles cannot do, Adminium refuses anyway.
  */
+import { Catch, type AgainWords } from "../Catch.tsx";
 import { BadgeCheck, CalendarDays, House, IdCard, ListOrdered, Menu, Plus, Search, Settings, Sparkles, Star, Sun, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -249,7 +250,25 @@ function Shell() {
   );
 }
 
+/** "Load again", in the reader's language (`Catch.tsx`). */
+function useAgainWords(): AgainWords {
+  const t = useDeskT();
+  return { title: t("shell.gone"), body: t("shell.goneSub"), again: t("shell.loadAgain") };
+}
+
+/** The desk, and what stands in for it when a screen could not be drawn. */
 export function DeskApp() {
+  return (
+    <Catch words={useAgainWords}>
+      <Desk />
+    </Catch>
+  );
+}
+
+/** How often an open desk looks at Offers' points settings for the guest pages. */
+const CARRY_POINTS_MS = 600_000;
+
+function Desk() {
   const t = useDeskT();
   const data = useDesk((s) => s.data);
   const failure = useDesk((s) => s.failure);
@@ -264,6 +283,16 @@ export function DeskApp() {
       tick((n) => n + 1);
       if (document.visibilityState === "visible") void reload(door);
     }, 60_000);
+    return () => clearInterval(id);
+  }, [door]);
+  // The points program, carried over from Offers & gift cards for the guest pages: when the desk opens, and every ten
+  // minutes while it is open. What goes wrong here is nobody's work at the desk: the next look tries again.
+  useEffect(() => {
+    const carry = () => void door.carryPoints().catch(() => undefined);
+    carry();
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") carry();
+    }, CARRY_POINTS_MS);
     return () => clearInterval(id);
   }, [door]);
   useEffect(() => {

@@ -5,9 +5,10 @@
  * A row shows what the person's role reads. A specialist's booking has no price,
  * e-mail or payment columns at all, so those lines are absent, not greyed.
  */
-import { CalendarClock, CalendarPlus, CalendarX, Clock, Gift, Hourglass, Layers, Lock, MailCheck, MailX, MessageSquareText, MessageSquareWarning, MessageSquareX, Receipt, Repeat, Shuffle, TriangleAlert, Undo2, UserX, X } from "lucide-react";
+import { Award, CalendarClock, CalendarPlus, CalendarX, Clock, Gift, Hourglass, Layers, Lock, MailCheck, MailX, MessageSquareText, MessageSquareWarning, MessageSquareX, Receipt, Repeat, Shuffle, Ticket, TriangleAlert, Undo2, UserX, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import type { ClientPoints } from "../../points.ts";
 import { useData, useEnv, useRun } from "../env.tsx";
 import { byId, calendarName, clientFacts, endOf, firstName, initials, kindOf, letGoAt, movesOf, payLine, reviewsOfClient, startOf } from "../facts.ts";
 import { useFmt } from "../format.ts";
@@ -532,6 +533,7 @@ export function ClientPanel({ id }: { id: Id }) {
           </section>
         )}
         <MembershipLine customer={customer} />
+        {text(customer["email"]) !== null && <PointsLine email={text(customer["email"])!} />}
         {data.offers !== null && (
           <section className="lm-offers">
             <h3>
@@ -540,10 +542,10 @@ export function ClientPanel({ id }: { id: Id }) {
             {offers.length === 0 && <p className="lm-muted-sm">{t("client.noOffers")}</p>}
             {offers.map((offer) => (
               <div key={offer.key} className="lm-offer">
-                {offer.kind === "pack" ? <Layers size={15} aria-hidden="true" /> : <Gift size={15} aria-hidden="true" />}
+                {offer.kind === "pack" ? <Layers size={15} aria-hidden="true" /> : offer.kind === "reward" ? <Ticket size={15} aria-hidden="true" /> : <Gift size={15} aria-hidden="true" />}
                 <span>
                   <strong>{offer.title}</strong>
-                  <small>{offer.sub}</small>
+                  <small>{offer.kind !== "reward" ? offer.sub : offer.sub === "" ? t("client.reward") : t("client.rewardUntil", { day: fmt.day(offer.sub) })}</small>
                 </span>
                 <Fig>{offer.figure}</Fig>
               </div>
@@ -558,5 +560,38 @@ export function ClientPanel({ id }: { id: Id }) {
         )}
       </div>
     </PanelFrame>
+  );
+}
+
+/** A client's points, where they collect them: read as the panel opens. Offers keeps them, so they are only read here. */
+function PointsLine({ email }: { email: string }) {
+  const { door } = useEnv();
+  const t = useDeskT();
+  const fmt = useFmt();
+  const [points, setPoints] = useState<ClientPoints | null>(null);
+  useEffect(() => {
+    let live = true;
+    setPoints(null);
+    void door.clientPoints(email).then(
+      (found) => live && setPoints(found),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [door, email]);
+  if (points === null) return null;
+  return (
+    <section className="lm-offers" aria-labelledby="lm-client-points">
+      <h3 id="lm-client-points">{t("client.points")}</h3>
+      <div className="lm-offer">
+        <Award size={15} aria-hidden="true" />
+        <span>
+          <strong>{t("client.pointsLine", { count: fmt.number(points.balance) }, points.balance)}</strong>
+          <small>{points.level ?? ""}</small>
+        </span>
+      </div>
+      <p className="lm-muted-sm">{t("client.pointsWhere")}</p>
+    </section>
   );
 }

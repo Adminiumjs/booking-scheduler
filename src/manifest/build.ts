@@ -17,7 +17,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.16";
+export const VERSION = "0.2.17";
 
 /**
  * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
@@ -56,9 +56,11 @@ export const VERSION = "0.2.16";
  * (`POST /public/memberships/preview`); it also keeps a person in an Offers group only while a membership holds them
  * (the member price) and runs a ledger of up to 24 actions, as Offers' now is. 0.4.0-rc.15 gives that group back and
  * posts the new one when the member moves to a plan with another group while their membership counts (a posting's
- * `onChange: "repost"`).
+ * `onChange: "repost"`). 0.4.17 serves an add-on's own doors for a signed-in customer (Offers & gift cards' points, their
+ * rewards and what the customer does with them), rows an add-on is handed for its points, and lets a booking with
+ * nothing of a switched-off add-on through (`add-on-off`).
  */
-export const MIN_ADMINIUM = "0.4.3";
+export const MIN_ADMINIUM = "0.4.17";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

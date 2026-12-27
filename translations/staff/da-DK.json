@@ -1037,5 +1037,19 @@
   "today.m.none": "Ingen",
   "today.m.open": "Åbn Medlemmer",
   "member.nextVisit": "Næste besøg",
-  "member.firstVisit": "første besøg {day}"
+  "member.firstVisit": "første besøg {day}",
+  "client.points": "Point",
+  "client.pointsLine": "{count} point|{count} point",
+  "client.pointsWhere": "Føres af Offers. En leder ændrer dem der.",
+  "client.rewardUntil": "Belønning, gælder til {day}",
+  "client.reward": "Belønning",
+  "refund.points": "Besøget er slut og har givet point. En refusion nu tager dem ikke tilbage: En leder kan rette dem i Offers.",
+  "payments.points": "Point",
+  "payments.pointsOn": "Kunderne samler point på deres besøg.",
+  "payments.pointsOff": "Der er ikke slået et pointprogram til.",
+  "payments.pointsHow": "Du slår point til og ændrer dem i Offers. Bookingsiden får det at vide, når nogen åbner dette skrivebord, og cirka hvert tiende minut, mens det er åbent. Åbn derfor skrivebordet én gang efter hver ændring der.",
+  "err.offersOff": "Offers er slået fra eller mangler, og dette har brug for det. Intet blev ændret.",
+  "shell.gone": "Siden kunne ikke åbnes",
+  "shell.goneSub": "Den er sikkert lige blevet opdateret. Indlæs den igen, og fortsæt, hvor du slap.",
+  "shell.loadAgain": "Indlæs igen"
 }

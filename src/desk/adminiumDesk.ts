@@ -42,7 +42,8 @@ import type {
   StaffPayments,
   Table,
 } from "./door.ts";
-import { ApiError, type Id, type Row } from "./wire.ts";
+import { carriedRules, isReward, levelsOf, nextOf, pointsAddress, rulesOf, standsFor, toCarry, type ClientPoints } from "../points.ts";
+import { ApiError, text, type Id, type Row } from "./wire.ts";
 
 export const APP_KEY = "bookings";
 const PAGE = 200;
@@ -304,17 +305,18 @@ export class AdminiumDesk implements DeskDoor {
           throw error;
         }),
       ]);
-      const [reviews, held, calendars, clashes, capReached, legalNeeds] = await Promise.all([
+      const [reviews, held, calendars, clashes, capReached, legalNeeds, pointsOn] = await Promise.all([
         this.keep("reviews", () => this.reviews()),
         this.keep("offers", () => this.offers(customers)),
         this.keep("calendars", () => this.calendars(team)),
         this.clashes(),
         this.capReached(),
         this.legalNeeds(),
+        this.pointsOn(),
       ]);
       const members = await this.members(held.vouchers);
       const offers = held.lines;
-      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached, legalNeeds, members };
+      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached, legalNeeds, members, pointsOn };
     });
   }
 
@@ -356,6 +358,11 @@ export class AdminiumDesk implements DeskDoor {
       if (id !== undefined) (out[id] ??= []).push(line);
     };
     for (const v of vouchers ?? []) {
+      if (isReward(v)) {
+        // A reward swapped for points: shown while it can still be used, and never as a pack.
+        if (v["status"] === "issued" && Number(v["uses_taken"] ?? 0) === 0) add(v["holder_email"], { key: `v${String(v.id)}`, kind: "reward", title: String(v["public_name"] ?? ""), sub: String(v["expires_on"] ?? "").slice(0, 10), figure: "" });
+        continue;
+      }
       if (v["uses_total"] === null || v["uses_total"] === undefined) continue;
       add(v["holder_email"], { key: `v${String(v.id)}`, kind: "pack", title: String(v["public_name"] ?? ""), sub: "", figure: `${str(v["uses_taken"])}/${str(v["uses_total"])}` });
     }
@@ -365,6 +372,60 @@ export class AdminiumDesk implements DeskDoor {
       if (c["recipient_email"] !== c["owner_email"]) add(c["recipient_email"], line);
     }
     return { lines: out, vouchers: vouchers ?? [] };
+  }
+
+  // ── points ────────────────────────────────────────────────────────────────
+
+  /** Whether customers collect points, as the guest pages are told; null where this person reads no such row. */
+  private async pointsOn(): Promise<boolean | null> {
+    if (this.cfg.tables["points_rules"] === undefined || !this.who().can("points_rules", "read")) return null;
+    return rulesOf((await this.list("points_rules"))[0]) !== null;
+  }
+
+  private async offersSettings(): Promise<Row | null> {
+    return (await this.listAddOn("offers", "settings"))?.[0] ?? null;
+  }
+
+  carryPoints(): Promise<void> {
+    return this.run(async () => {
+      await this.t.port.config();
+      const who = this.who();
+      // An install from before points has no row to keep the rules in, and a role that may not write it leaves it to another.
+      if (this.cfg.tables["points_rules"] === undefined || !who.can("points_rules", "update") || !who.can("points_rules", "create")) return;
+      // Offers there and its settings out of this person's reach says nothing about points: another desk carries them.
+      const attached = Object.keys(this.cfg.addOns).includes("offers");
+      if (attached && !this.readsAddOn("offers", "settings")) return;
+      const settings = attached ? await this.offersSettings() : null;
+      const [kept] = await this.list("points_rules");
+      const change = toCarry(kept, carriedRules(settings));
+      if (change === null) return;
+      if (kept !== undefined) await this.change("points_rules", kept.id, change);
+      // Two desks opening at once: the row is one, and the one that comes second finds it at its next look.
+      else {
+        await this.create("points_rules", change).catch(async (error: unknown) => {
+          if ((await this.list("points_rules")).length === 0) throw error;
+        });
+      }
+    });
+  }
+
+  clientPoints(email: string): Promise<ClientPoints | null> {
+    return this.run(async () => {
+      const address = pointsAddress(email);
+      if (address === null || !this.readsAddOn("offers", "points_members") || (await this.pointsOn()) !== true) return null;
+      for (const found of (await this.listAddOn("offers", "points_members", { where: { column: "email", op: "eq", value: address } })) ?? []) {
+        let row: Row | undefined = found;
+        // Joined into another member: that one stands for them now.
+        for (let step = 0; row !== undefined && !standsFor(row) && step < 5; step += 1) {
+          const next = nextOf(row);
+          row = next === null ? undefined : (await this.listAddOn("offers", "points_members", { where: { column: "id", op: "eq", value: next } }))?.[0];
+        }
+        if (row === undefined || !standsFor(row)) continue;
+        const level = levelsOf((await this.listAddOn("offers", "points_levels")) ?? []).find((one) => one.id === String(row!["level_id"] ?? ""));
+        return { name: text(row["name"]), balance: Number(row["balance"] ?? 0), level: level?.name ?? null };
+      }
+      return null;
+    });
   }
 
   // ── memberships ───────────────────────────────────────────────────────────

@@ -60,6 +60,11 @@ export class DemoDesk implements DeskDoor {
     return { on: true, online: true, test: false, refund: true };
   }
 
+  /** The demo's guest pages read the program where the desk does: there is nothing to carry over. */
+  async carryPoints(): Promise<void> {}
+
+  clientPoints: DeskDoor["clientPoints"] = (email) => Promise.resolve(this.world.points.client(email));
+
   moderates(): boolean {
     return true;
   }
@@ -92,6 +97,7 @@ export class DemoDesk implements DeskDoor {
         calendars,
         clashes: copy(w.clashes),
         capReached: 0,
+        pointsOn: true,
         members: w.members.rows(),
       };
     });
@@ -107,6 +113,9 @@ export class DemoDesk implements DeskDoor {
       if (id !== undefined) (out[id] ??= []).push(line);
     };
     for (const v of w.all("vouchers")) add(v["holder_email"], { key: `v${String(v.id)}`, kind: "pack", title: String(v["public_name"] ?? ""), sub: "", figure: `${String(v["uses_taken"])}/${String(v["uses_total"])}` });
+    for (const [id, customer] of [...byEmail].map(([email, own]) => [own, email] as const)) {
+      for (const held of w.points.mine(customer).held) (out[id] ??= []).push({ key: `r${held.id}`, kind: "reward", title: held.name, sub: held.until ?? "", figure: "" });
+    }
     for (const c of w.all("gift_cards")) {
       const line: OfferLine = { key: `c${String(c.id)}`, kind: "card", title: String(c["label"] ?? ""), sub: String(c["recipient_name"] ?? ""), figure: String(c["balance"]) };
       add(c["owner_email"], line);

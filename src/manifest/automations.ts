@@ -18,6 +18,11 @@
  * so it is empty only once the person is erased. The step before the write asks
  * whether that person deleted their details themselves (`left_at`): what somebody
  * the studio erased still has booked is the studio's to cancel, as before.
+ *
+ * A DONE VISIT COUNTS FOR POINTS also when it was booked before the studio
+ * switched points on: a booking is made weeks ahead, and keeps what the
+ * program's row said that day (`points_on`). Whoever marks it done, the
+ * specialist too, the rule writes what the row says now (`points_later`).
  */
 import { STAFF_TEMPLATE } from "./emails.ts";
 import { l } from "./labels.ts";
@@ -84,6 +89,27 @@ export const AUTOMATIONS = [
     enabled: true,
     trigger: { kind: "record", event: "updated", table: "bookings", changedColumn: "state", when: NOT_TOLD },
     graph: graph("A booking is paid"),
+  },
+  {
+    key: "done-visit-points",
+    name: l("A visit is done: it counts for points"),
+    description: l("A visit booked before you switched points on brings them too, once it is done. Without a points program it does nothing."),
+    enabled: true,
+    trigger: {
+      kind: "record",
+      event: "updated",
+      table: "bookings",
+      changedColumn: "state",
+      when: [
+        { left: { field: "state" }, op: "is", right: "done" },
+        { left: { field: "points_on" }, op: "is_empty" },
+        { left: { field: "points_later" }, op: "is_empty" },
+      ],
+    },
+    graph: {
+      version: 1,
+      nodes: [node("t", "trigger", "A visit is done"), node("write", "action", "Count it as the program stands now", { action: { kind: "record.update", values: { points_later: { setting: { table: "points_rules", column: "points_on" } } } } })],
+    },
   },
   afterForget(
     "deleted-details-visits",

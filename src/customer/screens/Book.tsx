@@ -7,13 +7,18 @@
  * nearest free ones.
  */
 import { payLinkProps, rememberPayReturn, watchPayment, type FramePayState } from "@adminiumjs/public-client/frame";
+import { PublicApiError } from "@adminiumjs/public-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { A, useApp, type Service } from "../app.tsx";
-import type { Booked, Held, Row } from "../door.ts";
+import type { Booked, Held, Priced, Row } from "../door.ts";
 import { addDays, dayNumber, dayOf, firstName, fmtDay, fmtMoney, fmtRange, fmtTime, hhmm, initials, momentOf, monthShort, weekdayShort } from "../format.ts";
 import { AcceptLine, ContractButton, StepsFold, useLegal } from "../legal.tsx";
 import { Blank, Err, Icon, Rows } from "../parts.tsx";
+import { heldCode, type HeldReward } from "../../points.ts";
+import { said } from "../memberships/parts.tsx";
+import { PointsMark, PointsSaid, RewardOffer, usePointsWords, useSwap } from "../points/parts.tsx";
+import { offerFor, visitBrings } from "../points/state.ts";
 import { isMembershipPack, packsInOrder } from "../memberships/state.ts";
 import { doorFor, dueNow, letGoLine, looksLikeEmail, memberDoor, nearestTimes, nextFreeDay, partOf, refusalOf, usesLeft, type BookingDoor, type DayPart, type Refusal, type StripDay } from "../rules.ts";
 import { NAME_MAX } from "../../limits.ts";
@@ -61,6 +66,8 @@ const REFUSAL_WORD: Partial<Record<Refusal, Word>> = {
   rate: "rateLimited",
   network: "offline",
   "terms-moved": "termsMoved",
+  "offers-off": "offersOff",
+  "offers-refused": "offersRefused",
   unknown: "somethingWrong",
 };
 
@@ -89,7 +96,9 @@ export default function Book({ move }: { move?: MoveTarget }) {
   const app = useApp();
   const legal = useLegal();
   const tint = useTint();
-  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast, rereadLegal, members } = app;
+  const { t, clock, studio, door, route, me, now, go, frame, locale, announce, toast, rereadLegal, members, points, meComing } = app;
+  const f = usePointsWords();
+  const swap = useSwap();
   const today = dayOf(clock, new Date(now()).toISOString());
 
   const moving = move !== undefined;
@@ -117,6 +126,13 @@ export default function Book({ move }: { move?: MoveTarget }) {
   // The box for texts is drawn only when the studio can send them: unknown until asked, and hidden on any doubt.
   const [textsReady, setTextsReady] = useState(false);
   const [packs, setPacks] = useState<Row[]>([]);
+  // Offers is being asked which packs this visit can use: until it answers, nothing is booked past them.
+  const [askingPacks, setAskingPacks] = useState(false);
+  // What the visit comes to for this person, and with the reward picked: Adminium's figures, asked with nothing saved.
+  const [price, setPrice] = useState<Priced | null>(null);
+  const [reward, setReward] = useState<HeldReward | null>(null);
+  const [rewarded, setRewarded] = useState<Priced | null>(null);
+  const [rewardErr, setRewardErr] = useState<string | null>(null);
   const [replayed, setReplayed] = useState(false);
   const [usePack, setUsePack] = useState(route.query.get("pack"));
   // The early-start tick, whether this install's door takes it, and whether Adminium asked for it.
@@ -213,10 +229,12 @@ export default function Book({ move }: { move?: MoveTarget }) {
   // Which of the packs held this visit can use is Offers' to say, asked with the visit itself and with nothing saved.
   useEffect(() => {
     setPacks([]);
+    setAskingPacks(false);
     if (step !== 4 || service === null || day === null || time === null || door0 === null || me === null) return;
     const candidates = byMembership ? [] : packsInOrder((held?.packs ?? []).filter((p) => p["worth"] === "pack" && usesLeft(p) > 0));
     if (candidates.length === 0) return;
     let on = true;
+    setAskingPacks(true);
     const asked = { service_id: service.id, ...(teamId === null ? {} : { team_id: teamId }), starts_at: momentOf(clock, day, time), name: String(me["name"] ?? form.name), email: String(me["email"] ?? form.email), language: locale, channel: frame === null ? ("page" as const) : ("embed" as const) };
     Promise.all(candidates.map(async (p) => ((await door.packCovers(door0, asked, p["id"])) ? p : null)))
       .then((list) => {
@@ -230,6 +248,9 @@ export default function Book({ move }: { move?: MoveTarget }) {
       })
       .catch(() => {
         if (on) setHeldFailed(true);
+      })
+      .finally(() => {
+        if (on) setAskingPacks(false);
       });
     return () => {
       on = false;
@@ -237,14 +258,80 @@ export default function Book({ move }: { move?: MoveTarget }) {
     // The form's own fields are not part of the question.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, service, day, time, teamId, door0, me, held, door, clock, locale, frame]);
-  const due = service === null ? 0 : dueNow(service, door0);
   const coveredByPack = pack !== null;
+
+  // Points: what the visit comes to for the signed-in person (a member's price is Offers' to say), so what it brings and
+  // what a reward takes off are said from Adminium's own figures. A visit a pack or a plan pays comes to nothing.
+  const pointsHere = !moving && step === 4 && door.priceVisit !== undefined && points.program !== null && points.mine !== null && (points.mine.member !== null || points.mine.held.length > 0) && !coveredByPack && !byMembership;
+  const priceAsk = pointsHere && service !== null && day !== null && time !== null && door0 !== null && me !== null ? JSON.stringify([door0, service.id, teamId, momentOf(clock, day, time)]) : null;
+  const priceValues = (starts: string) => ({ service_id: service!.id, ...(teamId === null ? {} : { team_id: teamId }), starts_at: starts, name: String(me?.["name"] ?? form.name), email: String(me?.["email"] ?? form.email), language: locale, channel: frame === null ? ("page" as const) : ("embed" as const) });
+  useEffect(() => {
+    // Another visit, or one a pack pays now: the reward goes back to the person's hand, and is offered again.
+    setPrice(null);
+    setReward(null);
+    setRewarded(null);
+    setRewardErr(null);
+    if (priceAsk === null || door0 === null || day === null || time === null) return;
+    let on = true;
+    door.priceVisit!(door0, priceValues(momentOf(clock, day, time)), null).then(
+      (got) => on && setPrice(got),
+      // Not priced: the visit books as ever, and only what it would bring goes unsaid.
+      () => undefined,
+    );
+    return () => {
+      on = false;
+    };
+    // The form's own fields are not part of the question.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priceAsk, door]);
+  const rewardAsk = useRef(0);
+  const takeReward = async (held: HeldReward) => {
+    if (priceAsk === null || door0 === null || day === null || time === null) return;
+    const mine = (rewardAsk.current += 1);
+    setReward(held);
+    setRewarded(null);
+    setRewardErr(null);
+    setRefused(null);
+    points.hush();
+    try {
+      const got = await door.priceVisit!(door0, priceValues(momentOf(clock, day, time)), held.id);
+      if (mine === rewardAsk.current) setRewarded(got);
+    } catch (error) {
+      if (mine !== rewardAsk.current) return;
+      setReward(null);
+      setRewardErr(rewardWords(error));
+    }
+  };
+  const dropReward = () => {
+    rewardAsk.current += 1;
+    setReward(null);
+    setRewarded(null);
+  };
+  const rewardWords = (error: unknown): string => {
+    const said = error instanceof PublicApiError ? error.params["reason"] : null;
+    if (said === "needs-minimum" && error instanceof PublicApiError) return t("points.err.minimum", { amount: f.money(Number(error.params["amount"] ?? 0)) });
+    if (said === "not-for-these-items") return t("points.err.items");
+    const why = refusalOf(error, door.signedIn());
+    return t(why === "offers-off" ? "points.err.off" : why === "network" || why === "rate" ? REFUSAL_WORD[why]! : "points.err.invalid");
+  };
+  const rewardOff = rewarded === null || price === null ? 0 : Math.max(0, Math.round((rewarded.discount - price.discount) * 100) / 100);
+  const priced = rewarded ?? price;
+  const net = priced === null ? 0 : Math.max(0, priced.price - priced.discount);
+  const heldReward = points.mine?.held.find((one) => one.here) ?? null;
+  const offer = heldReward === null && points.mine !== null && points.program !== null && net > 0 ? offerFor(points.mine, points.program, net) : null;
+  const visitPoints = pointsHere && price !== null ? visitBrings(points.mine, points.program, net, form.email, String(me?.["email"] ?? "")) : 0;
+
+  const due = service === null ? 0 : priced !== null ? priced.due : dueNow(service, door0);
+  // What the person holds is still being asked after: the button waits, or it would book past a pack or a reward.
+  const checking = !moving && step === 4 && (meComing || (me !== null && held === null && !heldFailed) || askingPacks || points.busy || (reward !== null && rewarded === null));
   const paused = service !== null && door0 === null && !joinFirst;
 
   const payRow = () => {
     if (moving) return move.paidLine ?? t("payStudio");
     if (byMembership) return t("mb.includedPay");
     if (coveredByPack) return t("packPay", { pack: String(pack["public_name"] ?? pack["name"] ?? "") });
+    // A reward worth the whole visit: nothing is left to pay, here or there.
+    if (rewarded !== null && net === 0) return fmtMoney(clock, 0);
     if (service === null || due === 0) return t("payStudio");
     return service.online === "full" ? t("payFull", { amt: fmtMoney(clock, due) }) : t("payDeposit", { amt: fmtMoney(clock, due) });
   };
@@ -339,7 +426,7 @@ export default function Book({ move }: { move?: MoveTarget }) {
 
   const confirm = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (service === null || day === null || time === null || door0 === null) return;
+    if (service === null || day === null || time === null || door0 === null || checking || saving) return;
     const bad = { ...(form.name.trim() === "" ? { name: true } : {}), ...(looksLikeEmail(form.email) ? {} : { email: true }) };
     setErrs(bad);
     if (bad.name === true || bad.email === true) {
@@ -368,9 +455,9 @@ export default function Book({ move }: { move?: MoveTarget }) {
       texts: textsReady && form.texts && textsPossible(lookAtPhone(form.phone)),
       early: askTick && early,
     };
-    const sig = JSON.stringify([values, usePack, useCard]);
+    const sig = JSON.stringify([values, pack?.["id"] ?? null, reward?.id ?? null, useCard]);
     if (clientKey.current?.sig !== sig) clientKey.current = { sig, key: door.newKey() };
-    const packCode = pack === null ? [] : [`held:${String(pack["id"])}`];
+    const packCode = pack !== null ? [`held:${String(pack["id"])}`] : reward !== null ? [heldCode(reward.id)] : [];
     const cardCode = card === null || pack !== null ? null : `held:${String(card["id"])}`;
     try {
       const made: Booked = await door.book(door0, values, clientKey.current.key, { codes: packCode, card: cardCode });
@@ -383,6 +470,11 @@ export default function Book({ move }: { move?: MoveTarget }) {
         setServerAsked(true);
         setTickErr(true);
         requestAnimationFrame(() => document.getElementById("lm-early")?.focus());
+      } else if (reward !== null && (why === "offers-refused" || why === "offers-off")) {
+        // The reward is not good after all: it comes off, the reason stands where it was, and nothing was booked.
+        dropReward();
+        setRewardErr(rewardWords(error));
+        void points.reread();
       } else {
         // New legal texts were published meanwhile: read them, so the links above the button open them and the next
         // press sends their version. Nothing was booked.
@@ -395,6 +487,8 @@ export default function Book({ move }: { move?: MoveTarget }) {
   };
 
   const after = async (made: Booked) => {
+    // The reward is spent with the visit: it is no longer in hand.
+    if (reward !== null) void points.reread();
     const id = String(made.row["id"]);
     // A retry of a save whose reply was lost: the booking stands, and its own link went out by e-mail, not in this reply.
     if (made.replayed && made.token === null) {
@@ -1020,6 +1114,23 @@ export default function Book({ move }: { move?: MoveTarget }) {
                 <dt>{t("rPrice")}</dt>
                 <dd className="lm-mono6">{byMembership ? t("mb.included") : fmtMoney(clock, service.price)}</dd>
               </div>
+              {price !== null && price.discount > 0 ? (
+                <div>
+                  <dt>{t("rMember")}</dt>
+                  <dd className="lm-mono6">{fmtMoney(clock, -price.discount)}</dd>
+                </div>
+              ) : null}
+              {reward !== null && rewarded !== null ? (
+                <div>
+                  <dt>
+                    {said(t("points.co.row"), { reward: <bdi>{reward.name}</bdi> })}{" "}
+                    <button type="button" className="lm-inline lm-pts-inline" disabled={saving} onClick={dropReward} aria-label={t("points.co.offLabel", { reward: reward.name })}>
+                      {t("points.co.off")}
+                    </button>
+                  </dt>
+                  <dd className="lm-mono6">{fmtMoney(clock, -rewardOff)}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt>{t("rPay")}</dt>
                 <dd>{payRow()}</dd>
@@ -1056,6 +1167,18 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   </label>
                 ))
               : null}
+            {pointsHere && reward === null && price !== null && step === 4 && frameWait === null ? (
+              <RewardOffer held={heldReward} offer={offer} busy={saving} onUse={(one) => void takeReward(one)} onSwap={(one) => swap(one, { net, onMade: (made) => void takeReward(made) })} />
+            ) : null}
+            {pointsHere && (rewardErr !== null || points.done === "failed") ? (
+              <div style={{ margin: "0 20px 14px" }}>{rewardErr !== null ? <Err>{rewardErr}</Err> : <PointsSaid />}</div>
+            ) : null}
+            {visitPoints > 0 && frameWait === null ? (
+              <p className="lm-pts-brings">
+                <PointsMark size={16} />
+                <span>{t("points.co.brings", { points: f.points(visitPoints) })}</span>
+              </p>
+            ) : null}
             {!moving && heldFailed ? (
               <div className="lm-note warn" style={{ margin: "0 20px 14px" }}>
                 <Icon name="info" size={16} />
@@ -1097,13 +1220,20 @@ export default function Book({ move }: { move?: MoveTarget }) {
                   </div>
                 ) : null}
                 <AcceptLine leisure={service.leisure && !coveredByPack && !askTick} />
-                <ContractButton kind={coveredByPack || byMembership ? "book" : "bookPay"} busy={saving} disabled={paused} {...(paused ? { reason: "lm-paused" } : {})} onClick={() => void confirm()} />
+                <ContractButton kind={coveredByPack || byMembership ? "book" : "bookPay"} busy={saving} disabled={paused || checking} {...(paused ? { reason: "lm-paused" } : checking ? { reason: "lm-checking" } : {})} onClick={() => void confirm()} />
                 {paused ? (
                   <div id="lm-paused" className="lm-note warn">
                     <Icon name="info" size={16} />
                     {t("paused")}
                   </div>
                 ) : null}
+                <div role="status">
+                  {checking ? (
+                    <span id="lm-checking" className="lm-muted" style={{ fontSize: "var(--text-sm)" }}>
+                      {t("offersChecking")}
+                    </span>
+                  ) : null}
+                </div>
                 <div className="lm-muted" style={{ fontSize: "var(--text-xs)", lineHeight: 1.5 }}>
                   {policy}
                 </div>

@@ -237,7 +237,7 @@ function SheetBody({ onClose }: { onClose: () => void }) {
     <div className="lm-sheet-scrim" onClick={onClose}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="lm-sheet-title" className="lm-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="lm-sheet-body">
-          <div className="lm-sheet-mark">
+          <div className={`lm-sheet-mark${sheet.calm === true ? " calm" : ""}`}>
             <Icon name={sheet.icon} size={22} />
           </div>
           <h2 id="lm-sheet-title">{sheet.title}</h2>
@@ -251,7 +251,7 @@ function SheetBody({ onClose }: { onClose: () => void }) {
           </button>
           <button
             type="button"
-            className="lm-btn danger"
+            className={`lm-btn ${sheet.calm === true ? "primary" : "danger"}`}
             onClick={() => {
               onClose();
               void sheet.onGo();

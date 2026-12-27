@@ -7,12 +7,14 @@
  * price, what was paid and refunded, the free times, a clash. The door hands
  * rows back as the API answers them and adds no figure of its own.
  */
+import type { ClientPoints } from "../points.ts";
 import type { PreviewValues } from "@adminiumjs/skin-kit/preview";
 import type { Id, Row } from "./wire.ts";
 
 /** The app's tables, by the names the manifest gives them. */
 export type Table =
   | "settings"
+  | "points_rules"
   | "opening_hours"
   | "closures"
   | "categories"
@@ -142,7 +144,8 @@ export interface EmbedFacts {
 /** A pack or a gift card on a client's panel. */
 export interface OfferLine {
   key: string;
-  kind: "pack" | "card";
+  /** A reward: points swapped for something the client has not used yet. `sub` is its last day, `figure` empty. */
+  kind: "pack" | "card" | "reward";
   title: string;
   sub: string;
   figure: string;
@@ -321,6 +324,8 @@ export interface DeskData {
   reviews: ReviewRows | null;
   /** Packs and gift cards by customer id, as the role reads Offers' tables; null without Offers or without the grant. */
   offers: Record<string, OfferLine[]> | null;
+  /** Whether customers collect points, as the guest pages are told; null for a role that reads none, and before points. */
+  pointsOn?: boolean | null;
   /** By team id. A person whose calendar cannot be read here has no entry. */
   calendars: Record<string, PersonCalendar>;
   /** Null when this Adminium or this app keeps no calendar sync. */
@@ -410,6 +415,14 @@ export interface DeskDoor {
   moderates(): boolean;
   signOut?(): Promise<void>;
   load(): Promise<DeskData>;
+
+  /**
+   * Keeps the row the guest pages read the points program by (`points_rules`) as Offers' settings have it now. Offers
+   * shows those on no public page, so the desk carries them over: when it opens, and every ten minutes while it is open.
+   */
+  carryPoints(): Promise<void>;
+  /** A client's points by their e-mail address; null for somebody who collects none. */
+  clientPoints(email: string): Promise<ClientPoints | null>;
 
   /** The free times of one day, by the staff rules. */
   slots(input: { service: Id; person: Id | null; day: string; exclude?: Id | null }): Promise<Slot[]>;

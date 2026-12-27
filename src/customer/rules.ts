@@ -66,6 +66,8 @@ export type Refusal =
   | "network"
   | "early-start" // the early-start tick was needed and not given
   | "terms-moved" // the studio published new legal texts while the page was open: read them again, press again
+  | "offers-off" // Offers & gift cards is switched off, or gone: it takes no pack, card or reward now
+  | "offers-refused" // the pack, card or reward picked is not good for this visit
   | "unknown";
 
 export function refusalOf(error: unknown, signedIn: boolean): Refusal {
@@ -76,7 +78,10 @@ export function refusalOf(error: unknown, signedIn: boolean): Refusal {
   // The version of the legal texts the page showed is no longer the studio's newest (the client names it from 0.3.87).
   // Nothing was made.
   if (error.legalVersionMoved !== null) return "terms-moved";
+  if (reason === "add-on-off" || reason === "add-on-unavailable") return "offers-off";
   switch (error.code) {
+    case "PUBLIC_CARD_REFUSED":
+      return "offers-refused";
     case "PUBLIC_SLOT_FULL":
       return "taken";
     case "PUBLIC_SLOT_BUSY":
@@ -98,6 +103,7 @@ export function refusalOf(error: unknown, signedIn: boolean): Refusal {
     case "PUBLIC_WRITE_REFUSED":
       if (reason === "not-offered") return "not-offered";
       if (reason === "closed" || reason === "out-of-hours" || reason === "out-of-range") return "no-longer-fits";
+      if (error.params["child"] === "booking_codes" || error.params["child"] === "payments") return "offers-refused";
       return "unknown";
     default:
       return "unknown";

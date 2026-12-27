@@ -29,6 +29,7 @@ import { frameStore } from "@adminiumjs/public-client/frame";
 
 import { listenForSurface, type Gate, type ServedSurface } from "./gate.ts";
 import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "./legal-texts.ts";
+import { heldCode, levelsOf, myPointsOf, rewardsOf, rulesOf, type MyPoints, type PointsAct, type PointsProgram } from "../points.ts";
 import type { BookingDoor } from "./rules.ts";
 import { PAGE_ADDRESS } from "./route.ts";
 import { forgetPurchase } from "./session.ts";
@@ -206,6 +207,8 @@ export interface CustomerRefs {
   /** A member's own membership rows and their periods, for their last payments; null where the install serves none. */
   members: string | null;
   periods: string | null;
+  /** The points program's row; null on an install from before points. */
+  pointsRules: string | null;
 }
 
 export interface LinkRefs {
@@ -270,6 +273,7 @@ export function customerRefs(config: PublicConfig, tables: Readonly<Record<strin
     planServices: of("plan_services").find(([, e]) => has(e, "read"))?.[0] ?? null,
     members: of("memberships").find(([, e]) => has(e, "read"))?.[0] ?? null,
     periods: of("membership_periods").find(([, e]) => has(e, "read"))?.[0] ?? null,
+    pointsRules: of("points_rules").find(([, e]) => has(e, "read"))?.[0] ?? null,
   };
 }
 
@@ -406,6 +410,26 @@ export interface Held {
   packs: Row[];
   cards: Row[];
 }
+
+/** What a visit would come to, as Adminium works it out with nothing saved. */
+export interface Priced {
+  price: number;
+  /** What codes, a reward or a member's price take off. */
+  discount: number;
+  /** What is due online to book it. */
+  due: number;
+}
+
+/** Offers & gift cards' own public entries for points, as it names them on every app's key. */
+const POINTS_REFS = {
+  rewards: "offers_points_rewards",
+  levels: "offers_points_levels",
+  member: "offers_points_members_verified",
+  lots: "offers_points_lots_verified",
+  entries: "offers_points_entries_verified",
+  vouchers: "offers_vouchers_verified",
+  act: "offers_points_actions_verified",
+} as const;
 
 export interface StudioRows {
   settings: Row;
@@ -1001,6 +1025,48 @@ export class LumenDoor {
     }
   }
 
+  // ── points, kept by Offers & gift cards ───────────────────────────────────
+
+  private async rowsOf(ref: string): Promise<Row[]> {
+    return (await this.client.list<Row>(ref, { limit: 100 })).data;
+  }
+
+  /** The studio's points program, or null where it keeps none. */
+  async pointsProgram(): Promise<PointsProgram | null> {
+    const config = await this.client.config();
+    // Offers brings its entries to the page's key while it is in use for the app. Those for a signed-in person alone are
+    // not named to a visitor, so the ones anybody may know of are looked for; the rules are this app's own row.
+    const rules = (await this.refs()).pointsRules;
+    if (rules === null || !(POINTS_REFS.rewards in config.refs) || !(POINTS_REFS.lots in config.refs)) return null;
+    const said = rulesOf((await this.rowsOf(rules))[0]);
+    if (said === null) return null;
+    const [levels, rewards] = await Promise.all([this.rowsOf(POINTS_REFS.levels), this.rowsOf(POINTS_REFS.rewards)]);
+    return { rules: said, levels: levelsOf(levels), rewards: rewardsOf(rewards) };
+  }
+
+  /** The signed-in person's own points. `today` is the studio's day: a reward ends by it, never by this device's clock. */
+  async myPoints(program: PointsProgram, today: string): Promise<MyPoints> {
+    const [members, lots, entries, vouchers] = await Promise.all([this.rowsOf(POINTS_REFS.member), this.rowsOf(POINTS_REFS.lots), this.rowsOf(POINTS_REFS.entries), this.rowsOf(POINTS_REFS.vouchers)]);
+    return myPointsOf({ members, lots, entries, vouchers }, program, today);
+  }
+
+  async pointsAct(act: PointsAct, clientKey: string): Promise<void> {
+    const values =
+      act.kind === "join" ? { ...(act.name === null || act.name.trim() === "" ? {} : { name: act.name.trim().slice(0, 80) }), language: act.language }
+      : act.kind === "swap" ? { reward_id: Number(act.reward) }
+      : act.kind === "undo" ? { voucher_id: Number(act.voucher) }
+      : {};
+    await this.client.createTree<Row>(POINTS_REFS.act, { values: { kind: act.kind, ...values, client_key: clientKey } });
+  }
+
+  /** What this visit comes to, with a reward they hold when one is named: asked of Adminium, with nothing saved. */
+  async priceVisit(door: BookingDoor, values: BookingValues, reward: string | null): Promise<Priced> {
+    const refs = await this.refs();
+    const { no_review: _box, texts: _texts, early: _early, ...sent } = values;
+    const quote = await this.client.quote<Row>(refs.doors[door], { values: sent, ...(reward === null ? {} : { children: { booking_codes: [{ values: { typed: heldCode(reward) } }] } }) });
+    return { price: Number(quote.data["price"] ?? 0), discount: Number(quote.data["discount"] ?? 0), due: Number(quote.data["pay_due"] ?? 0) };
+  }
+
   /** Why the person may not delete their details yet, or null: read before the page asks, and again before the delete. */
   async stillPaying(): Promise<StillPaying | null> {
     return readStillPaying(this.memberships(), Date.now());
@@ -1273,9 +1339,9 @@ export class LumenDoor {
  * one with no customer surfaces to hear of has no `onSurfaceRefused` or `linkElsewhere`; one that counts no visits (the
  * demo) has no `seen` or `looked`, and no `client` for the visit banner, which then draws nothing; one with no
  * memberships has no `memberships`, and the pages show none; one with no members' door (the demo) has no
- * `hasMemberDoor`, and sells no members-only service.
+ * `hasMemberDoor`, and sells no members-only service; one that keeps no points has none of their calls.
  */
-export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked" | "client" | "memberships" | "hasMemberDoor">> & Pick<
+export type CustomerDoor = Partial<Pick<LumenDoor, "rereadLegal" | "pages" | "onSurfaceRefused" | "linkElsewhere" | "seen" | "looked" | "client" | "memberships" | "hasMemberDoor" | "pointsProgram" | "myPoints" | "pointsAct" | "priceVisit">> & Pick<
   LumenDoor,
   | "served" | "addOn" | "newKey" | "textsReady" | "book" | "holdsLink" | "holdsSale" | "days" | "times" | "packCovers" | "nothingDue"
   | "requestSignIn" | "verifySignIn" | "openSignInLink" | "mayForget" | "signedIn" | "signOut" | "me" | "setAskReviews"

@@ -1037,5 +1037,19 @@
   "today.m.none": "Nikdo",
   "today.m.open": "Otevřít Členy",
   "member.nextVisit": "Příští návštěva",
-  "member.firstVisit": "první návštěva {day}"
+  "member.firstVisit": "první návštěva {day}",
+  "client.points": "Body",
+  "client.pointsLine": "{count} bod|{count} body|{count} bodu|{count} bodů",
+  "client.pointsWhere": "Vede je Offers. Vedoucí je mění tam.",
+  "client.rewardUntil": "Odměna, platí do {day}",
+  "client.reward": "Odměna",
+  "refund.points": "Tato návštěva proběhla a přinesla body. Vrácení peněz je teď neodebere: vedoucí je může opravit v Offers.",
+  "payments.points": "Body",
+  "payments.pointsOn": "Zákazníci sbírají body za své návštěvy.",
+  "payments.pointsOff": "Žádný bodový program není zapnutý.",
+  "payments.pointsHow": "Body zapínáte a měníte v Offers. Rezervační stránka se to dozví, když někdo otevře tuto recepci, a dokud je otevřená, zhruba každých deset minut. Po každé změně tam proto recepci jednou otevřete.",
+  "err.offersOff": "Offers je vypnuté nebo chybí a tato akce ho potřebuje. Nic se nezměnilo.",
+  "shell.gone": "Tuto stránku se nepodařilo otevřít",
+  "shell.goneSub": "Nejspíš se právě aktualizovala. Načtěte ji znovu a pokračujte, kde jste skončili.",
+  "shell.loadAgain": "Načíst znovu"
 }

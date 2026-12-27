@@ -148,6 +148,8 @@ export function refusalWords(t: DeskT, error: unknown): { text: string; tone: "w
     if (error.code === "BOOKING_BUSY") return { text: t("err.tryAgain"), tone: "warn" };
     if (error.code === "ROW_CHANGED" || error.code === "WRITE_CONFLICT" || error.code === "STATE_MOVE_REFUSED") return { text: t("err.moved"), tone: "warn" };
     // A membership moved on since the panel was read, or settings someone else saved meanwhile.
+    // What Offers & gift cards should have done with this write, while it is switched off or gone.
+    if (reason === "add-on-off" || reason === "add-on-unavailable" || error.code === "ADD_ON_OFF") return { text: t("err.offersOff"), tone: "warn" };
     if (reason === "not-now") return { text: t("err.memberNotNow"), tone: "warn" };
     if (reason === "stale") return { text: t("err.moved"), tone: "warn" };
     if (error.status === 403) return { text: t("err.notAllowed"), tone: "danger" };

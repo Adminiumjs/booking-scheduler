@@ -284,6 +284,14 @@ function PaymentsTab({ settings }: { settings: Row }) {
         </div>
       ))}
       <p className="lm-hint">{t("payments.rest")}</p>
+      {/* Where points are switched on, and what makes the booking page learn of it. Nothing without Offers & gift cards. */}
+      {data.pointsOn !== undefined && data.pointsOn !== null && door.facts().addOns.includes("offers") && (
+        <>
+          <h2>{t("payments.points")}</h2>
+          <p>{t(data.pointsOn ? "payments.pointsOn" : "payments.pointsOff")}</p>
+          <p className="lm-hint">{t("payments.pointsHow")}</p>
+        </>
+      )}
     </section>
   );
 }

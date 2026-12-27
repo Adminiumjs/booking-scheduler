@@ -1037,5 +1037,19 @@
   "today.m.none": "لا أحد",
   "today.m.open": "فتح الأعضاء",
   "member.nextVisit": "الزيارة القادمة",
-  "member.firstVisit": "أول زيارة {day}"
+  "member.firstVisit": "أول زيارة {day}",
+  "client.points": "النقاط",
+  "client.pointsLine": "{count} نقطة|نقطة واحدة ({count})|نقطتان ({count})|{count} نقاط|{count} نقطة|{count} نقطة",
+  "client.pointsWhere": "تحفظها Offers، ويغيّرها المدير هناك.",
+  "client.rewardUntil": "مكافأة، صالحة حتى {day}",
+  "client.reward": "مكافأة",
+  "refund.points": "انتهت هذه الزيارة وجلبت نقاطًا. لن يستردها رد المال الآن: يمكن للمدير تصحيحها في Offers.",
+  "payments.points": "النقاط",
+  "payments.pointsOn": "يجمع العملاء النقاط من زياراتهم.",
+  "payments.pointsOff": "لا يوجد برنامج نقاط مفعّل.",
+  "payments.pointsHow": "تُشغَّل النقاط وتُغيَّر في Offers. تعرف صفحة الحجز بالتغيير عندما يفتح أحدٌ هذا المكتب، وكل عشر دقائق تقريبًا ما دام مفتوحًا. لذلك افتح المكتب مرة بعد كل تغيير هناك.",
+  "err.offersOff": "Offers متوقفة أو غير موجودة، وهذا الإجراء يحتاج إليها. لم يتغير شيء.",
+  "shell.gone": "تعذّر فتح هذه الصفحة",
+  "shell.goneSub": "ربما جرى تحديثها قبل قليل. أعد تحميلها وتابع من حيث توقفت.",
+  "shell.loadAgain": "إعادة التحميل"
 }

@@ -20,7 +20,9 @@ import { usesLeft, type DoorName } from "../customer/rules.ts";
 import { same, type Id } from "../desk/wire.ts";
 import { DEMO_LOCALES } from "../demo-types.ts";
 import { googleNote } from "./card.ts";
+import { heldCode } from "../points.ts";
 import { demoPages } from "./pages.ts";
+import { PointsRefused } from "./points.ts";
 import { DemoRefusal, reviewAsks, type LumenWorld } from "./world.ts";
 
 /** The address a "pay page" is: a mark in the fragment, so nothing leaves the page. */
@@ -148,6 +150,9 @@ export class DemoGuest implements CustomerDoor {
   async book(door: DoorName, values: BookingValues, clientKey: string, children?: { codes?: string[]; card?: string | null }): Promise<Booked> {
     return run(() => {
       const held = (code: string | null | undefined) => (typeof code === "string" && code.startsWith("held:") ? code.slice(5) : null);
+      // A reward stands where a pack would: `held:<its voucher>`.
+      const typed = children?.codes?.[0] ?? "";
+      const reward = this.world.points.reward(this.email, typed);
       const row = this.world.makeVisit({
         service: values.service_id as string,
         person: (values.team_id ?? null) as string | null,
@@ -161,12 +166,14 @@ export class DemoGuest implements CustomerDoor {
         door,
         proved: this.signedIn(),
         customerId: (this.customer()?.["id"] ?? null) as Id | null,
-        pack: held(children?.codes?.[0]),
+        pack: reward === null ? held(typed) : null,
+        ...(reward === null ? {} : { reward: reward.amount }),
         card: held(children?.card),
         key: clientKey,
         ...(values.no_review === undefined ? {} : { noReview: values.no_review }),
         ...(values.texts === true ? { texts: true } : {}),
       });
+      if (reward !== null) this.world.points.use(this.email!, typed, row.id);
       this.linkId = row.id;
       return { row: this.show(row), token: this.linkToken(row.id), payUrl: null, replayed: false };
     });
@@ -194,6 +201,36 @@ export class DemoGuest implements CustomerDoor {
     const pack = this.world.get("vouchers", packId);
     return pack !== undefined && same(pack["service_id"], values.service_id) && n(pack["uses_left"]) > 0;
   }
+
+  // ── points ────────────────────────────────────────────────────────────────
+
+  pointsProgram: NonNullable<CustomerDoor["pointsProgram"]> = () => Promise.resolve(copy(this.world.points.program));
+
+  myPoints: NonNullable<CustomerDoor["myPoints"]> = () => run(() => copy(this.world.points.mine(this.email ?? "")));
+
+  pointsAct: NonNullable<CustomerDoor["pointsAct"]> = (act) =>
+    run(() => {
+      if (this.email === null) throw new DemoRefusal(401, "PUBLIC_CLAIM_LEVEL", "Sign in first.");
+      try {
+        this.world.points.act(this.email, act);
+      } catch (error) {
+        if (error instanceof PointsRefused) throw new DemoRefusal(409, "PUBLIC_CARD_REFUSED", error.message, { reason: "not-valid" });
+        throw error;
+      }
+      this.world.changed();
+    });
+
+  /** What a visit comes to, as Adminium would work it out: the price, less the reward, and what of it is asked online. */
+  priceVisit: NonNullable<CustomerDoor["priceVisit"]> = (door, values, reward) =>
+    run(() => {
+      const service = this.world.get("services", values.service_id);
+      const price = n(service?.["price"]);
+      const found = reward === null ? null : this.world.points.reward(this.email, heldCode(reward));
+      if (reward !== null && found === null) throw new DemoRefusal(409, "PUBLIC_WRITE_REFUSED", "Not valid.", { child: "booking_codes", reason: "not-valid" });
+      const discount = Math.min(price, found?.amount ?? 0);
+      const asked = door !== "money" ? 0 : service?.["online"] === "full" ? price : service?.["online"] === "deposit" ? n(service["deposit"]) : 0;
+      return { price, discount, due: Math.max(0, asked - discount) };
+    });
 
   nothingDue(id: unknown): Promise<Row> {
     return run(() => this.show(this.world.moveVisit(id, "paying", "booked")));

@@ -4,6 +4,7 @@
  * Every figure is a column Adminium or Offers wrote; this only sorts, filters
  * and counts the rows.
  */
+import { isReward } from "../points.ts";
 import type { MemberPanel, MemberPlanLine, MemberRecord, MemberRows, MemberStatus } from "./door.ts";
 import type { DeskKey } from "./i18n/index.ts";
 import type { MemberFilter } from "./store.ts";
@@ -79,6 +80,7 @@ export function classesLeft(rows: MemberRows, member: Row, today: string): Class
   if (email === undefined || plan === null) return null;
   const packs = rows.vouchers.filter(
     (v) =>
+      !isReward(v) &&
       text(v["holder_email"])?.toLowerCase() === email &&
       text(v["public_name"]) === plan &&
       (v["status"] === "issued" || v["status"] === "used") &&

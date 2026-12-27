@@ -711,6 +711,10 @@ html[data-lm-closed] #root {
   justify-content: center;
   margin-bottom: 16px;
 }
+.lm-sheet-mark.calm {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .lm-sheet h2 {
   font-size: calc(var(--text-xl) + 1px);
   font-weight: var(--weight-heavy);
@@ -1502,6 +1506,213 @@ textarea.lm-input {
   height: 19px;
   margin: 0;
   accent-color: var(--accent);
+}
+/* ── points (Offers & gift cards) ────────────────────────────────────── */
+.lm-pts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+.lm-pts.is-held {
+  border-color: var(--accent);
+}
+.lm-pts-join {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.lm-pts-join > svg {
+  margin-block-start: 2px;
+  color: var(--accent);
+}
+.lm-pts-join > div {
+  min-width: 0;
+}
+.lm-pts-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.lm-pts-line {
+  font-size: var(--text-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.lm-pts-small {
+  display: block;
+  font-size: calc(var(--text-xs) + 0.5px);
+  line-height: 1.55;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}
+.lm-pts-inline {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lm-pts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.lm-pts-actions > * {
+  flex: 1 1 auto;
+}
+.lm-pts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lm-pts-big {
+  font-size: calc(var(--text-3xl) + 6px);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.lm-pts-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lm-pts-sub {
+  font-size: var(--text-md);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.015em;
+  margin-block-end: -6px;
+}
+.lm-pts-list,
+.lm-pts-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lm-pts-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding-block: 8px;
+  border-block-start: 1px solid var(--border);
+}
+.lm-pts-row > svg {
+  color: var(--accent);
+}
+.lm-pts-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.lm-pts-row strong,
+.lm-pts-entries strong {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+.lm-pts-row small,
+.lm-pts-entries small {
+  display: block;
+  font-size: calc(var(--text-xs) + 0.5px);
+  color: var(--fg-muted);
+}
+.lm-pts-part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--border);
+}
+.lm-pts-part .lm-pts-sub {
+  margin: 0;
+}
+.lm-pts-ends {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: var(--text-sm);
+}
+.lm-pts-ends > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lm-pts-ends dt {
+  color: var(--fg-muted);
+}
+.lm-pts-ends dd {
+  font-weight: var(--weight-bold);
+}
+.lm-pts-links {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.lm-pts-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 20px 14px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--radius-control) + 1px);
+}
+.lm-pts-offer strong {
+  display: block;
+  font-size: calc(var(--text-sm) + 0.5px);
+  font-weight: var(--weight-heavy);
+  overflow-wrap: anywhere;
+}
+.lm-pts-brings {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 20px 14px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.45;
+}
+.lm-pts-brings svg {
+  margin-block-start: 1px;
+  color: var(--accent);
+}
+.lm-pts-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 520px;
+  max-height: 90dvh;
+  padding: 20px 22px 22px;
+}
+.lm-pts-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lm-sheet .lm-pts-terms {
+  margin: 0;
+  overflow-y: auto;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+.lm-pts-entries {
+  overflow-y: auto;
+}
+.lm-pts-entries li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-block: 11px;
+  padding-inline-end: 4px;
+  border-block-start: 1px solid var(--border);
 }
 .lm-phone-bar {
   position: sticky;

@@ -95,6 +95,9 @@ export const CHANGED_SELECT = BOOKING_SELECT.filter((c) => c !== "team_id");
  */
 export const COUNTED_SERVICES = "Services";
 
+/** The points program: whether it is on, what a visit brings, how long points are kept, and the terms a customer says yes to. */
+export const POINTS_SELECT = ["points_on", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"];
+
 export const SERVICE_SELECT = ["id", "name", "category_id", "blurb", "minutes", "price", "online", "deposit", "pays_online", "bring", "position", "leisure", "members_only"];
 export const TEAM_SELECT = ["id", "name", "role_title", "tint", "position"];
 export const SETTINGS_SELECT = [
@@ -166,6 +169,8 @@ const PUBLIC_FACE = [
   // Its logo is a picture every visitor's browser loads.
   { table: "settings", methods: ["GET"], select: SETTINGS_SELECT, pictures: ["logo"], everySurface: true },
   { table: "categories", methods: ["GET"], select: ["id", "name", "icon", "position"] },
+  // The points program's rules, beside Offers & gift cards' own entries for a customer's points.
+  { table: "points_rules", methods: ["GET"], select: POINTS_SELECT },
   // BOOK-12: a service switched off for online booking is gone from here, and refused at every door. A look at one
   // service is counted for the owner's Visitors tab (Adminium 0.3.98).
   {

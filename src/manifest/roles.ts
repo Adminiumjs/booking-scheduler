@@ -48,6 +48,9 @@ const allBut = (ref: string, ...leaveOut: string[]): string[] =>
 /** What on a booking is the guest's, the guard's or an add-on's: no member of staff types it. */
 export const NOT_TYPED_ON_A_BOOKING = [
   "specialist_told_at",
+  // Whether the studio's points were on: the program's row, or the rule once it is done.
+  "points_on",
+  "points_later",
   "made_proved",
   "card_paid",
   "no_review_request",
@@ -92,6 +95,7 @@ export const NOT_THE_SPECIALISTS = [
   "deposits_then",
   "gives_back",
   "service_pays",
+  "points_base",
   "door_fits",
   "discount",
   "line_discount",
@@ -128,11 +132,21 @@ const REVIEWS_MODERATE = [
 ];
 
 /** A client's packs and gift cards, as the desk's panel shows them: never a whole code or a card's link. */
-export const VOUCHER_READS = ["id", "code_last4", "public_name", "what", "uses_total", "uses_taken", "uses_left", "holder_email", "holder_key", "holder_name", "status", "expires_on", "issued_at"];
+export const VOUCHER_READS = ["id", "code_last4", "public_name", "worth", "what", "points_spent", "uses_total", "uses_taken", "uses_left", "holder_email", "holder_key", "holder_name", "status", "expires_on", "issued_at"];
 export const GIFT_CARD_READS = ["id", "kind", "label", "owner_email", "owner_key", "status", "opening", "taken", "balance", "expires_on", "recipient_name", "recipient_email", "sender_name", "send_on", "issued_at"];
 const OFFERS_READ = [
   { addOn: "offers", table: "vouchers", actions: ["read"], limit: { readable: VOUCHER_READS } },
   { addOn: "offers", table: "gift_cards", actions: ["read"], limit: { readable: GIFT_CARD_READS } },
+];
+
+/**
+ * A client's points on their panel, and the program's own rules for the guest pages (`points_rules`): read, never
+ * changed. Who joins, swaps or leaves is the customer, on their own page.
+ */
+const POINTS_READ = [
+  { addOn: "offers", table: "settings", actions: ["read"], limit: { readable: ["points_state", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"] } },
+  { addOn: "offers", table: "points_members", actions: ["read", "read_pii"], limit: { readable: ["id", "name", "email", "state", "merged_into", "forgotten", "balance", "ever", "level_id"] } },
+  { addOn: "offers", table: "points_levels", actions: ["read"], limit: { readable: ["id", "name", "from_points"] } },
 ];
 
 /**
@@ -223,7 +237,7 @@ export const ROLES = [
       ...MEMBER_LIMITS,
     },
     // The member groups a plan's price list goes to, picked on the plan form.
-    tables: [...REVIEWS_MODERATE, ...OFFERS_READ, { addOn: "offers", table: "groups", actions: ["read"] }],
+    tables: [...REVIEWS_MODERATE, ...OFFERS_READ, ...POINTS_READ, { addOn: "offers", table: "groups", actions: ["read"] }],
   },
   {
     key: "front-desk",
@@ -254,8 +268,11 @@ export const ROLES = [
         "messages",
         "membership_plans",
         "plan_services",
+        "points_rules",
         ...MEMBER_TABLES,
       ].flatMap((table) => grant(table, "read")),
+      // The points program's row, kept for the guest pages.
+      ...grant("points_rules", "create", "update"),
       ...grant("bookings", "create", "update"),
       ...grant("customers", "create", "update"),
       ...grant("waitlist", "update"),
@@ -283,7 +300,7 @@ export const ROLES = [
       withdrawals: WITHDRAWAL_LIMITS,
       ...MEMBER_LIMITS,
     },
-    tables: [...REVIEWS_READ, ...OFFERS_READ],
+    tables: [...REVIEWS_READ, ...OFFERS_READ, ...POINTS_READ],
   },
   {
     key: "specialist",

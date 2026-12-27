@@ -1037,5 +1037,19 @@
   "today.m.none": "Nobody",
   "today.m.open": "Open Members",
   "member.nextVisit": "Next visit",
-  "member.firstVisit": "first visit {day}"
+  "member.firstVisit": "first visit {day}",
+  "client.points": "Points",
+  "client.pointsLine": "{count} point|{count} points",
+  "client.pointsWhere": "Kept by Offers. A manager changes them there.",
+  "client.rewardUntil": "Reward, good until {day}",
+  "client.reward": "Reward",
+  "refund.points": "This visit is done and has brought points. A refund now does not take them back: a manager can correct them in Offers.",
+  "payments.points": "Points",
+  "payments.pointsOn": "Customers collect points on their visits.",
+  "payments.pointsOff": "No points program is on.",
+  "payments.pointsHow": "You switch points on and change them in Offers. The booking page learns of it when somebody opens this desk, and while it is open about every ten minutes. So open the desk once after every change there.",
+  "err.offersOff": "Offers is switched off or missing, and this needs it. Nothing was changed.",
+  "shell.gone": "This page could not be opened",
+  "shell.goneSub": "It was probably updated a moment ago. Load it again and go on where you were.",
+  "shell.loadAgain": "Load again"
 }

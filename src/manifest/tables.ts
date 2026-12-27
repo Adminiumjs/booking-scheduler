@@ -47,6 +47,8 @@ export interface Column {
   maxLength?: number;
   unique?: true;
   index?: true;
+  /** Kept off the dashboard's own forms and lists: Adminium's to work out, nobody's to read there. */
+  hidden?: true;
   scale?: number | "currency";
   rules?: Record<string, unknown>;
   label?: Labels | Record<string, string>;
@@ -168,6 +170,18 @@ const REVIEW_ASK = {
     0,
   ],
 };
+// ── points, kept by Offers & gift cards ─────────────────────────────────────
+//
+// A visit hands its points over once it is done, and only while the studio's points are on: as the program's row said
+// when it was booked (`points_on`), or, for one booked before they were on, when it is done (`points_later`, written by
+// the rule in `automations.ts`). Until then nothing is handed over at all:
+// an Offers from before it kept points refuses every row that names them, and "Done" must never wait for an add-on.
+
+/** 1 once the visit is done and points are on; empty otherwise. */
+const POINTS_DUE = { if: [{ and: [{ eq: ["state", "done"] }, { or: [{ eq: ["points_on", 1] }, { eq: ["points_later", 1] }] }] }, 1, NOTHING] };
+/** What the visit's points are counted from: what it came to after codes, packs and member prices, less what went back. */
+const POINTS_BASE = { max: [0, { sub: [c0("net_price"), c0("refunded")] }] };
+
 /** The outbox's kinds, by the words the desk and the console show them in. */
 const MESSAGE_KINDS: Record<string, string> = { ...Object.fromEntries(KINDS.map((kind) => [kind, isMemberKind(kind) ? MEMBER_EN.names[kind] : EMAIL_EN.names[kind]])), ...TEXT_NAMES };
 /** A booking of a members-only service, as it was when booked: one made before a service could be members-only has none, and is not one. */
@@ -695,6 +709,28 @@ export const TABLES: Table[] = [
     ],
   },
   {
+    // The points program as Offers & gift cards has it, in one row: Offers keeps its rules off every public page, and a
+    // customer must read the terms before they say yes. The desk writes the row as it opens, and marks it off once Offers
+    // is gone or its points are (`AdminiumDesk.carryPoints`). It is set in Offers, never here.
+    ref: "points_rules",
+    label: l("Points program"),
+    labelPlural: l("Points program"),
+    keyField: "name",
+    columns: [
+      id,
+      // One row, whichever screen wrote it first.
+      text("name", 16, "Name", { default: "points", unique: true, rules: { personal: false } }),
+      // 1 while points are on in Offers, empty otherwise.
+      int("points_on", "Points are on", { ...opt, rules: { personal: false } }),
+      choice("points_by", "Points are counted by", { money: "Money spent", order: "Visit" }, opt),
+      { ref: "points_each", type: "decimal", scale: 2, nullable: true, label: l("Points for each"), rules: { personal: false } },
+      { ref: "points_from", type: "decimal", scale: "currency", nullable: true, label: l("Points from a visit of"), rules: { personal: false } },
+      int("points_months", "Months points are kept", { ...opt, rules: { personal: false } }),
+      int("points_warn_days", "Days a customer is told before points end", { ...opt, rules: { personal: false } }),
+      { ref: "points_terms", type: "text", nullable: true, label: l("Terms of the points program"), rules: { personal: false } },
+    ],
+  },
+  {
     ref: "opening_hours",
     label: l("Opening hours"),
     labelPlural: l("Opening hours"),
@@ -966,6 +1002,16 @@ export const TABLES: Table[] = [
     postings: [
       // A pack use or a code: taken with the booking, kept on a late cancel or a no-show, given back otherwise (cQ31).
       { id: "uses", into: { addOn: "offers", ledger: "value", action: "redeem" }, needs: "offers", post: { on: { create: true } }, reverse: { on: { column: "gives_back", in: [1] } }, map: {} },
+      // A done visit brings its member points; "Done" taken back takes them back. A visit a pack or a membership covered
+      // came to nothing, and brings none. A refund after it is done leaves them: a manager corrects them in Offers.
+      {
+        id: "points",
+        into: { addOn: "offers", ledger: "points", action: "points-earn" },
+        needs: "points",
+        post: { on: { column: "points_due", set: true } },
+        reverse: { on: { to: ["arrived"], from: ["done"] } },
+        map: { email: "email", base: "points_base", app: { value: "bookings" }, label: "code" },
+      },
     ],
     // A visit may be reviewed once, by its customer: kept by Forms & surveys.
     review: {
@@ -1210,6 +1256,11 @@ export const TABLES: Table[] = [
       // Pressed "Review us on Google", through the booking's own session: the Overview's count (REV-14).
       bool("google_pressed", "Pressed the Google link", false),
       at("google_pressed_at", "Pressed the Google link at", { ...opt, rules: stamp("now", onStateBool("google_pressed")) }),
+      // Whether the studio's points are on, whether the visit is to bring any, and what they are counted from.
+      int("points_on", "Counts for points", { ...opt, hidden: true, rules: { personal: false, default: { from: { table: "points_rules", column: "points_on" } } } }),
+      int("points_later", "Counts for points since it is done", { ...opt, hidden: true, rules: { personal: false } }),
+      { ref: "points_due", type: "int", nullable: true, hidden: true, label: l("Brings points"), rules: { personal: false, formula: POINTS_DUE } },
+      { ...money("points_base", "Points are counted from", { formula: POINTS_BASE }), hidden: true },
       ...BOOKING_LEGAL,
     ],
   },

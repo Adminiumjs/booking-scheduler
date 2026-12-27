@@ -1037,5 +1037,19 @@
   "today.m.none": "无",
   "today.m.open": "打开会员",
   "member.nextVisit": "下次到访",
-  "member.firstVisit": "首次到访 {day}"
+  "member.firstVisit": "首次到访 {day}",
+  "client.points": "积分",
+  "client.pointsLine": "{count} 积分",
+  "client.pointsWhere": "由 Offers 保存，经理在那里更改。",
+  "client.rewardUntil": "奖励，有效期至 {day}",
+  "client.reward": "奖励",
+  "refund.points": "这次到店已完成并带来了积分。现在退款不会收回积分：经理可以在 Offers 中更正。",
+  "payments.points": "积分",
+  "payments.pointsOn": "顾客到店即可累积积分。",
+  "payments.pointsOff": "没有开启积分计划。",
+  "payments.pointsHow": "积分在 Offers 中开启和更改。有人打开前台时，预约页面才会得知更改；前台保持打开时，大约每十分钟更新一次。因此每次在那里更改后，请打开一次前台。",
+  "err.offersOff": "Offers 已关闭或未安装，而此操作需要它。没有任何更改。",
+  "shell.gone": "无法打开此页面",
+  "shell.goneSub": "它可能刚刚更新过。重新加载后即可继续。",
+  "shell.loadAgain": "重新加载"
 }
