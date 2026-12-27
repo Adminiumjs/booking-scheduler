@@ -21,6 +21,9 @@ import { standing, type PointsDone } from "./state.ts";
 export const PointsMark = ({ size = 16 }: { size?: number }) => <Award size={size} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0 }} />;
 const RewardMark = ({ size = 20 }: { size?: number }) => <Ticket size={size} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0 }} />;
 
+/** An owner's words inside a line that is plain text: kept in their own direction, as `Own` keeps them in a page. */
+const own = (name: string) => `\u2068${name}\u2069`;
+
 /** An owner's words inside a line of ours: kept in their own direction. */
 const Own = ({ children }: { children: ReactNode }) => (
   <strong>
@@ -101,7 +104,7 @@ function HeldCard({ held, member }: { held: HeldReward; member: boolean }) {
   const undo = () =>
     openSheet({
       icon: "undo-2",
-      title: t("points.undo.title", { reward: held.name }),
+      title: t("points.undo.title", { reward: own(held.name) }),
       lines: [t("points.undo.body", { points: f.points(held.points) })],
       keep: t("points.back"),
       go: t("points.undo"),
@@ -151,7 +154,7 @@ export function useSwap(): (reward: PointsReward, then?: { net: number; onMade: 
     const over = then !== undefined && reward.value !== null && then.net > 0 && reward.value > then.net ? reward.value - then.net : 0;
     openSheet({
       icon: "gift",
-      title: t("points.swap.title", { reward: reward.name }),
+      title: t("points.swap.title", { reward: own(reward.name) }),
       lines: [
         t("points.swap.body", { points: f.points(reward.points), left: f.points((points.mine?.member?.balance ?? 0) - reward.points) }),
         f.counted("points.swap.days", reward.days),
@@ -294,7 +297,7 @@ export function PointsSaid() {
   const f = usePointsWords();
   const { done } = points;
   return (
-    <div aria-live="polite">
+    <div aria-live="polite" style={done === null ? { marginBottom: -10 } : undefined}>
       {done === null ? null : done === "failed" ? (
         <Err>{t("points.failed")}</Err>
       ) : (

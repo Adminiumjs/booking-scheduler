@@ -15,6 +15,7 @@
 import "./styles/tokens.css";
 import "./styles/base.css";
 
+import { againWords } from "./again.ts";
 import { DEMO, SURFACE_SIDE } from "./surface.ts";
 
 const container = document.getElementById("root");
@@ -37,17 +38,23 @@ async function boot(mount: HTMLElement): Promise<void> {
 
 /** A start whose own file is gone (the app was updated this minute) says so, with the way on, and is never a blank page. */
 function startFailed(mount: HTMLElement): void {
+  const [title, body, load] = againWords(navigator.languages);
   const box = document.createElement("div");
   box.setAttribute("role", "alert");
+  box.dataset["loadAgain"] = "";
+  box.dir = "auto";
   box.style.cssText = "max-width:440px;margin:15vh auto;padding:24px;text-align:center;font-family:system-ui,sans-serif";
-  const line = document.createElement("p");
-  line.textContent = "This page could not be opened. It was probably updated a moment ago.";
+  const line = document.createElement("h1");
+  line.textContent = title;
+  line.style.cssText = "margin:0;font-size:20px";
+  const more = document.createElement("p");
+  more.textContent = body;
   const again = document.createElement("button");
   again.type = "button";
-  again.textContent = "Load again";
-  again.style.cssText = "margin-top:16px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer";
+  again.textContent = load;
+  again.style.cssText = "margin-top:8px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer";
   again.onclick = () => window.location.reload();
-  box.append(line, again);
+  box.append(line, more, again);
   mount.replaceChildren(box);
 }
 

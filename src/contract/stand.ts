@@ -176,7 +176,7 @@ const tableName = (ref: string) => (ref.includes("_") && /^(offers|forms)_/.test
  * Boot, install with its add-ons, set San Francisco's clock and dollars, add the sample (unless asked not to), and open
  * the shop. `manifest` installs another release's manifest, and `sampleText` its own sample. `env`: more of the server's environment, such as a switch its e2e boot reads.
  */
-export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; addOns?: readonly string[]; manifest?: string; sampleText?: string; built?: boolean; env?: NodeJS.ProcessEnv } = {}): Promise<Stand> {
+export async function standUp(engine: Engine, port: number, name: string, options: { sample?: boolean; clock?: number; addOns?: readonly string[]; addOnsRepo?: string; manifest?: string; sampleText?: string; built?: boolean; env?: NodeJS.ProcessEnv } = {}): Promise<Stand> {
   const clock = options.clock ?? CLOCK;
   const server = await boot(engine, port, clock - 60_000, { database: dbName(name, engine), ...(options.env === undefined ? {} : { env: options.env }) });
   try {
@@ -191,7 +191,7 @@ export async function standUp(engine: Engine, port: number, name: string, option
     } else {
       connectionId = ok(await staff.get<{ connections: { id: string; name: string }[] }>("/api/v1/connections")).connections.find((c) => c.name === "northwind")!.id;
     }
-    const addOns = (options.addOns ?? ADD_ONS).map((key) => addOnBundle(key));
+    const addOns = (options.addOns ?? ADD_ONS).map((key) => addOnBundle(key, options.addOnsRepo));
     for (const addOn of addOns) {
       const staged = await staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer);
       if (![200, 201].includes(staged.status)) throw new Error(`${addOn.key} upload: ${JSON.stringify(staged.body).slice(0, 600)}`);

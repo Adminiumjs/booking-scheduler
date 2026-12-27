@@ -196,6 +196,24 @@ async function checkoutPack(page: Page): Promise<void> {
   await use.check();
 }
 
+/** Ava's points card on her visits page: a reward swapped for, waiting to be used. */
+const swapReward = async (page: Page): Promise<void> => {
+  await signedIn(page);
+  await page.locator(".lm-pts-row .lm-btn.primary").first().click();
+  await expect(page.locator('[role="dialog"]')).toBeVisible();
+};
+
+/** Ava, signed in, at the last step for a facial, her reward off it. */
+async function checkoutReward(page: Page): Promise<void> {
+  await swapReward(page);
+  await page.locator('[role="dialog"] .lm-btn.primary').click();
+  await expect(page.locator(".lm-pts.is-held .lm-btn.primary.mid")).toBeVisible();
+  await nav(page, "/book?service=facial&with=any");
+  await timeThenOn(page);
+  await page.locator(".lm-pts-offer .lm-btn").click();
+  await expect(page.locator(".lm-summary .lm-pts-inline")).toBeVisible();
+}
+
 async function giftFilled(page: Page): Promise<void> {
   await go(page, "gifts");
   await page.locator("#lm-g-to").fill("Mira Sharma");
@@ -345,6 +363,8 @@ const STATES: State[] = [
   { id: "book-pay-deposit", drive: checkoutDeposit, proof: '.kit-contract.lm-contract-bookPay', at: '.kit-contract.lm-contract-bookPay', more: [DARK, PHONE] },
   { id: "book-pack-visit", drive: checkoutPack, proof: '.lm-contract-book', at: '.lm-contract-book', more: [PHONE] },
 
+  { id: "book-reward", drive: checkoutReward, proof: ".lm-contract", at: ".lm-contract", more: [DARK, PHONE, PHONE_AR] },
+
   // A visit (`/b`): just booked, Ava's next (inside and outside the free window), her last.
   { id: "booked", drive: (p) => go(p, "booked"), proof: "#lm-main h1" },
   { id: "visit", drive: (p) => go(p, "yours"), proof: "#lm-main h1", more: [DARK, PHONE, PHONE_AR] },
@@ -362,6 +382,8 @@ const STATES: State[] = [
   { id: "find-code", drive: (p) => shortcut(p, "fillcode"), proof: "#lm-si-otp" },
   { id: "sign-in", drive: (p) => nav(p, "/sign-in"), proof: "#lm-si-email" },
   { id: "account", drive: signedIn, proof: "#lm-main h1" },
+  { id: "account-points", drive: signedIn, proof: ".lm-pts", at: ".lm-pts", more: [DARK, PHONE, PHONE_AR, PHONE_DARK] },
+  { id: "points-swap", drive: swapReward, proof: '[role="dialog"]', overlay: true, more: [PHONE_AR] },
 
   // Reviews.
   { id: "reviews", drive: (p) => go(p, "reviews"), proof: "#lm-main h1" },

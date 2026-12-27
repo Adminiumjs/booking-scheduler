@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.17 (December 2026)
+
+Bookings 0.2.17 needs **Adminium 0.4.17 or later** (0.2.16 needed 0.4.3): update Adminium first, then the app, then
+Offers & gift cards. It updates a studio on 0.2.16 in place and keeps every row.
+
+- **Customers collect points.** With Offers & gift cards 1.0.58 or later and its points switched on, a customer joins on
+  their own page with a press of their own, and a visit brings points once it is done, for what it came to. The page
+  shows what they have, what it is good for and when it ends; they swap points for a reward, undo it, and leave. While
+  booking, a reward goes on the visit with one press. Packs and visits a membership includes bring none.
+- **One program with your other apps.** A customer who collects in Point of Sale or Online Ordering under the same
+  e-mail address is one member with one balance.
+- **The desk sees a client's points** and rewards on their panel. A refund after a visit is done leaves its points, and
+  the refund sheet says so.
+- **Open the desk once after you switch points on or change them:** that is how the booking page learns of it.
+- **The booking button waits** until packs, cards and rewards are checked. Before, a quick press could book and pay a
+  visit that a pack would have covered.
+- **Deleting your details** asks first whether a membership still has to be cancelled, and changes nothing if so.
+  Before, the visits ahead could already be cancelled when the delete was then refused. After a cancellation the pages
+  promise that money comes back, not that it has already been sent.
+- **Offers & gift cards switched off, not removed,** no longer stops bookings: a visit with nothing of it is taken as
+  ever, and a code, a pack, a gift card or a reward is refused with words that say it can't be used right now.
+- **A page left open during an update** says so and offers "Load again", instead of going blank.
+- **Without Offers & gift cards nothing changes** for your customers.
+- **The update asks you to allow** visitors' pages to read the points program, and the front desk and the owner to keep
+  it and to read Offers' points settings, members and levels.
+
 ## 0.2.16 (December 2026)
 
 Bookings 0.2.16 needs **Adminium 0.4.3 or later**, as 0.2.15 did. It updates a studio on 0.2.15 in place and changes no

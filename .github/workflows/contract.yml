@@ -17,7 +17,11 @@
 #                  customer surfaces (a members' one and a switched-off one:
 #                  the gate in a real Chromium, the legal pages and "Cancel a
 #                  contract" open behind it, a sign-in link for another
-#                  surface refused with its address), and two
+#                  surface refused with its address), the points of Offers &
+#                  gift cards (a customer joins, a done visit brings them, a
+#                  swap, an undo, a reward on a visit, Offers switched off and
+#                  on, the last release beside an Offers from before points,
+#                  and the served pages in a real Chromium), and two
 #                  studios on one server a release apart, each sent only what
 #                  it takes. It skips without the checkout;
 #                  here `ADMINIUM_REQUIRE_CONTRACT=1` makes a skip a failure, so
@@ -36,7 +40,8 @@
 # vitest collects every `*.test.ts` under the repo root, and the product's own
 # suites are not this repo's to run.
 #
-# The pin moves with the manifest's floor (`MIN_ADMINIUM`), never apart from it.
+# The pin is the newest Adminium release at this version's release, never older than the manifest's floor
+# (`MIN_ADMINIUM`).
 
 name: contract
 
@@ -47,16 +52,18 @@ on:
   workflow_dispatch:
 
 env:
-  # The Adminium release this version asks for (its floor), and the add-ons release it was built against.
-  ADMINIUM_REF: v0.4.3
-  ADD_ONS_REF: v1.0.47
+  # The Adminium and add-ons releases this version was proved on.
+  ADMINIUM_REF: v0.4.18
+  ADD_ONS_REF: v1.0.59
+  # The add-ons release before points: an update beside an Offers that keeps none.
+  OLD_ADD_ONS_REF: v1.0.57
 
 jobs:
   contract:
     name: contract on ${{ matrix.engine }}
     runs-on: ubuntu-latest
     # The runner builds Adminium and the add-ons first (about 8 minutes); each file boots its own server.
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -131,6 +138,13 @@ jobs:
           ref: ${{ env.ADD_ONS_REF }}
           path: .add-ons
 
+      - name: Check out the add-ons from before points
+        uses: actions/checkout@v4
+        with:
+          repository: Adminiumjs/add-ons
+          ref: ${{ env.OLD_ADD_ONS_REF }}
+          path: .add-ons-old
+
       # The e2e boot script serves the built server and the built dashboard, on the engine it is asked for: the same
       # composition `adminium start` runs. The harness sets `NODE_ENV=test` and trusts the add-ons it packs from source
       # (`ADMINIUM_ADD_ON_DEV_TRUST`), which a production server ignores.
@@ -149,16 +163,21 @@ jobs:
           cd .add-ons
           npm ci
           npm run build
+          cd ../.add-ons-old
+          npm ci
+          npm run build
 
       - name: Move the checkouts out of the workspace
         run: |
           mv "$GITHUB_WORKSPACE/.adminium-product" "$RUNNER_TEMP/adminium-product"
           mv "$GITHUB_WORKSPACE/.add-ons" "$RUNNER_TEMP/add-ons"
+          mv "$GITHUB_WORKSPACE/.add-ons-old" "$RUNNER_TEMP/add-ons-old"
 
       - name: The contract on ${{ matrix.engine }}${{ matrix.files == '' && ', and the rest of the suite' || '' }}
         env:
           ADMINIUM_REPO: ${{ runner.temp }}/adminium-product
           ADD_ONS_REPO: ${{ runner.temp }}/add-ons
+          CONTRACT_OLD_ADD_ONS_REPO: ${{ runner.temp }}/add-ons-old
           ADMINIUM_REQUIRE_CONTRACT: "1"
           ADMINIUM_REQUIRE_VALIDATOR: "true"
           # Only this job's database: the others' legs are left out, not skipped quietly.

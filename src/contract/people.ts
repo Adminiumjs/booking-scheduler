@@ -1,0 +1,39 @@
+/**
+ * The people of a contract, each as themselves: somebody holding one of the app's roles and no other, signed in to the
+ * studio's screens, and the desk's own door over their session. Tests only.
+ */
+import { randomBytes } from "node:crypto";
+
+import { AdminiumDesk } from "../desk/adminiumDesk.ts";
+import { createSessionTransport } from "../desk/transport/sessionSource.ts";
+import { loadStaffConfig } from "../desk/transport/staffConnection.ts";
+import { Caller, ok } from "./harness.ts";
+import type { Stand } from "./stand.ts";
+
+export async function memberOf(stand: Stand, role: RegExp, who: string): Promise<{ caller: Caller; id: string }> {
+  const roles = ok(await stand.staff.get<{ roles: { id: string; name: string; key?: string }[] }>("/api/v1/roles")).roles;
+  const found = roles.find((r) => role.test(r.name) || role.test(r.key ?? ""));
+  if (found === undefined) throw new Error(`no role ${String(role)} in ${JSON.stringify(roles.map((r) => r.name))}`);
+  const email = `${who}@lumen-staff.dev`;
+  const invited = ok(await stand.staff.post<{ user?: { id: string }; id?: string; invite: { token: string } }>("/api/v1/users", { email, name: who.split(".")[0]!, roleIds: [found.id] }), 201);
+  const password = `${randomBytes(18).toString("base64url")}Aa1!`;
+  ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: invited.invite.token, newPassword: password }));
+  const caller = new Caller(stand.server.base, { origin: stand.server.base });
+  await caller.signInToScreens(email, password, "bookings");
+  const users = ok(await stand.staff.get<{ users: { id: string; email: string }[] }>("/api/v1/users")).users;
+  return { caller, id: invited.user?.id ?? invited.id ?? users.find((u) => u.email === email)!.id };
+}
+
+export async function deskOf(caller: Caller): Promise<AdminiumDesk> {
+  const cfg = await loadStaffConfig({ hostedStaff: true, base: "/apps/bookings/staff/", fetchImpl: caller.fetchAs() });
+  if (cfg === null) throw new Error("no staff config");
+  const transport = createSessionTransport({
+    tableOfRef: cfg.tables,
+    connectionId: cfg.connectionId ?? undefined,
+    installId: cfg.installId,
+    staff: { csrfToken: cfg.csrfToken, timezone: cfg.timezone, timezoneSource: cfg.timezoneSource, serverTimezone: cfg.serverTimezone, currency: cfg.currency },
+    fetchImpl: caller.fetchAs(),
+  });
+  const said = cfg.now === undefined || cfg.now === null ? Number.NaN : Date.parse(cfg.now);
+  return new AdminiumDesk(transport, cfg, { skew: Number.isNaN(said) ? 0 : said - Date.now() });
+}

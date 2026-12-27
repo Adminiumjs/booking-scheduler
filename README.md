@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.4.3** or later, on SQLite, Postgres or MySQL (0.4.4 for price consent).
+- Adminium **0.4.17** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -25,7 +25,7 @@ specialists and twelve services across hair, spa, nails and movement.
 | Add-on | Offered | What it adds | Without it |
 |---|---|---|---|
 | **Forms & surveys** | ticked | Reviews after a visit, which the studio can publish, hide and answer. | No review requests and no reviews page. |
-| **Offers & gift cards** | ticked | Gift cards and packs of visits, sold online and used at booking. | No gift card or pack pages and no code box. |
+| **Offers & gift cards** | ticked | Gift cards and packs of visits, sold online and used at booking; member prices; points and rewards. | No gift card or pack pages, no code box and no points. |
 | **Holiday calendars** | unticked | Public holidays as closures. | Closures are entered by hand. |
 | **Google Calendar** | unticked | Each person connects their calendar: bookings go out, busy times come in. | The person's private calendar feed still works. |
 | **Outlook Calendar** | unticked | The same, for Microsoft accounts. | The same. |
@@ -54,6 +54,8 @@ provider account.
 - Join a membership plan, or start a free trial, and see their membership:
   renewals, the classes left, payments, and upgrade, change, cancel or withdraw.
   Members-only services are booked by members.
+- Collect points for their visits and swap them for a reward, where the studio
+  has points on.
 
 **For the studio**, in the Bookings section of Adminium:
 
@@ -133,10 +135,39 @@ inside its header and footer. A customer surface (a page for signed-in
 customers, for the ones the studio invites, or one switched off) shows its own
 gate; the legal pages and "Cancel a contract" stay open on every one.
 
+## Customers' points
+
+With **Offers & gift cards** (1.0.58 or later) in use and its points switched on, customers collect points with their
+visits and swap them for the rewards you set there. One program holds for every app that gives points: a customer who
+also collects at the till of Point of Sale or in Online Ordering, under the same e-mail address, is one member with one
+balance. Without the add-on, or with its points off, nothing of this shows anywhere.
+
+> **After you switch points on, open the desk once.** The booking page learns of the program, its terms and every later
+> change from the desk: at once when somebody at the front desk or the owner opens it, and about every ten minutes while
+> it stays open. Until then the booking page shows no points. A specialist's desk does not do it.
+
+- **Nobody becomes a member without saying yes.** A customer signs in and presses Join on their own page, beside the
+  terms you wrote in Offers (without terms there, nobody can join). A booking or a membership alone joins nobody.
+- **A visit brings points once it is marked done**, by the rate set in Offers, for what it came to after codes, member
+  prices and rewards, less what was given back before. "Done" taken back takes the points back. A visit booked before
+  points were on brings them too, if it is done after.
+- **A refund after the visit is done leaves its points.** The refund sheet says so; a manager corrects them in Offers.
+- **What is paid beforehand brings none:** a visit from a pack, a visit a membership includes, and the sale of a pack, a
+  gift card or a membership.
+- **Rewards, packs and member prices go side by side.** A visit takes one pack or one reward, never both; a reward comes
+  off after the member price when the offer behind that price may be combined with others in Offers.
+- **The customer's page** shows the balance, what it is good for, when points end, and every point there was. A swap
+  makes a reward that is theirs alone: used on a visit while booking, or undone until then. A visit cancelled in time
+  gives it back. They can leave at any time; their name and e-mail address then go from the program.
+- **The desk sees** a client's points and rewards on their panel, and changes none: giving or taking points by hand is
+  done in Offers. A specialist sees none.
+- **With the add-on switched off** (not removed), visits with nothing of Offers are booked, done and refunded as ever; a
+  code, a pack, a gift card or a reward is refused, with words that say so.
+
 ## Installing it
 
 Install Bookings from Adminium's app catalog and choose the database it should
-use. Adminium creates its 21 `bookings_*` tables, 16 pages, the three roles, the
+use. Adminium creates its 27 `bookings_*` tables, 20 pages, the three roles, the
 guests' browser keys, the e-mails and the texts. Tick sample data at the install step to
 start with Lumen Studio, or leave it off to start empty.
 
@@ -148,6 +179,23 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.17
+
+0.2.17 needs **Adminium 0.4.17 or later** (0.2.16 needed 0.4.3): **update Adminium first, then the app, then Offers &
+gift cards** where you use it. It updates a studio on 0.2.16 in place and keeps every row: it adds the table
+`points_rules` and four columns to the bookings (`points_on`, `points_later`, `points_due`, `points_base`).
+
+- **Customers' points** (above) are new, and off until you switch them on in Offers & gift cards 1.0.58 or later. Then
+  **open the desk once**, so the booking page learns of them. With an older Offers nothing changes: codes, packs, gift
+  cards and member prices work as before.
+- **The booking button waits** while a pack, a card or a reward is still being looked up. Before, a quick press could
+  book and pay a visit that a pack would have covered.
+- **Deleting your details** no longer cancels visits when a membership still has to be cancelled first: it says so and
+  changes nothing.
+- **The update asks you to allow** visitors' pages to read the points program, the front desk and the owner to keep it,
+  and to read Offers' points settings, members and levels.
+- **Reload the desk** after the update.
 
 ## Updating to 0.2.16
 
@@ -363,7 +411,7 @@ They need a built Adminium checkout and a built add-ons checkout. SQLite always
 runs. Postgres and MySQL run when their URLs are set:
 
 ```bash
-ADMINIUM_REPO=../adminium ADD_ONS_REPO=../add-ons \
+ADMINIUM_REPO=../adminium ADD_ONS_REPO=../add-ons CONTRACT_OLD_ADD_ONS_REPO=../add-ons-1.0.57 \
 TEST_POSTGRES_URL=postgres://… TEST_MYSQL_URL=mysql://… \
 npm run contract
 ```
