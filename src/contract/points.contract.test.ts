@@ -301,7 +301,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         await stand.patch("offers_offers", friends, { status: "paused" });
         const visited = await book(page, "Signature Facial", AMA, { reward: reward!.id });
         expect([num(visited["net_price"]), (await mine()).held.length]).toEqual([100, 1]);
-        await move(doors.desk, visited["id"], "cancelled");
+        await doors.desk.moveBooking((await stand.row("bookings", visited["id"])) as never, "cancelled", { cancelled_by: "studio", cancel_reason: "Noor is ill." });
         await until(async () => ((await mine()).held.length === 2 ? true : undefined), "the reward back", 30_000);
         const again = await book(page, "Signature Facial", AMA, { reward: reward!.id });
         await done(again["id"]);
