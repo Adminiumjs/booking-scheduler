@@ -130,6 +130,7 @@
 import { z } from 'zod';
 
 import { refSchema, scalarSchema, valueFits, type ColumnShape, type ReferenceIssue, type TableIndex } from './refs.ts';
+import { giveVias, isGiveEffect } from './state-exchange.ts';
 
 /** How far one action reaches: the person's own rows, their teams', or every row (only `while` some value). */
 export const ROW_REACHES = ['own', 'team', 'all'] as const;
@@ -294,6 +295,10 @@ export type ListingWhile = z.infer<typeof listingWhileSchema>;
  *    and `while` a column of the listing it counts only while it holds one of
  *    some values, or while it is empty or not (`isNull`): a member row whose
  *    `ended_at` is set lists nobody;
+ *    `near` counts it around the day of a moment the listing holds (`{ "column":
+ *    "starts_at", "daysBefore": 1, "daysAfter": 0 }`: from the day before a
+ *    class to its last minute), on the business's own calendar, whatever the
+ *    time of the class.
  *    In place of `user`, `via`: a link of the listing, and the people of the
  *    row it points at are the people of this row while the listing counts —
  *    a person is a teacher's while they hold a place in a class of the
@@ -304,8 +309,26 @@ export type ListingWhile = z.infer<typeof listingWhileSchema>;
  * who looks after it: a leaver's leave days stay theirs, so a hand-over neither
  * counts nor moves it. It holds the person directly and is never set by a writer.
  */
+/** A listing counted only around the day of a moment it holds: from so many days before that day to so many after it. */
+const listingNearSchema = z.object({ column: refSchema, daysBefore: z.number().int().min(0).max(31), daysAfter: z.number().int().min(0).max(31) }).strict();
+
+/**
+ * `standIn`, on a way whose `column` links to a person's row (a class's teacher): who may put ANOTHER person there. A
+ * holder of one of `roles` who is listed at the row's `place` by one of the table's own listings (the front desk of the
+ * location), and only a person `among` lists at that place (somebody who teaches there). The person themself still
+ * neither gives the row away nor takes one: whoever reaches the row by being in that column is not listed at its place.
+ */
+const standInSchema = z
+  .object({
+    roles: z.array(z.string().regex(/^[a-z][a-z0-9-]*$/, 'a role key')).min(1).max(8),
+    place: refSchema,
+    among: z.object({ table: refSchema, link: refSchema, place: refSchema }).strict(),
+  })
+  .strict();
+export type StandIn = z.infer<typeof standInSchema>;
+
 export const belongsWaySchema = z.union([
-  z.object({ column: refSchema, person: refSchema.optional(), set: z.enum(STAFF_SET_RULES).optional(), identity: z.literal(true).optional() }).strict(),
+  z.object({ column: refSchema, person: refSchema.optional(), set: z.enum(STAFF_SET_RULES).optional(), identity: z.literal(true).optional(), standIn: standInSchema.optional() }).strict(),
   z
     .object({
       through: z
@@ -318,6 +341,7 @@ export const belongsWaySchema = z.union([
           via: refSchema.optional(),
           from: refSchema.optional(),
           to: refSchema.optional(),
+          near: listingNearSchema.optional(),
           while: listingWhileSchema.optional(),
         })
         .strict(),
@@ -369,7 +393,7 @@ export interface RoleShape {
 }
 
 /** The grants a role ends up with: its own and the ones of the role it clones. */
-function grantsOf(role: RoleShape, roles: readonly RoleShape[]): Set<string> {
+export function grantsOf(role: RoleShape, roles: readonly RoleShape[]): Set<string> {
   const from = role.cloneFrom === undefined ? undefined : roles.find((other) => other.key === role.cloneFrom);
   return new Set([...(from?.permissions ?? []), ...(role.permissions ?? [])]);
 }
@@ -388,6 +412,42 @@ function writesListingColumn(role: RoleShape, roles: readonly RoleShape[], grant
     return allowed === undefined || counted === null || counted.some((value) => allowed.includes(value));
   };
   return (grants.has(`table:@${table}:update`) && reaches(limit?.writable, limit?.writableValues)) || (grants.has(`table:@${table}:create`) && reaches(limit?.creatable, limit?.creatableValues));
+}
+
+/** A table's state machine, as far as {@link opensListing} reads it. */
+export interface ListingStates {
+  column: string;
+  moves: Readonly<Record<string, readonly (string | { to: string; roles?: readonly string[] | undefined })[]>>;
+}
+
+/**
+ * Whether a role may change a row of a listing that does not count into one
+ * that does (a cancelled booking set back to booked), and by which value. Says
+ * nothing of a role whose changes cannot do that: the column or its values are
+ * kept out, the update reaches only rows that count already, or the table's
+ * states list no such move, or not for this role.
+ */
+export function opensListing(role: RoleShape, roles: readonly RoleShape[], table: string, when: ListingWhile, states: ListingStates | undefined): string | null {
+  if (!grantsOf(role, roles).has(`table:@${table}:update`)) return null;
+  const limit = role.limits?.[table] ?? (role.cloneFrom === undefined ? undefined : roles.find((other) => other.key === role.cloneFrom)?.limits?.[table]);
+  if (limit?.writable !== undefined && !limit.writable.includes(when.column)) return null;
+  const values = limit?.writableValues?.[when.column];
+  if (!('in' in when)) return when.isNull ? (values === undefined ? 'empty' : null) : 'a value';
+  const counts = (value: unknown): boolean => (when.in as readonly unknown[]).includes(value);
+  const from = limit?.writableFrom?.[when.column];
+  if (from !== undefined && from.every(counts)) return null;
+  for (const to of when.in) {
+    if (values !== undefined && !(values as readonly unknown[]).includes(to)) continue;
+    if (states?.column !== when.column) return String(to);
+    const moved = Object.entries(states.moves).some(
+      ([state, moves]) =>
+        !counts(state) &&
+        (from === undefined || (from as readonly unknown[]).includes(state)) &&
+        moves.some((move) => (typeof move === 'string' ? move === to : move.to === to && (move.roles === undefined || move.roles.includes(role.key)))),
+    );
+    if (moved) return String(to);
+  }
+  return null;
 }
 
 /** Every `limits` problem across the app's roles. */
@@ -629,7 +689,7 @@ export function rowTablesOf(tables: readonly BelongsTableShape[]): RowTables {
  * people belong to directly, and a private table that is reached any way but
  * by its own staff columns.
  */
-export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTableShape[], index: TableIndex<C>, isStaff: (table: string, column: string) => boolean): ReferenceIssue[] {
+export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTableShape[], index: TableIndex<C>, isStaff: (table: string, column: string) => boolean, roles: readonly RoleShape[] = []): ReferenceIssue[] {
   const out: ReferenceIssue[] = [];
   const byRef = new Map(tables.map((table) => [table.ref, table]));
   // A listing counts by the day: a time of day would make "today" a question of whose clock.
@@ -690,6 +750,7 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
         if (table.private === true && way.person !== undefined) out.push({ path: [...at, 'person'], message: 'a private table is reached by its own staff columns only' });
         if (way.identity === true && way.person !== undefined) out.push({ path: [...at, 'identity'], message: 'an identity column holds the person itself: not a link to a row that names them' });
         if (way.identity === true && way.set !== undefined) out.push({ path: [...at, 'identity'], message: 'an identity column says who the row is about, so no writer picks it: remove "set"' });
+        if (way.standIn !== undefined) out.push(...standInIssues(table, way, way.standIn, index, roles, [...at, 'standIn']));
         return;
       }
       if (table.private === true) {
@@ -738,6 +799,11 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
           if (found === undefined) out.push({ path: [...at, 'through', key], message: `"${through.table}" has no column "${ref}"` });
           else if (!DATES.includes(found.type)) out.push({ path: [...at, 'through', key], message: `"${through.table}.${ref}" is not a date` });
         }
+        if (through.near !== undefined) {
+          const found = index.column(through.table, through.near.column);
+          if (found === undefined) out.push({ path: [...at, 'through', 'near', 'column'], message: `"${through.table}" has no column "${through.near.column}"` });
+          else if (found.type !== 'timestamptz') out.push({ path: [...at, 'through', 'near', 'column'], message: `"${through.table}.${through.near.column}" is not a moment (timestamptz): a listing between two days says "from" and "to"` });
+        }
         // Counts only while a column of the listing holds some values, or is empty (or not).
         const when = through.while;
         if (when !== undefined) {
@@ -774,13 +840,47 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
   return out;
 }
 
+/** A listing that names its staff member itself and always counts: the only kind a stand-in's place is judged by. */
+const plainListing = (way: BelongsWay): { table: string; on: string } | null =>
+  'through' in way && way.through.on !== undefined && way.through.user !== undefined && [way.through.person, way.through.via, way.through.from, way.through.to, way.through.near, way.through.while].every((part) => part === undefined) ? { table: way.through.table, on: way.through.on } : null;
+
+/** Everything wrong with a way's `standIn`, as the manifest can see it. */
+function standInIssues<C extends ColumnShape>(table: BelongsTableShape, way: Extract<BelongsWay, { column: string }>, rule: StandIn, index: TableIndex<C>, roles: readonly RoleShape[], at: (string | number)[]): ReferenceIssue[] {
+  const out: ReferenceIssue[] = [];
+  const say = (path: (string | number)[], message: string) => void out.push({ path: [...at, ...path], message });
+  if (way.person === undefined) say([], `"${table.ref}.${way.column}" holds a staff member itself: a stand-in is put in a link to a person's row (person)`);
+  if (way.set === 'anyone') say([], '"set": "anyone" already lets everybody who may change the row put anybody there: remove one of the two');
+  const place = index.column(table.ref, rule.place);
+  if (place === undefined) say(['place'], `"${table.ref}" has no column "${rule.place}"`);
+  else if (!(table.belongs ?? []).some((other) => plainListing(other)?.on === rule.place)) say(['place'], `nobody is listed at "${table.ref}.${rule.place}": the table's "belongs" needs a listing on it that names its staff member (through with on and user, and nothing else)`);
+  const among = rule.among;
+  if (index.table(among.table) === undefined) say(['among', 'table'], `"${among.table}" is not a table of this manifest`);
+  else {
+    const same = (mine: ColumnShape | undefined, ref: string, key: 'link' | 'place') => {
+      const theirs = index.column(among.table, ref);
+      if (theirs === undefined) say(['among', key], `"${among.table}" has no column "${ref}"`);
+      else if (mine !== undefined && (mine.type !== theirs.type || (mine.type === 'fk' && mine.references !== theirs.references))) say(['among', key], `"${among.table}.${ref}" does not hold what "${table.ref}.${mine.ref}" holds`);
+    };
+    same(index.column(table.ref, way.column), among.link, 'link');
+    same(place, among.place, 'place');
+  }
+  rule.roles.forEach((key, r) => {
+    const role = roles.find((one) => one.key === key);
+    if (role === undefined) say(['roles', r], `"${key}" is not a role of this app`);
+    else if (![`table:@${table.ref}:update`, `table:@${table.ref}:create`].some((grant) => grantsOf(role, roles).has(grant))) say(['roles', r], `"${key}" may not change "${table.ref}", so it puts nobody there`);
+  });
+  return out;
+}
+
 /**
  * What a role may do on a table of an add-on: read it, see its personal
- * columns in clear (`read_pii`, beside `read`), add rows, change rows, remove
+ * columns in clear (`read_pii`, beside `read`), read what happened to its
+ * rows where the table keeps that to who names it (`history`, beside
+ * `read`; see `row-history.ts`), add rows, change rows, remove
  * rows. Never export or import. A remove, and an add or a change on a table a
  * ledger's code writes, only where the add-on allows it (`appGrants`).
  */
-export const ROLE_ADD_ON_ACTIONS = ['read', 'create', 'update', 'read_pii', 'delete'] as const;
+export const ROLE_ADD_ON_ACTIONS = ['read', 'create', 'update', 'read_pii', 'delete', 'history'] as const;
 
 /** The actions a grant's column lists narrow: what a read shows, what an update changes, what a new row is given. */
 export const ROLE_ADD_ON_COLUMN_ACTIONS = ['read', 'create', 'update'] as const;
@@ -831,6 +931,7 @@ export function roleAddOnTableIssues(roles: readonly { key: string; tables?: rea
       if (new Set(grant.actions).size !== grant.actions.length) out.push({ path: at('actions'), message: 'an action is listed once' });
       // Personal columns in clear are a way of reading: never without the read itself.
       if (grant.actions.includes('read_pii') && !grant.actions.includes('read')) out.push({ path: at('actions'), message: '"read_pii" shows the personal columns of what the role reads: give it "read" too' });
+      if (grant.actions.includes('history') && !grant.actions.includes('read')) out.push({ path: at('actions'), message: '"history" shows what happened to the rows the role reads: give it "read" too' });
       // A limit narrows what the grant gives: there must be something to narrow.
       const limit = grant.limit;
       if (limit === undefined) return;
@@ -842,7 +943,6 @@ export function roleAddOnTableIssues(roles: readonly { key: string; tables?: rea
         if (written === undefined) continue;
         // Which rows a remove reaches narrows a grant that removes.
         if (!(grant.actions as readonly string[]).includes(action)) out.push({ path: at('limit', 'rows', action), message: `the grant has no "${action}", so there is nothing for its rows to limit` });
-        // An add-on's table does not say whose its rows are yet: its rows are limited by a value only.
         reachList(written).forEach((reach, n) => {
           const where = (...rest: (string | number)[]) => at('limit', 'rows', action, ...(Array.isArray(written) ? [n] : []), ...rest);
           // Through the app's own rows (LA18): judged on those rows, which this manifest sees.
@@ -857,9 +957,12 @@ export function roleAddOnTableIssues(roles: readonly { key: string; tables?: rea
             if (host !== undefined && reach.reach !== 'all' && !host.belongs) out.push({ path: where('reach'), message: `"${host.ref}" does not say how people belong to its rows: give the table "belongs"` });
             return;
           }
-          if (reach.reach !== 'all' || reach.unowned !== undefined) out.push({ path: where('reach'), message: 'an add-on\'s table does not say how people belong to its rows: limit it by a value ({ "reach": "all", "while": … }), or reach it through the app\'s own rows ("host")' });
-          // Its columns are the add-on's, which this manifest cannot see: no person of its rows is named.
-          if (reach.notBy !== undefined) out.push({ path: at('limit', 'rows', action, ...(Array.isArray(written) ? [n] : []), 'notBy'), message: 'an add-on\'s table is limited by a value only: "notBy" names a staff column of one of the app\'s own tables' });
+          // Whose its rows are, the add-on says (`belongs`): judged against it when it is connected (`roleTableHold`).
+          // Its links and its listings are its own to change: no app's role is given rows by them.
+          for (const key of ['via', 'notThrough', 'listedWhile'] as const) {
+            if (reach[key] !== undefined) out.push({ path: where(key), message: `"${key}" names a link or a listing inside the add-on, which only the add-on's own roles are limited by: use "reach", "unowned", "while", "by" or "notBy", or reach the rows through the app's own ("host")` });
+          }
+          if (reach.notBy !== undefined && action === 'read') out.push({ path: where('notBy'), message: '`notBy` holds a change (update or delete): a person still reads the rows that name them' });
         });
       }
       for (const [values, columns] of [['writableValues', 'writable'], ['creatableValues', 'creatable']] as const) {
@@ -889,7 +992,7 @@ export function privateShapeIssues(
     private?: true | undefined;
     readLog?: unknown;
     belongs?: readonly unknown[] | undefined;
-    states?: { timed?: unknown; effects?: readonly { via?: string }[] | undefined; children?: Readonly<Record<string, { moveOnCreate?: string | undefined }>> | undefined; supersedes?: unknown } | undefined;
+    states?: { timed?: unknown; effects?: readonly object[] | undefined; children?: Readonly<Record<string, { moveOnCreate?: string | undefined }>> | undefined; supersedes?: unknown } | undefined;
     postings?: unknown;
     adjust?: unknown;
     check?: unknown;
@@ -939,8 +1042,10 @@ export function privateShapeIssues(
       if (banded !== undefined && held.has(banded)) out.push({ path: at('columns', c, 'rules', 'band', 'table'), message: said(banded, 'no band is picked from it') });
     });
     (table.states?.effects ?? []).forEach((effect, e) => {
-      const target = effect.via === undefined ? undefined : pointsAt(effect.via);
-      if (target !== undefined && held.has(target)) out.push({ path: at('states', 'effects', e, 'via'), message: said(target, "another table's move does not move its rows") });
+      const given = isGiveEffect(effect);
+      const via = given ? giveVias(effect)[0] : (effect as { via?: string }).via;
+      const target = via === undefined ? undefined : pointsAt(via);
+      if (target !== undefined && held.has(target)) out.push({ path: given ? at('states', 'effects', e) : at('states', 'effects', e, 'via'), message: said(target, given ? "another table's move hands nothing over to its rows" : "another table's move does not move its rows") });
     });
     (table.belongs ?? []).forEach((way, w) => {
       if (typeof way !== 'object' || way === null) return;
@@ -1028,7 +1133,7 @@ export function storedTotalIssues(
 }
 
 /** The blocks of a manifest that read rows for somebody other than the person signed in: a visitor, a rule, a mail, a printed page. */
-const BLOCKS_THAT_READ_FOR_OTHERS = ['publicAccess', 'documents', 'outbox', 'emailTemplates', 'automations'] as const;
+const BLOCKS_THAT_READ_FOR_OTHERS = ['publicAccess', 'documents', 'outbox', 'emailTemplates', 'automations', 'statusPages'] as const;
 
 /**
  * Every place one of those blocks names a private table. A private table's

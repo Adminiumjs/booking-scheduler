@@ -260,6 +260,13 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
     for (const ref of Object.keys(frontend['records'])) if (goneTables.has(ref)) delete frontend['records'][ref];
     if (Object.keys(frontend['records']).length === 0) delete frontend['records'];
   }
+  // What a phone keeps without a signal: rows of tables that are here, or nothing.
+  for (const frontend of list(out['frontends'])) {
+    if (!isDoc(frontend) || !isDoc(frontend['offline'])) continue;
+    const reads = list(frontend['offline']['reads']).filter((ref) => typeof ref === 'string' && !goneTables.has(ref));
+    if (reads.length === 0) delete frontend['offline'];
+    else frontend['offline']['reads'] = reads;
+  }
 
   if (Array.isArray(out['automations'])) {
     const kept = list(out['automations']).filter((rule) => {
@@ -293,6 +300,27 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
     }
   }
 
+  // A page of a table that is not made goes, and so do the lines of one: a link is never left to half a page.
+  if (Array.isArray(out['statusPages'])) {
+    // One whose lines alone say how far it is goes with them.
+    const kept = list(out['statusPages']).filter((page) => !(isDoc(page) && (onGoneTable(page['table']) || (page['steps'] === undefined && isDoc(page['lines']) && onGoneTable(page['lines']['table'])) || (typeof page['person'] === 'string' && lostColumns.get(text(page['table']) ?? '')?.has(page['person']) === true))));
+    for (const page of kept) if (isDoc(page) && isDoc(page['lines']) && onGoneTable(page['lines']['table'])) delete page['lines'];
+    // What is answered goes with any table of it, and so does what is paid.
+    for (const page of kept) {
+      if (!isDoc(page)) continue;
+      const answers = page['answers'];
+      if (isDoc(answers)) {
+        const [lines, record] = [isDoc(answers['lines']) ? answers['lines'] : {}, isDoc(answers['record']) ? answers['record'] : {}];
+        const tables = [answers['table'], lines['table'], record['table'], isDoc(record['lines']) ? record['lines']['table'] : undefined];
+        const hangs = lostColumns.get(text(answers['table']) ?? '')?.has(text(answers['via']) ?? '') === true;
+        if (hangs || tables.some((table) => onGoneTable(table))) delete page['answers'];
+      }
+      if (isDoc(page['pay']) && onGoneTable(page['pay']['table'])) delete page['pay'];
+    }
+    if (kept.length === 0) delete out['statusPages'];
+    else out['statusPages'] = kept;
+  }
+
   if (Array.isArray(out['seeds'])) {
     const kept = list(out['seeds']).filter((seed) => !(isDoc(seed) && onGoneTable(seed['table'])));
     if (kept.length === 0) delete out['seeds'];
@@ -319,6 +347,14 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
       // A kind nothing queues any more is not a kind of this install; one sent by hand keeps its place.
       const had = new Set(list((isDoc(manifest['outbox']) ? manifest['outbox']['producers'] : undefined) as unknown).flatMap((producer) => (isDoc(producer) && typeof producer['kind'] === 'string' ? [producer['kind']] : [])));
       if (isDoc(outbox['kinds'])) for (const kind of Object.keys(outbox['kinds'])) if (had.has(kind) && !sent.has(kind)) delete outbox['kinds'][kind];
+    }
+    // A status link goes with its kind, and with its page.
+    if (Array.isArray(outbox['statusLinks'])) {
+      const kinds = isDoc(outbox['kinds']) ? outbox['kinds'] : {};
+      const pages = new Set(list(out['statusPages']).flatMap((page) => (isDoc(page) ? [page['id']] : [])));
+      const kept = list(outbox['statusLinks']).filter((entry) => !(isDoc(entry) && (kinds[String(entry['kind'])] === undefined || !pages.has(entry['page']))));
+      if (kept.length === 0) delete outbox['statusLinks'];
+      else outbox['statusLinks'] = kept;
     }
     // A kind that went says no class either.
     if (isDoc(outbox['classes'])) {
@@ -369,6 +405,8 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
       const copies = list(entry['copies']).filter((copy) => {
         if (!isDoc(copy)) return true;
         if (onGoneTable(copy['table'])) return false;
+        // A copy on the rows a posting made goes when the posting did, with its table.
+        if (copy['posting'] !== undefined) return tablesOf(out).some((table) => list(table['postings']).some((posting) => isDoc(posting) && posting['id'] === copy['posting']));
         if (Array.isArray(copy['via'])) {
           // A chain goes when one of its links went with a table left out: walked through the tables as declared.
           let at = text(copy['table']) ?? '';
@@ -463,6 +501,7 @@ function payableNeeds(entry: Doc): [string, string | undefined][] {
   const refundOn = isDoc(entry['refundOn']) ? entry['refundOn'] : undefined;
   if (refundOn !== undefined) {
     setting(refundOn['switch']);
+    if (isDoc(refundOn['amount'])) on(table, refundOn['amount']['column']);
     if (isDoc(refundOn['before'])) {
       on(table, refundOn['before']['column']);
       setting(refundOn['before']['hours']);

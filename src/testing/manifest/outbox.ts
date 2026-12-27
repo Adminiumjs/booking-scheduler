@@ -47,8 +47,10 @@ import { MAIL_CLASSES, MAIL_PURPOSES } from './mail-classes.ts';
 import { featureNeedsAddOn, shapeIsOptional } from './modules.ts';
 import { personalColumn, unlistedColumn } from './public-access.ts';
 import { reachedOnlyByUndo, type StateMove } from './states.ts';
+import { readerMailIssues, readerProducerWords, readerRowsFromSchema } from './outbox-readers.ts';
 import {
   bcp47TagSchema,
+  quietSchema,
   refSchema,
   scalarSchema,
   settingRefSchema,
@@ -60,8 +62,10 @@ import {
   type TableIndex,
 } from './refs.ts';
 
-/** The most producers an outbox declares: as many as an app may have templates. */
-export const OUTBOX_PRODUCERS_MAX = 64;
+/** The most producers an outbox declares: more than an app has templates, since several may queue one kind. */
+export const OUTBOX_PRODUCERS_MAX = 96;
+/** The most an Adminium before 0.4.9 reads (`outbox.mostProducers`). */
+export const OUTBOX_PRODUCERS_LATER = 64;
 /** The most an Adminium before 0.4.0-rc.19 reads (`outbox.moreProducers`). */
 export const OUTBOX_PRODUCERS_EARLIER = 32;
 /** The most an Adminium before 0.3.62 reads (`outbox.manyProducers`). */
@@ -242,6 +246,12 @@ const producerBase = {
    */
   holdSeconds: z.number().int().min(1).max(3600).optional(),
   /**
+   * Not between these times of day, on the business's clock: a message made
+   * then waits for the end of them (a place given at 23:40 is told at 07:00).
+   * An empty setting: at any hour.
+   */
+  quiet: quietSchema.optional(),
+  /**
    * A column of the row the message is about: one message for each value it
    * holds, not one for the row for ever — a ticket offered again, its link
    * made afresh, is emailed again. Kept as a digest in the outbox's
@@ -289,6 +299,8 @@ const producerBase = {
     })
     .strict()
     .optional(),
+  // Judged for its reader (`outbox-readers.ts`): who may read the row, who is left out, and nothing to tell.
+  ...readerProducerWords,
   /**
    * To staff instead of the outbox's recipient: each person who signs in here that the app's own staff rows name
    * (`user.column`, a staff column of `user.table`), reached from the row the message is about — its `from` column
@@ -389,6 +401,14 @@ export const outboxProducerSchema = z.union([
             z.object({ memberships: z.literal('renewal'), max: leadMaxSchema, at: leadAtSchema.optional() }).strict(),
           ]),
           where: whereSchema.optional(),
+          /**
+           * When the row was made, or its time last set (the newest of
+           * these): where that is after the reminder's own moment, or within
+           * the hour before it, none is sent. Whoever books the evening
+           * before has just been told "Booked"; "See you tomorrow" in the
+           * next minute tells them nothing.
+           */
+          madeAt: z.array(refSchema).min(1).max(4).optional(),
         })
         .strict(),
     })
@@ -405,8 +425,10 @@ export const outboxProducerSchema = z.union([
       every: z
         .object({
           table: refSchema,
-          day: z.enum(WEEK_DAYS).optional(),
-          at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'a time such as 08:00'),
+          /** A day, or the column of the settings row that holds one (an enum of the seven): empty, none is sent. */
+          day: z.union([z.enum(WEEK_DAYS), z.object({ setting: settingRefSchema }).strict()]).optional(),
+          /** A time, or the column of the settings row that holds one (`08:00`, as text): empty, none is sent. */
+          at: z.union([z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'a time such as 08:00'), z.object({ setting: settingRefSchema }).strict()]),
           where: whereSchema.optional(),
         })
         .strict(),
@@ -414,7 +436,7 @@ export const outboxProducerSchema = z.union([
     .strict(),
 ]);
 
-/** The rows one producer by the clock reads each time: past it, the rest are not sent that time, and the log says so. */
+/** The rows one producer by the clock tells in one look: the next minute goes on with the rest. */
 export const EVERY_ROWS_MOST = 5000;
 export type OutboxProducer = z.infer<typeof outboxProducerSchema>;
 
@@ -468,6 +490,22 @@ const recipientSchema = z
       .object({ via: refSchema, email: refSchema.optional(), phone: refSchema.optional(), name: refSchema.optional(), language: refSchema.optional() })
       .strict()
       .optional(),
+  })
+  .strict();
+
+const statusLinkSchema = z
+  .object({
+    /** The message kind that prints the link, and the page it opens. */
+    kind: z.string().min(1).max(40),
+    page: z.string().min(1).max(40),
+    /** The outbox link naming the row, when several could. */
+    link: z.string().min(1).max(40).optional(),
+    /**
+     * The message goes also where nobody could open the link (a server with
+     * no public address, one on the business's own network), with
+     * `{{status_link}}` empty. Any other reason still stops it.
+     */
+    orWithout: z.literal(true).optional(),
   })
   .strict();
 
@@ -619,16 +657,25 @@ export const outboxSchema = z
       .strict()
       .optional(),
     /**
-     * At most {@link OUTBOX_PRODUCERS_MAX}, as many as an app has templates:
+     * The kinds whose template may print `{{status_link}}`: the private link
+     * to the status page of the row the message is about, made when the
+     * message goes (`status-pages.ts`). A text may carry it too, to a page
+     * that shows no personal data. From Adminium 0.4.14.
+     */
+    statusLinks: z.array(statusLinkSchema).min(1).max(OUTBOX_PRODUCERS_MAX).optional(),
+    /**
+     * At most {@link OUTBOX_PRODUCERS_MAX}:
      * a sanity bound, not a cost — each producer is one more check on a
      * write of its table and, for a reminder, one bounded query a minute.
      * More than {@link OUTBOX_PRODUCERS_BEFORE} needs Adminium 0.3.62, more than
-     * {@link OUTBOX_PRODUCERS_EARLIER} 0.4.0-rc.19.
+     * {@link OUTBOX_PRODUCERS_EARLIER} 0.4.0-rc.19, and more than
+     * {@link OUTBOX_PRODUCERS_LATER} 0.4.9.
      */
     producers: z.array(outboxProducerSchema).max(OUTBOX_PRODUCERS_MAX).optional(),
   })
   .strict();
 export type Outbox = z.infer<typeof outboxSchema>;
+export type StatusLinkKind = z.infer<typeof statusLinkSchema>;
 
 /**
  * One block of a template, in the shape the template store keeps. The `html`
@@ -785,7 +832,7 @@ const REFUSING_RULES = ['options', 'validation', 'required', 'requiredWhen', 'no
  * again after the message is written (to date it, drop it, overtake it, hold
  * it for a person, change it, or find who a reply goes to), and the row is gone.
  */
-export const NOT_ON_REMOVAL = ['hold', 'due', 'batchMinutes', 'holdSeconds', 'dropWhen', 'supersede', 'repeatBy', 'onSent', 'replyTo'] as const;
+export const NOT_ON_REMOVAL = ['hold', 'due', 'batchMinutes', 'holdSeconds', 'quiet', 'dropWhen', 'supersede', 'repeatBy', 'onSent', 'replyTo'] as const;
 
 /** The table whose rows' removal a producer announces, or undefined for any other producer. */
 export function removalTableOf(producer: OutboxProducer): string | undefined {
@@ -1275,7 +1322,7 @@ export function outboxIssues(
         if (!valueFits(found, value)) out.push({ path: here('dropWhen', d), message: `${JSON.stringify(value)} is not a value of "${linked}.${drop.column}"` });
       }
     });
-    if (producer.dropWhen !== undefined && producer.hold !== true && producer.due === undefined && producer.batchMinutes === undefined && producer.holdSeconds === undefined) {
+    if (producer.dropWhen !== undefined && producer.hold !== true && producer.due === undefined && producer.batchMinutes === undefined && producer.holdSeconds === undefined && producer.quiet === undefined) {
       out.push({ path: here('dropWhen'), message: 'only a message that waits (held, or due later) can be dropped' });
     }
     // A short wait before it may go: kept in the due column, and the only wait it has.
@@ -1283,6 +1330,13 @@ export function outboxIssues(
       if (box.columns.due === undefined) out.push({ path: here('holdSeconds'), message: 'a message waits in the outbox\'s due column, and none is named' });
       const other = producer.hold === true ? 'hold' : producer.due !== undefined ? 'due' : producer.batchMinutes !== undefined ? 'batchMinutes' : 'before' in producer ? 'before' : 'every' in producer ? 'every' : null;
       if (other !== null) out.push({ path: here('holdSeconds'), message: `a message that waits a few seconds takes no ${other} as well` });
+    }
+    // Not at night: kept in the due column until the end of the quiet hours. A reminder or a message by the clock keeps its own moment there.
+    if (producer.quiet !== undefined) {
+      if (box.columns.due === undefined) out.push({ path: here('quiet'), message: 'a message waits in the outbox\'s due column, and none is named' });
+      const other = 'before' in producer ? 'before' : 'every' in producer ? 'every' : producer.due !== undefined ? 'due' : null;
+      if (other !== null) out.push({ path: here('quiet'), message: `a message with a time of its own (${other}) takes no quiet hours: choose the time` });
+      for (const side of ['from', 'to'] as const) if (typeof producer.quiet[side] === 'object') setting(producer.quiet[side], here('quiet', side), producer);
     }
     // One message per value of a column of the row it is about: kept as a digest in the outbox.
     if (producer.repeatBy !== undefined) {
@@ -1324,6 +1378,13 @@ export function outboxIssues(
     // A message by the clock is kept by its moment in the due column: one a row (and person) each time.
     if ('every' in producer) {
       if (box.columns.due === undefined) out.push({ path: here('every'), message: 'a message by the clock keeps its moment in the outbox\'s due column, and none is named' });
+      const { day, at: time } = producer.every;
+      if (typeof day === 'object') {
+        const found = col(day.setting.table, day.setting.column, ['enum'], here('every', 'day', 'setting'), 'an enum of the days (monday to sunday)');
+        const others = (found?.enum ?? []).filter((value) => !(WEEK_DAYS as readonly string[]).includes(value));
+        if (others.length > 0) out.push({ path: here('every', 'day', 'setting'), message: `"${day.setting.table}.${day.setting.column}" offers ${others.map((value) => `"${value}"`).join(', ')}: a day is one of ${WEEK_DAYS.join(', ')}` });
+      }
+      if (typeof time === 'object') col(time.setting.table, time.setting.column, ['text', 'enum'], here('every', 'at', 'setting'), 'a time kept as text (08:00)');
     }
     if (producer.batchMinutes !== undefined && 'before' in producer) {
       out.push({ path: here('batchMinutes'), message: 'a reminder before a moment is one per row already' });
@@ -1401,6 +1462,10 @@ export function outboxIssues(
     if ('before' in producer) {
       const before = producer.before;
       col(before.table, before.at, ['timestamptz'], here('before', 'at'), 'a timestamptz');
+      before.madeAt?.forEach((column, c) => {
+        col(before.table, column, ['timestamptz'], here('before', 'madeAt', c), 'a timestamptz');
+        if (column === before.at) out.push({ path: here('before', 'madeAt', c), message: `"${column}" is the moment the reminder leads, not when the row was made` });
+      });
       if ('memberships' in before.lead) {
         // The admin's days before a renewal are kept per member table.
         if (!((m as { memberships?: { members: string }[] }).memberships ?? []).some((one) => one.members === before.table)) {
@@ -1424,6 +1489,8 @@ export function outboxIssues(
   });
   const named = new Set([...(m.kind === 'add-on' ? [m.key] : []), ...(m.addOns?.requires ?? []), ...(m.addOns?.suggests ?? [])].map((need) => (typeof need === 'string' ? need : need.key)));
   out.push(...emailBlockIssues(m.emailTemplates ?? [], box, index, (table, column) => unlistedColumn(m, table, column), named));
+  const entries = (m as { publicAccess?: Parameters<typeof readerMailIssues>[0]['entries'] }).publicAccess ?? [];
+  out.push(...readerMailIssues({ entries, box, templates: m.emailTemplates ?? [], index, unlisted: (table, column) => unlistedColumn(m, table, column) }));
   return out;
 }
 
@@ -1472,6 +1539,8 @@ const outboxRowsDataSchema = z
           limit: z.number().int().min(1).max(50).optional(),
         })
         .strict(),
+      /** The rows the mail's reader sees on a public entry's page, now (`outbox-readers.ts`). */
+      readerRowsFromSchema,
     ]),
     joins: z
       .record(
@@ -1663,6 +1732,11 @@ function emailBlockIssues(
         }
         rows.push(JSON.stringify({ from: data.from, joins: data.joins ?? null }));
         const from = data.from;
+        // A page of the reader's own rows: judged with the entry it reads through (`readerMailIssues`).
+        if ('entry' in from) {
+          if (data.row.image !== undefined) out.push({ path: at('data', 'row', 'image'), message: 'a list of the reader\'s own rows draws no codes' });
+          return;
+        }
         const parent = linkTable(from.link);
         if (links[from.link] === undefined) out.push({ path: at('data', 'from', 'link'), message: `"${from.link}" is not one of the outbox's links` });
         if ('addOn' in from) {

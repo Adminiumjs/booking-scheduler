@@ -153,6 +153,8 @@ const ownPaymentsSchema = z
      */
     country: refSchema.optional(),
     fee: refSchema.optional(),
+    /** The number of the till receipt a payment recorded by hand names (`till-receipt`). Without it, the number goes in `reference`. From Adminium 0.4.9. */
+    receipt: refSchema.optional(),
     amountUnit: z.enum(['units', 'minor']).optional(),
     /**
      * Dated money events (plan 92 LA21): a table of the app's own that
@@ -208,7 +210,7 @@ const refundRowsSchema = z
   })
   .strict();
 
-/** The moves after which the full refund starts by itself, judged at the move: by whom, behind the app's own switch, and before a moment. */
+/** The moves after which the refund (all of it, or `amount`) starts by itself, judged at the move: by whom, behind the app's own switch, and before a moment. */
 const refundOnSchema = z
   .object({
     moves: z
@@ -227,6 +229,8 @@ const refundOnSchema = z
       )
       .min(1)
       .max(8),
+    /** Only this sum goes back, instead of everything: a column of the payable the app works out (a formula), as the row reads after the move. */
+    amount: z.object({ column: refSchema }).strict().optional(),
     /** "Refund free cancellations automatically": a yes/no column of the app's settings row, read at the move. */
     switch: settingRefSchema.optional(),
     /** Only while the moment in `column` is at least the settings row's `hours` ahead (a clinic's late-cancel window). */
@@ -239,6 +243,31 @@ const refundOnSchema = z
       })
       .strict()
       .optional(),
+  })
+  .strict();
+
+/**
+ * A buyer's withdrawal from their purchase, made online (`withdraw`): the
+ * withdrawal row (`table`, linked to the purchase by `link`), within so many
+ * days of the purchase's moment (`within`), unless the purchase gave up the
+ * right (`noRight`: a digital course started at once). Adminium writes the row
+ * with what the app's own formulas work out (`refund`, `kept`), moves the
+ * purchase (`state`: the course closes), and starts a refund of `refund` on its
+ * payment. The browser names the purchase and nothing else.
+ */
+const withdrawSchema = z
+  .object({
+    table: refSchema,
+    link: refSchema,
+    within: z.object({ days: z.number().int().min(1).max(365), from: refSchema }).strict(),
+    /** The purchase's column with what is given back (worked out by the app). */
+    refund: refSchema,
+    /** The purchase's column with what is kept (a service's sessions had). */
+    kept: refSchema.optional(),
+    /** A purchase whose column is filled has no right to withdraw (the start-now box ticked). */
+    noRight: z.object({ column: refSchema, filled: z.literal(true) }).strict().optional(),
+    /** Where the purchase moves: its status column and the state. */
+    state: z.object({ column: refSchema, to: z.string().min(1).max(64) }).strict(),
   })
   .strict();
 
@@ -261,7 +290,7 @@ export const payableCurrencySchema = z.union([
   z.object({ setting: settingRefSchema }).strict(),
 ]);
 
-/** Who sends the receipt of a payment: the app's own email, or Adminium's. Never both. */
+/** Who sends the receipt of a payment: the app's own email, or Adminium's, which also goes where the app's does not. Never both. */
 const receiptSchema = z.enum(['app', 'engine']);
 
 /** An invoice table built on the Invoices shape: the shape maps it; the app says only how its customers come back, and who sends the receipt. */
@@ -321,6 +350,8 @@ export const savedPayableSchema = z
     /** How the app keeps refunds: a total on the payment row (`column`, the default), or rows of its own refund table. */
     refunds: z.union([z.object({ model: z.literal('column') }).strict(), refundRowsSchema]).optional(),
     refundOn: refundOnSchema.optional(),
+    /** A buyer withdraws from the purchase online (0.4.4). */
+    withdraw: withdrawSchema.optional(),
   })
   .strict()
   .refine((payable) => payable.payments.kind === 'kept' || payable.due !== undefined, { message: 'a table that keeps its own payments names its balance column', path: ['due'] })
@@ -360,9 +391,18 @@ export const savedPaymentWaySchema = z
   .strict();
 export type SavedPaymentWay = z.infer<typeof savedPaymentWaySchema>;
 
+/** The ways staff may record money by hand. `card`: the business's own terminal; `till-receipt`: paid at its own till, with the receipt's number. */
+export const HAND_WAYS = ['bank-transfer', 'cash', 'card', 'cheque', 'other', 'till-receipt'] as const;
+export type HandWay = (typeof HAND_WAYS)[number];
+
 export const savedPaymentsSchema = z
   .object({
     payables: z.array(savedPayableEntrySchema).max(16).optional(),
+    /**
+     * The ways this business records money by hand. Every desk payment, recorded payment and refund given outside on the
+     * install then takes these and no other, in this app and beside it. From Adminium 0.4.9.
+     */
+    handWays: z.array(z.enum(HAND_WAYS)).min(1).max(HAND_WAYS.length).refine((ways) => new Set(ways).size === ways.length, { message: 'each way is named once' }).optional(),
     ways: z.array(savedPaymentWaySchema).max(32).optional(),
     /** The pay page's plain settings: its name, the shop's country, whether lines are listed. Never a logo or a contact. */
     payPage: z
@@ -416,6 +456,41 @@ function twiceIssues(block: string, entries: readonly { key: string }[]): Refere
 }
 
 /**
+ * A buyer's withdrawal (`withdraw`): the withdrawal table is the app's, linked to
+ * the purchase; the days are counted from a moment of the purchase; what is
+ * given back and kept are numbers of the purchase; the right given up is a
+ * column of it; the purchase moves within its own status column, to one of its
+ * states, and its payments are kept where a refund can be started.
+ */
+function withdrawIssues(payable: Extract<SavedPayableEntry, { amount: unknown }>, index: TableIndex, at: (...rest: (string | number)[]) => (string | number)[]): ReferenceIssue[] {
+  const out: ReferenceIssue[] = [];
+  const w = payable.withdraw;
+  if (w === undefined) return out;
+  const here = (...rest: (string | number)[]) => at('withdraw', ...rest);
+  if (index.table(w.table) === undefined) out.push({ path: here('table'), message: `"${w.table}" is not a table of this app` });
+  else {
+    const link = index.column(w.table, w.link) as { type?: string; references?: string } | undefined;
+    if (link === undefined) out.push({ path: here('link'), message: `"${w.table}" has no column "${w.link}"` });
+    else if (link.type !== 'fk' || link.references !== payable.table) out.push({ path: here('link'), message: `"${w.table}.${w.link}" names the purchase withdrawn from: a link to "${payable.table}"` });
+  }
+  const own = (ref: string, path: (string | number)[], kinds: readonly string[] | null, what: string) => {
+    const found = index.column(payable.table, ref) as { type?: string } | undefined;
+    if (found === undefined) out.push({ path, message: `"${payable.table}" has no column "${ref}"` });
+    else if (kinds !== null && !kinds.includes(found.type ?? '')) out.push({ path, message: `"${payable.table}.${ref}" is not ${what}` });
+  };
+  own(w.within.from, here('within', 'from'), ['timestamptz', 'date'], 'a moment or a day the days are counted from');
+  own(w.refund, here('refund'), ['decimal', 'money', 'int', 'bigint'], 'an amount');
+  if (w.kept !== undefined) own(w.kept, here('kept'), ['decimal', 'money', 'int', 'bigint'], 'an amount');
+  if (w.noRight !== undefined) own(w.noRight.column, here('noRight', 'column'), null, '');
+  const status = index.column(payable.table, w.state.column) as { type?: string; enum?: readonly string[] } | undefined;
+  if (status === undefined) out.push({ path: here('state', 'column'), message: `"${payable.table}" has no column "${w.state.column}"` });
+  else if (status.type === 'enum' && !(status.enum ?? []).includes(w.state.to)) out.push({ path: here('state', 'to'), message: `"${w.state.to}" is not a value of "${payable.table}.${w.state.column}"` });
+  if (payable.status === undefined || payable.status.column !== w.state.column) out.push({ path: here('state', 'column'), message: 'a withdrawal moves the purchase within its paid status: name the same column in `status`' });
+  if (payable.payments.kind !== 'table') out.push({ path: here(), message: 'a withdrawal starts a refund on the purchase\'s payment: keep payments in a table of the app\'s own (`payments.kind: "table"`)' });
+  return out;
+}
+
+/**
  * A payable's refunds: rows of the app's own refund table that name the
  * payment row they refund, with columns only Adminium writes; and the moves
  * that refund by themselves, between states of the record's status column,
@@ -452,6 +527,7 @@ function refundIssues(
       }
     }
   }
+  out.push(...withdrawIssues(payable, index, at));
   const on = payable.refundOn;
   if (on === undefined) return out;
   const status = payable.status;
@@ -476,6 +552,22 @@ function refundIssues(
       out.push({ path: name, message: type === 'bool' ? `"${ref.table}.${ref.column}" is not a yes/no column` : `"${ref.table}.${ref.column}" holds no number of hours` });
     }
   };
+  if (on.amount !== undefined) {
+    const sum = index.column(payable.table, on.amount.column) as { type?: string; rules?: { formula?: unknown } } | undefined;
+    const path = at('refundOn', 'amount', 'column');
+    if (sum === undefined) out.push({ path, message: `"${payable.table}" has no column "${on.amount.column}"` });
+    else if (!['decimal', 'money', 'int', 'bigint'].includes(sum.type ?? '')) out.push({ path, message: `"${payable.table}.${on.amount.column}" is not an amount` });
+    // Money goes back by itself for what it says: worked out by Adminium, never typed by staff or a guest.
+    else if (sum.rules?.formula === undefined) out.push({ path, message: `"${payable.table}.${on.amount.column}" says how much money goes back by itself, so Adminium works it out: give it a formula (\`rules.formula\`)` });
+    // Beside a price in whole units, "4000" is money of the same kind: a whole number beside a decimal one may be cents.
+    const price = index.column(payable.table, payable.amount.column) as { type?: string } | undefined;
+    const whole = (type: string | undefined): boolean => type === 'int' || type === 'bigint';
+    if (sum !== undefined && price !== undefined && whole(sum.type) !== whole(price.type)) out.push({ path, message: `"${payable.table}.${on.amount.column}" and the price "${payable.amount.column}" are the same kind of number: both whole, or both decimal` });
+    // A place filled again gives everything back, and would find a part gone already.
+    if ((index.table(payable.table) as { book?: unknown } | undefined)?.book !== undefined) out.push({ path: at('refundOn', 'amount'), message: `"${payable.table}" books places (\`book\`), and a place that is filled again gives back everything: leave \`refundOn.amount\` out` });
+    // Two sums of one purchase, each worked out by itself: what one gave back, the other would not know.
+    if (payable.withdraw !== undefined) out.push({ path: at('refundOn', 'amount'), message: `"${payable.table}" can be withdrawn from (\`withdraw\`), and a withdrawal works out what goes back by itself: leave \`refundOn.amount\` out (the move then gives back everything), or take \`withdraw\` out` });
+  }
   if (on.switch !== undefined) setting(on.switch, 'bool', at('refundOn', 'switch'));
   if (on.before !== undefined) {
     const moment = index.column(payable.table, on.before.column) as { type?: string } | undefined;
@@ -584,11 +676,20 @@ export function savedPartsIssues(m: SavedPartsManifest, index: TableIndex): Refe
         ['tip', kept.tip],
         ['country', kept.country],
         ['fee', kept.fee],
+        ['receipt', kept.receipt],
       ] as const;
       for (const [name, ref] of named) {
         if (ref !== undefined && !index.has(kept.table, ref)) out.push({ path: at('payments', name), message: `"${kept.table}" has no column "${ref}"` });
       }
       if (!index.has(kept.table, kept.method.column)) out.push({ path: at('payments', 'method', 'column'), message: `"${kept.table}" has no column "${kept.method.column}"` });
+      // Each way the business records by hand is one the payments' own column takes, in its words.
+      const method = index.column(kept.table, kept.method.column) as { type: string; enum?: readonly string[] } | undefined;
+      if (method?.type === 'enum') {
+        for (const way of m.payments?.handWays ?? []) {
+          const word = kept.method.values[way] ?? way;
+          if (!(method.enum ?? []).includes(word)) out.push({ path: at('payments', 'method', 'values'), message: `"${way}" is recorded by hand here (payments.handWays), and "${word}" is not one of "${kept.table}.${kept.method.column}"'s values: name the one it is` });
+        }
+      }
       // Adminium writes each payment's reference once, and it says the payment is the provider's: unique, and never a stranger's to write.
       // (A file made on an Adminium carries the table as the database has it: its unique index is read where it installs.)
       const reference = index.column(kept.table, kept.reference) as { type: string; unique?: boolean } | undefined;

@@ -93,6 +93,8 @@ export type FormulaCondition =
   | { lt: [FormulaExpr, FormulaExpr] }
   | { lte: [FormulaExpr, FormulaExpr] }
   | { isNull: string }
+  /** Two columns of the row hold the same value, both filled (two links naming one row). */
+  | { same: [string, string] }
   | { and: FormulaCondition[] }
   | { or: FormulaCondition[] };
 
@@ -186,6 +188,7 @@ export const formulaConditionSchema: z.ZodType<FormulaCondition> = z.lazy(() =>
     z.object({ lt: z.tuple([formulaExprSchema, formulaExprSchema]) }).strict(),
     z.object({ lte: z.tuple([formulaExprSchema, formulaExprSchema]) }).strict(),
     z.object({ isNull: columnName }).strict(),
+    z.object({ same: z.tuple([columnName, columnName]) }).strict(),
     z.object({ and: z.array(formulaConditionSchema).min(2).max(8) }).strict(),
     z.object({ or: z.array(formulaConditionSchema).min(2).max(8) }).strict(),
   ]),
@@ -262,6 +265,8 @@ export function formulaIssues(
     if (start === stop) out.push('days are counted between two different columns');
   }
   const joined = typeof expr === 'object' && 'join' in expr ? expr.join.filter(isJoinColumn) : [];
+  for (const [a, b] of samePairs(expr)) if (a === b) out.push('"same" compares two different columns');
+  out.push(...columnAsValueIssues(expr, column));
   for (const name of formulaColumns(expr)) {
     if (name === own) {
       out.push(`a formula does not read its own column "${name}"`);
@@ -292,6 +297,49 @@ export function formulaIssues(
     }
   }
   return out;
+}
+
+/** Each pair of columns a `same` compares. */
+function samePairs(expr: unknown): [string, string][] {
+  const out: [string, string][] = [];
+  const walk = (node: unknown): void => {
+    if (typeof node !== 'object' || node === null) return;
+    const [op, args] = Object.entries(node)[0] as [string, unknown];
+    if (op === 'same') out.push(args as [string, string]);
+    else (Array.isArray(args) ? args : [args]).forEach(walk);
+  };
+  walk(expr);
+  return out;
+}
+
+/**
+ * An `eq` or `neq` whose value is the name of another column of the row, which the compared column can never hold
+ * (a number, a yes or no, a choice it does not offer): it would compare with that text, always false (or always
+ * true), and say nothing. Two columns are compared with `same`.
+ */
+function columnAsValueIssues(expr: unknown, column: (ref: string) => ColumnShape | undefined): string[] {
+  const out: string[] = [];
+  const walk = (node: unknown): void => {
+    if (typeof node !== 'object' || node === null) return;
+    const [op, args] = Object.entries(node)[0] as [string, unknown];
+    if (op === 'eq' || op === 'neq') {
+      const [name, value] = args as [string, unknown];
+      const compared = column(name);
+      if (typeof value === 'string' && column(value) !== undefined && compared !== undefined && !holdsText(compared, value)) {
+        out.push(`"${value}" is a column of the row, and "${name}" never holds the text "${value}": compare two columns with "same": ["${name}", "${value}"]`);
+      }
+      return;
+    }
+    (Array.isArray(args) ? args : [args]).forEach(walk);
+  };
+  walk(expr);
+  return out;
+}
+
+/** Whether a column can hold this text as its value: a text column, or a choice it offers. */
+function holdsText(column: ColumnShape, text: string): boolean {
+  if (column.type === 'enum') return (column as { enum?: readonly string[] }).enum?.includes(text) === true;
+  return !NUMERIC_TYPES.includes(column.type) && column.type !== 'bool' && column.type !== 'fk' && column.type !== 'date' && column.type !== 'timestamptz';
 }
 
 /** The columns `hoursBetween` reads, and each pair it reads them in. */
@@ -372,7 +420,7 @@ function arithmeticColumns(expr: unknown): Set<string> {
       return;
     }
     const [op, args] = Object.entries(node)[0] as [string, unknown];
-    if (op === 'eq' || op === 'neq' || op === 'isNull' || op === 'hoursBetween' || op === 'daysBetween' || op === 'join' || op === 'shortName' || op === 'initials') return;
+    if (op === 'eq' || op === 'neq' || op === 'isNull' || op === 'same' || op === 'hoursBetween' || op === 'daysBetween' || op === 'join' || op === 'shortName' || op === 'initials') return;
     const children = Array.isArray(args) ? args : [args];
     children.forEach(walk);
   };
@@ -435,6 +483,8 @@ interface Ratio {
   d: bigint;
 }
 
+/** The most digits a number is worked with, before its point and after it: what a decimal column is declared with at most (PostgreSQL's 1,000). */
+const MAX_NUMBER_DIGITS = 1_000;
 const DECIMAL_TEXT = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
 
 function gcd(a: bigint, b: bigint): bigint {
@@ -453,8 +503,8 @@ function ratio(n: bigint, d: bigint): Ratio {
 /**
  * A stored value as an exact fraction: the decimal text of a number (never a
  * float product), a decimal string as a driver returns it, a bigint, or a
- * boolean (1 / 0, as MySQL and SQLite store one). `null` for an empty value or
- * text that is not a number.
+ * boolean (1 / 0, as MySQL and SQLite store one). `null` for an empty value,
+ * text that is not a number, and one of more digits than any column holds.
  */
 export function toRatio(value: unknown): Ratio | null {
   if (value === null || value === undefined) return null;
@@ -471,11 +521,18 @@ export function toRatio(value: unknown): Ratio | null {
   }
   const match = DECIMAL_TEXT.exec(text);
   if (match === null) return null;
-  const [, sign = '', whole = '', fraction = '', exponent = '0'] = match;
-  if (whole === '' && fraction === '') return null;
-  let n = BigInt(`${whole}${fraction}` === '' ? '0' : `${whole}${fraction}`);
-  let d = 10n ** BigInt(fraction.length);
+  const [, sign = '', digits = '', allPlaces = '', exponent = '0'] = match;
+  if (digits === '' && allPlaces === '') return null;
+  const whole = digits.replace(/^0+/, '');
+  if (whole.length > MAX_NUMBER_DIGITS) return null;
+  // What is past the last place kept here is less than any column can tell apart.
+  const fraction = allPlaces.slice(0, MAX_NUMBER_DIGITS);
+  let n = BigInt(`0${whole}${fraction}`);
+  if (n === 0n) return { n: 0n, d: 1n };
   const e = Number.parseInt(exponent, 10);
+  if (whole.length + Math.max(e, 0) > MAX_NUMBER_DIGITS) return null;
+  if (whole.length + e < -MAX_NUMBER_DIGITS) return { n: 0n, d: 1n };
+  let d = 10n ** BigInt(fraction.length);
   if (e > 0) n *= 10n ** BigInt(e);
   else if (e < 0) d *= 10n ** BigInt(-e);
   return ratio(sign === '-' ? -n : n, d);
@@ -997,6 +1054,13 @@ export function holds(condition: FormulaCondition, row: Readonly<Record<string, 
     case 'isNull': {
       const stored = row[args as string];
       return stored === null || stored === undefined || stored === '';
+    }
+    case 'same': {
+      const [a, b] = (args as [string, string]).map((column) => row[column]);
+      if (empty(a) || empty(b)) return false;
+      // Numbers by value (5 and 5.00 are one), everything else by what it says.
+      const [x, y] = [toRatio(a), toRatio(b)];
+      return x !== null && y !== null ? cmp(x, y) === 0 : String(a) === String(b);
     }
     case 'and':
       return (args as FormulaCondition[]).every((c) => holds(c, row, scale));
