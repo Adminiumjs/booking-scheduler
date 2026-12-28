@@ -194,7 +194,8 @@ refunds (the day one was done), and fills them for the sales you have.
   from then on a visit keeps the rate it was booked at. Visits booked before count by the rate on the day they are done.
 - **The front desk's rights are narrower:** it no longer keeps the points program's row. The owner records payments and
   money given back, and changes or deletes neither.
-- **The update asks you to allow** the booking page to send the rate it shows with a booking.
+- **The update asks you to allow** one new thing: the booking page reads whether your Offers takes the rate a visit was
+  booked at.
 - **Reload the desk** after the update.
 
 ## Updating to 0.2.17
