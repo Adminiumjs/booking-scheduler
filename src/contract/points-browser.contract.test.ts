@@ -1,9 +1,9 @@
 /**
  * POINTS IN A BROWSER, ON THE SERVED PAGES.
  *
- * The built booking page and the desk as Adminium serves them: a customer signs in with the code from their mail, joins
- * with a press, swaps, puts the reward on a visit and books it; somebody at the front desk, holding that role alone,
- * opens the desk (which tells the booking page of the program) and sees the client's points. A page whose files went
+ * The built booking page and the desk as Adminium serves them: the owner opens the desk, which tells the booking page of
+ * the program; a customer signs in with the code from their mail, joins with a press, swaps, puts the reward on a visit
+ * and books it; somebody at the front desk, holding that role alone, sees the client's points. A page whose files went
  * with an update says so and offers to load again. With `CONTRACT_SHOTS` a folder, each step leaves its picture there.
  */
 import { existsSync, mkdirSync } from "node:fs";
@@ -28,6 +28,7 @@ describe.skipIf(why !== null)(`points on the served pages${why === null ? "" : `
       const email = `ama.pages.${engine}@lumen-guests.dev`;
       let stand: Stand;
       let desk: Caller;
+      let owner: Caller;
       let browser: Browser;
       let page: Page;
       const wrong: string[] = [];
@@ -46,6 +47,7 @@ describe.skipIf(why !== null)(`points on the served pages${why === null ? "" : `
         await stand.create("offers_points_rewards", { name: "$10 off", points: 50, worth: "amount", value: "10.00" });
         await stand.create("customers", { email, name: "Ama Pages", language: "en-US" });
         desk = (await memberOf(stand, /front/i, `jun.pages.${engine}`)).caller;
+        owner = (await memberOf(stand, /^owner$/i, `iris.pages.${engine}`)).caller;
         const { chromium } = await import("@playwright/test");
         browser = await chromium.launch();
         page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
@@ -58,19 +60,19 @@ describe.skipIf(why !== null)(`points on the served pages${why === null ? "" : `
         await stand?.server.stop();
       });
 
-      /** The desk in a browser of its own, as the front desk's person. */
-      const openDesk = async () => {
+      /** The desk in a browser of its own, as one of the studio's people. */
+      const openDesk = async (who = desk) => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
-        await context.addCookies(desk.cookies.split("; ").map((pair) => ({ name: pair.slice(0, pair.indexOf("=")), value: pair.slice(pair.indexOf("=") + 1), url: stand.server.base })));
+        await context.addCookies(who.cookies.split("; ").map((pair) => ({ name: pair.slice(0, pair.indexOf("=")), value: pair.slice(pair.indexOf("=") + 1), url: stand.server.base })));
         const board = await context.newPage();
         board.on("pageerror", (e) => wrong.push(String(e)));
         await board.goto(`${stand.server.base}/apps/bookings/staff/`);
         return board;
       };
 
-      it("a desk opened once tells the booking page of the program", async () => {
+      it("an owner's desk opened once tells the booking page of the program", async () => {
         expect(await stand.rows("points_rules")).toEqual([]);
-        const board = await openDesk();
+        const board = await openDesk(owner);
         await until(async () => ((await stand.rows("points_rules")).length === 1 ? true : undefined), "the desk carrying the rules over", 60_000);
         await board.context().close();
       }, 120_000);
