@@ -1047,7 +1047,7 @@
   "payments.points": "Body",
   "payments.pointsOn": "Zákazníci sbírají body za své návštěvy.",
   "payments.pointsOff": "Žádný bodový program není zapnutý.",
-  "payments.pointsHow": "Body zapínáte a měníte v Offers. Rezervační stránka se to dozví, když někdo otevře tuto recepci, a dokud je otevřená, zhruba každých deset minut. Po každé změně tam proto recepci jednou otevřete.",
+  "payments.pointsHow": "Body zapínáte a měníte v Offers a rezervační stránka změnu ukáže hned. Po přidání nebo aktualizaci Offers otevřete tuto recepci jednou jako majitel.",
   "err.offersOff": "Offers je vypnuté nebo chybí a tato akce ho potřebuje. Nic se nezměnilo.",
   "shell.gone": "Tuto stránku se nepodařilo otevřít",
   "shell.goneSub": "Nejspíš se právě aktualizovala. Načtěte ji znovu a pokračujte, kde jste skončili.",

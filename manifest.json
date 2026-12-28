@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "bookings",
   "name": "Bookings",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -1809,6 +1809,24 @@
               "ar-EG": "النقاط مفعّلة",
               "zh-CN": "积分已开启",
               "zh-TW": "點數已開啟"
+            },
+            "nullable": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_rated",
+            "type": "int",
+            "label": {
+              "en-US": "The rate of a visit is kept",
+              "de-DE": "Der Satz eines Termins wird gemerkt",
+              "fr-FR": "Le taux d’une visite est conservé",
+              "da-DK": "Et besøgs sats gemmes",
+              "cs-CZ": "Sazba návštěvy se uchovává",
+              "ar-EG": "يُحفظ معدل الزيارة",
+              "zh-CN": "保留预约时的比率",
+              "zh-TW": "保留預約時的比率"
             },
             "nullable": true,
             "rules": {
@@ -4389,6 +4407,43 @@
                 "value": "bookings"
               },
               "label": "code"
+            }
+          },
+          {
+            "id": "points-rated",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-earn"
+            },
+            "needs": "points",
+            "post": {
+              "on": {
+                "column": "points_due_rated",
+                "set": true
+              }
+            },
+            "reverse": {
+              "on": {
+                "to": [
+                  "arrived"
+                ],
+                "from": [
+                  "done"
+                ]
+              }
+            },
+            "map": {
+              "email": "email",
+              "base": "points_base",
+              "app": {
+                "value": "bookings"
+              },
+              "label": "code",
+              "rated_at": "made_at",
+              "rate": "points_each",
+              "rate_by": "points_by",
+              "rate_from": "points_from"
             }
           }
         ],
@@ -7609,6 +7664,91 @@
             }
           },
           {
+            "ref": "points_rated",
+            "type": "int",
+            "label": {
+              "en-US": "Counts at its rate",
+              "de-DE": "Zählt zu seinem Satz",
+              "fr-FR": "Compte à son taux",
+              "da-DK": "Tæller med sin egen sats",
+              "cs-CZ": "Počítá se jeho sazbou",
+              "ar-EG": "يُحسب بمعدله",
+              "zh-CN": "按当时的比率计算",
+              "zh-TW": "按當時的比率計算"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "personal": false,
+              "default": {
+                "from": {
+                  "table": "points_rules",
+                  "column": "points_rated"
+                }
+              }
+            }
+          },
+          {
+            "ref": "points_each",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "label": {
+              "en-US": "Points for each",
+              "de-DE": "Punkte je Einheit",
+              "fr-FR": "Points par unité",
+              "da-DK": "Point pr. enhed",
+              "cs-CZ": "Bodů za každou jednotku",
+              "ar-EG": "النقاط لكل وحدة",
+              "zh-CN": "每单位积分",
+              "zh-TW": "每單位點數"
+            },
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_by",
+            "type": "text",
+            "maxLength": 8,
+            "label": {
+              "en-US": "Points for",
+              "de-DE": "Punkte für",
+              "fr-FR": "Points pour",
+              "da-DK": "Point for",
+              "cs-CZ": "Body za",
+              "ar-EG": "نقاط مقابل",
+              "zh-CN": "积分依据",
+              "zh-TW": "點數依據"
+            },
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
+            "ref": "points_from",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Points from",
+              "de-DE": "Punkte ab",
+              "fr-FR": "Points à partir de",
+              "da-DK": "Point fra",
+              "cs-CZ": "Body od",
+              "ar-EG": "نقاط ابتداءً من",
+              "zh-CN": "起算金额",
+              "zh-TW": "起算金額"
+            },
+            "hidden": true,
+            "rules": {
+              "personal": false
+            }
+          },
+          {
             "ref": "points_due",
             "type": "int",
             "nullable": true,
@@ -7649,6 +7789,61 @@
                               1
                             ]
                           }
+                        ]
+                      },
+                      {
+                        "isNull": "points_rated"
+                      }
+                    ]
+                  },
+                  1,
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "points_due_rated",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Brings points at its rate",
+              "de-DE": "Bringt Punkte zu seinem Satz",
+              "fr-FR": "Rapporte des points à son taux",
+              "da-DK": "Giver point med sin egen sats",
+              "cs-CZ": "Přináší body svou sazbou",
+              "ar-EG": "يجلب نقاطًا بمعدله",
+              "zh-CN": "按当时的比率带来积分",
+              "zh-TW": "按當時的比率帶來點數"
+            },
+            "rules": {
+              "personal": false,
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "state",
+                          "done"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "points_on",
+                          1
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "points_rated",
+                          1
                         ]
                       }
                     ]
@@ -8719,6 +8914,54 @@
                 "sum": "amount"
               }
             }
+          },
+          {
+            "ref": "cards_sold",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Gift cards in it",
+              "de-DE": "Geschenkkarten darin",
+              "fr-FR": "Cartes cadeaux incluses",
+              "da-DK": "Gavekort i den",
+              "cs-CZ": "Dárkové karty v něm",
+              "ar-EG": "بطاقات الهدايا فيه",
+              "zh-CN": "包含的礼品卡",
+              "zh-TW": "包含的禮品卡"
+            },
+            "rules": {
+              "rollup": {
+                "from": "purchase_lines",
+                "via": "purchase_id",
+                "sum": "card_sum"
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "packs_sold",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Packs in it, their price",
+              "de-DE": "Pakete darin, ihr Preis",
+              "fr-FR": "Forfaits inclus, leur prix",
+              "da-DK": "Klippekort i den, deres pris",
+              "cs-CZ": "Balíčky v něm, jejich cena",
+              "ar-EG": "الباقات فيه وسعرها",
+              "zh-CN": "包含的套餐金额",
+              "zh-TW": "包含的套票金額"
+            },
+            "rules": {
+              "rollup": {
+                "from": "purchase_lines",
+                "via": "purchase_id",
+                "sum": "pack_sum"
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "paid",
@@ -9835,6 +10078,78 @@
                 "format": "email"
               }
             }
+          },
+          {
+            "ref": "card_sum",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Of it gift cards",
+              "de-DE": "Davon Geschenkkarten",
+              "fr-FR": "Dont cartes cadeaux",
+              "da-DK": "Heraf gavekort",
+              "cs-CZ": "Z toho dárkové karty",
+              "ar-EG": "منها بطاقات هدايا",
+              "zh-CN": "其中礼品卡",
+              "zh-TW": "其中禮品卡"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "card"
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "amount",
+                      0
+                    ]
+                  },
+                  0
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "pack_sum",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Of it packs",
+              "de-DE": "Davon Pakete",
+              "fr-FR": "Dont forfaits",
+              "da-DK": "Heraf klippekort",
+              "cs-CZ": "Z toho balíčky",
+              "ar-EG": "منها باقات",
+              "zh-CN": "其中套餐",
+              "zh-TW": "其中套票"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "pack"
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "amount",
+                      0
+                    ]
+                  },
+                  0
+                ]
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "message",
@@ -13574,6 +13889,32 @@
                   0,
                   "amount"
                 ]
+              }
+            }
+          },
+          {
+            "ref": "refund_done_at",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Refund done",
+              "de-DE": "Erstattung erledigt",
+              "fr-FR": "Remboursement effectué",
+              "da-DK": "Refusion gennemført",
+              "cs-CZ": "Vrácení provedeno",
+              "ar-EG": "تم الاسترداد",
+              "zh-CN": "退款完成时间",
+              "zh-TW": "退款完成時間"
+            },
+            "nullable": true,
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "refund_state",
+                  "values": [
+                    "done"
+                  ]
+                }
               }
             }
           },
@@ -18487,7 +18828,6 @@
         "table:@membership_periods:read",
         "table:@payments:read",
         "table:@payments:create",
-        "table:@payments:update",
         "table:@purchase_refunds:read",
         "table:@withdrawals:read",
         "table:@withdrawals:update",
@@ -18577,7 +18917,6 @@
             "staff_note",
             "client_key",
             "starts_at",
-            "balance",
             "state",
             "cancelled_by",
             "cancel_reason",
@@ -18600,7 +18939,6 @@
             "waitlist_id",
             "starts_at",
             "ask_online",
-            "balance",
             "deposit_link",
             "state",
             "cancelled_by",
@@ -18672,12 +19010,56 @@
             ]
           }
         },
+        "purchases": {
+          "creatable": [
+            "buyer_name",
+            "buyer_email",
+            "customer_id",
+            "language",
+            "client_key",
+            "staff_note"
+          ],
+          "writable": [
+            "state",
+            "buyer_name",
+            "buyer_email",
+            "customer_id",
+            "language",
+            "staff_note",
+            "link_stopped"
+          ]
+        },
+        "purchase_lines": {
+          "creatable": [
+            "purchase_id",
+            "kind",
+            "gift_amount_id",
+            "pack_id",
+            "to_name",
+            "to_email",
+            "message",
+            "send_on"
+          ],
+          "writable": [
+            "to_name",
+            "to_email",
+            "message",
+            "send_on"
+          ]
+        },
         "booking_codes": {
           "readable": [
             "id",
             "booking_id",
             "code_id",
             "voucher_id",
+            "removed_at"
+          ],
+          "creatable": [
+            "booking_id",
+            "typed"
+          ],
+          "writable": [
             "removed_at"
           ]
         },
@@ -18873,8 +19255,6 @@
         "table:@points_rules:read",
         "table:@memberships:read",
         "table:@membership_periods:read",
-        "table:@points_rules:create",
-        "table:@points_rules:update",
         "table:@bookings:create",
         "table:@bookings:update",
         "table:@customers:create",
@@ -18898,7 +19278,6 @@
             "staff_note",
             "client_key",
             "starts_at",
-            "balance",
             "state",
             "cancelled_by",
             "cancel_reason",
@@ -18921,7 +19300,6 @@
             "waitlist_id",
             "starts_at",
             "ask_online",
-            "balance",
             "deposit_link",
             "state",
             "cancelled_by",
@@ -19250,7 +19628,12 @@
             "google_pressed_at",
             "points_on",
             "points_later",
+            "points_rated",
+            "points_each",
+            "points_by",
+            "points_from",
             "points_due",
+            "points_due_rated",
             "legal_version",
             "terms_accepted_at",
             "legal_assumed",
@@ -20198,6 +20581,7 @@
       ],
       "select": [
         "points_on",
+        "points_rated",
         "points_by",
         "points_each",
         "points_from",
@@ -20486,7 +20870,10 @@
         "no_review_request",
         "texts_ok",
         "early_start",
-        "legal_version"
+        "legal_version",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "writableValues": {
         "channel": [
@@ -20660,7 +21047,10 @@
         "no_review_request",
         "texts_ok",
         "early_start",
-        "legal_version"
+        "legal_version",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "writableValues": {
         "channel": [
@@ -20860,7 +21250,10 @@
         "no_review_request",
         "texts_ok",
         "early_start",
-        "legal_version"
+        "legal_version",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "writableValues": {
         "channel": [
@@ -21041,7 +21434,10 @@
         "no_review_request",
         "texts_ok",
         "early_start",
-        "legal_version"
+        "legal_version",
+        "points_each",
+        "points_by",
+        "points_from"
       ],
       "writableValues": {
         "channel": [

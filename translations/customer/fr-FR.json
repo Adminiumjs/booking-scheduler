@@ -803,6 +803,7 @@
   "points.kind.adjust": "Modifiés par nous",
   "points.kind.end": "Terminés",
   "points.kind.bring": "Repris d’avant",
+  "points.kind.leave": "Perdus à votre départ",
   "points.at.order": "Réservation {number}",
   "points.co.reward": "Vous avez une récompense : {reward}",
   "points.co.use": "L’utiliser pour cette visite",
@@ -825,5 +826,15 @@
   "offersRefused": "Votre choix n’est pas utilisable pour cette visite. Retirez-le pour réserver sans.",
   "points.kicker": "Points",
   "rMember": "Votre remise",
-  "points.co.offLabel": "Retirer {reward}"
+  "points.co.offLabel": "Retirer {reward}",
+  "points.leave.owes": "Il vous reste {count} point à compenser. Si vous partez, nous gardons votre e-mail et votre numéro de mobile pendant un an, et vous repartirez de ce solde si vous revenez.|Il vous reste {count} points à compenser. Si vous partez, nous gardons votre e-mail et votre numéro de mobile pendant un an, et vous repartirez de ce solde si vous revenez.|Il vous reste {count} points à compenser. Si vous partez, nous gardons votre e-mail et votre numéro de mobile pendant un an, et vous repartirez de ce solde si vous revenez.",
+  "points.leave.used": "Nous gardons votre e-mail et votre numéro de mobile 60 jours après votre départ, au cas où un achat serait retourné.",
+  "points.leave.body.kept": "Vous perdez {points}. Les récompenses déjà obtenues restent à vous.",
+  "points.leave.none.kept": "Vous n’avez aucun point à perdre.",
+  "points.leave.open.kept": "Les récompenses non utilisées partent aussi.",
+  "points.done.leftKept": "Vous avez quitté le programme.",
+  "points.at.pos": "En caisse",
+  "points.at.shop": "Boutique en ligne",
+  "points.at.elsewhere": "Ailleurs chez nous",
+  "points.at.ordering": "Commande de repas"
 }

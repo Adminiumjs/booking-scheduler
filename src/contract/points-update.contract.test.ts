@@ -34,6 +34,7 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
       let stand: Stand;
       let desk: Caller;
       let door: AdminiumDesk;
+      let owner: Caller;
       let clock = CLOCK;
       const earlier: Row[] = [];
 
@@ -113,11 +114,12 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         console.info(`[update beside an older Offers, ${engine}] the operator is asked: ${asked.join(", ")}`);
         await stand.staff.signIn(ADMIN.email, ADMIN.password);
         desk = (await memberOf(stand, /front/i, `desk.up.${engine}`)).caller;
+        owner = (await memberOf(stand, /^owner$/i, `owner.up.${engine}`)).caller;
         door = await deskOf(desk);
       }, 240_000);
 
       it("books, finishes and refunds visits, one from before the update too, and speaks of no points", async () => {
-        await door.carryPoints();
+        await (await deskOf(owner)).carryPoints();
         const guest = await tab();
         expect([await guest.pointsProgram(), await door.clientPoints(OLU), await stand.rows("points_rules")]).toEqual([null, null, []]);
         await done(earlier[0]!["id"]);
@@ -138,7 +140,7 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         await stand.staff.signIn(ADMIN.email, ADMIN.password);
         await stand.patch("offers_settings", (await stand.rows("offers_settings"))[0]!["id"], { points_state: "on", points_by: "money", points_each: "1.00", points_terms: "You can leave at any time.", points_terms_version: "1" });
         door = await deskOf(desk);
-        await door.carryPoints();
+        await (await deskOf(owner)).carryPoints();
 
         const guest = await tab();
         await signIn(guest);

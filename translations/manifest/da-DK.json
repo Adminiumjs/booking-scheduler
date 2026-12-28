@@ -557,5 +557,15 @@
   "Points program": "Pointprogram",
   "Sell gift cards and packs of visits, take them at booking, and let customers collect points.": "Sælg gavekort og pakker med besøg, tag imod dem ved booking, og lad kunder samle point.",
   "Terms of the points program": "Vilkår for pointprogrammet",
-  "Visit": "Besøg"
+  "Visit": "Besøg",
+  "Counts at its rate": "Tæller med sin egen sats",
+  "Points for": "Point for",
+  "Points from": "Point fra",
+  "Brings points at its rate": "Giver point med sin egen sats",
+  "The rate of a visit is kept": "Et besøgs sats gemmes",
+  "Of it gift cards": "Heraf gavekort",
+  "Of it packs": "Heraf klippekort",
+  "Gift cards in it": "Gavekort i den",
+  "Packs in it, their price": "Klippekort i den, deres pris",
+  "Refund done": "Refusion gennemført"
 }

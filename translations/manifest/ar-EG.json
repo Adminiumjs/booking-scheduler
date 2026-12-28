@@ -557,5 +557,15 @@
   "Points program": "برنامج النقاط",
   "Sell gift cards and packs of visits, take them at booking, and let customers collect points.": "بِع بطاقات الهدايا وباقات الزيارات واقبلها عند الحجز ودع العملاء يجمعون النقاط.",
   "Terms of the points program": "شروط برنامج النقاط",
-  "Visit": "زيارة"
+  "Visit": "زيارة",
+  "Counts at its rate": "يُحسب بمعدله",
+  "Points for": "نقاط مقابل",
+  "Points from": "نقاط ابتداءً من",
+  "Brings points at its rate": "يجلب نقاطًا بمعدله",
+  "The rate of a visit is kept": "يُحفظ معدل الزيارة",
+  "Of it gift cards": "منها بطاقات هدايا",
+  "Of it packs": "منها باقات",
+  "Gift cards in it": "بطاقات الهدايا فيه",
+  "Packs in it, their price": "الباقات فيه وسعرها",
+  "Refund done": "تم الاسترداد"
 }

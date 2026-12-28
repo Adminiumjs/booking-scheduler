@@ -8,10 +8,13 @@
 import { PublicApiError } from "@adminiumjs/public-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { brings, type HeldReward, type MyPoints, type PointsAct, type PointsProgram, type PointsReward } from "../../points.ts";
+import { brings, keptAfterLeaving, type HeldReward, type MyPoints, type PointsAct, type PointsProgram, type PointsReward } from "../../points.ts";
 import type { CustomerDoor, Row } from "../door.ts";
 
-export type PointsDone = "joined" | "swapped" | "undone" | "left";
+export type PointsDone = "joined" | "swapped" | "undone" | "left" | "leftKept";
+
+/** How long the program is good as it was read: an owner may change the rate while a page stands open. */
+const PROGRAM_GOOD_MS = 5 * 60_000;
 
 export interface Points {
   /** Null where the studio keeps none, and until it was read. */
@@ -26,9 +29,11 @@ export interface Points {
   /** Does what was pressed, once. The reward a swap made, or whether it did. */
   act: (act: PointsAct) => Promise<{ did: boolean; made: HeldReward | null }>;
   hush: () => void;
+  /** What is kept of the person after they leave, as it stands now. */
+  keeps: () => ReturnType<typeof keptAfterLeaving>;
 }
 
-export const NO_POINTS: Points = { program: null, mine: null, busy: false, done: null, reread: () => Promise.resolve(null), act: () => Promise.resolve({ did: false, made: null }), hush: () => undefined };
+export const NO_POINTS: Points = { program: null, mine: null, busy: false, done: null, reread: () => Promise.resolve(null), act: () => Promise.resolve({ did: false, made: null }), hush: () => undefined, keeps: () => null };
 
 const DONE: Record<PointsAct["kind"], PointsDone> = { join: "joined", swap: "swapped", undo: "undone", leave: "left" };
 
@@ -59,12 +64,27 @@ export function usePointsState(door: CustomerDoor, me: Row | null, open: boolean
       setProgram(null);
       return;
     }
-    void door.pointsProgram().then(
-      (found) => on && setProgram(found),
-      () => on && setProgram(null),
+    const first = door.pointsProgram().then(
+      (found) => {
+        if (on) setProgram(found);
+        return found !== null;
+      },
+      () => {
+        if (on) setProgram(null);
+        return false;
+      },
     );
+    // Read again now and then while it is looked at. A read that fails leaves what is shown.
+    const id = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      void first.then((has) => (has ? door.pointsProgram!() : null)).then(
+        (found) => on && found !== null && setProgram((had) => (JSON.stringify(had) === JSON.stringify(found) ? had : found)),
+        () => undefined,
+      );
+    }, PROGRAM_GOOD_MS);
     return () => {
       on = false;
+      clearInterval(id);
     };
   }, [door, open]);
 
@@ -117,7 +137,7 @@ export function usePointsState(door: CustomerDoor, me: Row | null, open: boolean
         }
         const now = await reread();
         const result = now === null ? nothing : came(wanted, before, now);
-        setDone(result.did ? DONE[wanted.kind] : "failed");
+        setDone(!result.did ? "failed" : wanted.kind === "leave" && keptAfterLeaving(before, Date.parse(day.current())) !== null ? "leftKept" : DONE[wanted.kind]);
         return result;
       } finally {
         acting.current = false;
@@ -127,8 +147,9 @@ export function usePointsState(door: CustomerDoor, me: Row | null, open: boolean
     [door, reread],
   );
   const hush = useCallback(() => setDone(null), []);
+  const keeps = useCallback(() => keptAfterLeaving(mine, Date.parse(day.current())), [mine]);
 
-  return useMemo(() => ({ program, mine, busy, done, reread, act, hush }), [program, mine, busy, done, reread, act, hush]);
+  return useMemo(() => ({ program, mine, busy, done, reread, act, hush, keeps }), [program, mine, busy, done, reread, act, hush, keeps]);
 }
 
 /** What somebody can get with what they have now, and what comes next: the figures the page shows, all from the balance. */

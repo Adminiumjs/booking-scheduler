@@ -1047,7 +1047,7 @@
   "payments.points": "积分",
   "payments.pointsOn": "顾客到店即可累积积分。",
   "payments.pointsOff": "没有开启积分计划。",
-  "payments.pointsHow": "积分在 Offers 中开启和更改。有人打开前台时，预约页面才会得知更改；前台保持打开时，大约每十分钟更新一次。因此每次在那里更改后，请打开一次前台。",
+  "payments.pointsHow": "积分在 Offers 中开启和更改，预约页面会立即显示更改。添加或更新 Offers 后，请以所有者身份打开一次此前台。",
   "err.offersOff": "Offers 已关闭或未安装，而此操作需要它。没有任何更改。",
   "shell.gone": "无法打开此页面",
   "shell.goneSub": "它可能刚刚更新过。重新加载后即可继续。",

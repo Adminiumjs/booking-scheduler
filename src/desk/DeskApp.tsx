@@ -285,8 +285,8 @@ function Desk() {
     }, 60_000);
     return () => clearInterval(id);
   }, [door]);
-  // The points program, carried over from Offers & gift cards for the guest pages: when the desk opens, and every ten
-  // minutes while it is open. What goes wrong here is nobody's work at the desk: the next look tries again.
+  // Whether the Offers & gift cards in use keeps points, and its program for guest pages an older one does not show it to:
+  // found out by an owner's desk, when it opens and every ten minutes while it is open. What goes wrong here is nobody's work at the desk: the next look tries again.
   useEffect(() => {
     const carry = () => void door.carryPoints().catch(() => undefined);
     carry();

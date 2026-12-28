@@ -1047,7 +1047,7 @@
   "payments.points": "Point",
   "payments.pointsOn": "Kunderne samler point på deres besøg.",
   "payments.pointsOff": "Der er ikke slået et pointprogram til.",
-  "payments.pointsHow": "Du slår point til og ændrer dem i Offers. Bookingsiden får det at vide, når nogen åbner dette skrivebord, og cirka hvert tiende minut, mens det er åbent. Åbn derfor skrivebordet én gang efter hver ændring der.",
+  "payments.pointsHow": "Du slår point til og ændrer dem i Offers, og bookingsiden viser en ændring med det samme. Når du har tilføjet eller opdateret Offers, skal du åbne dette skrivebord én gang som ejer.",
   "err.offersOff": "Offers er slået fra eller mangler, og dette har brug for det. Intet blev ændret.",
   "shell.gone": "Siden kunne ikke åbnes",
   "shell.goneSub": "Den er sikkert lige blevet opdateret. Indlæs den igen, og fortsæt, hvor du slap.",

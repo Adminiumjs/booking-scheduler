@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.18 (December 2026)
+
+Bookings 0.2.18 needs **Adminium 0.4.17 or later**, as 0.2.17 did: update the app, then Offers & gift cards. It updates a studio on 0.2.17 in place and keeps every row.
+
+- **A visit brings the points it was booked at.** Change the rate in Offers & gift cards (1.0.62 or later), and visits
+  already booked still count as the page said then.
+- **A change of the program shows at once.** The booking page reads the program from Offers itself, so nobody has to
+  open the desk after a change. After you add or update Offers, open the desk once as the owner.
+- **"Every point" says why.** A customer reads the reason you wrote when you changed their points by hand, the reward's
+  name, and where else they collected. Before they leave, the page says what is kept and for how long.
+- **Sales are told apart.** Every sale keeps how much of it was gift cards and how much packs, for earlier sales too, and
+  a refund the day it was done.
+- **Payments stay as they were made.** No role of the app changes or deletes one; money given back is a line of its own.
+  Only the owner's desk keeps the points program's row.
+
 ## 0.2.17 (December 2026)
 
 Bookings 0.2.17 needs **Adminium 0.4.17 or later** (0.2.16 needed 0.4.3): update Adminium first, then the app, then

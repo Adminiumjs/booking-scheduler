@@ -557,5 +557,15 @@
   "Points program": "Bodový program",
   "Sell gift cards and packs of visits, take them at booking, and let customers collect points.": "Prodávejte dárkové karty a balíčky návštěv, přijímejte je při rezervaci a nechte zákazníky sbírat body.",
   "Terms of the points program": "Podmínky bodového programu",
-  "Visit": "Návštěva"
+  "Visit": "Návštěva",
+  "Counts at its rate": "Počítá se jeho sazbou",
+  "Points for": "Body za",
+  "Points from": "Body od",
+  "Brings points at its rate": "Přináší body svou sazbou",
+  "The rate of a visit is kept": "Sazba návštěvy se uchovává",
+  "Of it gift cards": "Z toho dárkové karty",
+  "Of it packs": "Z toho balíčky",
+  "Gift cards in it": "Dárkové karty v něm",
+  "Packs in it, their price": "Balíčky v něm, jejich cena",
+  "Refund done": "Vrácení provedeno"
 }

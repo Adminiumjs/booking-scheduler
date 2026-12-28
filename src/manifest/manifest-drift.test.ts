@@ -45,8 +45,8 @@ describe("manifest.json", () => {
   });
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
-  it("is Lumen 0.2.17, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.17", "0.4.17", ">=0.2.0"]);
+  it("is Lumen 0.2.18, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.18", "0.4.17", ">=0.2.0"]);
   });
 });
 
@@ -162,6 +162,24 @@ describe("the public doors, as ruled", () => {
     expect(posting?.["onChange"]).toBe("repost");
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.14" } });
     expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringMatching(/postings\.\d+\.onChange"$/)]);
+  });
+
+  it("leaves what decides about money and points to Adminium and the owner", () => {
+    const shipped = JSON.parse(manifestText()) as { roles: { key: string; permissions: string[]; limits?: Record<string, { writable?: string[]; creatable?: string[] }> }[]; payments: { payables: { table: string; recordBy?: unknown }[] } };
+    const role = (key: string) => shipped.roles.find((one) => one.key === key)!;
+    const writes = (key: string, table: string) => role(key).permissions.filter((one) => one.startsWith(`table:@${table}:`) && !/:(read|read_pii|export)$/.test(one));
+    // The app's own word on points is the owner's desk's alone; a payment is made and stays.
+    expect([writes("front-desk", "points_rules"), writes("specialist", "points_rules"), writes("front-desk", "payments"), writes("owner", "payments"), writes("owner", "purchase_refunds")]).toEqual([[], [], [], ["table:@payments:create"], []]);
+    const decided = ["balance", "discount", "pay_due", "points_on", "points_later", "points_rated", "points_each", "points_by", "points_from", "price", "deposit", "net_price", "paid", "done_at", "made_at"];
+    for (const key of ["owner", "front-desk", "specialist"]) {
+      const limits = role(key).limits!["bookings"]!;
+      for (const list of [limits.writable, limits.creatable ?? []]) expect(list!.filter((column) => decided.includes(column))).toEqual([]);
+    }
+    const sale = role("owner").limits!;
+    for (const list of [sale["purchases"]!.writable!, sale["purchases"]!.creatable!, sale["purchase_lines"]!.writable!]) expect(list.filter((column) => /due|paid|amount|total|_at$|customer_proved|gift_amount_id|pack_id|tax_later/.test(column))).toEqual([]);
+    // Not `recordBy`, though it fits: Adminium reads any new word on a payable as money going elsewhere, and an update
+    // that brings one switches the studio's online payments off until somebody switches them on again.
+    expect(shipped.payments.payables.filter((one) => one.recordBy !== undefined)).toEqual([]);
   });
 
   it("answers a create with nothing personal", () => {

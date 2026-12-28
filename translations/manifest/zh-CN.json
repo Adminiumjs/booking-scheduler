@@ -557,5 +557,15 @@
   "Points program": "积分计划",
   "Sell gift cards and packs of visits, take them at booking, and let customers collect points.": "出售礼品卡和次数套票，预约时可以使用，并让顾客累积积分。",
   "Terms of the points program": "积分计划条款",
-  "Visit": "到店"
+  "Visit": "到店",
+  "Counts at its rate": "按当时的比率计算",
+  "Points for": "积分依据",
+  "Points from": "起算金额",
+  "Brings points at its rate": "按当时的比率带来积分",
+  "The rate of a visit is kept": "保留预约时的比率",
+  "Of it gift cards": "其中礼品卡",
+  "Of it packs": "其中套餐",
+  "Gift cards in it": "包含的礼品卡",
+  "Packs in it, their price": "包含的套餐金额",
+  "Refund done": "退款完成时间"
 }

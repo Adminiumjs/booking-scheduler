@@ -803,6 +803,7 @@
   "points.kind.adjust": "Upraveno námi",
   "points.kind.end": "Skončily",
   "points.kind.bring": "Převedeno",
+  "points.kind.leave": "Propadlo při odchodu",
   "points.at.order": "Rezervace {number}",
   "points.co.reward": "Máte odměnu: {reward}",
   "points.co.use": "Použít na tuto návštěvu",
@@ -825,5 +826,15 @@
   "offersRefused": "Co jste vybrali, nelze na tuto návštěvu použít. Zrušte výběr a rezervujte bez něj.",
   "points.kicker": "Body",
   "rMember": "Vaše sleva",
-  "points.co.offLabel": "Odebrat {reward}"
+  "points.co.offLabel": "Odebrat {reward}",
+  "points.leave.owes": "Ještě dlužíte {count} bod. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.|Ještě dlužíte {count} body. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.|Ještě dlužíte {count} bodu. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.|Ještě dlužíte {count} bodů. Když odejdete, ponecháme si váš e-mail a číslo mobilu jeden rok, a pokud se vrátíte, začnete s tímto stavem.",
+  "points.leave.used": "Váš e-mail a číslo mobilu si po odchodu ponecháme ještě 60 dní pro případ, že se něco z nákupu vrátí.",
+  "points.leave.body.kept": "Přijdete o {points}. Odměny, které už máte, vám zůstanou.",
+  "points.leave.none.kept": "Nemáte žádné body, o které byste přišli.",
+  "points.leave.open.kept": "Skončí i nevyužité odměny.",
+  "points.done.leftKept": "Odešli jste z programu.",
+  "points.at.pos": "U pokladny",
+  "points.at.shop": "E-shop",
+  "points.at.elsewhere": "Jinde u nás",
+  "points.at.ordering": "Objednávka jídla"
 }

@@ -176,9 +176,12 @@ const REVIEW_ASK = {
 // when it was booked (`points_on`), or, for one booked before they were on, when it is done (`points_later`, written by
 // the rule in `automations.ts`). Until then nothing is handed over at all:
 // an Offers from before it kept points refuses every row that names them, and "Done" must never wait for an add-on.
+// A visit booked since Offers takes the rate it was booked at (`points_rated`) hands that over too.
 
-/** 1 once the visit is done and points are on; empty otherwise. */
-const POINTS_DUE = { if: [{ and: [{ eq: ["state", "done"] }, { or: [{ eq: ["points_on", 1] }, { eq: ["points_later", 1] }] }] }, 1, NOTHING] };
+/** 1 once the visit is done and an Offers that keeps points is there; empty otherwise. */
+const POINTS_DUE = { if: [{ and: [{ eq: ["state", "done"] }, { or: [{ eq: ["points_on", 1] }, { eq: ["points_later", 1] }] }, { isNull: "points_rated" }] }, 1, NOTHING] };
+/** The same for a visit that keeps the rate it was booked at: one of the two is set, never both. */
+const POINTS_DUE_RATED = { if: [{ and: [{ eq: ["state", "done"] }, { eq: ["points_on", 1] }, { eq: ["points_rated", 1] }] }, 1, NOTHING] };
 /** What the visit's points are counted from: what it came to after codes, packs and member prices, less what went back. */
 const POINTS_BASE = { max: [0, { sub: [c0("net_price"), c0("refunded")] }] };
 
@@ -709,9 +712,9 @@ export const TABLES: Table[] = [
     ],
   },
   {
-    // The points program as Offers & gift cards has it, in one row: Offers keeps its rules off every public page, and a
-    // customer must read the terms before they say yes. The desk writes the row as it opens, and marks it off once Offers
-    // is gone or its points are (`AdminiumDesk.carryPoints`). It is set in Offers, never here.
+    // Whether the Offers & gift cards in use keeps points, in one row an owner's desk writes as it opens: a visit hands
+    // its points over only then (`AdminiumDesk.carryPoints`). Beside it the program as Offers has it, for the guest pages
+    // of a studio whose Offers shows it to no page yet; from any newer one they read it there. It is set in Offers, never here.
     ref: "points_rules",
     label: l("Points program"),
     labelPlural: l("Points program"),
@@ -720,8 +723,10 @@ export const TABLES: Table[] = [
       id,
       // One row, whichever screen wrote it first.
       text("name", 16, "Name", { default: "points", unique: true, rules: { personal: false } }),
-      // 1 while points are on in Offers, empty otherwise.
+      // 1 while the Offers in use keeps points, empty otherwise: every booking keeps it as it was when it was made.
       int("points_on", "Points are on", { ...opt, rules: { personal: false } }),
+      // 1 once that Offers also takes the rate a visit was booked at.
+      int("points_rated", "The rate of a visit is kept", { ...opt, rules: { personal: false } }),
       choice("points_by", "Points are counted by", { money: "Money spent", order: "Visit" }, opt),
       { ref: "points_each", type: "decimal", scale: 2, nullable: true, label: l("Points for each"), rules: { personal: false } },
       { ref: "points_from", type: "decimal", scale: "currency", nullable: true, label: l("Points from a visit of"), rules: { personal: false } },
@@ -1012,6 +1017,17 @@ export const TABLES: Table[] = [
         reverse: { on: { to: ["arrived"], from: ["done"] } },
         map: { email: "email", base: "points_base", app: { value: "bookings" }, label: "code" },
       },
+      // …and with the rate it was booked at, or the one the page showed while that changed: a visit in three weeks brings
+      // what was said today. An Offers from before it takes the rate refuses a posting that names one, and "Done" with it,
+      // so the row says which of the two is its own (`points_rated`).
+      {
+        id: "points-rated",
+        into: { addOn: "offers", ledger: "points", action: "points-earn" },
+        needs: "points",
+        post: { on: { column: "points_due_rated", set: true } },
+        reverse: { on: { to: ["arrived"], from: ["done"] } },
+        map: { email: "email", base: "points_base", app: { value: "bookings" }, label: "code", rated_at: "made_at", rate: "points_each", rate_by: "points_by", rate_from: "points_from" },
+      },
     ],
     // A visit may be reviewed once, by its customer: kept by Forms & surveys.
     review: {
@@ -1259,7 +1275,13 @@ export const TABLES: Table[] = [
       // Whether the studio's points are on, whether the visit is to bring any, and what they are counted from.
       int("points_on", "Counts for points", { ...opt, hidden: true, rules: { personal: false, default: { from: { table: "points_rules", column: "points_on" } } } }),
       int("points_later", "Counts for points since it is done", { ...opt, hidden: true, rules: { personal: false } }),
+      int("points_rated", "Counts at its rate", { ...opt, hidden: true, rules: { personal: false, default: { from: { table: "points_rules", column: "points_rated" } } } }),
+      // The rate the page showed when it was booked: a rate changed in that hour still counts as it was promised.
+      { ref: "points_each", type: "decimal", scale: 2, nullable: true, label: l("Points for each"), hidden: true, rules: { personal: false } },
+      text("points_by", 8, "Points for", { ...opt, hidden: true, rules: { personal: false } }),
+      { ref: "points_from", type: "decimal", scale: "currency", nullable: true, label: l("Points from"), hidden: true, rules: { personal: false } },
       { ref: "points_due", type: "int", nullable: true, hidden: true, label: l("Brings points"), rules: { personal: false, formula: POINTS_DUE } },
+      { ref: "points_due_rated", type: "int", nullable: true, hidden: true, label: l("Brings points at its rate"), rules: { personal: false, formula: POINTS_DUE_RATED } },
       { ...money("points_base", "Points are counted from", { formula: POINTS_BASE }), hidden: true },
       ...BOOKING_LEGAL,
     ],
@@ -1302,6 +1324,8 @@ export const TABLES: Table[] = [
         tones: { paying: "warn", paid: "pos", cancelled: "neutral", lapsed: "neutral" },
       }),
       money("total", "Total", { rollup: { from: "purchase_lines", via: "purchase_id", sum: "amount" } }),
+      { ...money("cards_sold", "Gift cards in it", { rollup: { from: "purchase_lines", via: "purchase_id", sum: "card_sum" } }), hidden: true },
+      { ...money("packs_sold", "Packs in it, their price", { rollup: { from: "purchase_lines", via: "purchase_id", sum: "pack_sum" } }), hidden: true },
       money("paid", "Paid", { rollup: { from: "payments", via: "purchase_id", sum: "kept", balance: { column: "due", of: "total" }, cap: true } }),
       amount("due", "Still to pay"),
       money("refunded", "Refunded", { rollup: { from: "payments", via: "purchase_id", sum: "returned" } }),
@@ -1408,6 +1432,9 @@ export const TABLES: Table[] = [
       { ref: "tax_later", type: "bool", nullable: true, default: false, label: l("Tax when used") },
       text("to_name", NAME_MAX, "To", { ...opt, semantic: "name", rules: { personal: true } }),
       text("to_email", 254, "To (e-mail)", { ...opt, semantic: "email", rules: { normalize: "email", validation: { format: "email" } } }),
+      // For the books: a gift card sold is owed, a pack sold is income.
+      { ...money("card_sum", "Of it gift cards", { formula: { if: [{ eq: ["kind", "card"] }, c0("amount"), 0] } }), hidden: true },
+      { ...money("pack_sum", "Of it packs", { formula: { if: [{ eq: ["kind", "pack"] }, c0("amount"), 0] } }), hidden: true },
       text("message", GIFT_MESSAGE_MAX, "Message", { ...opt, rules: { personal: true } }),
       text("sender", NAME_MAX, "From", { ...opt, rules: { personal: true, ...frozen("purchase_id", "buyer_name") } }),
       { ...language("language"), rules: { ...language("language").rules, ...frozen("purchase_id", "language") } },
@@ -1668,6 +1695,8 @@ export const TABLES: Table[] = [
       choice("refund_state", "Refund", { asked: "Asked", pending: "On its way", done: "Refunded", "not-sent": "Not sent" }, opt),
       text("provider_ref", 255, "Refund reference", opt),
       money("counted", "Counted", { formula: { if: [{ eq: ["refund_state", "not-sent"] }, 0, "amount"] } }),
+      // When a refund asked of the payment service was done: another day than it was asked, sometimes.
+      at("refund_done_at", "Refund done", { ...opt, rules: stamp("now", { column: "refund_state", values: ["done"] }) }),
       at("made_at", "Made", { ...opt, rules: stamp("now", "create") }),
     ],
   },

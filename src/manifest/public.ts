@@ -96,7 +96,7 @@ export const CHANGED_SELECT = BOOKING_SELECT.filter((c) => c !== "team_id");
 export const COUNTED_SERVICES = "Services";
 
 /** The points program: whether it is on, what a visit brings, how long points are kept, and the terms a customer says yes to. */
-export const POINTS_SELECT = ["points_on", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"];
+export const POINTS_SELECT = ["points_on", "points_rated", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"];
 
 export const SERVICE_SELECT = ["id", "name", "category_id", "blurb", "minutes", "price", "online", "deposit", "pays_online", "bring", "position", "leisure", "members_only"];
 export const TEAM_SELECT = ["id", "name", "role_title", "tint", "position"];
@@ -210,9 +210,10 @@ const PUBLIC_FACE = [
  * What every door takes from the guest. `channel` is their word, a statistic only (MOD-16). `early_start` is the tick that
  * asks the studio to start inside the withdrawal period: only ever `true`, and required where Adminium says.
  * `legal_version` is the version of the studio's legal texts the page showed (Adminium 0.3.86): sent only where the
- * install's config says it takes one, and Adminium refuses one that is not the newest.
+ * install's config says it takes one, and Adminium refuses one that is not the newest. The points program's rate goes as the
+ * page showed it: Offers & gift cards holds it to the rates it really had then.
  */
-const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start", "legal_version"];
+const TYPED = ["service_id", "team_id", "starts_at", "name", "email", "phone", "language", "note", "channel", "client_key", "no_review_request", "texts_ok", "early_start", "legal_version", "points_each", "points_by", "points_from"];
 
 /** The box on the booking form: ticked, the person's standing "no" to review requests, with the sentence they saw (cQ10). */
 const NO_REVIEWS = {

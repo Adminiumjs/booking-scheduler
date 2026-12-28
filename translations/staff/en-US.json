@@ -1047,7 +1047,7 @@
   "payments.points": "Points",
   "payments.pointsOn": "Customers collect points on their visits.",
   "payments.pointsOff": "No points program is on.",
-  "payments.pointsHow": "You switch points on and change them in Offers. The booking page learns of it when somebody opens this desk, and while it is open about every ten minutes. So open the desk once after every change there.",
+  "payments.pointsHow": "You switch points on and change them in Offers, and the booking page shows a change at once. After you add or update Offers, open this desk once as an owner.",
   "err.offersOff": "Offers is switched off or missing, and this needs it. Nothing was changed.",
   "shell.gone": "This page could not be opened",
   "shell.goneSub": "It was probably updated a moment ago. Load it again and go on where you were.",

@@ -11,7 +11,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { makeDemo } from "../demo/adminium.ts";
 import { I18nProvider } from "../i18n/index.tsx";
-import { brings, carriedRules, isReward, myPointsOf, rulesOf, toCarry } from "../points.ts";
+import { beside, brings, carriedRules, isReward, keptAfterLeaving, myPointsOf, rulesOf, settingsRulesOf, takesRate, toCarry, type MyPoints, type PointsEntry } from "../points.ts";
+import { rateFor } from "./door.ts";
 import { Root } from "./Root.tsx";
 import { refusalOf } from "./rules.ts";
 import { at, likeABrowser } from "./skin/testing.ts";
@@ -288,6 +289,8 @@ describe("the button that books", () => {
   });
 });
 
+type Row = Record<string, unknown>;
+
 describe("what Offers & gift cards says", () => {
   const refusal = (code: PublicApiError["code"], params: Record<string, unknown>) => refusalOf(new PublicApiError(code, 400, "no", undefined, params), true);
   it("names a switched-off add-on and a pack or card that is not good, and nothing else by them", () => {
@@ -299,11 +302,68 @@ describe("what Offers & gift cards says", () => {
     expect(refusal("PUBLIC_WRITE_REFUSED", {})).toBe("unknown");
   });
 
+  it("says whether the Offers in use keeps points and takes a visit's rate, whatever the switch says; and leaves out what an earlier install has no place for", () => {
+    expect([{ id: 1, points_rates: null }, { id: 1, points_rates: "[]" }, { id: 1 }, null].map((one) => takesRate(one as unknown as Row | null))).toEqual([true, true, false, false]);
+    const off = { id: 1, points_state: "off", points_each: "1.00" } as Row;
+    const rated = { ...off, points_rates: null } as Row;
+    expect(carriedRules(rated)).toMatchObject({ points_on: 1, points_rated: 1, points_each: null });
+    expect(carriedRules(off)).toMatchObject({ points_on: 1, points_rated: null, points_each: null });
+    expect(carriedRules({ id: 1 } as Row)).toMatchObject({ points_on: null, points_rated: null });
+    // A first row is made without it, then read again; a row of an install from before it never gets it.
+    expect(toCarry(undefined, carriedRules(rated))).toEqual({ points_on: 1 });
+    expect(toCarry({ id: 1, points_on: 1 } as Row, carriedRules(rated))).toBeNull();
+    expect(toCarry({ id: 1, points_on: 1, points_rated: null } as Row, carriedRules(rated))).toEqual({ points_rated: 1 });
+    expect([settingsRulesOf(off), settingsRulesOf(undefined), settingsRulesOf({ ...off, points_state: "ending" } as Row), settingsRulesOf({ ...off, points_state: "on" } as Row)?.each]).toEqual([null, null, null, 1]);
+  });
+
+  it("says beside a line why it is there: the studio's words, the booking, the reward or the place, never another app's bare number", () => {
+    const line = (more: Partial<PointsEntry>): PointsEntry => ({ id: "1", at: "2026-07-28T18:40:00Z", kind: "earn", points: 5, label: "LMN-1042", app: "bookings", said: null, ...more });
+    expect([
+      beside(line({})),
+      beside(line({ app: "pos" })),
+      beside(line({ app: "ordering", kind: "return" })),
+      beside(line({ app: "ecommerce-shop" })),
+      beside(line({ app: "fitness" })),
+      beside(line({ app: null })),
+      beside(line({ kind: "swap", label: "Coffee", app: "pos" })),
+      beside(line({ kind: "undo", label: "118", app: "pos" })),
+      beside(line({ kind: "adjust", label: null, app: null, said: "Sorry for the wait" })),
+    ]).toEqual([{ order: "LMN-1042" }, { place: "points.at.pos" }, { place: "points.at.ordering" }, { place: "points.at.shop" }, { place: "points.at.elsewhere" }, null, { reward: "Coffee" }, null, { said: "Sorry for the wait" }]);
+  });
+
+  it("knows what is kept of whoever leaves: a year while they owe points, 60 days after a swap, undone or not, and nothing an older Offers does not keep", () => {
+    const now = Date.parse("2026-07-28T18:40:00Z");
+    const mine = (balance: number, kinds: PointsEntry["kind"][], days = 3, said: { said?: string | null } = { said: null }): MyPoints => ({
+      member: { balance, ever: 0, level: null },
+      months: [],
+      entries: kinds.map((kind, i) => ({ id: String(i), at: new Date(now - days * 86_400_000).toISOString(), kind, points: 1, label: null, app: null, ...said })),
+      held: [],
+    });
+    const kept = (of: MyPoints | null) => keptAfterLeaving(of, now);
+    expect([kept(null), kept(mine(10, ["earn"])), kept(mine(10, ["earn", "swap"])), kept(mine(10, ["earn", "swap", "undo"])), kept(mine(10, ["earn", "swap"], 61)), kept(mine(-3, ["earn", "swap"], 61)), kept(mine(-3, ["earn", "swap"], 3, {}))]).toEqual([null, null, "days", "days", null, "year", null]);
+  });
+
+  it("sends the rate it shows only through a door that takes it, and only where Offers does", () => {
+    const program = { rules: { by: "money" as const, each: 2, from: 10, months: 36, warnDays: 30, terms: null }, levels: [], rewards: [] };
+    const takes = ["service_id", "points_each", "points_by", "points_from"];
+    expect([rateFor(takes, { ...program, rated: true }), rateFor(["service_id"], { ...program, rated: true }), rateFor(takes, program), rateFor(takes, null)]).toEqual([{ points_by: "money", points_each: "2", points_from: "10" }, {}, {}, {}]);
+  });
+
   it("the program's rules are read while points are on, and carried over only when they changed", () => {
     const settings = { points_state: "on", points_by: "order", points_each: "5.00", points_from: "0", points_months: 24, points_warn_days: 14, points_terms: "Terms", points_terms_version: "1" };
     const kept = carriedRules(settings);
     expect(rulesOf(kept)).toEqual({ by: "order", each: 5, from: 0, months: 24, warnDays: 14, terms: "Terms" });
-    expect(toCarry(undefined, kept)).toEqual(kept);
+    // A first row is made without the newest column, which this install may have no place for; the next look writes it.
+    const { points_rated: _rated, ...first } = kept;
+    expect(toCarry(undefined, kept)).toEqual(first);
+    // With an Offers that keeps its rates a visit keeps the rate it was booked at, where the row has the place.
+    const newer = carriedRules({ ...settings, points_rates: null });
+    expect([newer["points_rated"], kept["points_rated"], carriedRules(settings)["points_rated"]]).toEqual([1, null, null]);
+    expect(toCarry({ id: 1, ...kept }, newer)).toEqual({ points_rated: 1 });
+    expect(toCarry({ id: 1, ...first }, newer)).toBeNull();
+    // Points switched off: Offers still keeps them, so a visit booked now is known to it; the page shows none.
+    const off = carriedRules({ ...settings, points_state: "off", points_rates: null });
+    expect([off["points_on"], rulesOf(off)]).toEqual([1, null]);
     expect(toCarry({ id: 1, ...kept }, kept)).toBeNull();
     expect(toCarry({ id: 1, ...kept }, carriedRules(null))).not.toBeNull();
     expect(rulesOf(carriedRules(null))).toBeNull();

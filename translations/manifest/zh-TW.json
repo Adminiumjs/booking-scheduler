@@ -557,5 +557,15 @@
   "Points program": "點數計畫",
   "Sell gift cards and packs of visits, take them at booking, and let customers collect points.": "販售禮品卡和次數套票，預約時可以使用，並讓顧客累積點數。",
   "Terms of the points program": "點數計畫條款",
-  "Visit": "到店"
+  "Visit": "到店",
+  "Counts at its rate": "按當時的比率計算",
+  "Points for": "點數依據",
+  "Points from": "起算金額",
+  "Brings points at its rate": "按當時的比率帶來點數",
+  "The rate of a visit is kept": "保留預約時的比率",
+  "Of it gift cards": "其中禮品卡",
+  "Of it packs": "其中套票",
+  "Gift cards in it": "包含的禮品卡",
+  "Packs in it, their price": "包含的套票金額",
+  "Refund done": "退款完成時間"
 }

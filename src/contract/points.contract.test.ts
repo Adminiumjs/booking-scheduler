@@ -1,8 +1,8 @@
 /**
  * POINTS, ON A BUILT ADMINIUM WITH OFFERS & GIFT CARDS.
  *
- * The program is the owner's, set in Offers. The desk carries its rules over for the booking page; a customer joins
- * with a press of their own; a visit that is done brings points for what it came to, less what was given back before,
+ * The program is the owner's, set in Offers, and the booking page reads it there; an owner's desk says whether that
+ * Offers keeps points at all, and a front desk's never does. A customer joins with a press of their own; a visit that is done brings points for what it came to, less what was given back before,
  * and "Done" taken back takes them back. A refund after it leaves them to a manager. A visit a pack paid brings none,
  * a member's price brings points for what was asked. On their own page the customer swaps, undoes and leaves, with
  * nobody's session but their own; a reward comes off a booking, and comes back when it is cancelled in time.
@@ -19,8 +19,8 @@ import { LumenDoor, type Row, type Served } from "../customer/door.ts";
 import { refusalOf } from "../customer/rules.ts";
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import { heldCode, type PointsAct } from "../points.ts";
-import { Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
-import { deskOf, memberOf } from "./people.ts";
+import { addOnHasTable, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { deskOf, memberOf, programOf } from "./people.ts";
 import { ADD_ONS, CLOCK, inbox, isCodeMail, num, retryKey, standUp, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
@@ -48,6 +48,8 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
       const doors = {} as Record<"owner" | "desk" | "noor", AdminiumDesk>;
       let page: LumenDoor;
       let early: Row;
+      // Whether the Offers this runs with takes the rate of a visit.
+      const rated = why === null && addOnHasTable("offers", "points_rate_changes");
       let tenOff: Row;
 
       const tab = (more: Record<string, string> = {}, rehearsalToken?: string) =>
@@ -103,7 +105,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
       const act = (what: PointsAct, clientKey = key(), door = page) => door.pointsAct(what, clientKey);
       const mine = async (door = page) => door.myPoints((await door.pointsProgram())!, TODAY);
       const balance = async (door = page) => (await mine(door)).member?.balance ?? null;
-      const program = async (values: Row) => stand.patch("offers_settings", (await stand.rows("offers_settings"))[0]!["id"], values);
+      const program = (values: Row) => programOf(stand, values);
 
       beforeAll(async () => {
         stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, "points");
@@ -125,38 +127,49 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
       });
 
       it("while points are off nobody hears of them, and a visit goes its way", async () => {
-        for (const who of ["desk", "owner", "noor"] as const) await doors[who].carryPoints();
+        // Offers keeps points, though none are given: the row says so, whatever the switch, and only an owner's desk writes it.
+        for (const who of ["desk", "noor"] as const) await doors[who].carryPoints();
+        expect(await stand.rows("points_rules")).toEqual([]);
+        await doors.owner.carryPoints();
+        expect((await stand.rows("points_rules")).map((row) => [num(row["points_on"]), num(row["points_rated"]), row["points_each"] ?? null])).toEqual([[1, rated ? 1 : 0, null]]);
         expect(await tab().pointsProgram()).toBeNull();
         const visited = await book(tab(), "Cut & Style", `early.${engine}@lumen-guests.dev`);
         await done(visited["id"]);
-        // Booked before the program is on, done after it: the specialist's own client.
+        // Booked before the program is on, done after it: the specialist's own client. An install whose owner had not opened
+        // the desk yet has no row, so the visit keeps nothing and is looked at once it is done.
+        const row = (await stand.rows("points_rules"))[0]!;
+        await stand.patch("points_rules", row["id"], { points_on: null, points_rated: null });
         const noor = String((await stand.rows("team")).find((t) => t["name"] === "Noor Haddad")!["id"]);
         const hers = (await stand.rows("team_services")).filter((l) => String(l["team_id"]) === noor).map((l) => String(l["service_id"]));
         const own = services.find((s) => hers.includes(String(s["id"])) && num(s["price"]) > 0 && s["online"] === "none")!;
         early = await book(tab(), String(own["name"]), AMA, { team: noor });
         expect([early["points_on"] ?? null, early["points_due"] ?? null, await stand.rows("offers_points_entries"), await stand.rows("offers_points_members")]).toEqual([null, null, [], []]);
+        await doors.owner.carryPoints();
       }, 240_000);
 
-      it("switched on by the owner, the desk carries the rules over once, whoever stands at it; a specialist cannot", async () => {
+      it("switched on by the owner, the booking page reads the rules, and nobody below the owner writes the app's copy of them", async () => {
         await program({ points_state: "on", points_by: "money", points_each: "2.00", points_from: "5.00", points_months: 36, points_terms: TERMS, points_terms_version: "1" });
         tenOff = await stand.create("offers_points_rewards", { name: "$10 off", points: 50, worth: "amount", value: "10.00", min_spend: "0" });
         await stand.create("offers_points_rewards", { name: "Coffee at the till", points: 10, worth: "amount", value: "3.00", min_spend: "0", app: "pos" });
-        await doors.noor.carryPoints();
-        expect([await tab().pointsProgram(), await stand.rows("points_rules")]).toEqual([null, []]);
-        await Promise.all([doors.desk.carryPoints(), doors.owner.carryPoints()]);
+        await Promise.all([doors.owner.carryPoints(), (await deskOf(callers.owner)).carryPoints()]);
         await doors.owner.carryPoints();
         expect(await stand.rows("points_rules")).toHaveLength(1);
         const told = (await tab().pointsProgram())!;
         expect(told.rules).toEqual({ by: "money", each: 2, from: 5, months: 36, warnDays: 30, terms: TERMS });
         expect(told.rewards.map((one) => [one.name, one.points, one.here])).toEqual([["Coffee at the till", 10, false], ["$10 off", 50, true]]);
+        // A changed rate is the booking page's at once: it reads Offers itself, and waits for nobody's desk.
         await program({ points_each: "1.00" });
-        await doors.desk.carryPoints();
         expect((await tab().pointsProgram())!.rules.each).toBe(1);
-        // The front desk's own right goes no further than that row.
+        // The front desk and a specialist write no word of it, by a button or the data address.
         const settings = (await stand.rows("settings"))[0]!;
         const rule = (await stand.rows("points_rules"))[0]!;
         expect((await callers.desk.patch(`${stand.data("settings")}/${String(settings["id"])}`, { values: { studio_name: "Mine" } })).status).toBe(403);
-        expect((await callers.desk.send("DELETE", `${stand.data("points_rules")}/${String(rule["id"])}`)).status).toBe(403);
+        for (const who of ["desk", "noor"] as const) {
+          expect((await callers[who].patch(`${stand.data("points_rules")}/${String(rule["id"])}`, { values: { points_each: "100.00", points_on: 1 } })).status).toBe(403);
+          expect((await callers[who].post(stand.data("points_rules"), { values: { name: "mine", points_on: 1 } })).status).toBe(403);
+          expect((await callers[who].send("DELETE", `${stand.data("points_rules")}/${String(rule["id"])}`)).status).toBe(403);
+        }
+        await doors.owner.carryPoints();
         for (const who of ["desk", "noor"] as const) expect((await callers[who].patch(`${stand.data("offers_settings")}/${String((await stand.rows("offers_settings"))[0]!["id"])}`, { values: { points_each: "9.00" } })).status).toBe(403);
       }, 180_000);
 
@@ -166,11 +179,48 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         expect([await balance(), await doors.desk.clientPoints(AMA), await stand.rows("offers_points_members")]).toEqual([null, null, []]);
       }, 180_000);
 
+      it("a visit brings the points it was booked at, though the owner changes the rate before it is done", async () => {
+        const email = `rate.${engine}@lumen-guests.dev`;
+        await stand.create("customers", { name: "Rae Rate", email, language: "en-US" });
+        // An hour of its own: codes for signing in are counted by the hour.
+        clock += 61 * 60_000;
+        await setClock(clock);
+        const guest = tab();
+        await signIn(guest, email);
+        await act({ kind: "join", name: "Rae", language: "en-US" }, key(), guest);
+        const shown = (await guest.pointsProgram())!;
+        expect([shown.rated, shown.rules.each]).toEqual([rated, 1]);
+        // The page has shown the program: the booking goes with what it said.
+        const visited = await book(guest, "Cut & Style", email);
+        expect([visited["points_by"] ?? null, num(visited["points_each"])]).toEqual(rated ? ["money", 1] : [null, 0]);
+        await program({ points_each: "3.00" });
+        await done(visited["id"]);
+        const held = async () => num((await stand.rows("offers_points_members")).find((one) => one["email"] === email)!["balance"]);
+        // An Offers from before it takes the rate gives today's; neither stops "Done".
+        expect(await held()).toBe(rated ? 78 : 234);
+        // Nobody at the desk sets a visit's rate, its price or its marks by the data address.
+        // Booked an hour after the change, not before it: the clock was turned back once the visit was done.
+        clock += 61 * 60_000;
+        await setClock(clock);
+        const later = await book(tab(), "Cut & Style", email);
+        for (const values of [{ points_each: "100" }, { points_rated: null }, { points_on: null }, { price: "1.00" }, { discount: "50.00" }, { balance: "0" }, { pay_due: "5.00" }])
+          for (const who of ["owner", "desk", "noor"] as const) {
+            // A specialist does not even see another's visit.
+            const { status } = await callers[who].patch(`${stand.data("bookings")}/${String(later["id"])}`, { values });
+            expect([who, values, who === "noor" && status === 404 ? 403 : status]).toEqual([who, values, 403]);
+          }
+        await done(later["id"]);
+        expect(await held()).toBe(rated ? 78 + 234 : 468);
+        await program({ points_each: "1.00" });
+        clock += 61 * 60_000;
+        await setClock(clock);
+      }, 240_000);
+
       let first: Row;
       it("joins with their own press, and a done visit brings a point for each unit of money, once", async () => {
         await act({ kind: "join", name: "Ama", language: "en-US" });
         expect(await balance()).toBe(0);
-        expect((await stand.rows("offers_points_members")).map((one) => [one["email"], one["joined_in"], one["joined_by"], one["terms_version"]])).toEqual([[AMA, "bookings", "customer", "1"]]);
+        expect((await stand.rows("offers_points_members")).filter((one) => one["email"] === AMA).map((one) => [one["email"], one["joined_in"], one["joined_by"], one["terms_version"]])).toEqual([[AMA, "bookings", "customer", "1"]]);
         // Typed in capitals, not signed in, it is the same customer.
         first = await book(tab(), "Cut & Style", AMA.toUpperCase());
         expect([num(first["points_on"]), await balance()]).toEqual([1, 0]);
@@ -191,7 +241,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         const held = await balance();
         for (const who of ["desk", "owner"] as const) expect(await doors[who].clientPoints(AMA)).toEqual({ name: "Ama", balance: held, level: null });
         expect([await doors.desk.clientPoints(`nobody.${engine}@lumen-guests.dev`), await doors.noor.clientPoints(AMA)]).toEqual([null, null]);
-        const member = (await stand.rows("offers_points_members"))[0]!;
+        const member = (await stand.rows("offers_points_members")).find((one) => one["email"] === AMA)!;
         for (const who of ["desk", "noor"] as const) {
           expect((await callers[who].patch(`${stand.data("offers_points_members")}/${String(member["id"])}`, { values: { balance: 900 } })).status).toBe(403);
           expect((await callers[who].post(stand.data("offers_points_adjustments"), { values: { member_id: member["id"], points: 900, reason: "x" } })).status).toBe(403);
@@ -268,7 +318,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
       }, 240_000);
 
       it("swaps for a reward, never beyond the balance and never twice for one press; undone, the points are back", async () => {
-        const member = (await stand.rows("offers_points_members"))[0]!;
+        const member = (await stand.rows("offers_points_members")).find((one) => one["email"] === AMA)!;
         const now = (await balance())!;
         await stand.create("offers_points_adjustments", { member_id: member["id"], points: 120 - now, reason: "Set right" });
         expect(await balance()).toBe(120);
@@ -324,17 +374,18 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         expect([said.params?.["reason"], refusalOf(said as never, true)], JSON.stringify([said.code, said.params])).toEqual(["add-on-off", "offers-off"]);
         expect(await tab().pointsProgram()).toBeNull();
         const desk = await deskOf(callers.desk);
-        await desk.carryPoints();
+        await (await deskOf(callers.owner)).carryPoints();
         expect([(await stand.rows("points_rules"))[0]!["points_on"] ?? null, await desk.clientPoints(AMA)]).toEqual([null, null]);
         ok(await stand.staff.patch("/api/v1/add-ons/offers", { attachedTo: "bookings", enabled: true, publicAccess: true }));
-        await (await deskOf(callers.desk)).carryPoints();
+        await (await deskOf(callers.owner)).carryPoints();
         expect((await tab().pointsProgram())!.rules.each).toBe(1);
       }, 240_000);
 
       it("leaves with their own press: the points end, and the studio keeps none of it", async () => {
         await act({ kind: "leave" });
         expect([await balance(), await (await deskOf(callers.desk)).clientPoints(AMA)]).toEqual([null, null]);
-        expect((await stand.rows("offers_points_members")).filter((one) => one["email"] === AMA)).toEqual([]);
+        // They used a reward these days: an Offers that keeps such an address for a while marks the row as nobody's membership.
+        expect((await stand.rows("offers_points_members")).filter((one) => one["email"] === AMA).map((one) => one["state"])).toEqual(rated ? ["left"] : []);
         await act({ kind: "join", name: "Ama", language: "en-US" });
         expect(await balance()).toBe(0);
       }, 120_000);

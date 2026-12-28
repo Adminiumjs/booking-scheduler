@@ -803,6 +803,7 @@
   "points.kind.adjust": "Changed by us",
   "points.kind.end": "Ended",
   "points.kind.bring": "Brought along",
+  "points.kind.leave": "Lost when you left",
   "points.at.order": "Booking {number}",
   "points.co.reward": "You have a reward: {reward}",
   "points.co.use": "Use it for this visit",
@@ -825,5 +826,15 @@
   "offersRefused": "What you picked can't be used for this visit. Take it off to book without it.",
   "points.kicker": "Points",
   "rMember": "Your discount",
-  "points.co.offLabel": "Take off {reward}"
+  "points.co.offLabel": "Take off {reward}",
+  "points.leave.owes": "You still owe {count} point. If you leave, we keep your e-mail address and mobile number for one year, and you start again with this if you come back.|You still owe {count} points. If you leave, we keep your e-mail address and mobile number for one year, and you start again with this if you come back.",
+  "points.leave.used": "We keep your e-mail address and mobile number for 60 days after you leave, in case something you bought comes back.",
+  "points.leave.body.kept": "You lose {points}. Rewards you already have stay yours.",
+  "points.leave.none.kept": "You have no points to lose.",
+  "points.leave.open.kept": "Rewards you have not used go too.",
+  "points.done.leftKept": "You have left the program.",
+  "points.at.pos": "At the till",
+  "points.at.shop": "Online shop",
+  "points.at.elsewhere": "Elsewhere with us",
+  "points.at.ordering": "Food order"
 }

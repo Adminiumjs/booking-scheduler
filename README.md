@@ -142,15 +142,17 @@ visits and swap them for the rewards you set there. One program holds for every 
 also collects at the till of Point of Sale or in Online Ordering, under the same e-mail address, is one member with one
 balance. Without the add-on, or with its points off, nothing of this shows anywhere.
 
-> **After you switch points on, open the desk once.** The booking page learns of the program, its terms and every later
-> change from the desk: at once when somebody at the front desk or the owner opens it, and about every ten minutes while
-> it stays open. Until then the booking page shows no points. A specialist's desk does not do it.
+> **After you add or update Offers & gift cards, open the desk once as the owner.** Until then the booking page shows no
+> points. From Offers 1.0.62 on, the page then reads the program and every change of it from Offers itself, at once; with
+> an earlier one it learns of a change from the owner's desk, about every ten minutes while it is open. The front desk's
+> and a specialist's do not do it.
 
 - **Nobody becomes a member without saying yes.** A customer signs in and presses Join on their own page, beside the
   terms you wrote in Offers (without terms there, nobody can join). A booking or a membership alone joins nobody.
-- **A visit brings points once it is marked done**, by the rate set in Offers, for what it came to after codes, member
-  prices and rewards, less what was given back before. "Done" taken back takes the points back. A visit booked before
-  points were on brings them too, if it is done after.
+- **A visit brings points once it is marked done**, for what it came to after codes, member prices and rewards, less what
+  was given back before. With Offers 1.0.62 or later it counts by the rate it was booked at, whatever you change until
+  then; with an earlier one, and for visits booked before 0.2.18, by the rate on the day it is done. "Done" taken back
+  takes the points back. A visit booked before points were on brings them too, if it is done after.
 - **A refund after the visit is done leaves its points.** The refund sheet says so; a manager corrects them in Offers.
 - **What is paid beforehand brings none:** a visit from a pack, a visit a membership includes, and the sale of a pack, a
   gift card or a membership.
@@ -158,7 +160,8 @@ balance. Without the add-on, or with its points off, nothing of this shows anywh
   off after the member price when the offer behind that price may be combined with others in Offers.
 - **The customer's page** shows the balance, what it is good for, when points end, and every point there was. A swap
   makes a reward that is theirs alone: used on a visit while booking, or undone until then. A visit cancelled in time
-  gives it back. They can leave at any time; their name and e-mail address then go from the program.
+  gives it back. They can leave at any time; their name and e-mail address then go from the program, except where points
+  are owed (kept for a year) or were swapped in the last 60 days (kept until those are over): the page says so before they leave.
 - **The desk sees** a client's points and rewards on their panel, and changes none: giving or taking points by hand is
   done in Offers. A specialist sees none.
 - **With the add-on switched off** (not removed), visits with nothing of Offers are booked, done and refunded as ever; a
@@ -179,6 +182,20 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.18
+
+0.2.18 needs **Adminium 0.4.17 or later**, as 0.2.17 did: **update the app, then Offers & gift cards** where you use it.
+It updates a studio on 0.2.17 in place and keeps every row: it adds columns to the
+bookings (the rate of a visit's points), the sales and their lines (how much was gift cards, how much packs) and the
+refunds (the day one was done), and fills them for the sales you have.
+
+- **Points** you use already go on. **Open the desk once as the owner** after updating Offers & gift cards to 1.0.62:
+  from then on a visit keeps the rate it was booked at. Visits booked before count by the rate on the day they are done.
+- **The front desk's rights are narrower:** it no longer keeps the points program's row. The owner records payments and
+  money given back, and changes or deletes neither.
+- **The update asks you to allow** the booking page to send the rate it shows with a booking.
+- **Reload the desk** after the update.
 
 ## Updating to 0.2.17
 

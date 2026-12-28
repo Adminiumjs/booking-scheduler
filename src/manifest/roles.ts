@@ -48,9 +48,15 @@ const allBut = (ref: string, ...leaveOut: string[]): string[] =>
 /** What on a booking is the guest's, the guard's or an add-on's: no member of staff types it. */
 export const NOT_TYPED_ON_A_BOOKING = [
   "specialist_told_at",
-  // Whether the studio's points were on: the program's row, or the rule once it is done.
+  // Whether points are kept: the program's row, or the rule once it is done; and the rate the page showed the guest.
   "points_on",
   "points_later",
+  "points_rated",
+  "points_each",
+  "points_by",
+  "points_from",
+  // What is still owed: the payments' to work out.
+  "balance",
   "made_proved",
   "card_paid",
   "no_review_request",
@@ -143,8 +149,8 @@ const OFFERS_READ = [
 ];
 
 /**
- * A client's points on their panel, and the program's own rules for the guest pages (`points_rules`): read, never
- * changed. Who joins, swaps or leaves is the customer, on their own page.
+ * A client's points on their panel, and the program's own rules, which the owner's desk keeps for the guest pages
+ * (`points_rules`): read, never changed. Who joins, swaps or leaves is the customer, on their own page.
  */
 const POINTS_READ = [
   { addOn: "offers", table: "settings", actions: ["read"], limit: { readable: ["points_state", "points_by", "points_each", "points_from", "points_months", "points_warn_days", "points_terms"] } },
@@ -183,6 +189,15 @@ const WITHDRAWAL_LIMITS = { writable: ["booking_id", "purchase_id", "membership_
 const MEMBER_TABLES = ["memberships", "membership_periods"];
 const MEMBER_LIMITS = { memberships: { writable: ["staff_note"] } };
 
+/**
+ * A sale by hand, on the dashboard: who bought it, what, and for whom. What it costs, what is due and when it was paid
+ * are Adminium's, and what was sold stays as it was once it is written.
+ */
+const PURCHASE_LIMITS = {
+  purchases: { creatable: ["buyer_name", "buyer_email", "customer_id", "language", "client_key", "staff_note"], writable: ["state", "buyer_name", "buyer_email", "customer_id", "language", "staff_note", "link_stopped"] },
+  purchase_lines: { creatable: ["purchase_id", "kind", "gift_amount_id", "pack_id", "to_name", "to_email", "message", "send_on"], writable: ["to_name", "to_email", "message", "send_on"] },
+};
+
 /** Records of money and of what was sent: nobody deletes them. */
 const NO_DELETE = ["messages", "payments", "bookings", "purchases", "purchase_lines", "purchase_refunds", "calendar_busy"];
 /** A table no role opens: the desk reads busy blocks through the sync's own route (T08). */
@@ -198,6 +213,9 @@ export const ROLES = [
         // Adminium alone writes a sale's refund, from the owner's cancel: a row by hand would refund with no recall of the pack.
         table === "purchase_refunds" || table === "membership_periods"
           ? grant(table, "read")
+          : // A payment is made and stays as it was: what is wrong is put right by the next, money given back too.
+            table === "payments"
+            ? grant(table, "read", "create")
           : table === "withdrawals" || table === "memberships"
             ? grant(table, "read", "update")
             : NO_DELETE.includes(table)
@@ -235,7 +253,8 @@ export const ROLES = [
         creatable: ["booking_id", "purchase_id", "kind", "amount", "method", "paid_at", "client_key"],
         creatableValues: { method: ["cash", "card"] },
       },
-      booking_codes: { readable: BOOKING_CODE_READS },
+      ...PURCHASE_LIMITS,
+      booking_codes: { readable: BOOKING_CODE_READS, creatable: ["booking_id", "typed"], writable: ["removed_at"] },
       withdrawals: WITHDRAWAL_LIMITS,
       ...MEMBER_LIMITS,
     },
@@ -274,8 +293,6 @@ export const ROLES = [
         "points_rules",
         ...MEMBER_TABLES,
       ].flatMap((table) => grant(table, "read")),
-      // The points program's row, kept for the guest pages.
-      ...grant("points_rules", "create", "update"),
       ...grant("bookings", "create", "update"),
       ...grant("customers", "create", "update"),
       ...grant("waitlist", "update"),

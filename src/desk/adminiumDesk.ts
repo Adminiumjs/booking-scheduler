@@ -396,12 +396,14 @@ export class AdminiumDesk implements DeskDoor {
       const attached = Object.keys(this.cfg.addOns).includes("offers");
       if (attached && !this.readsAddOn("offers", "settings")) return;
       const settings = attached ? await this.offersSettings() : null;
-      const [kept] = await this.list("points_rules");
-      const change = toCarry(kept, carriedRules(settings));
-      if (change === null) return;
-      if (kept !== undefined) await this.change("points_rules", kept.id, change);
-      // Two desks opening at once: the row is one, and the one that comes second finds it at its next look.
-      else {
+      const wanted = carriedRules(settings);
+      // Twice at most: a first row is made, then read again for what it has a place for.
+      for (let turn = 0; turn < 2; turn += 1) {
+        const [kept] = await this.list("points_rules");
+        const change = toCarry(kept, wanted);
+        if (change === null) return;
+        if (kept !== undefined) return void (await this.change("points_rules", kept.id, change));
+        // Two desks opening at once: the row is one, and the one that comes second finds it at its next look.
         await this.create("points_rules", change).catch(async (error: unknown) => {
           if ((await this.list("points_rules")).length === 0) throw error;
         });

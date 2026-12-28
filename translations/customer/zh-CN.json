@@ -803,6 +803,7 @@
   "points.kind.adjust": "由我们调整",
   "points.kind.end": "已失效",
   "points.kind.bring": "转入",
+  "points.kind.leave": "退出时失效",
   "points.at.order": "预约 {number}",
   "points.co.reward": "您有一个奖励：{reward}",
   "points.co.use": "用于这次预约",
@@ -825,5 +826,15 @@
   "offersRefused": "您选择的优惠不能用于这次预约。请取消选择后再预约。",
   "points.kicker": "积分",
   "rMember": "您的优惠",
-  "points.co.offLabel": "取消使用{reward}"
+  "points.co.offLabel": "取消使用{reward}",
+  "points.leave.owes": "您还欠 {count} 积分。如果您退出，我们会将您的邮箱和手机号保留一年；您再次加入时将从这个余额开始。",
+  "points.leave.used": "您退出后，我们会将您的邮箱和手机号保留 60 天，以防您购买的商品被退回。",
+  "points.leave.body.kept": "您将失去 {points}。已有的奖励仍归您。",
+  "points.leave.none.kept": "您没有积分可失去。",
+  "points.leave.open.kept": "未使用的奖励也会失效。",
+  "points.done.leftKept": "您已退出计划。",
+  "points.at.pos": "收银台",
+  "points.at.shop": "网店",
+  "points.at.elsewhere": "我们的其他服务",
+  "points.at.ordering": "餐饮订单"
 }

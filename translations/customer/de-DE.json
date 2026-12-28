@@ -761,7 +761,7 @@
   "points.swap.over": "Sie ist mehr wert als dieser Besuch: {amount} davon gingen verloren.",
   "points.when": "Wann sie verfallen",
   "points.when.note": "Wir schreiben Ihnen {count} Tag vorher. Beim Einlösen gehen die ältesten Punkte zuerst weg.|Wir schreiben Ihnen {count} Tage vorher. Beim Einlösen gehen die ältesten Punkte zuerst weg.",
-  "points.every": "Alle Buchungen",
+  "points.every": "Alle Punkte",
   "points.every.none": "Noch nichts.",
   "points.terms": "Bedingungen",
   "points.terms.title": "Bedingungen des Programms",
@@ -803,6 +803,7 @@
   "points.kind.adjust": "Von uns geändert",
   "points.kind.end": "Verfallen",
   "points.kind.bring": "Mitgebracht",
+  "points.kind.leave": "Beim Austritt verfallen",
   "points.at.order": "Buchung {number}",
   "points.co.reward": "Sie haben eine Prämie: {reward}",
   "points.co.use": "Für diesen Besuch nutzen",
@@ -825,5 +826,15 @@
   "offersRefused": "Ihre Auswahl geht bei diesem Besuch nicht. Nehmen Sie sie heraus, um ohne sie zu buchen.",
   "points.kicker": "Punkte",
   "rMember": "Ihr Rabatt",
-  "points.co.offLabel": "{reward} entfernen"
+  "points.co.offLabel": "{reward} entfernen",
+  "points.leave.owes": "Es ist noch {count} Punkt offen. Wenn Sie austreten, behalten wir Ihre E-Mail-Adresse und Handynummer ein Jahr lang. Kommen Sie wieder, beginnen Sie mit diesem Stand.|Es sind noch {count} Punkte offen. Wenn Sie austreten, behalten wir Ihre E-Mail-Adresse und Handynummer ein Jahr lang. Kommen Sie wieder, beginnen Sie mit diesem Stand.",
+  "points.leave.used": "Wir behalten Ihre E-Mail-Adresse und Handynummer nach dem Austritt noch 60 Tage, falls etwas Gekauftes zurückkommt.",
+  "points.leave.body.kept": "Sie verlieren {points}. Prämien, die Sie schon haben, bleiben Ihnen.",
+  "points.leave.none.kept": "Sie haben keine Punkte zu verlieren.",
+  "points.leave.open.kept": "Prämien, die Sie noch nicht genutzt haben, verfallen auch.",
+  "points.done.leftKept": "Sie sind aus dem Programm ausgetreten.",
+  "points.at.pos": "An der Kasse",
+  "points.at.shop": "Onlineshop",
+  "points.at.elsewhere": "An anderer Stelle bei uns",
+  "points.at.ordering": "Essensbestellung"
 }

@@ -120,7 +120,8 @@ export class DemoPoints {
     return {
       member: { balance: this.balance(member), ever: member.ever, level: [...levels].reverse().find((level) => member.ever >= level.from)?.name ?? null },
       months: member.months.filter((month) => month.points > 0).map((month) => ({ id: String(month.id), endsOn: month.endsOn, points: month.points })),
-      entries: [...member.entries],
+      // As an Offers that tells a customer the reason of a change by hand says it; none was made here.
+      entries: member.entries.map((entry) => ({ said: null, ...entry })),
       held: member.held.filter((one) => one.visitId === null || cancelled.has(one.visitId)).map((one) => ({ id: String(one.id), name: one.name, points: one.points, minSpend: 0, since: null, until: one.until, here: true })),
     };
   }

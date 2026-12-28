@@ -9,7 +9,7 @@
 import { Award, Ticket } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { POINTS_APP, type HeldReward, type PointsReward } from "../../points.ts";
+import { beside, type HeldReward, type PointsReward } from "../../points.ts";
 import { useApp } from "../app.tsx";
 import { dayOf, fmtDayYear, fmtMoney } from "../format.ts";
 import { said } from "../memberships/parts.tsx";
@@ -206,11 +206,15 @@ function MemberCard({ onOpen }: { onOpen: (which: "entries" | "terms") => void }
   const now = standing(mine, program);
   const here = program.rewards.filter((one) => one.here);
   const elsewhere = program.rewards.filter((one) => !one.here);
+  // Who owes points, or swapped some lately: what is kept of them after they leave, and for how long. Everyone else's goes at once.
+  const keeps = points.keeps();
+  const kept = keeps === "year" ? [f.counted("points.leave.owes", -balance)] : keeps === "days" ? [t("points.leave.used")] : [];
+  const loses = balance > 0 ? t(keeps === null ? "points.leave.body" : "points.leave.body.kept", { points: f.points(balance) }) : balance < 0 ? t(keeps === null ? "points.leave.open" : "points.leave.open.kept") : t(keeps === null ? "points.leave.none" : "points.leave.none.kept");
   const leave = () =>
     openSheet({
       icon: "log-out",
       title: t("points.leave.title"),
-      lines: [balance > 0 ? t("points.leave.body", { points: f.points(balance) }) : t(balance < 0 ? "points.leave.open" : "points.leave.none")],
+      lines: [loses, ...kept],
       keep: t("points.back"),
       go: t("points.leave.yes"),
       onGo: () => void points.act({ kind: "leave" }),
@@ -289,7 +293,7 @@ function MemberCard({ onOpen }: { onOpen: (which: "entries" | "terms") => void }
   );
 }
 
-const DONE: Record<Exclude<PointsDone, "swapped">, Word> = { joined: "points.done.joined", undone: "points.done.undone", left: "points.done.left" };
+const DONE: Record<Exclude<PointsDone, "swapped">, Word> = { joined: "points.done.joined", undone: "points.done.undone", left: "points.done.left", leftKept: "points.done.leftKept" };
 
 /** What the last press came to, said where it was pressed. Always there, so a screen reader hears it change. */
 export function PointsSaid() {
@@ -343,7 +347,7 @@ export function PointsSection() {
 }
 
 /** What a line of points is, in the customer's words; one this app has no word for is the studio's doing. */
-const KIND: Record<string, Word> = { earn: "points.kind.earn", return: "points.kind.return", swap: "points.kind.swap", undo: "points.kind.undo", adjust: "points.kind.adjust", end: "points.kind.end", bring: "points.kind.bring" };
+const KIND: Record<string, Word> = { earn: "points.kind.earn", return: "points.kind.return", swap: "points.kind.swap", undo: "points.kind.undo", adjust: "points.kind.adjust", end: "points.kind.end", bring: "points.kind.bring", leave: "points.kind.leave" };
 
 /** Every point there was, or the program's terms. */
 function ReadSheet({ which, onClose }: { which: "entries" | "terms"; onClose: () => void }) {
@@ -370,19 +374,19 @@ function ReadSheet({ which, onClose }: { which: "entries" | "terms"; onClose: ()
         ) : (
           <ul className="lm-pts-entries" tabIndex={0} aria-labelledby="lm-pts-sheet">
             {entries.map((one) => {
-              const ofVisit = one.app === POINTS_APP && (one.kind === "earn" || one.kind === "return") && one.label !== null;
+              const what = beside(one);
               return (
                 <li key={one.id}>
                   <span>
                     <strong>{t(KIND[one.kind] ?? "points.kind.adjust")}</strong>
                     <small>
                       {f.day(dayOf(clock, one.at))}
-                      {ofVisit ? <> · {t("points.at.order", { number: one.label ?? "" })}</> : (one.kind === "swap" || one.kind === "undo") && one.label !== null ? (
+                      {what === null ? null : "order" in what ? <> · {t("points.at.order", { number: what.order })}</> : "place" in what ? <> · {t(what.place)}</> : (
                         <>
                           {" "}
-                          · <bdi>{one.label}</bdi>
+                          · <bdi>{"said" in what ? what.said : what.reward}</bdi>
                         </>
-                      ) : null}
+                      )}
                     </small>
                   </span>
                   <span className="lm-mono" dir="ltr">

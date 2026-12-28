@@ -803,6 +803,7 @@
   "points.kind.adjust": "Ændret af os",
   "points.kind.end": "Udløbet",
   "points.kind.bring": "Taget med",
+  "points.kind.leave": "Mistet, da du meldte dig ud",
   "points.at.order": "Tid {number}",
   "points.co.reward": "Du har en belønning: {reward}",
   "points.co.use": "Brug den til dette besøg",
@@ -825,5 +826,15 @@
   "offersRefused": "Det, du har valgt, kan ikke bruges til dette besøg. Fravælg det for at booke uden.",
   "points.kicker": "Point",
   "rMember": "Din rabat",
-  "points.co.offLabel": "Fjern {reward}"
+  "points.co.offLabel": "Fjern {reward}",
+  "points.leave.owes": "Du skylder stadig {count} point. Hvis du melder dig ud, gemmer vi din e-mailadresse og dit mobilnummer i et år, og du begynder herfra, hvis du kommer igen.|Du skylder stadig {count} point. Hvis du melder dig ud, gemmer vi din e-mailadresse og dit mobilnummer i et år, og du begynder herfra, hvis du kommer igen.",
+  "points.leave.used": "Vi gemmer din e-mailadresse og dit mobilnummer i 60 dage, efter du har meldt dig ud, hvis noget, du har købt, kommer retur.",
+  "points.leave.body.kept": "Du mister {points}. Belønninger, du allerede har, beholder du.",
+  "points.leave.none.kept": "Du har ingen point at miste.",
+  "points.leave.open.kept": "Ubrugte belønninger forsvinder også.",
+  "points.done.leftKept": "Du har meldt dig ud af programmet.",
+  "points.at.pos": "Ved kassen",
+  "points.at.shop": "Webshop",
+  "points.at.elsewhere": "Et andet sted hos os",
+  "points.at.ordering": "Madbestilling"
 }

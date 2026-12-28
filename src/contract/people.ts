@@ -7,8 +7,8 @@ import { randomBytes } from "node:crypto";
 import { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import { createSessionTransport } from "../desk/transport/sessionSource.ts";
 import { loadStaffConfig } from "../desk/transport/staffConnection.ts";
-import { Caller, ok } from "./harness.ts";
-import type { Stand } from "./stand.ts";
+import { addOnHasTable, Caller, ok } from "./harness.ts";
+import type { Row, Stand } from "./stand.ts";
 
 export async function memberOf(stand: Stand, role: RegExp, who: string): Promise<{ caller: Caller; id: string }> {
   const roles = ok(await stand.staff.get<{ roles: { id: string; name: string; key?: string }[] }>("/api/v1/roles")).roles;
@@ -34,6 +34,17 @@ export async function deskOf(caller: Caller): Promise<AdminiumDesk> {
     staff: { csrfToken: cfg.csrfToken, timezone: cfg.timezone, timezoneSource: cfg.timezoneSource, serverTimezone: cfg.serverTimezone, currency: cfg.currency },
     fetchImpl: caller.fetchAs(),
   });
+  // Read first, as the desk reads it when it opens: the token its writes carry comes with it.
+  await transport.port.config();
   const said = cfg.now === undefined || cfg.now === null ? Number.NaN : Date.parse(cfg.now);
   return new AdminiumDesk(transport, cfg, { skew: Number.isNaN(said) ? 0 : said - Date.now() });
+}
+
+/** Offers' settings, as its Points page saves them: a changed rate is a row of its own where Offers keeps one (`points_rate_changes`). */
+export async function programOf(stand: Stand, values: Row): Promise<void> {
+  const now = (await stand.rows("offers_settings"))[0]!;
+  const rate = ["points_by", "points_each", "points_from"];
+  if (addOnHasTable("offers", "points_rate_changes") && Object.keys(values).every((column) => rate.includes(column)))
+    await stand.create("offers_points_rate_changes", { settings_id: now["id"], ...Object.fromEntries(rate.map((column) => [column, now[column]])), ...values });
+  else await stand.patch("offers_settings", now["id"], values);
 }

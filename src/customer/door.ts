@@ -29,7 +29,7 @@ import { frameStore } from "@adminiumjs/public-client/frame";
 
 import { listenForSurface, type Gate, type ServedSurface } from "./gate.ts";
 import { legalTextsOf, versionToSend, type LegalTexts, type ServedLegal } from "./legal-texts.ts";
-import { heldCode, levelsOf, myPointsOf, rewardsOf, rulesOf, type MyPoints, type PointsAct, type PointsProgram } from "../points.ts";
+import { heldCode, levelsOf, myPointsOf, pointsKnown, rewardsOf, rulesOf, settingsRulesOf, type MyPoints, type PointsAct, type PointsProgram } from "../points.ts";
 import type { BookingDoor } from "./rules.ts";
 import { PAGE_ADDRESS } from "./route.ts";
 import { forgetPurchase } from "./session.ts";
@@ -315,6 +315,12 @@ export function boxesFor(writable: readonly string[], ticked: { noReview?: boole
   };
 }
 
+/** The points rate the page showed, for Offers to hold to the rates it had then: only through a door that takes it, and only where the program's row says Offers does. */
+export function rateFor(writable: readonly string[], program: PointsProgram | null): Record<string, string> {
+  if (program?.rated !== true || !["points_by", "points_each", "points_from"].every((column) => writable.includes(column))) return {};
+  return { points_by: program.rules.by, points_each: String(program.rules.each), points_from: String(program.rules.from) };
+}
+
 // ── where a session is kept ─────────────────────────────────────────────────
 
 type Store = { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void };
@@ -424,6 +430,8 @@ export interface Priced {
 const POINTS_REFS = {
   rewards: "offers_points_rewards",
   levels: "offers_points_levels",
+  // The program itself, from the Offers that shows it to a page.
+  settings: "offers_settings",
   member: "offers_points_members_verified",
   lots: "offers_points_lots_verified",
   entries: "offers_points_entries_verified",
@@ -726,6 +734,7 @@ export class LumenDoor {
     const write = {
       ...sent,
       ...boxesFor(writable, { noReview, texts: texts === true && sent.phone !== undefined, early }),
+      ...rateFor(writable, this.shownProgram),
       ...(legal === null ? {} : { [legal.column]: legal.value }),
       client_key: clientKey,
     };
@@ -1041,17 +1050,28 @@ export class LumenDoor {
     return (await this.client.list<Row>(ref, { limit: 100 })).data;
   }
 
+  /** The program as the page shows it now: what a booking made here goes with. */
+  private shownProgram: PointsProgram | null = null;
+
   /** The studio's points program, or null where it keeps none. */
   async pointsProgram(): Promise<PointsProgram | null> {
+    this.shownProgram = await this.readProgram();
+    return this.shownProgram;
+  }
+
+  private async readProgram(): Promise<PointsProgram | null> {
     const config = await this.client.config();
     // Offers brings its entries to the page's key while it is in use for the app. Those for a signed-in person alone are
-    // not named to a visitor, so the ones anybody may know of are looked for; the rules are this app's own row.
+    // not named to a visitor, so the ones anybody may know of are looked for. The rules are Offers' own; from one that
+    // shows them to no page, this app's row has them. The row also says whether a visit hands its points over at all.
     const rules = (await this.refs()).pointsRules;
     if (rules === null || !(POINTS_REFS.rewards in config.refs) || !(POINTS_REFS.lots in config.refs)) return null;
-    const said = rulesOf((await this.rowsOf(rules))[0]);
+    const own = (await this.rowsOf(rules))[0];
+    if (!pointsKnown(own)) return null;
+    const said = POINTS_REFS.settings in config.refs ? settingsRulesOf((await this.rowsOf(POINTS_REFS.settings))[0]) : rulesOf(own);
     if (said === null) return null;
     const [levels, rewards] = await Promise.all([this.rowsOf(POINTS_REFS.levels), this.rowsOf(POINTS_REFS.rewards)]);
-    return { rules: said, levels: levelsOf(levels), rewards: rewardsOf(rewards) };
+    return { rules: said, rated: Number(own?.["points_rated"] ?? 0) === 1, levels: levelsOf(levels), rewards: rewardsOf(rewards) };
   }
 
   /** The signed-in person's own points. `today` is the studio's day: a reward ends by it, never by this device's clock. */

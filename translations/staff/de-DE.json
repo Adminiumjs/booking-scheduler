@@ -1047,7 +1047,7 @@
   "payments.points": "Punkte",
   "payments.pointsOn": "Kunden sammeln Punkte mit ihren Besuchen.",
   "payments.pointsOff": "Es ist kein Punkteprogramm eingeschaltet.",
-  "payments.pointsHow": "Punkte schaltest du in Offers ein und änderst sie dort. Die Buchungsseite erfährt davon, wenn jemand diesen Empfang öffnet, und solange er offen ist etwa alle zehn Minuten. Öffne den Empfang also nach jeder Änderung dort einmal.",
+  "payments.pointsHow": "Punkte schaltest du in Offers ein und änderst sie dort, und die Buchungsseite zeigt eine Änderung sofort. Öffne diesen Empfang einmal als Inhaber, nachdem du Offers hinzugefügt oder aktualisiert hast.",
   "err.offersOff": "Offers ist ausgeschaltet oder fehlt und wird hierfür gebraucht. Es wurde nichts geändert.",
   "shell.gone": "Diese Seite ließ sich nicht öffnen",
   "shell.goneSub": "Sie wurde wahrscheinlich gerade aktualisiert. Lade sie neu und mach weiter, wo du warst.",

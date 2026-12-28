@@ -1047,7 +1047,7 @@
   "payments.points": "點數",
   "payments.pointsOn": "顧客到店即可累積點數。",
   "payments.pointsOff": "沒有開啟點數計畫。",
-  "payments.pointsHow": "點數在 Offers 中開啟和更改。有人打開櫃台時，預約頁面才會得知更改；櫃台保持開啟時，大約每十分鐘更新一次。因此每次在那裡更改後，請打開一次櫃台。",
+  "payments.pointsHow": "點數在 Offers 中開啟和更改，預約頁面會立即顯示更改。新增或更新 Offers 後，請以擁有者身分打開一次此櫃台。",
   "err.offersOff": "Offers 已關閉或未安裝，而此操作需要它。沒有任何更改。",
   "shell.gone": "無法開啟此頁面",
   "shell.goneSub": "它可能剛剛更新過。重新載入後即可繼續。",

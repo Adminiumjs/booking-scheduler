@@ -803,6 +803,7 @@
   "points.kind.adjust": "由我們調整",
   "points.kind.end": "已失效",
   "points.kind.bring": "轉入",
+  "points.kind.leave": "退出時失效",
   "points.at.order": "預約 {number}",
   "points.co.reward": "您有一個獎勵：{reward}",
   "points.co.use": "用於這次預約",
@@ -825,5 +826,15 @@
   "offersRefused": "您選擇的優惠不能用於這次預約。請取消選擇後再預約。",
   "points.kicker": "點數",
   "rMember": "您的優惠",
-  "points.co.offLabel": "取消使用{reward}"
+  "points.co.offLabel": "取消使用{reward}",
+  "points.leave.owes": "您還欠 {count} 點。如果您退出，我們會將您的電子郵件和手機號碼保留一年；您再次加入時將從這個餘額開始。",
+  "points.leave.used": "您退出後，我們會將您的電子郵件和手機號碼保留 60 天，以防您購買的商品被退回。",
+  "points.leave.body.kept": "您將失去 {points}。已有的獎勵仍歸您。",
+  "points.leave.none.kept": "您沒有點數可失去。",
+  "points.leave.open.kept": "未使用的獎勵也會失效。",
+  "points.done.leftKept": "您已退出計畫。",
+  "points.at.pos": "收銀台",
+  "points.at.shop": "網路商店",
+  "points.at.elsewhere": "我們的其他服務",
+  "points.at.ordering": "餐飲訂單"
 }
