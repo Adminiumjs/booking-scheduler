@@ -169,6 +169,9 @@ describe.skipIf(why !== null)(`the update of a studio with sales, refunds and po
         await (await deskOf(owner)).carryPoints();
         const rule = (await stand.rows("points_rules"))[0]!;
         expect([num(rule["points_on"]), num(rule["points_rated"])]).toEqual([1, rated ? 1 : 0]);
+        // Only so many codes go out in an hour of the server's.
+        clock += 61 * 60_000;
+        await stand.server.setClock(clock);
         guest = await tab();
         await signIn(guest);
         expect((await guest.pointsProgram())!.rules.each).toBe(1);
