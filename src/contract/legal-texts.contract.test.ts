@@ -387,7 +387,8 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           expect([asked.status, asked.details["reason"]], JSON.stringify(asked.body).slice(0, 1500)).toEqual([422, "PUBLIC_WIDER"]);
           const wider = (asked.details["publicWider"] ?? []) as { columns: string[] }[];
           expect(wider.flatMap((w) => w.columns).sort()).toEqual(["members_only", "reviews_public", "reviews_publish"]);
-          const updated = await stand.staff.post<{ from: string; to: string }>(where, { planChecksum: plan.checksum, publicWider: true, roleTables: true });
+          // (The box "Allow this public access" starts ticked for a studio whose booking page is open.)
+          const updated = await stand.staff.post<{ from: string; to: string }>(where, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleTables: true });
           expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
           expect([updated.body.from, updated.body.to]).toEqual([LAST.version, NEXT]);
         });

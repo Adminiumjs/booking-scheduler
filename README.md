@@ -195,7 +195,8 @@ refunds (the day one was done), and fills them for the sales you have.
 - **The front desk's rights are narrower:** it no longer keeps the points program's row. The owner records payments and
   money given back, and changes or deletes neither.
 - **The update asks you to allow** one new thing: the booking page reads whether your Offers takes the rate a visit was
-  booked at.
+  booked at. Leave "Allow this public access" ticked: the booking page sends the rate with a booking, and without your
+  yes it takes no bookings.
 - **Reload the desk** after the update.
 
 ## Updating to 0.2.17
