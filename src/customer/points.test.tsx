@@ -303,16 +303,15 @@ describe("what Offers & gift cards says", () => {
   });
 
   it("says whether the Offers in use keeps points and takes a visit's rate, whatever the switch says; and leaves out what an earlier install has no place for", () => {
-    expect([{ id: 1, points_rates: null }, { id: 1, points_rates: "[]" }, { id: 1 }, null].map((one) => takesRate(one as unknown as Row | null))).toEqual([true, true, false, false]);
+    expect([{ tables: { settings: "offers_settings", points_rate_changes: "offers_points_rate_changes" } }, { tables: { settings: "offers_settings" } }, {}, undefined].map((one) => takesRate(one as { tables?: Record<string, string> } | undefined))).toEqual([true, false, false, false]);
     const off = { id: 1, points_state: "off", points_each: "1.00" } as Row;
-    const rated = { ...off, points_rates: null } as Row;
-    expect(carriedRules(rated)).toMatchObject({ points_on: 1, points_rated: 1, points_each: null });
+    expect(carriedRules(off, true)).toMatchObject({ points_on: 1, points_rated: 1, points_each: null });
     expect(carriedRules(off)).toMatchObject({ points_on: 1, points_rated: null, points_each: null });
     expect(carriedRules({ id: 1 } as Row)).toMatchObject({ points_on: null, points_rated: null });
     // A first row is made without it, then read again; a row of an install from before it never gets it.
-    expect(toCarry(undefined, carriedRules(rated))).toEqual({ points_on: 1 });
-    expect(toCarry({ id: 1, points_on: 1 } as Row, carriedRules(rated))).toBeNull();
-    expect(toCarry({ id: 1, points_on: 1, points_rated: null } as Row, carriedRules(rated))).toEqual({ points_rated: 1 });
+    expect(toCarry(undefined, carriedRules(off, true))).toEqual({ points_on: 1 });
+    expect(toCarry({ id: 1, points_on: 1 } as Row, carriedRules(off, true))).toBeNull();
+    expect(toCarry({ id: 1, points_on: 1, points_rated: null } as Row, carriedRules(off, true))).toEqual({ points_rated: 1 });
     expect([settingsRulesOf(off), settingsRulesOf(undefined), settingsRulesOf({ ...off, points_state: "ending" } as Row), settingsRulesOf({ ...off, points_state: "on" } as Row)?.each]).toEqual([null, null, null, 1]);
   });
 
@@ -357,12 +356,12 @@ describe("what Offers & gift cards says", () => {
     const { points_rated: _rated, ...first } = kept;
     expect(toCarry(undefined, kept)).toEqual(first);
     // With an Offers that keeps its rates a visit keeps the rate it was booked at, where the row has the place.
-    const newer = carriedRules({ ...settings, points_rates: null });
+    const newer = carriedRules(settings, true);
     expect([newer["points_rated"], kept["points_rated"], carriedRules(settings)["points_rated"]]).toEqual([1, null, null]);
     expect(toCarry({ id: 1, ...kept }, newer)).toEqual({ points_rated: 1 });
     expect(toCarry({ id: 1, ...first }, newer)).toBeNull();
     // Points switched off: Offers still keeps them, so a visit booked now is known to it; the page shows none.
-    const off = carriedRules({ ...settings, points_state: "off", points_rates: null });
+    const off = carriedRules({ ...settings, points_state: "off" }, true);
     expect([off["points_on"], rulesOf(off)]).toEqual([1, null]);
     expect(toCarry({ id: 1, ...kept }, kept)).toBeNull();
     expect(toCarry({ id: 1, ...kept }, carriedRules(null))).not.toBeNull();

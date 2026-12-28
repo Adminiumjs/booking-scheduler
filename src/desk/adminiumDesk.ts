@@ -42,7 +42,7 @@ import type {
   StaffPayments,
   Table,
 } from "./door.ts";
-import { carriedRules, isReward, levelsOf, nextOf, pointsAddress, rulesOf, standsFor, toCarry, type ClientPoints } from "../points.ts";
+import { carriedRules, isReward, levelsOf, nextOf, pointsAddress, rulesOf, standsFor, takesRate, toCarry, type ClientPoints } from "../points.ts";
 import { ApiError, text, type Id, type Row } from "./wire.ts";
 
 export const APP_KEY = "bookings";
@@ -396,7 +396,7 @@ export class AdminiumDesk implements DeskDoor {
       const attached = Object.keys(this.cfg.addOns).includes("offers");
       if (attached && !this.readsAddOn("offers", "settings")) return;
       const settings = attached ? await this.offersSettings() : null;
-      const wanted = carriedRules(settings);
+      const wanted = carriedRules(settings, takesRate(this.cfg.addOns["offers"]));
       // Twice at most: a first row is made, then read again for what it has a place for.
       for (let turn = 0; turn < 2; turn += 1) {
         const [kept] = await this.list("points_rules");
