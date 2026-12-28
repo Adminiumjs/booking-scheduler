@@ -203,7 +203,7 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         clock += 61 * 60_000;
         await setClock(clock);
         const later = await book(tab(), "Cut & Style", email);
-        for (const values of [{ points_each: "100" }, { points_rated: null }, { points_on: null }, { price: "1.00" }, { discount: "50.00" }, { balance: "0" }, { pay_due: "5.00" }])
+        for (const values of [{ points_each: "100" }, { points_rated: rated ? null : 1 }, { points_on: null }, { price: "1.00" }, { discount: "50.00" }, { balance: "0" }, { pay_due: "5.00" }])
           for (const who of ["owner", "desk", "noor"] as const) {
             // A specialist does not even see another's visit.
             const { status } = await callers[who].patch(`${stand.data("bookings")}/${String(later["id"])}`, { values });
