@@ -25,9 +25,13 @@ export interface Fmt {
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^\d{2}:\d{2}$/;
 
+/** The decimals of a currency's smallest coin: 2 for dollars, none for yen, 3 for Kuwaiti dinars. */
+export const coinDigits = (currency: string): number => new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+
 export function makeFmt(locale: string, zone: string, currency: string): Fmt {
   const whole = new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 });
-  const cents = new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const digits = coinDigits(currency);
+  const cents = new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits });
   const numF = new Intl.NumberFormat(locale);
   const dayF = (timeZone: string) => new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone });
   const isEn = locale.startsWith("en");

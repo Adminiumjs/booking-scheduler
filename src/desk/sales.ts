@@ -193,13 +193,13 @@ export function findSales(sales: readonly Sale[], filter: SaleFilter, query: str
 export const wholeOnly = (sale: Sale): boolean => sale.kind !== "period" && sale.state === "paid";
 
 /**
- * What is left of a used pack at the price paid for it, as an example of the sum to type: the unused visits' share, to the
- * smallest coin in the client's favour. Null when a visit of it has no price, or some of the money went back already.
+ * What is left of a used pack at the price paid for it, as an example of the sum to type: the unused visits' share, rounded
+ * to the smallest coin as a payment is, and never more than is held. Null when a visit of it has no price, or some of the money went back already.
  */
 export function packShare(sale: Sale, digits: number): number | null {
   if (sale.used?.kind !== "pack" || sale.used.uses <= sale.used.used || sale.refunded > 0) return null;
   const coin = 10 ** digits;
-  return Math.ceil(minus((sale.held * (sale.used.uses - sale.used.used) * coin) / sale.used.uses, 0)) / coin;
+  return Math.min(sale.held, Math.round(minus((sale.held * (sale.used.uses - sale.used.used) * coin) / sale.used.uses, 0)) / coin);
 }
 
 /**

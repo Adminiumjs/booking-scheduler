@@ -158,17 +158,24 @@ describe("the Sales screen", () => {
     expect(button("Continue", sheet())).toBeUndefined();
   });
 
-  it("shows for a used pack what the unused visits come to, so nobody types the whole price", async () => {
+  it.each([
+    ["USD", 99.99, "$99.99 was paid. Less 3 of 10 visits, that is $69.99."],
+    ["USD", 85.5, "$85.50 was paid. Less 3 of 10 visits, that is $59.85."],
+    ["JPY", 9999, "¥9,999 was paid. Less 3 of 10 visits, that is ¥6,999."],
+    ["KWD", 31.25, "KWD\u00a031.250 was paid. Less 3 of 10 visits, that is KWD\u00a021.875."],
+  ])("shows for a used pack in %s what the unused visits come to, to the coin", async (currency, price, says) => {
     await draw((d) => {
+      const facts = d.desk.facts.bind(d.desk);
+      d.desk.facts = () => ({ ...facts(), currency });
       const pack = d.world.all("vouchers").find((v) => v["sale_table"] === "bookings:purchase_lines")!;
       Object.assign(pack, { uses_total: 10, uses_taken: 3 });
       const id = d.world.get("purchase_lines", pack["sale_row"])!["purchase_id"];
-      Object.assign(d.world.all("payments").find((p) => String(p["purchase_id"]) === String(id))!, { amount: 99.99, kept: 99.99 });
-      Object.assign(d.world.get("purchases", id)!, { code: "LPO-7777", total: 99.99 });
+      Object.assign(d.world.all("payments").find((p) => String(p["purchase_id"]) === String(id))!, { amount: price, kept: price });
+      Object.assign(d.world.get("purchases", id)!, { code: "LPO-7777", total: price });
     });
     await press(button("Refund", lineOf("LPO-7777")));
     expect(sheet().textContent).toContain("3 of 10 visits of this pack are used");
-    expect(sheet().textContent).toContain("$99.99 was paid. Less 3 of 10 visits, that is $70.");
+    expect(sheet().textContent).toContain(says);
   });
 
   it("says of a card spent to the last cent that nothing is left to give back", async () => {

@@ -50,9 +50,9 @@ describe("a sale on the desk", () => {
     expect([gone.max, wholeOnly(gone), blockOf(gone)]).toEqual([30, false, null]);
   });
 
-  it("names the unused visits' share at the price paid, to the cent for the client", () => {
+  it("names the unused visits' share at the price paid, rounded to the coin as a payment is", () => {
     const of = (uses_taken: number, uses_total: unknown, kept = "50.00", returned = "0.00") => only(data({ purchases: [sale(1)], lines: [pack(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00", { kept, returned })], packs: [{ id: 8, sale_table: "bookings:purchase_lines", sale_row: "11", uses_taken, uses_total }] }));
-    expect([packShare(of(3, 10), 2), packShare(of(1, 3), 2), packShare(of(1, 3), 0), packShare(of(2, 7), 2)]).toEqual([35, 33.34, 34, 35.72]);
+    expect([packShare(of(3, 10), 2), packShare(of(1, 3), 2), packShare(of(1, 3), 0), packShare(of(2, 7), 2)]).toEqual([35, 33.33, 33, 35.71]);
     // Unused, used up, without a number of visits, or partly given back already: no example.
     expect([of(0, 10), of(5, 5), of(4, null), of(3, 10, "30.00", "20.00")].map((one) => packShare(one, 2))).toEqual([null, null, null, null]);
   });

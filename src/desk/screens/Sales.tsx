@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { PaymentPanel } from "../door.ts";
 import { useData, useEnv, useRun } from "../env.tsx";
-import { useFmt, type Fmt } from "../format.ts";
+import { coinDigits, useFmt, type Fmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
 import { blockOf, findSales, packShare, saleOf, salesOf, wayOf, wholeOnly, type Sale, type SaleFilter, type SaleKind, type SaleRefund } from "../sales.ts";
 import { closeSheet, openSheet, useDesk } from "../store.ts";
@@ -203,7 +203,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
   // All or nothing, and the payment service has less of it left than the sale says: not in one go.
   const block = blockOf(sale) ?? (whole && online && asked !== undefined && max > 0 && max < sale.held ? "split" : null);
   const amount = whole ? String(max) : (typed ?? String(max));
-  const share = packShare(sale, new Intl.NumberFormat("en", { style: "currency", currency: door.facts().currency }).resolvedOptions().maximumFractionDigits ?? 2);
+  const share = packShare(sale, coinDigits(door.facts().currency));
   const provider = providerName(text(sale.payment?.["provider"])) || t("refund.theService");
   const line = data.sales?.lines.find((l) => same(l["purchase_id"], sale.row.id));
   const given = kind === "card" ? text(line?.["to_name"]) : null;
