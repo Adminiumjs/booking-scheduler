@@ -14,6 +14,8 @@ every row.
 - **Always right:** visits and their deposits, the studio's overview, the desk, members' pages, points and e-mails, and
   a payment refunded only at the payment service or by the customer's bank.
 - **Nothing to do:** the update puts the earlier figures right, and your online payments stay switched on.
+- **Still so:** while a refund started in Bookings is on its way, another one made at the payment service shows only once
+  the first is done.
 
 ## 0.2.18 (December 2026)
 

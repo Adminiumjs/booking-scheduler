@@ -13536,17 +13536,47 @@
                         ]
                       },
                       {
-                        "max": [
+                        "if": [
                           {
-                            "coalesce": [
-                              "refunded",
-                              0
+                            "or": [
+                              {
+                                "isNull": "payment_ref"
+                              },
+                              {
+                                "isNull": "provider"
+                              }
                             ]
                           },
                           {
-                            "coalesce": [
-                              "refund_rows",
-                              0
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "refunded",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "refund_rows",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "max": [
+                              {
+                                "coalesce": [
+                                  "refunded",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "refund_rows",
+                                  0
+                                ]
+                              }
                             ]
                           }
                         ]
@@ -13588,17 +13618,47 @@
                     ]
                   },
                   {
-                    "max": [
+                    "if": [
                       {
-                        "coalesce": [
-                          "refunded",
-                          0
+                        "or": [
+                          {
+                            "isNull": "payment_ref"
+                          },
+                          {
+                            "isNull": "provider"
+                          }
                         ]
                       },
                       {
-                        "coalesce": [
-                          "refund_rows",
-                          0
+                        "add": [
+                          {
+                            "coalesce": [
+                              "refunded",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "refund_rows",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "max": [
+                          {
+                            "coalesce": [
+                              "refunded",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "refund_rows",
+                              0
+                            ]
+                          }
                         ]
                       }
                     ]

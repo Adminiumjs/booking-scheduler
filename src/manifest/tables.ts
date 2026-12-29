@@ -183,12 +183,18 @@ const POINTS_DUE = { if: [{ and: [{ eq: ["state", "done"] }, { or: [{ eq: ["poin
 /** The same for a visit that keeps the rate it was booked at: one of the two is set, never both. */
 const POINTS_DUE_RATED = { if: [{ and: [{ eq: ["state", "done"] }, { eq: ["points_on", 1] }, { eq: ["points_rated", 1] }] }, 1, NOTHING] };
 /**
- * What went back of a payment, once. Of a sale's or a membership's payment Adminium writes two things: a row for each
+ * What went back of a payment, once. Of a payment TAKEN ONLINE Adminium keeps two figures of the same money: a row for each
  * refund made here (`refund_rows`, from the moment it is asked) and `refunded`, all that is done, those rows too and what
- * the payment service or the customer's bank gave back. So the larger of the two is what went back, never their sum. (A
- * refund still on its way beside one made at the service counts once it is done.)
+ * the payment service or the customer's bank gave back. So the larger of the two is what went back, never their sum. (While
+ * a refund made here is on its way and another was made at the service, the smaller one is missing until the first is done.)
+ * Of any other payment Adminium writes neither: both are typed, two refunds and not one, and they are added up.
+ *
+ * Taken online is told by the two marks Adminium sets as it takes one: the payment's reference, which nobody else may write
+ * or change, and the service (a payment noted at the desk has a reference too, and no service). Never by the method: that is
+ * a word anybody who writes payments may choose, and change.
  */
-const WENT_BACK = { max: [c0("refunded"), c0("refund_rows")] };
+const NOT_TAKEN_ONLINE = { or: [{ isNull: "payment_ref" }, { isNull: "provider" }] };
+const WENT_BACK = { if: [NOT_TAKEN_ONLINE, { add: [c0("refunded"), c0("refund_rows")] }, { max: [c0("refunded"), c0("refund_rows")] }] };
 /** What the visit's points are counted from: what it came to after codes, packs and member prices, less what went back. */
 const POINTS_BASE = { max: [0, { sub: [c0("net_price"), c0("refunded")] }] };
 
