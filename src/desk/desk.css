@@ -3196,11 +3196,18 @@ span.lm-chip {
   .lm-members-search {
     flex-basis: 100%;
   }
-  .lm-sale-end,
-  .lm-sale-sum {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
+  .lm-sale {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .lm-sale-what {
+    flex-basis: calc(100% - 30px);
+  }
+  .lm-sale-end {
+    flex-basis: 100%;
+    justify-content: space-between;
+    min-height: 36px;
+    padding-inline-start: 30px;
   }
   .lm-member-main {
     max-width: none;

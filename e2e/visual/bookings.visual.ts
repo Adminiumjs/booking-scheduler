@@ -575,7 +575,7 @@ interface DeskState {
 /** The refund of the demo's first gift card nothing was spent of, or of its first pack used in part. */
 async function saleSheet(page: Page, used: boolean): Promise<void> {
   await go(page, "dsales");
-  for (const refund of await page.locator(`.lm-sale:has(.lucide-${used ? "ticket" : "gift"}) .lm-btn`).all()) {
+  for (const refund of await page.locator(`.lm-sale:has(.lucide-${used ? "ticket" : "gift"}) .lm-btn:not(.lm-btn--primary)`).all()) {
     await refund.click();
     await page.locator(".lm-sheet-foot").waitFor();
     if (((await page.locator("#lm-sale-amount").count()) === 0) === used) return;
@@ -583,6 +583,19 @@ async function saleSheet(page: Page, used: boolean): Promise<void> {
     await page.locator(".lm-sheet-foot").waitFor({ state: "detached" });
   }
   throw new Error(`the demo has no ${used ? "pack used in part" : "unused gift card"}`);
+}
+
+/** The second step of the same refund, with a reason chosen. */
+async function saleSure(page: Page): Promise<void> {
+  await saleSheet(page, false);
+  await page.locator("#lm-sale-why").selectOption({ index: 1 });
+  await page.locator(".lm-sheet-foot .lm-btn--primary").click();
+}
+
+/** The sales whose money is still owed, by the filter of that name. */
+async function salesOwed(page: Page): Promise<void> {
+  await go(page, "dsales");
+  await page.locator(".lm-chip-row .lm-chip").nth(1).click();
 }
 
 const DESK_STATES: DeskState[] = [
@@ -628,6 +641,8 @@ const DESK_STATES: DeskState[] = [
   // Sales: what was sold, how its refunds stand, and giving money back of one.
   { id: "desk-sales", drive: (p) => go(p, "dsales"), proof: ".lm-sale", pane: ".lm-page", looks: [BASE, PHONE, PHONE_DARK, PHONE_AR] },
   { id: "desk-sale-refund", drive: (p) => saleSheet(p, false), proof: "#lm-sale-why", pane: '[role="dialog"], [role="alertdialog"]', looks: [BASE, PHONE, PHONE_DARK, PHONE_AR] },
+  { id: "desk-sale-sure", drive: saleSure, proof: ".lm-sheet-foot .lm-btn--danger", pane: '[role="dialog"], [role="alertdialog"]', looks: [PHONE] },
+  { id: "desk-sales-owed", drive: salesOwed, proof: ".lm-sale .lm-btn--primary", pane: ".lm-page", looks: [BASE, PHONE] },
   { id: "desk-sale-used", drive: (p) => saleSheet(p, true), proof: ".lm-sheet-foot", pane: '[role="dialog"], [role="alertdialog"]', looks: [PHONE, PHONE_AR] },
 ];
 

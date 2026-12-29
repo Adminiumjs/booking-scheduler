@@ -353,6 +353,13 @@ export function sampleTables(): Tables {
     const pack = WORLD.packs.find((x) => x.id === p.pack)!;
     sell(`LPO-${String(5001 + purchases.length)}`, customerByName.get(p.customer), p.day, pack.price, { kind: "pack", pack_id: pack.id, pack_name: pack.name, pack_uses: pack.uses });
   });
+  // One sale given back in part, and one cancelled whose money is still here: both show on the desk's Sales.
+  const purchaseRefunds: Row[] = [];
+  sell(`LPO-${String(5001 + purchases.length)}`, customerByName.get("Owen Byrne"), -2, 120, { kind: "card", to_name: null, message: null });
+  Object.assign(payments.at(-1)!, { refunded: 40, refund_rows: 40, returned: 40, kept: 80 });
+  purchaseRefunds.push({ id: 1, payment_id: paymentId, amount: 40, reason: "goodwill", made_at: moment(-1, "10:05"), refund_state: "done", automatic: false });
+  sell(`LPO-${String(5001 + purchases.length)}`, customerByName.get("Theo Kim"), -3, 80, { kind: "card", to_name: null, message: null });
+  Object.assign(purchases.at(-1)!, { state: "cancelled", cancelled_at: moment(-3, "11:21") });
 
   return {
     settings: [
@@ -436,7 +443,7 @@ export function sampleTables(): Tables {
     plan_services: WORLD.plans.flatMap((p) => p.covers.map((service) => ({ id: `${p.id}:${service}`, plan_id: p.id, service_id: service }))),
     purchases,
     purchase_lines: purchaseLines,
-    purchase_refunds: [],
+    purchase_refunds: purchaseRefunds,
     reviews,
     vouchers,
     gift_cards: giftCards,

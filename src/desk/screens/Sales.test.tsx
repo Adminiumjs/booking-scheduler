@@ -116,7 +116,7 @@ describe("the Sales screen", () => {
     await press(button("Refund $5.50", sheet()));
     const kept = demo.world.all("payments").find((p) => p["purchase_id"] === sale.id)!["kept"];
     expect([demo.world.get("purchases", sale.id)!["state"], demo.world.get("gift_cards", card.id) !== undefined, kept]).toEqual(["paid", true, Number(sale["total"]) - 5.5]);
-    expect(demo.world.all("purchase_refunds").map((r) => [Number(r["amount"]), r["reason"]])).toEqual([[5.5, "goodwill"]]);
+    expect(demo.world.all("purchase_refunds").map((r) => [Number(r["amount"]), r["reason"]])).toEqual([[40, "goodwill"], [5.5, "goodwill"]]);
     expect(lineOf(sale["code"]).textContent).toContain("Partly refunded");
   });
 
@@ -139,7 +139,7 @@ describe("the Sales screen", () => {
   });
 
   it("shows a cancelled sale whose refund is owed under its own filter, and gives only the money back", async () => {
-    await draw((d) => void Object.assign(d.world.all("purchases")[0]!, { state: "cancelled", cancelled_at: "2026-09-01T10:00:00.000Z" }));
+    await draw();
     await press([...document.querySelectorAll<HTMLElement>(".lm-chip-row button")].find((b) => b.textContent!.startsWith("Refund owed"))!);
     expect([...document.querySelectorAll(".lm-sale")]).toHaveLength(1);
     await press(button("Refund", document.querySelector(".lm-sale")!));
