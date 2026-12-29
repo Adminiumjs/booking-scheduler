@@ -1093,6 +1093,7 @@
   "sales.onlyMoney": "La vente est déjà annulée : seul l’argent est rendu.",
   "sales.usedCard": "{spent} sur {total} de cette carte cadeau sont dépensés : elle ne peut pas encore être remboursée ici.",
   "sales.usedPack": "{used} visites sur {uses} de ce forfait sont utilisées : il ne peut pas encore être remboursé ici.",
+  "sales.usedAll": "Il ne reste rien, il n’y a donc rien à rembourser.",
   "sales.usedCardHow": "Ce qui fonctionne : la personne qui gère Adminium ouvre la carte sous Offers & gift cards › Rechercher, retire la somme avec « Ajuster », puis ajoute dans la table « Remboursements de ventes » une ligne avec le paiement de {code} et la même somme. Adminium envoie l’argent.",
   "sales.usedPackHow": "Ce qui fonctionne : la personne qui gère Adminium ouvre le forfait sous Offers & gift cards › Bons, appuie sur « Annuler le bon », puis ajoute dans la table « Remboursements de ventes » une ligne avec le paiement de {code} et la somme. Adminium envoie l’argent.",
   "sales.settling": "Cette vente vient d’être annulée. Adminium envoie le remboursement de lui-même.",

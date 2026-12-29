@@ -1686,6 +1686,9 @@ span.lm-chip {
   font-size: 13px;
   color: var(--fg-muted);
 }
+.lm-sheet-line > svg {
+  flex: none;
+}
 .lm-slot-group {
   display: flex;
   flex-direction: column;
@@ -2799,6 +2802,9 @@ span.lm-chip {
   margin-block-start: 2px;
   color: var(--fg-muted);
   font-size: 12.5px;
+}
+.lm-sale-what small .lm-fig {
+  white-space: nowrap;
 }
 .lm-sale-what small.lm-sale-not {
   color: var(--danger);

@@ -251,7 +251,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
       {block === "used" && sale.used !== null && (
         <>
           <p>{sale.used.kind === "card" ? t("sales.usedCard", { spent: fmt.money(sale.used.spent), total: fmt.money(sale.used.total) }) : t("sales.usedPack", { used: sale.used.used, uses: sale.used.uses })}</p>
-          <Note>{t(sale.used.kind === "card" ? "sales.usedCardHow" : "sales.usedPackHow", { code: sale.code })}</Note>
+          <Note>{sale.used.kind === "card" && sale.used.left <= 0 ? t("sales.usedAll") : t(sale.used.kind === "card" ? "sales.usedCardHow" : "sales.usedPackHow", { code: sale.code })}</Note>
         </>
       )}
       {block === "settling" && <p>{t("sales.settling")}</p>}

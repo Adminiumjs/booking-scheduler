@@ -1093,6 +1093,7 @@
   "sales.onlyMoney": "Der Verkauf ist schon storniert: Nur das Geld geht zurück.",
   "sales.usedCard": "Von dieser Geschenkkarte sind {spent} von {total} ausgegeben. Deshalb lässt sie sich hier noch nicht erstatten.",
   "sales.usedPack": "Von diesem Paket sind {used} von {uses} Besuchen genutzt. Deshalb lässt es sich hier noch nicht erstatten.",
+  "sales.usedAll": "Es ist nichts mehr übrig, also gibt es nichts zu erstatten.",
   "sales.usedCardHow": "So geht es: Wer Adminium verwaltet, öffnet die Karte unter Offers & gift cards › Nachschlagen, zieht den Betrag mit „Anpassen“ ab und trägt dann in der Tabelle „Erstattungen von Verkäufen“ eine Zeile mit der Zahlung zu {code} und demselben Betrag ein. Adminium sendet das Geld.",
   "sales.usedPackHow": "So geht es: Wer Adminium verwaltet, öffnet das Paket unter Offers & gift cards › Gutscheine, drückt „Gutschein stornieren“ und trägt dann in der Tabelle „Erstattungen von Verkäufen“ eine Zeile mit der Zahlung zu {code} und dem Betrag ein. Adminium sendet das Geld.",
   "sales.settling": "Dieser Verkauf wurde gerade storniert. Adminium sendet die Erstattung von selbst.",

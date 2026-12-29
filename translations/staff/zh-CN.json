@@ -1093,6 +1093,7 @@
   "sales.onlyMoney": "该销售已取消，仅退还款项。",
   "sales.usedCard": "此礼品卡已使用 {spent}（共 {total}），暂时无法在这里退款。",
   "sales.usedPack": "此套餐已使用 {used} 次（共 {uses} 次），暂时无法在这里退款。",
+  "sales.usedAll": "已无剩余，因此没有可退的金额。",
   "sales.usedCardHow": "可行的办法：由 Adminium 管理员在 Offers & gift cards › 查询 中打开该卡，用“调整”扣除该金额，然后在“销售退款”表中添加一行，填写 {code} 的付款和相同金额。Adminium 会退回款项。",
   "sales.usedPackHow": "可行的办法：由 Adminium 管理员在 Offers & gift cards › 代金券 中打开该套餐，点击“作废此代金券”，然后在“销售退款”表中添加一行，填写 {code} 的付款和金额。Adminium 会退回款项。",
   "sales.settling": "该销售刚刚取消。Adminium 正在自动退款。",

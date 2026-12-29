@@ -1093,6 +1093,7 @@
   "sales.onlyMoney": "The sale is cancelled already, so only the money goes back.",
   "sales.usedCard": "{spent} of {total} on this gift card is spent, so it can't be refunded here yet.",
   "sales.usedPack": "{used} of {uses} visits of this pack are used, so it can't be refunded here yet.",
+  "sales.usedAll": "Nothing is left on it, so there is nothing to give back.",
   "sales.usedCardHow": "What works: whoever manages Adminium opens the card under Offers & gift cards › Look up, takes the sum off with “Adjust”, then adds a row with the payment of {code} and the same sum to the table “Refunds of sales”. Adminium sends the money.",
   "sales.usedPackHow": "What works: whoever manages Adminium opens the pack under Offers & gift cards › Vouchers and presses “Cancel the voucher”, then adds a row with the payment of {code} and the sum to the table “Refunds of sales”. Adminium sends the money.",
   "sales.settling": "This sale was just cancelled. Adminium is sending its refund by itself.",

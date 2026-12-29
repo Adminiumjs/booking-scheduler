@@ -1093,6 +1093,7 @@
   "sales.onlyMoney": "此筆銷售已取消，僅退還款項。",
   "sales.usedCard": "此禮物卡已使用 {spent}（共 {total}），暫時無法在這裡退款。",
   "sales.usedPack": "此套票已使用 {used} 次（共 {uses} 次），暫時無法在這裡退款。",
+  "sales.usedAll": "已無剩餘，因此沒有可退的金額。",
   "sales.usedCardHow": "可行的辦法：由 Adminium 管理員在 Offers & gift cards › 查詢 中打開該卡，用「調整」扣除該金額，然後在「銷售退款」表中新增一列，填寫 {code} 的付款和相同金額。Adminium 會退回款項。",
   "sales.usedPackHow": "可行的辦法：由 Adminium 管理員在 Offers & gift cards › 兌換券 中打開該套票，點擊「作廢此兌換券」，然後在「銷售退款」表中新增一列，填寫 {code} 的付款和金額。Adminium 會退回款項。",
   "sales.settling": "此筆銷售剛剛取消。Adminium 正在自動退款。",

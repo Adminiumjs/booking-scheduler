@@ -1093,6 +1093,7 @@
   "sales.onlyMoney": "Salget er allerede annulleret, så kun pengene går tilbage.",
   "sales.usedCard": "{spent} af {total} på gavekortet er brugt, så det kan ikke refunderes her endnu.",
   "sales.usedPack": "{used} af {uses} besøg i pakken er brugt, så den kan ikke refunderes her endnu.",
+  "sales.usedAll": "Der er intet tilbage, så der er intet at give tilbage.",
   "sales.usedCardHow": "Det virker: Den, der administrerer Adminium, åbner kortet under Offers & gift cards › Slå op, trækker beløbet fra med “Justér” og tilføjer derefter en række i tabellen “Refusioner af salg” med betalingen for {code} og samme beløb. Adminium sender pengene.",
   "sales.usedPackHow": "Det virker: Den, der administrerer Adminium, åbner pakken under Offers & gift cards › Vouchere, trykker på “Annullér voucheren” og tilføjer derefter en række i tabellen “Refusioner af salg” med betalingen for {code} og beløbet. Adminium sender pengene.",
   "sales.settling": "Salget er lige blevet annulleret. Adminium sender selv refusionen.",

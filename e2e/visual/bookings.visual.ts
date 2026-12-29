@@ -572,17 +572,17 @@ interface DeskState {
   pane?: string;
 }
 
-/** The refund of the demo's first gift card sale that is unused, or used in part. */
+/** The refund of the demo's first gift card nothing was spent of, or of its first pack used in part. */
 async function saleSheet(page: Page, used: boolean): Promise<void> {
   await go(page, "dsales");
-  for (const refund of await page.locator(".lm-sale:has(.lucide-gift) .lm-btn").all()) {
+  for (const refund of await page.locator(`.lm-sale:has(.lucide-${used ? "ticket" : "gift"}) .lm-btn`).all()) {
     await refund.click();
     await page.locator(".lm-sheet-foot").waitFor();
     if (((await page.locator("#lm-sale-amount").count()) === 0) === used) return;
     await page.locator(".lm-sheet-foot .lm-btn").first().click();
     await page.locator(".lm-sheet-foot").waitFor({ state: "detached" });
   }
-  throw new Error(`the demo has no gift card sale that is ${used ? "used" : "unused"}`);
+  throw new Error(`the demo has no ${used ? "pack used in part" : "unused gift card"}`);
 }
 
 const DESK_STATES: DeskState[] = [

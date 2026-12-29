@@ -121,11 +121,20 @@ describe("the Sales screen", () => {
   });
 
   it("refuses a used card in words, with what works instead and no button to press", async () => {
-    await draw();
+    await draw((d) => Object.assign(d.world.all("gift_cards").find((c) => Number(c["taken"]) > 0)!, { opening: 50, taken: 20, balance: 30 }));
     const { sale } = cardSale(true);
     await press(button("Refund", lineOf(sale["code"])));
+    expect(sheet().textContent).toContain("$20 of $50 on this gift card is spent");
     expect(sheet().textContent).toContain("can't be refunded here yet");
     expect(sheet().textContent).toContain(`the payment of ${String(sale["code"])}`);
+    expect(button("Continue", sheet())).toBeUndefined();
+  });
+
+  it("says of a card spent to the last cent that nothing is left to give back", async () => {
+    await draw((d) => Object.assign(d.world.all("gift_cards").find((c) => Number(c["taken"]) > 0)!, { opening: 50, taken: 50, balance: 0 }));
+    await press(button("Refund", lineOf(cardSale(true).sale["code"])));
+    expect(sheet().textContent).toContain("Nothing is left on it");
+    expect(sheet().textContent).not.toContain("What works");
     expect(button("Continue", sheet())).toBeUndefined();
   });
 

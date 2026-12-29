@@ -1093,6 +1093,7 @@
   "sales.onlyMoney": "Prodej už je zrušený, vrací se jen peníze.",
   "sales.usedCard": "Z této dárkové karty je utraceno {spent} z {total}, proto ji zde zatím nelze vrátit.",
   "sales.usedPack": "Z tohoto balíčku je využito {used} z {uses} návštěv, proto ho zde zatím nelze vrátit.",
+  "sales.usedAll": "Nic na něm nezbývá, takže není co vrátit.",
   "sales.usedCardHow": "Co funguje: správce Adminia otevře kartu v Offers & gift cards › Vyhledat, odečte částku tlačítkem „Upravit“ a pak do tabulky „Vrácení prodejů“ přidá řádek s platbou k {code} a stejnou částkou. Adminium peníze odešle.",
   "sales.usedPackHow": "Co funguje: správce Adminia otevře balíček v Offers & gift cards › Poukazy, stiskne „Zrušit poukaz“ a pak do tabulky „Vrácení prodejů“ přidá řádek s platbou k {code} a částkou. Adminium peníze odešle.",
   "sales.settling": "Tento prodej byl právě zrušen. Adminium peníze vrací samo.",
