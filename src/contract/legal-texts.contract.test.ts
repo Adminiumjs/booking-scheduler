@@ -371,7 +371,7 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           await stand?.server.stop();
         });
 
-        it("updates in place, asking to let the owner read the member groups, and to show visitors how reviews go out and which services are for members", async () => {
+        it("updates in place, asking to let the owner read the member groups, to add the right to refund, and to show visitors how reviews go out and which services are for members", async () => {
           const next = appBundle({ manifest: MANIFEST_TEXT });
           expect(next.version).toBe(NEXT);
           ok(await stand.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(next.integrity)}`, next.buffer));
@@ -383,12 +383,16 @@ describe.skipIf(why !== null)(`the studio's legal texts, kept by Adminium per in
           expect([tables.status, tables.details["reason"]], JSON.stringify(tables.body).slice(0, 1500)).toEqual([422, "ROLE_TABLES_WIDER"]);
           expect([...new Set((tables.details["roleTables"] as { addOn: string; table: string }[]).map((t) => `${t.addOn}.${t.table}`))].sort()).toEqual(["offers.gift_cards", "offers.groups", "offers.points_levels", "offers.points_members", "offers.settings", "offers.vouchers"]);
           // The guest pages now read the settings' "Show reviews on our site", how reviews go out, and which services are for members.
-          const asked = await stand.staff.post(where, { planChecksum: plan.checksum, roleTables: true });
+          // Then the new role "Refunds", whose holder may give online payments back: nobody has it yet.
+          const grants = await stand.staff.post(where, { planChecksum: plan.checksum, roleTables: true });
+          expect([grants.status, grants.details["reason"]], JSON.stringify(grants.body).slice(0, 1500)).toEqual([422, "ROLE_GRANTS_ADDED"]);
+          expect(grants.details["refundGrants"]).toEqual([{ role: "bookings-refunds", roleName: "Refunds" }]);
+          const asked = await stand.staff.post(where, { planChecksum: plan.checksum, roleTables: true, roleGrants: true });
           expect([asked.status, asked.details["reason"]], JSON.stringify(asked.body).slice(0, 1500)).toEqual([422, "PUBLIC_WIDER"]);
           const wider = (asked.details["publicWider"] ?? []) as { columns: string[] }[];
           expect(wider.flatMap((w) => w.columns).sort()).toEqual(["members_only", "reviews_public", "reviews_publish"]);
           // (The box "Allow this public access" starts ticked for a studio whose booking page is open.)
-          const updated = await stand.staff.post<{ from: string; to: string }>(where, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleTables: true });
+          const updated = await stand.staff.post<{ from: string; to: string }>(where, { planChecksum: plan.checksum, publicAccess: true, publicWider: true, roleTables: true, roleGrants: true });
           expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
           expect([updated.body.from, updated.body.to]).toEqual([LAST.version, NEXT]);
         });
