@@ -59,7 +59,8 @@ export function sectionsFor(who: Person, data: DeskData): string[] {
         return who.can("waitlist", "read");
       // Whoever reads the member rows: the front desk and the owner. Switched off in Studio, it says so in one line.
       case "members":
-        return data.members !== null && data.members !== undefined;
+        // Somebody who only gives money back reads whose payment it is, not the members.
+        return data.members !== null && data.members !== undefined && who.can("membership_plans", "read");
       case "sales":
         return data.sales !== null && data.sales !== undefined;
       case "reviews":
@@ -164,7 +165,7 @@ function Shell() {
   const shown: View = sections.includes(view) ? view : "today";
   const studio = text(data.settings?.["studio_name"]) ?? "";
   const line = text(data.settings?.["address_line1"]);
-  const roleWord = who.can("settings", "update") ? t("shell.owner") : who.can("bookings", "create") ? t("shell.frontDesk") : t("shell.specialist");
+  const roleWord = who.can("settings", "update") ? t("shell.owner") : who.can("bookings", "create") ? t("shell.frontDesk") : who.can("bookings", "read") ? t("shell.specialist") : t("shell.refunds");
   const tabs = phoneTabs(sections).map((id) => DESK_NAV.find((n) => n.id === id)!);
   // Inside the console its sidebar and header name the section: the desk draws neither twice.
   const framed = isEmbedded();

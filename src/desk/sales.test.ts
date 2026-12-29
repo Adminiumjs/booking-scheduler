@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DeskData } from "./door.ts";
-import { blockOf, findSales, packShare, salesOf, wayOf, wholeOnly, type Sale } from "./sales.ts";
+import { blockOf, findSales, overPayments, packShare, salesOf, wayOf, wholeOnly, type Sale } from "./sales.ts";
 import type { Row } from "./wire.ts";
 
 const NOW = Date.parse("2026-12-29T12:00:00Z");
@@ -107,6 +107,36 @@ describe("a sale on the desk", () => {
     expect(salesOf(data({ payments: [paid(1, { booking_id: 5 }, "50.00")] }), NOW)).toEqual([]);
   });
 
+  it("asks each payment of a cancelled sale by itself: one given back settles nothing of the other", () => {
+    const at = (day: string, more: Record<string, unknown>): Row => ({ made_at: `2026-12-${day}T10:00:00Z`, refund_state: "done", ...more }) as unknown as Row;
+    const lost = [at("05", { id: 1, payment_id: 1, amount: "30.00", automatic: true, refund_state: "not-sent" }), at("05", { id: 2, payment_id: 2, amount: "20.00", automatic: true, refund_state: "not-sent" })];
+    const of = (kept: [string, string], refunds: Row[], more: Record<string, unknown> = {}) =>
+      only(data({ purchases: [sale(1, "cancelled", { cancelled_at: "2026-12-05T09:00:00Z" })], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "30.00", { kept: kept[0] }), paid(2, { purchase_id: 1 }, "20.00", { kept: kept[1], ...more })], refunds: [...lost, ...refunds] }));
+    const both = of(["30.00", "20.00"], []);
+    expect([both.owed, both.payment!.id, both.max]).toEqual([true, 1, 30]);
+    // The first one's money went: the second one's is still owed, and next.
+    const one = of(["0.00", "20.00"], [at("06", { id: 3, payment_id: 1, amount: "30.00" })]);
+    expect([one.owed, one.held, one.payment!.id, one.max]).toEqual([true, 20, 2, 20]);
+    // Part of the first on purpose: the second is still owed, and is the one offered.
+    const part = of(["20.00", "20.00"], [at("06", { id: 3, payment_id: 1, amount: "10.00" })]);
+    expect([part.owed, part.payment!.id, part.max]).toEqual([true, 2, 20]);
+    const done = of(["20.00", "0.00"], [at("06", { id: 3, payment_id: 1, amount: "10.00" }), at("06", { id: 4, payment_id: 2, amount: "20.00" })]);
+    expect([done.owed, done.held]).toEqual([false, 20]);
+    // The second was taken at the studio: what went back online says nothing of it.
+    const cash = of(["0.00", "20.00"], [at("06", { id: 3, payment_id: 1, amount: "30.00" })], { method: "cash", payment_ref: null, provider: null });
+    expect([cash.owed, cash.online, cash.max]).toEqual([true, false, 20]);
+  });
+
+  it("says a membership's refund is owed while the last one asked for did not go through", () => {
+    const period: Row = { id: 6, code: "MP-1001", membership_id: 4, state: "paid", amount: "80.00", plan_name: "Club" } as Row;
+    const of = (...states: string[]) =>
+      only(data({ periods: [period], payments: [paid(1, { period_id: 6 }, "80.00")], refunds: states.map((refund_state, nth) => ({ id: nth + 1, payment_id: 1, amount: "20.00", refund_state, made_at: `2026-12-1${String(nth)}T10:00:00Z` })) }));
+    expect([of(), of("not-sent"), of("not-sent", "pending"), of("done", "not-sent")].map((s) => s.owed)).toEqual([false, true, false, true]);
+    expect(findSales([of("not-sent")], "owed", "")).toHaveLength(1);
+    // Nothing of it is held any more: nothing is owed.
+    expect(only(data({ periods: [period], payments: [paid(1, { period_id: 6 }, "80.00", { kept: "0.00" })], refunds: [{ id: 1, payment_id: 1, amount: "20.00", refund_state: "not-sent", made_at: "2026-12-10T10:00:00Z" }] })).owed).toBe(false);
+  });
+
   it("shows a refund on its way, one that did not go through, and one made at the payment service", () => {
     const payments = [paid(1, { purchase_id: 1 }, "50.00", { kept: "25.00", returned: "25.00", refunded: "15.00", refund_rows: "10.00" })];
     const refunds = [
@@ -126,6 +156,10 @@ describe("a sale on the desk", () => {
     // Taken in two payments: noted as given back once, for the whole sale.
     const two = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "30.00", { method: "cash", payment_ref: null, provider: null }), paid(3, { purchase_id: 1 }, "20.00", { method: "card", payment_ref: null, provider: null })] }));
     expect([two.held, two.max, blockOf(two)]).toEqual([50, 50, null]);
+    const over = (amount: number) => overPayments(two.studio, amount).map((part) => [part.payment.id, part.amount]);
+    expect([over(50), over(30), over(30.05), over(10)]).toEqual([[[1, 30], [3, 20]], [[1, 30]], [[1, 30], [3, 0.05]], [[1, 10]]]);
+    // More than they keep stands on the first, for Adminium to refuse before a row is written.
+    expect(over(50.01)).toEqual([[1, 30.01], [3, 20]]);
     expect(one.refunds).toMatchObject([{ amount: 20, byHand: true, look: "done" }]);
   });
 

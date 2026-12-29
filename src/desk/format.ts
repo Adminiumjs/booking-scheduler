@@ -28,6 +28,41 @@ const CLOCK = /^\d{2}:\d{2}$/;
 /** The decimals of a currency's smallest coin: 2 for dollars, none for yen, 3 for Kuwaiti dinars. */
 export const coinDigits = (currency: string): number => new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 
+/**
+ * A sum as somebody typed it, as Adminium takes it ("1250.5"); null for what is no sum in this currency. The comma and the
+ * point both stand for either thing: the last of two kinds is the decimal one, and one alone is too, unless exactly three
+ * digits follow it and the currency has no thousandths. Arabic and full-width digits count as digits.
+ */
+export function amountTyped(value: string, currency: string): string | null {
+  const plain = value
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10))
+    .replace(/[٫．]/g, ".")
+    .replace(/[٬،，]/g, ",")
+    .replace(/[^0-9.,]/g, "");
+  const places = coinDigits(currency);
+  const marks = plain.replace(/[0-9]/g, "");
+  const last = marks.at(-1);
+  let point = -1;
+  if (last !== undefined) {
+    const at = plain.lastIndexOf(last);
+    const after = plain.length - at - 1;
+    const alone = marks.length === 1;
+    if (alone ? after !== 3 || places === 3 || /^0*$/.test(plain.slice(0, at)) : marks.indexOf(last) === marks.length - 1) point = at;
+  }
+  const whole = point === -1 ? plain : plain.slice(0, point);
+  const cents = point === -1 ? "" : plain.slice(point + 1);
+  // A thousands mark stands before three digits, or it is a slip.
+  if (/[.,]/.test(whole) && !/^\d{1,3}([.,]\d{3})+$/.test(whole)) return null;
+  const digits = whole.replace(/[.,]/g, "");
+  if (digits + cents === "" || cents.length > places) return null;
+  return `${digits.replace(/^0+(?=\d)/, "") || "0"}${cents === "" ? "" : `.${cents}`}`;
+}
+
+/** What may stand in a field for a sum while it is typed: digits of any script, a comma, a point. */
+export const amountKeys = (value: string): string => value.replace(/[^0-9٠-٩۰-۹０-９.,٫٬،．，]/g, "");
+
 export function makeFmt(locale: string, zone: string, currency: string): Fmt {
   const whole = new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const digits = coinDigits(currency);

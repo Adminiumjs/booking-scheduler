@@ -15,11 +15,15 @@ updates a studio on 0.2.19 in place and keeps every row.
   card or the pack stays ended.
 - **Refund owed.** A cancelled sale whose money was never sent back has its own filter, and the same button.
 - **Taken in cash or on your card reader?** The page writes down what you gave back. No money is sent by itself.
+- **While a bank disputes a payment,** it can't be refunded, and the page says so before anything is cancelled.
+- **Refund cards and packs on this page only.** A refund row added by hand to the table "Refunds of sales" sends the
+  money back, but the gift card or the pack keeps its value until its sale is cancelled.
 - **Not here yet:** a gift card that was partly spent, and a pack that was partly used. The page says so, tells you how
   to do it in Adminium, and names the sum.
 - **Who may refund.** The owner. To let somebody else, an admin gives them the new role "Refunds" beside their own.
 - **Never more than was paid.** Refunds of a payment can't come to more than the payment, also when two people press at
   once.
+- **Amounts with a comma.** Where you refund, 1,50 is one and a half, no longer 150.
 - **Put right on a member's page:** "Refund" always answered with an error, and the owner wasn't offered it. It works
   now, for whoever may refund a sale. The blank entry under "More" is gone.
 

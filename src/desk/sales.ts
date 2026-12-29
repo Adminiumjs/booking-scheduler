@@ -14,6 +14,8 @@ export type RefundLook = "going" | "done" | "not-sent";
 /** One refund as the list shows it. */
 export interface SaleRefund {
   key: string;
+  /** The payment it goes back of; null for what was given back by hand, of the whole sale. */
+  payment: Id | null;
   amount: number;
   at: string | null;
   look: RefundLook;
@@ -45,7 +47,8 @@ export interface Sale {
   state: string;
   /**
    * Cancelled, and money of it is still held, whether Adminium marked it or not (up to 0.4.17 it did not). Not when somebody
-   * gave a part back after the cancel: they settled the sum, and the rest is kept on purpose.
+   * gave a part back after the cancel: they settled that payment's sum, and the rest is kept on purpose. A membership's
+   * payment has no cancel: its refund is owed when the last one asked for did not go through.
    */
   owed: boolean;
   /** Cancelled a moment ago: Adminium is still asking for its refund. */
@@ -53,6 +56,8 @@ export interface Sale {
   /** The payment that money goes back of next; null when nothing is held. */
   payment: Row | null;
   online: boolean;
+  /** What was taken at the studio and still keeps money, in the order it came. */
+  studio: Row[];
   /** The most that can go back of that payment. */
   max: number;
   used: SaleUsed;
@@ -77,16 +82,16 @@ function refundsOf(payments: readonly Row[], refunds: readonly Row[]): SaleRefun
     .filter((r) => own.has(String(r["payment_id"])))
     .map((r) => {
       const online = isOnline(own.get(String(r["payment_id"]))!);
-      return { key: `r${String(r.id)}`, amount: n(r["amount"]), at: text(r["made_at"]), look: LOOK[String(r["refund_state"])] ?? (online ? "going" : "done"), byHand: !online, automatic: r["automatic"] === true || r["automatic"] === 1, reason: text(r["reason"]) };
+      return { key: `r${String(r.id)}`, payment: r["payment_id"] as Id, amount: n(r["amount"]), at: text(r["made_at"]), look: LOOK[String(r["refund_state"])] ?? (online ? "going" : "done"), byHand: !online, automatic: r["automatic"] === true || r["automatic"] === 1, reason: text(r["reason"]) };
     });
   for (const p of payments) {
     if (p["kind"] === "given_back") {
-      out.push({ key: `p${String(p.id)}`, amount: n(p["amount"]), at: text(p["paid_at"]), look: "done", byHand: true, automatic: false, reason: null });
+      out.push({ key: `p${String(p.id)}`, payment: null, amount: n(p["amount"]), at: text(p["paid_at"]), look: "done", byHand: true, automatic: false, reason: null });
       continue;
     }
     // Given back at the payment service itself, or taken back by the customer's bank: only the payment's total says so.
     const beside = minus(n(p["refunded"]), n(p["refund_rows"]));
-    if (isOnline(p) && beside > 0) out.push({ key: `s${String(p.id)}`, amount: beside, at: null, look: "done", byHand: false, automatic: false, reason: null });
+    if (isOnline(p) && beside > 0) out.push({ key: `s${String(p.id)}`, payment: p.id, amount: beside, at: null, look: "done", byHand: false, automatic: false, reason: null });
   }
   return out.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
 }
@@ -130,12 +135,18 @@ export function salesOf(data: DeskData, now: number): Sale[] {
     const taken = payments.filter((p) => p["kind"] !== "given_back");
     // `kept` is negative on a row of money given back by hand, so the sum is what is still held.
     const held = Math.max(0, payments.reduce((sum, p) => minus(sum, -n(p["kept"])), 0));
-    const payment = held > 0 ? (taken.filter((p) => n(p["kept"]) > 0).sort((a, b) => Number(isOnline(b)) - Number(isOnline(a)))[0] ?? null) : null;
-    const online = payment !== null && isOnline(payment);
+    // What was taken at the studio is noted as given back once, for the whole sale, however many payments it came in.
+    const atStudio = Math.max(0, payments.reduce((sum, p) => (isOnline(p) ? sum : minus(sum, -n(p["kept"]))), 0));
     const given = refundsOf(payments, sold.refunds);
+    // Somebody gave of it after the cancel: what is left of this payment is kept on purpose. Another payment is another matter.
+    const settled = (p: Row): boolean =>
+      cancelled !== null && given.some((r) => !r.automatic && r.look !== "not-sent" && r.at !== null && Date.parse(r.at) > cancelled && (isOnline(p) ? same(r.payment, p.id) : r.byHand));
+    const holds = held <= 0 ? [] : taken.filter((p) => n(p["kept"]) > 0 && (isOnline(p) || atStudio > 0));
+    const payment = [...holds].sort((a, b) => Number(settled(a)) - Number(settled(b)) || Number(isOnline(b)) - Number(isOnline(a)))[0] ?? null;
+    const online = payment !== null && isOnline(payment);
+    const failed = more.kind === "period" && given[0]?.look === "not-sent";
     // Once the cancel's refund is known to have failed, there is nothing left to wait for.
     const wait = online && cancelled !== null && now - cancelled < SETTLES_MS && !given.some((r) => r.automatic && r.look === "not-sent");
-    const settled = cancelled !== null && given.some((r) => !r.automatic && r.look !== "not-sent" && r.at !== null && Date.parse(r.at) > cancelled);
     return {
       ...more,
       key: `${more.kind}:${String(row.id)}`,
@@ -144,12 +155,12 @@ export function salesOf(data: DeskData, now: number): Sale[] {
       held,
       refunded: payments.reduce((sum, p) => minus(sum, -n(p["returned"])), 0),
       state: String(row["state"]),
-      owed: !live && held > 0 && !wait && !settled,
+      owed: payment !== null && (failed || (!live && !wait && !settled(payment))),
       settling: !live && held > 0 && wait,
       payment,
       online,
-      // What was taken at the studio is noted once for the whole sale, however many payments it came in.
-      max: payment === null ? 0 : online ? Math.min(held, n(payment["kept"])) : held,
+      studio: holds.filter((p) => !isOnline(p)).sort((a, b) => n(a.id) - n(b.id)),
+      max: payment === null ? 0 : online ? Math.min(held, n(payment["kept"])) : atStudio,
       refunds: given,
     };
   };
@@ -210,14 +221,30 @@ export function packShare(sale: Sale, digits: number): number | null {
  *            sends the refund of what was paid online;
  *   row      a sale cancelled already, or a membership's payment, whole or
  *            in part: a refund row, which Adminium sends;
- *   by-hand  taken in cash or on the studio's card reader: written down, and
- *            the studio gives it.
+ *   by-hand  taken in cash or on the studio's card reader: a refund row of the
+ *            payment, which Adminium sends nowhere; the studio gives it.
  */
 export type RefundWay = { cancels: boolean; sends: "cancel" | "row" | "by-hand" };
 export function wayOf(sale: Sale, amount: number): RefundWay {
   const whole = minus(sale.held, amount) <= 0;
   const cancels = wholeOnly(sale) && whole;
   return { cancels, sends: !sale.online ? "by-hand" : cancels ? "cancel" : "row" };
+}
+
+/**
+ * A sum given back by hand, over the payments it was taken in: each as far as it goes. What is more than they keep stands
+ * on the first, which Adminium then refuses before anything is written.
+ */
+export function overPayments(payments: readonly Row[], amount: number): { payment: Row; amount: number }[] {
+  const out: { payment: Row; amount: number }[] = [];
+  let left = amount;
+  for (const payment of payments) {
+    const part = Math.min(left, n(payment["kept"]));
+    if (part > 0) out.push({ payment, amount: part });
+    left = minus(left, Math.max(part, 0));
+  }
+  if (left > 0 && out[0] !== undefined) out[0].amount = minus(out[0].amount, -left);
+  return out;
 }
 
 /** Why a sale is not refunded on this screen; null when it can be. */

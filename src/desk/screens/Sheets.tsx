@@ -13,7 +13,7 @@ import { PlanSheet } from "./Plans.tsx";
 import { SaleRefundSheet } from "./Sales.tsx";
 import type { DayCount, Slot } from "../door.ts";
 import { byId, firstName, letGoAt, moveRefusal, onlinePaid, personDay } from "../facts.ts";
-import { useFmt } from "../format.ts";
+import { amountKeys, amountTyped, useFmt } from "../format.ts";
 import { offerText, useMailWords } from "../mailPreview.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import { DESK_NAV, phoneTabs } from "../nav.ts";
@@ -578,7 +578,8 @@ function RefundSheet({ bookingId }: { bookingId: Id }) {
   const booking = byId(data.bookings, bookingId);
   const [panel, setPanel] = useState<Awaited<ReturnType<typeof door.panel>> | undefined>(undefined);
   const [step, setStep] = useState(1);
-  const [amount, setAmount] = useState("");
+  const [typed, setTyped] = useState("");
+  const amount = amountTyped(typed, door.facts().currency) ?? "";
   const [why, setWhy] = useState<number | null>(null);
   const [errs, setErrs] = useState<{ amount?: boolean; why?: boolean }>({});
   const retry = useRef<{ what: string; key: string } | null>(null);
@@ -592,7 +593,7 @@ function RefundSheet({ bookingId }: { bookingId: Id }) {
       if (!live) return;
       setPanel(got);
       const first = got?.payments.find((p) => p.attemptId !== null && Number(p.refundable) > 0);
-      if (first !== undefined) setAmount(first.refundable);
+      if (first !== undefined) setTyped(first.refundable);
     }, () => live && setPanel(null));
     return () => {
       live = false;
@@ -655,8 +656,8 @@ function RefundSheet({ bookingId }: { bookingId: Id }) {
           <p>{t("refund.lead", { name, amt: fmt.money(payment.amount), provider })}</p>
           <div className="lm-field">
             <label htmlFor="lm-refund-amount">{t("refund.amount")}</label>
-            <input id="lm-refund-amount" inputMode="decimal" className="lm-input-mono" value={amount} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-refund-amount-err" : undefined} onChange={(e) => { setAmount(e.target.value.replace(/[^0-9.]/g, "")); setErrs({}); }} />
-            {errs.amount && <FieldError id="lm-refund-amount-err">{t("refund.errAmount", { max: fmt.money(max) })}</FieldError>}
+            <input id="lm-refund-amount" inputMode="decimal" className="lm-input-mono" value={typed} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-refund-amount-err" : undefined} onChange={(e) => { setTyped(amountKeys(e.target.value)); setErrs({}); }} />
+            {errs.amount && <FieldError id="lm-refund-amount-err">{t("sales.errAmount", { max: fmt.money(max) })}</FieldError>}
           </div>
           <div className="lm-field">
             <label htmlFor="lm-refund-why">{t("refund.reason")}</label>

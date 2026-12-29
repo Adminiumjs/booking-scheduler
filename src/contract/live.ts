@@ -15,7 +15,7 @@ import { dbName, type Row, type Stand } from "./stand.ts";
 
 const SERVICE = fileURLToPath(new URL("./service.mjs", import.meta.url));
 
-export type LiveStep = { do: "take" | "here" | "send" | "there" | "lost"; payment: unknown } & Row;
+export type LiveStep = { do: "take" | "here" | "send" | "there" | "disputed" | "lost"; payment: unknown } & Row;
 
 /** Runs steps on the stand booted at `port` under `name`; `answers` is what the service says to a refund. */
 export function liveSteps(stand: Stand, engine: Engine, port: number, name: string, steps: LiveStep[], answers = "succeeded"): void {

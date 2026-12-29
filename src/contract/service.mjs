@@ -114,6 +114,11 @@ const STEPS = {
     asked.set(ref, { paymentRef: (await attemptOf(payment)).paymentRef, amount, status: "succeeded" });
     await refundEvent(deps, { provider: "fakepay", mode: "live", refundRef: ref });
   },
+  /** The customer's bank asks for it back: nothing is decided yet. */
+  async disputed({ payment, amount }) {
+    const attempt = await attemptOf(payment);
+    await disputeEvent(deps, attempt, { type: "charge.dispute.created", occurredAt: Date.now(), dispute: { ref: `dp_${attempt.id}`, status: "open", outcome: null, closed: false, amount, currency: "USD" } });
+  },
   /** Taken back by the customer's bank. */
   async lost({ payment, amount }) {
     const attempt = await attemptOf(payment);

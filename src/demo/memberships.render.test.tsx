@@ -111,6 +111,17 @@ describe("the desk's members on the demo", () => {
       });
     }
     expect(text()).toContain("The remaining $220 goes back, so the period ends");
+    // A part with a comma is a part, not a hundred times as much.
+    await act(async () => button(en["ms.refund.part"])!.click());
+    const field = document.querySelector<HTMLInputElement>("#lm-ms-rf-amt")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "1,50");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button(en["refund.continue"])!.click());
+    expect(text()).toContain("Refund $1.50 of the period");
+    await act(async () => button(en["common.back"])!.click());
+    await act(async () => button(en["ms.refund.whole"])!.click());
     await act(async () => button(en["refund.continue"])!.click());
     expect(text()).toContain("Refund $220 to Owen Byrne");
     await act(async () => button("Refund $220")!.click());

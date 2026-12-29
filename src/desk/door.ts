@@ -392,6 +392,8 @@ export interface PanelPayment {
   paidOn: string;
   refundable: string;
   refundRefusal: string | null;
+  /** Adminium's word for that refusal (`DISPUTED`, `FULLY_REFUNDED`, …). */
+  refundRefusalCode?: string | null;
   /** Why the payment service did not make its last refund, in its words; null when it did, or none was asked. */
   refundFailed?: string | null;
 }
@@ -411,6 +413,8 @@ export interface SaleRefundInput {
   /** The purchase to cancel with it; null when it stays as it is. */
   cancel: Row | null;
   payment: Row;
+  /** For `by-hand`: the payments it was taken in. */
+  studio: Row[];
   amount: string;
   sends: "cancel" | "row" | "by-hand";
   reason: string;

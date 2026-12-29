@@ -208,6 +208,45 @@ describe("the Sales screen", () => {
     expect(document.querySelector(".lm-page")!.textContent).toContain("No refund is owed");
   });
 
+  it("stops before the card is cancelled when the bank disputes the payment", async () => {
+    await draw((d) => {
+      const panel = d.desk.salePanel.bind(d.desk);
+      d.desk.salePanel = async (kind, id) => {
+        const got = (await panel(kind, id))!;
+        // As Adminium answers it: the whole sum still reads as refundable beside the refusal.
+        return { ...got, payments: got.payments.map((p) => ({ ...p, refundRefusal: "This payment is disputed. Answer it in Stripe first.", refundRefusalCode: "DISPUTED" })) };
+      };
+    });
+    const { sale, card } = cardSale(false);
+    await press(button("Refund", lineOf(sale["code"])));
+    expect(sheet().textContent).toContain("bank is disputing this payment");
+    expect(sheet().querySelector("select")).toBeNull();
+    expect([...sheet().querySelectorAll("button")].map((b) => b.textContent!.trim()).filter((word) => /Continue|Refund/.test(word))).toEqual([]);
+    expect([demo.world.get("purchases", sale.id)!["state"], demo.world.get("gift_cards", card.id)?.id]).toEqual(["paid", card.id]);
+  });
+
+  it("says when the payment could not be loaded, never that nothing is left", async () => {
+    await draw((d) => {
+      d.desk.salePanel = () => Promise.reject(new Error("offline"));
+    });
+    await press(button("Refund", lineOf(cardSale(false).sale["code"])));
+    expect(sheet().textContent).toContain("couldn't be loaded");
+    expect(sheet().textContent).not.toContain("nothing left");
+  });
+
+  it("takes a sum with a comma, and refuses one above what is left", async () => {
+    await draw();
+    const period = demo.world.all("membership_periods").find((p) => demo.world.all("payments").some((pay) => String(pay["period_id"]) === String(p.id) && pay["method"] === "online" && Number(pay["kept"]) > 100))!;
+    await press(button("Refund", lineOf(period["code"])));
+    await type(sheet().querySelector("select")!, "0");
+    await type(sheet().querySelector("input")!, "1,250");
+    await press(button("Continue", sheet()));
+    expect(sheet().textContent).toContain("Enter an amount above zero");
+    await type(sheet().querySelector("input")!, "1,50");
+    await press(button("Continue", sheet()));
+    expect(button("Refund $1.50", sheet())).toBeDefined();
+  });
+
   it("is not there for somebody who may not refund a sale", async () => {
     await draw((d) => {
       const load = d.desk.load.bind(d.desk);

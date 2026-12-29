@@ -1722,6 +1722,8 @@ export const TABLES: Table[] = [
       choice("method", "Method", { online: "Online", gift_card: "Gift card", cash: "Cash", card: "Card" }, { rules: frozen("payment_id", "method") }),
       { ref: "amount", type: "decimal", scale: "currency", label: l("Amount"), rules: { validation: { min: 0.01 } } },
       choice("reason", "Reason", REFUND_REASONS, opt),
+      // Of what was taken at the studio: how it was handed back. Empty for a refund the payment service sends.
+      choice("given_as", "Given back as", { cash: "Cash", card: "Card" }, opt),
       bool("automatic", "Refunded automatically", false),
       choice("refund_state", "Refund", { asked: "Asked", pending: "On its way", done: "Refunded", "not-sent": "Not sent" }, opt),
       text("provider_ref", 255, "Refund reference", opt),

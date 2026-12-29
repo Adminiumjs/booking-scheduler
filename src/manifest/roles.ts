@@ -57,8 +57,9 @@ export const NOT_TYPED_ON_A_BOOKING = [
   "points_each",
   "points_by",
   "points_from",
-  // What is still owed: the payments' to work out.
+  // What is still owed, and what can still be given back: the payments' to work out.
   "balance",
+  "may_give",
   "made_proved",
   "card_paid",
   "no_review_request",
@@ -212,7 +213,15 @@ const PURCHASE_LIMITS = {
 };
 
 /** A refund asked on the desk: of which payment, how much and why. How it stands is Adminium's to write. */
-const REFUND_LIMITS = { creatable: ["payment_id", "amount", "reason", "client_key"] };
+const REFUND_LIMITS = { creatable: ["payment_id", "amount", "reason", "given_as", "client_key"] };
+
+/** What a refund looks at: who bought what, for whom, what it cost and how it stands. Never the studio's notes, a card's message or where it was sent. */
+const REFUND_READS = {
+  purchases: { readable: ["id", "code", "buyer_name", "buyer_email", "state", "total", "paid", "refunded", "refund_reason", "pack_name", "made_at", "paid_at", "cancelled_at"] },
+  purchase_lines: { readable: ["id", "purchase_id", "kind", "amount", "pack_name", "to_name"] },
+  memberships: { readable: ["id", "email", "plan_name", "status"] },
+  membership_periods: { readable: ["id", "code", "membership_id", "kind", "state", "amount", "holder_email", "plan_name", "starts_on", "ends_on"] },
+};
 
 /** Records of money and of what was sent: nobody deletes them. */
 const NO_DELETE = ["messages", "payments", "bookings", "purchases", "purchase_lines", "purchase_refunds", "calendar_busy"];
@@ -346,16 +355,17 @@ export const ROLES = [
     screensOnly: true,
     permissions: [
       "app:@:staff",
-      ...["purchases", "purchase_lines"].flatMap(pii),
+      ...["purchases", "purchase_lines", "memberships", "membership_periods"].flatMap(pii),
       ...["settings", "purchases", "purchase_lines", "payments", "purchase_refunds", "memberships", "membership_periods"].flatMap((table) => grant(table, "read")),
       ...grant("purchases", "update"),
-      ...grant("payments", "create"),
+      // Never a payment, not even one of money given back: a row that leaves out its kind is money taken.
       ...grant("purchase_refunds", "create"),
       "payments:@:refund",
     ],
     limits: {
-      purchases: { writable: ["state", "refund_reason"], writableValues: { state: ["cancelled"] } },
-      payments: { readable: PAYMENT_READS, creatable: ["purchase_id", "kind", "amount", "method", "client_key"], creatableValues: { kind: ["given_back"], method: ["cash", "card"] } },
+      ...REFUND_READS,
+      purchases: { ...REFUND_READS.purchases, writable: ["state", "refund_reason"], writableValues: { state: ["cancelled"] } },
+      payments: { readable: PAYMENT_READS },
       purchase_refunds: REFUND_LIMITS,
     },
     tables: [

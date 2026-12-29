@@ -103,16 +103,19 @@ describe("the tables, as ruled", () => {
     for (const key of ["owner", "refunds"]) {
       const role = ROLES.find((r) => r.key === key) as unknown as { permissions: string[]; limits: Record<string, { creatable?: string[]; writable?: string[] }> };
       expect(role.permissions).toContain("payments:@:refund");
-      expect(role.limits["purchase_refunds"]).toEqual({ creatable: ["payment_id", "amount", "reason", "client_key"] });
+      expect(role.limits["purchase_refunds"]).toEqual({ creatable: ["payment_id", "amount", "reason", "given_as", "client_key"] });
     }
     expect((table("purchases").states as { moves: { paid: unknown } }).moves.paid).toEqual([{ to: "cancelled", roles: ["owner", "refunds"] }]);
   });
 
   it("gives the right to refund and nothing else of the studio", () => {
     const role = ROLES.find((r) => r.key === "refunds") as unknown as { permissions: string[]; limits: Record<string, Record<string, unknown>> };
-    expect(role.permissions.filter((p) => /:(create|update|delete|export|edit)$/.test(p)).sort()).toEqual(["table:@payments:create", "table:@purchase_refunds:create", "table:@purchases:update"]);
-    expect(role.limits["purchases"]).toEqual({ writable: ["state", "refund_reason"], writableValues: { state: ["cancelled"] } });
-    expect(role.limits["payments"]!["creatableValues"]).toEqual({ kind: ["given_back"], method: ["cash", "card"] });
+    expect(role.permissions.filter((p) => /:(create|update|delete|export|edit)$/.test(p)).sort()).toEqual(["table:@purchase_refunds:create", "table:@purchases:update"]);
+    const reads = (table: string) => (role.limits[table] as { readable?: string[] }).readable ?? ["everything"];
+    for (const table of ["purchases", "purchase_lines", "memberships", "membership_periods"]) expect(reads(table).filter((c) => /everything|note|message|to_email|link|key|proved/.test(c)), table).toEqual([]);
+    expect(role.limits["purchases"]).toEqual({ readable: reads("purchases"), writable: ["state", "refund_reason"], writableValues: { state: ["cancelled"] } });
+    // A payment that leaves out its kind is money taken: this role writes none.
+    expect(role.limits["payments"]!["creatable"]).toBeUndefined();
   });
 
   it("gives a retry key to bookings and the waiting list (MOD-10)", () => {
@@ -181,7 +184,7 @@ describe("the public doors, as ruled", () => {
     const writes = (key: string, table: string) => role(key).permissions.filter((one) => one.startsWith(`table:@${table}:`) && !/:(read|read_pii|export)$/.test(one));
     // The app's own word on points is the owner's desk's alone; a payment is made and stays.
     expect([writes("front-desk", "points_rules"), writes("specialist", "points_rules"), writes("front-desk", "payments"), writes("owner", "payments"), writes("owner", "purchase_refunds")]).toEqual([[], [], [], ["table:@payments:create"], ["table:@purchase_refunds:create"]]);
-    const decided = ["balance", "discount", "pay_due", "points_on", "points_later", "points_rated", "points_each", "points_by", "points_from", "price", "deposit", "net_price", "paid", "done_at", "made_at"];
+    const decided = ["balance", "may_give", "discount", "pay_due", "points_on", "points_later", "points_rated", "points_each", "points_by", "points_from", "price", "deposit", "net_price", "paid", "done_at", "made_at"];
     for (const key of ["owner", "front-desk", "specialist"]) {
       const limits = role(key).limits!["bookings"]!;
       for (const list of [limits.writable, limits.creatable ?? []]) expect(list!.filter((column) => decided.includes(column))).toEqual([]);

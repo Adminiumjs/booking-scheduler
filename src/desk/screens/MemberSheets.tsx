@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MemberActionInput, MemberPanel, MemberPeriod, MemberPlanLine, UpgradePreview } from "../door.ts";
 import { refusalWords, useData, useEnv, useRun } from "../env.tsx";
 import { firstName } from "../facts.ts";
-import { useFmt } from "../format.ts";
+import { amountKeys, amountTyped, useFmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
 import { dearerPlans, memberName } from "../members.ts";
 import { closeSheet, useDesk, type MemberSheet } from "../store.ts";
@@ -437,10 +437,8 @@ function UpgradeSheet({ panel, member, first, name }: SheetProps) {
   );
 }
 
-/** "12.50" for "$12.50" typed: digits and one point. */
-const decimal = (value: string): string => value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
-
 function CancelNowSheet({ panel, member, first, name }: SheetProps) {
+  const { door } = useEnv();
   const t = useDeskT();
   const fmt = useFmt();
   const { busy, act } = useAction(panel);
@@ -448,7 +446,8 @@ function CancelNowSheet({ panel, member, first, name }: SheetProps) {
   const running = unused === null ? undefined : panel.periods.find((p) => p.id === unused.periodId);
   const [step, setStep] = useState(1);
   const [refund, setRefund] = useState(unused !== null);
-  const [amount, setAmount] = useState(unused?.amount ?? "");
+  const [typed, setTyped] = useState(unused?.amount ?? "");
+  const amount = amountTyped(typed, door.facts().currency) ?? "";
   const [err, setErr] = useState(false);
   const plan = panel.plan?.name ?? text(member["plan_name"]) ?? "";
   const provider = providerName(panel.membership.provider) || t("refund.theService");
@@ -503,10 +502,10 @@ function CancelNowSheet({ panel, member, first, name }: SheetProps) {
                 <div className="lm-field">
                   <label htmlFor="lm-ms-now-amt">{t("refund.amount")}</label>
                   <span className="lm-unit">
-                    <input id="lm-ms-now-amt" inputMode="decimal" className="lm-input-mono" value={amount} aria-invalid={err} aria-describedby={err ? "lm-ms-now-amt-err" : "lm-ms-now-amt-of"} onChange={(e) => { setAmount(decimal(e.target.value)); setErr(false); }} />
+                    <input id="lm-ms-now-amt" inputMode="decimal" className="lm-input-mono" value={typed} aria-invalid={err} aria-describedby={err ? "lm-ms-now-amt-err" : "lm-ms-now-amt-of"} onChange={(e) => { setTyped(amountKeys(e.target.value)); setErr(false); }} />
                     <small id="lm-ms-now-amt-of">{t("ms.now.of", { amt: fmt.money(running.amount) })}</small>
                   </span>
-                  {err && <FieldError id="lm-ms-now-amt-err">{t("refund.errAmount", { max: fmt.money(running.amount) })}</FieldError>}
+                  {err && <FieldError id="lm-ms-now-amt-err">{t("sales.errAmount", { max: fmt.money(running.amount) })}</FieldError>}
                 </div>
               )}
             </div>
@@ -601,7 +600,7 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
   if (period === undefined) return null;
   const left = leftOf(period);
   const rest = left < Number(period.amount);
-  const amount = whole ? String(left) : part;
+  const amount = whole ? String(left) : (amountTyped(part, door.facts().currency) ?? "");
   // All that is left ends the period, however it was typed.
   const ends = period.kind === "period" && Number(amount) >= left;
   const provider = providerName(panel.membership.provider) || t("refund.theService");
@@ -621,7 +620,7 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
       const payment = paymentOf(period);
       if (payment === undefined) throw new ApiError(422, "REFUND_FAILED", t("sales.nothing"));
       // Its refund is a row of the app's own, which Adminium sends: the payment service is never asked past it.
-      await d.refundSale({ cancel: null, payment, amount, sends: "row", reason: SALE_WHY[why!]!.reason, method: "card", key });
+      await d.refundSale({ cancel: null, payment, studio: [], amount, sends: "row", reason: SALE_WHY[why!]!.reason, method: "card", key });
       closeSheet();
       return t("toast.refundPending", { amt: fmt.money(amount) });
     });
@@ -684,8 +683,8 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
           {!whole && (
             <div className="lm-field">
               <label htmlFor="lm-ms-rf-amt">{t("refund.amount")}</label>
-              <input id="lm-ms-rf-amt" inputMode="decimal" className="lm-input-mono" value={part} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-ms-rf-amt-err" : undefined} onChange={(e) => { setPart(decimal(e.target.value)); setErrs({}); }} />
-              {errs.amount && <FieldError id="lm-ms-rf-amt-err">{t("refund.errAmount", { max: fmt.money(left) })}</FieldError>}
+              <input id="lm-ms-rf-amt" inputMode="decimal" className="lm-input-mono" value={part} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-ms-rf-amt-err" : undefined} onChange={(e) => { setPart(amountKeys(e.target.value)); setErrs({}); }} />
+              {errs.amount && <FieldError id="lm-ms-rf-amt-err">{t("sales.errAmount", { max: fmt.money(left) })}</FieldError>}
             </div>
           )}
           <div className="lm-field">

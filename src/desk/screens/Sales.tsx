@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { PaymentPanel } from "../door.ts";
 import { useData, useEnv, useRun } from "../env.tsx";
-import { coinDigits, useFmt, type Fmt } from "../format.ts";
+import { amountKeys, amountTyped, coinDigits, useFmt, type Fmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
 import { blockOf, findSales, packShare, saleOf, salesOf, wayOf, wholeOnly, type Sale, type SaleFilter, type SaleKind, type SaleRefund } from "../sales.ts";
 import { closeSheet, openSheet, useDesk } from "../store.ts";
@@ -175,7 +175,8 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
   const fmt = useFmt();
   const { busy, run } = useRun();
   const sale = saleOf(data, door.now(), kind, id);
-  const [panel, setPanel] = useState<PaymentPanel | null | undefined>(undefined);
+  // Undefined while it loads; "lost" when it could not be: that says nothing of the money.
+  const [panel, setPanel] = useState<PaymentPanel | null | "lost" | undefined>(undefined);
   const [step, setStep] = useState(1);
   const [typed, setTyped] = useState<string | null>(null);
   const [why, setWhy] = useState<number | null>(null);
@@ -191,21 +192,25 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
       return;
     }
     let live = true;
-    void door.salePanel(kind === "period" ? "period" : "purchase", id).then((got) => live && setPanel(got), () => live && setPanel(null));
+    void door.salePanel(kind === "period" ? "period" : "purchase", id).then((got) => live && setPanel(got), () => live && setPanel("lost"));
     return () => {
       live = false;
     };
   }, [door, kind, String(id), online, String(paymentKey)]);
   if (sale === undefined) return null;
   const name = sale.who ?? sale.email ?? t("common.noName");
-  const asked = panel?.payments.find((p) => p.attemptId !== null && same(p.attemptId, sale.payment?.["payment_ref"]));
+  const asked = (panel === "lost" ? null : panel)?.payments.find((p) => p.attemptId !== null && same(p.attemptId, sale.payment?.["payment_ref"]));
   // What Adminium still lets go back of the payment: what the service or the bank gave back already is taken off.
   const max = online ? Math.min(sale.max, num(asked?.refundable) ?? 0) : sale.max;
   const whole = wholeOnly(sale);
   // All or nothing, and the payment service has less of it left than the sale says: not in one go.
-  const block = blockOf(sale) ?? (whole && online && asked !== undefined && max > 0 && max < sale.held ? "split" : null);
-  const amount = whole ? String(max) : (typed ?? String(max));
-  const share = packShare(sale, coinDigits(door.facts().currency));
+  // Adminium says it can't go back now (its bank disputes it): said before anything is pressed, for the cancel would take the card all the same.
+  const refused = online ? (asked?.refundRefusal ?? null) : null;
+  const block = blockOf(sale) ?? (refused !== null ? (asked?.refundRefusalCode === "DISPUTED" ? "disputed" : "refused") : whole && online && asked !== undefined && max > 0 && max < sale.held ? "split" : null);
+  const { currency } = door.facts();
+  const field = typed ?? String(max);
+  const amount = whole ? String(max) : (amountTyped(field, currency) ?? "");
+  const share = packShare(sale, coinDigits(currency));
   const provider = providerName(text(sale.payment?.["provider"])) || t("refund.theService");
   const line = data.sales?.lines.find((l) => same(l["purchase_id"], sale.row.id));
   const given = kind === "card" ? text(line?.["to_name"]) : null;
@@ -223,7 +228,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
     if (retry.current?.what !== what) retry.current = { what, key: crypto.randomUUID().replace(/-/g, "") };
     const key = retry.current.key;
     void run(async (d) => {
-      await d.refundSale({ cancel: way.cancels ? sale.row : null, payment: sale.payment!, amount, sends: way.sends, reason: SALE_WHY[why!]!.reason, method, key });
+      await d.refundSale({ cancel: way.cancels ? sale.row : null, payment: sale.payment!, studio: sale.studio, amount, sends: way.sends, reason: SALE_WHY[why!]!.reason, method, key });
       closeSheet();
       return t(way.sends === "by-hand" ? "toast.givenBack" : "toast.refundPending", { amt: fmt.money(amount), name });
     });
@@ -276,9 +281,11 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
       )}
       {block === "settling" && <p>{t("sales.settling")}</p>}
       {block === "disputed" && <p>{t("sales.disputed")}</p>}
+      {block === "refused" && <p>{asked?.refundRefusalCode === "FULLY_REFUNDED" ? t("sales.nothing") : t("sales.notNow")}</p>}
       {block === "nothing" && <p>{t("sales.nothing")}</p>}
+      {block === null && panel === "lost" && <p>{t("sales.lost")}</p>}
       {block === null && online && panel === undefined && <p className="lm-muted-sm">{t("common.loading")}</p>}
-      {block === null && online && panel !== undefined && max <= 0 && <p>{asked?.refundRefusal ?? t("sales.nothing")}</p>}
+      {block === null && online && panel !== undefined && panel !== "lost" && max <= 0 && <p>{t("sales.nothing")}</p>}
       {ready && step === 1 && (
         <>
           <p>{t(online ? "refund.lead" : "sales.leadHand", { name, amt: fmt.money(sale.payment!["amount"]), provider })}</p>
@@ -292,7 +299,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
           )}
           {!whole && <div className="lm-field">
             <label htmlFor="lm-sale-amount">{t("refund.amount")}</label>
-            <input id="lm-sale-amount" inputMode="decimal" className="lm-input-mono" value={amount} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-sale-amount-err" : "lm-sale-amount-max"} onChange={(e) => { setTyped(e.target.value.replace(",", ".").replace(/[^0-9.]/g, "")); setErrs({}); }} />
+            <input id="lm-sale-amount" inputMode="decimal" className="lm-input-mono" value={field} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-sale-amount-err" : "lm-sale-amount-max"} onChange={(e) => { setTyped(amountKeys(e.target.value)); setErrs({}); }} />
             <span id="lm-sale-amount-max" className="lm-hint">{t("sales.max", { max: fmt.money(max) })}</span>
             {errs.amount && <FieldError id="lm-sale-amount-err">{t("sales.errAmount", { max: fmt.money(max) })}</FieldError>}
           </div>}

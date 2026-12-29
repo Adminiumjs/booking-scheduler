@@ -45,7 +45,8 @@ import type {
   Table,
 } from "./door.ts";
 import { carriedRules, isReward, levelsOf, nextOf, pointsAddress, rulesOf, standsFor, takesRate, toCarry, type ClientPoints } from "../points.ts";
-import { ApiError, text, type Id, type Row } from "./wire.ts";
+import { overPayments } from "./sales.ts";
+import { ApiError, same, text, type Id, type Row } from "./wire.ts";
 
 export const APP_KEY = "bookings";
 const PAGE = 200;
@@ -713,17 +714,24 @@ export class AdminiumDesk implements DeskDoor {
   refundSale(input: SaleRefundInput): Promise<void> {
     return this.run(async () => {
       const { payment, amount, reason, key } = input;
+      // The cancel takes the card or the pack whether the money can go back or not: asked before it, not after.
+      if (input.sends === "cancel") {
+        const one = (await this.salePanel("purchase", input.cancel!.id))?.payments.find((p) => p.attemptId !== null && same(p.attemptId, payment["payment_ref"]));
+        if (one === undefined || one.refundRefusal !== null || Number(one.refundable) < Number(amount)) throw new ApiError(409, one?.refundRefusalCode === "DISPUTED" ? "REFUND_DISPUTED" : "REFUND_NOT_NOW", one?.refundRefusal ?? "This payment can't be refunded now.");
+      }
       // Cancelled first: Adminium refuses it when the card or the pack was used meanwhile, and then no money goes back.
       if (input.cancel !== null) await this.change("purchases", input.cancel.id, { state: "cancelled", refund_reason: reason }, "paid");
       if (input.sends === "cancel") return;
-      try {
-        if (input.sends === "row") await this.create("purchase_refunds", { payment_id: payment.id, amount, reason, client_key: key });
-        else await this.create("payments", { purchase_id: payment["purchase_id"], kind: "given_back", amount, method: input.method, client_key: key });
-      } catch (error) {
-        // The first press came through and only its answer was lost: its row is there, by its key.
-        const table = input.sends === "row" ? "purchase_refunds" : "payments";
-        const there = await this.listReal(table, this.real(table), { where: { column: "client_key", op: "eq", value: key } }).catch(() => []);
-        if (there.length === 0) throw error;
+      // By hand too it is a refund of a payment, never a payment of its own: whoever may only give back never writes money as taken.
+      const rows = input.sends === "row" ? [{ payment_id: payment.id, amount, reason, client_key: key }] : overPayments(input.studio, Number(amount)).map((part, nth) => ({ payment_id: part.payment.id, amount: String(part.amount), reason, given_as: input.method, client_key: nth === 0 ? key : `${key}-${String(nth)}` }));
+      for (const values of rows) {
+        try {
+          await this.create("purchase_refunds", values);
+        } catch (error) {
+          // The first press came through and only its answer was lost: its row is there, by its key.
+          const there = await this.listReal("purchase_refunds", this.real("purchase_refunds"), { where: { column: "client_key", op: "eq", value: values.client_key } }).catch(() => []);
+          if (there.length === 0) throw error;
+        }
       }
     });
   }
@@ -743,7 +751,7 @@ export class AdminiumDesk implements DeskDoor {
         const last = Array.isArray(value) ? (value as Record<string, unknown>[]).at(-1) : undefined;
         return last?.["state"] === "failed" && typeof last["failureMessage"] === "string" ? last["failureMessage"] : null;
       };
-      const refusal = (value: unknown): string | null => (value !== null && typeof value === "object" ? String((value as Record<string, unknown>)["message"] ?? "") || null : null);
+      const refusal = (value: unknown, part = "message"): string | null => (value !== null && typeof value === "object" ? String((value as Record<string, unknown>)[part] ?? "") || null : null);
       return {
         currency: String(p["currency"] ?? ""),
         total: str(p["total"]),
@@ -761,6 +769,7 @@ export class AdminiumDesk implements DeskDoor {
             paidOn: String(one["paidOn"] ?? ""),
             refundable: str(one["refundable"]),
             refundRefusal: refusal(one["refundRefusal"]),
+            refundRefusalCode: refusal(one["refundRefusal"], "code"),
             refundFailed: failed(one["refunds"]),
           }),
         ),

@@ -189,12 +189,15 @@ updated to this version.
 ## Updating to 0.2.20
 
 0.2.20 needs **Adminium 0.4.25 or later** (0.2.19 needed 0.4.18): **update Adminium first, then the app**. It updates a
-studio on 0.2.19 in place and keeps every row: it adds the reason of a refund to the refunds and the sales.
+studio on 0.2.19 in place and keeps every row: it adds the reason of a refund to the refunds and the sales, and to the
+refunds how money taken at the studio was handed back.
 
 - **The update asks you to allow** more for the owner's role: to refund a sale, and to read which gift card or pack came
   from it. A new role, "Refunds", comes with the update; nobody has it until you give it to them.
 - **Refunds stop at what was paid.** A refund that would come to more is refused, and nothing is sent.
 - **In full:** a gift card or a pack goes back whole; only a membership payment can go back in part.
+- **Refund cards and packs from the desk's Sales page.** A row added by hand to "Refunds of sales" sends the money back
+  and leaves the card or the pack its value until its sale is cancelled. That holds for everybody who may refund.
 - **Partly used:** the desk does not refund a gift card that was partly spent or a pack that was partly used. It says how
   to do it in Adminium.
 - **Reload the desk** after the update.

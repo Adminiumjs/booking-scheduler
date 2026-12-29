@@ -14184,6 +14184,51 @@
             }
           },
           {
+            "ref": "given_as",
+            "type": "enum",
+            "enum": [
+              "cash",
+              "card"
+            ],
+            "label": {
+              "en-US": "Given back as",
+              "de-DE": "Zurückgegeben als",
+              "fr-FR": "Rendu en",
+              "da-DK": "Givet tilbage som",
+              "cs-CZ": "Vráceno jako",
+              "ar-EG": "طريقة الإرجاع",
+              "zh-CN": "退还方式",
+              "zh-TW": "退還方式"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "cash": {
+                    "en-US": "Cash",
+                    "de-DE": "Bar",
+                    "fr-FR": "Espèces",
+                    "da-DK": "Kontant",
+                    "cs-CZ": "Hotově",
+                    "ar-EG": "نقدًا",
+                    "zh-CN": "现金",
+                    "zh-TW": "現金"
+                  },
+                  "card": {
+                    "en-US": "Card",
+                    "de-DE": "Karte",
+                    "fr-FR": "Carte",
+                    "da-DK": "Kort",
+                    "cs-CZ": "Kartou",
+                    "ar-EG": "بطاقة",
+                    "zh-CN": "银行卡",
+                    "zh-TW": "信用卡"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "automatic",
             "type": "bool",
             "default": false,
@@ -19354,7 +19399,6 @@
             "staff_note",
             "client_key",
             "starts_at",
-            "may_give",
             "state",
             "cancelled_by",
             "cancel_reason",
@@ -19377,7 +19421,6 @@
             "waitlist_id",
             "starts_at",
             "ask_online",
-            "may_give",
             "deposit_link",
             "state",
             "cancelled_by",
@@ -19456,6 +19499,7 @@
             "payment_id",
             "amount",
             "reason",
+            "given_as",
             "client_key"
           ]
         },
@@ -19732,7 +19776,6 @@
             "staff_note",
             "client_key",
             "starts_at",
-            "may_give",
             "state",
             "cancelled_by",
             "cancel_reason",
@@ -19755,7 +19798,6 @@
             "waitlist_id",
             "starts_at",
             "ask_online",
-            "may_give",
             "deposit_link",
             "state",
             "cancelled_by",
@@ -20008,6 +20050,8 @@
         "app:@:staff",
         "table:@purchases:read_pii",
         "table:@purchase_lines:read_pii",
+        "table:@memberships:read_pii",
+        "table:@membership_periods:read_pii",
         "table:@settings:read",
         "table:@purchases:read",
         "table:@purchase_lines:read",
@@ -20016,12 +20060,26 @@
         "table:@memberships:read",
         "table:@membership_periods:read",
         "table:@purchases:update",
-        "table:@payments:create",
         "table:@purchase_refunds:create",
         "payments:@:refund"
       ],
       "limits": {
         "purchases": {
+          "readable": [
+            "id",
+            "code",
+            "buyer_name",
+            "buyer_email",
+            "state",
+            "total",
+            "paid",
+            "refunded",
+            "refund_reason",
+            "pack_name",
+            "made_at",
+            "paid_at",
+            "cancelled_at"
+          ],
           "writable": [
             "state",
             "refund_reason"
@@ -20031,6 +20089,38 @@
               "cancelled"
             ]
           }
+        },
+        "purchase_lines": {
+          "readable": [
+            "id",
+            "purchase_id",
+            "kind",
+            "amount",
+            "pack_name",
+            "to_name"
+          ]
+        },
+        "memberships": {
+          "readable": [
+            "id",
+            "email",
+            "plan_name",
+            "status"
+          ]
+        },
+        "membership_periods": {
+          "readable": [
+            "id",
+            "code",
+            "membership_id",
+            "kind",
+            "state",
+            "amount",
+            "holder_email",
+            "plan_name",
+            "starts_on",
+            "ends_on"
+          ]
         },
         "payments": {
           "readable": [
@@ -20056,29 +20146,14 @@
             "kept",
             "returned",
             "client_key"
-          ],
-          "creatable": [
-            "purchase_id",
-            "kind",
-            "amount",
-            "method",
-            "client_key"
-          ],
-          "creatableValues": {
-            "kind": [
-              "given_back"
-            ],
-            "method": [
-              "cash",
-              "card"
-            ]
-          }
+          ]
         },
         "purchase_refunds": {
           "creatable": [
             "payment_id",
             "amount",
             "reason",
+            "given_as",
             "client_key"
           ]
         }
