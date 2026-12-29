@@ -107,7 +107,10 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             return { kind, of, payment, noted: [] };
           };
           const take = (one: Paid): Step => ({ do: "take", payment: one.payment, table: one.kind === "sale" ? "bookings_purchases" : "bookings_membership_periods", record: one.of });
-          /** A row brought in from a file, as the Import page does it. The new row's id, or what refused it. */
+          /**
+           * A row brought in from a file, as the Import page does it. The new row's id, or what refused it. An import waits its
+           * turn behind the mails these payments and refunds sent, some hundreds at two a second.
+           */
           const bring = async (caller: Caller, ref: string, values: Row): Promise<unknown> => {
             const before = new Set((await stand.rows(ref)).map((row) => String(row["id"])));
             const csv = Buffer.from(`${Object.keys(values).join(",")}\n${Object.values(values).join(",")}\n`);
@@ -121,7 +124,7 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             const done = await until(async () => {
               const now = ok(await caller.get<{ data: { status: string } }>(`/api/v1/imports/${id}`)).data;
               return ["succeeded", "failed"].includes(now.status) ? now : undefined;
-            }, "the import to run", 180_000);
+            }, "the import to run", 600_000);
             expect(done.status, JSON.stringify(done)).toBe("succeeded");
             return (await stand.rows(ref)).find((row) => !before.has(String(row["id"])))!["id"];
           };
@@ -269,7 +272,7 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             }
             service([typed, file].map((paid) => ({ do: "there", payment: paid.payment, amount: "30.00" })));
             for (const paid of [typed, file]) expect(await says(paid)).toEqual(reads(kind, 50));
-          }, 240_000);
+          }, 900_000);
 
           it.each(KINDS)("knows a %s paid online by Adminium's marks, which nobody types, takes off or changes", async (kind) => {
             const at = (paid: Paid) => `${stand.data("payments")}/${String(paid.payment)}`;
