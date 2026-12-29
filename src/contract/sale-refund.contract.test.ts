@@ -47,15 +47,15 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
             return undefined;
           }
         }, "Adminium to take questions again", 90_000).then((got) => got.said);
-      /** Recorded by Adminium to its end: a refund asked before is another case. */
-      const recorded = (kind: "purchase" | "period", id: unknown) =>
-        until(async () => (((await patient(() => owner.salePanel(kind, id as Id)))?.payments ?? []).some((p) => p.attemptId !== null && Number(p.refundable) > 0) ? true : undefined), "the payment recorded", 60_000);
+      /** The period's payment, once a refund of it may be asked. */
+      const recorded = (id: unknown) =>
+        until(async () => (((await patient(() => owner.salePanel("period", id as Id)))?.payments ?? []).some((p) => p.attemptId !== null && Number(p.refundable) > 0) ? true : undefined), "the payment recorded", 60_000);
       const buyCard = async (): Promise<unknown> => {
         const amount = (await stand.rows("gift_amounts")).find((a) => num(a["amount"]) === 50)!;
         const made = await door.buyCard({ gift_amount_id: amount["id"], to_name: "Ola Gift", to_email: `ola.${engine}@lumen-guests.dev` }, { buyer_name: "Ida Back", buyer_email: email, language: "en-US" }, retryKey("card"));
         await stand.payDemo(made.payUrl!);
         await paid(made.row["id"]);
-        await recorded("purchase", made.row["id"]);
+        await stand.recorded(made.row["id"]);
         return made.row["id"];
       };
       const buyPack = async (): Promise<unknown> => {
@@ -63,7 +63,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const made = await door.buyPack(String(pack["id"]), { buyer_name: "Ida Back", buyer_email: email, language: "en-US" }, retryKey("pack"));
         await stand.payDemo(made.payUrl!);
         await paid(made.row["id"]);
-        await recorded("purchase", made.row["id"]);
+        await stand.recorded(made.row["id"]);
         return made.row["id"];
       };
       const seen = async (desk: AdminiumDesk, kind: SaleKind, id: unknown): Promise<Sale> => saleOf(await desk.load(), desk.now(), kind, id as Id)!;
@@ -213,7 +213,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const started = await members.start({ plan: plan.key, way: "link", locale: "en-US", legal: { version: String((await door.legalTexts())?.version ?? 0), earlyStart: false } });
         await stand.payDemo(started.url!);
         const period = await until(async () => (await stand.rows("membership_periods")).find((p) => p["state"] === "paid"), "the period paid", 90_000);
-        await recorded("period", period["id"]);
+        await recorded(period["id"]);
         const sale = await seen(owner, "period", period["id"]);
         expect([sale.who, sale.title, sale.online, blockOf(sale)]).toEqual(["Ida Back", "Movement Four", true, null]);
         await owner.refundSale(press(sale, "10"));
