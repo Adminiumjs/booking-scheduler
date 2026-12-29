@@ -58,9 +58,10 @@ export const VERSION = "0.2.19";
  * posts the new one when the member moves to a plan with another group while their membership counts (a posting's
  * `onChange: "repost"`). 0.4.17 serves an add-on's own doors for a signed-in customer (Offers & gift cards' points, their
  * rewards and what the customer does with them), rows an add-on is handed for its points, and lets a booking with
- * nothing of a switched-off add-on through (`add-on-off`).
+ * nothing of a switched-off add-on through (`add-on-off`). 0.4.18 writes down a cancel that comes while the payment is
+ * still being recorded: 0.4.17 forgot its refund, and marked nothing.
  */
-export const MIN_ADMINIUM = "0.4.17";
+export const MIN_ADMINIUM = "0.4.18";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

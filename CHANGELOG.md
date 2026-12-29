@@ -2,8 +2,8 @@
 
 ## 0.2.19 (December 2026)
 
-Bookings 0.2.19 needs **Adminium 0.4.17 or later**, as 0.2.18 did. It updates a studio on 0.2.18 in place and keeps
-every row.
+Bookings 0.2.19 needs **Adminium 0.4.18 or later** (0.2.18 needed 0.4.17): update Adminium first, then the app. It
+updates a studio on 0.2.18 in place and keeps every row.
 
 - **Money refunded counts once.** When you refunded a gift card, a pack or a membership payment that was paid online, the
   refund was taken off twice: 50.00 paid and 50.00 refunded read as -50.00 kept. **The money sent back was right**: each
@@ -18,6 +18,14 @@ every row.
   off. Visits and sales go on taking payments.)
 - **One thing to check:** if you typed a payment only to make such a figure right, note the same amount as given back
   after the update. Otherwise it counts as money you took.
+- **A cancelled sale that was never paid back.** On Adminium 0.4.17 and earlier, a sale or a visit cancelled in the
+  seconds its online payment was still being recorded was not refunded, and nothing said so. From 0.4.18 such a refund
+  is still not sent by itself, but it is no longer lost: within about seven minutes Adminium marks the payment "Refund
+  owed" under Studio › Payments and tells whoever may refund, and one of them sends the money back there.
+- **Look for earlier cases once.** They get no mark from the update, and nothing is sent for them. On the Purchases page
+  in Adminium, look for sales that are cancelled and still show an amount under "Paid", and were paid online. For
+  visits, look for cancelled ones whose deposit was paid online and not given back; a deposit you keep after a late
+  cancel is right. Send the money back under Studio › Payments, on that payment.
 - **Still so:** while a refund started in Bookings is on its way, another one made at the payment service shows only once
   the first is done.
 

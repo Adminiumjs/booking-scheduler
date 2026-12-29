@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.4.17** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.18** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -185,7 +185,7 @@ updated to this version.
 
 ## Updating to 0.2.19
 
-0.2.19 needs **Adminium 0.4.17 or later**, as 0.2.18 did. It updates a studio on 0.2.18 in place, adds no column and
+0.2.19 needs **Adminium 0.4.18 or later** (0.2.18 needed 0.4.17): **update Adminium first, then the app**. It updates a studio on 0.2.18 in place, adds no column and
 asks you to allow nothing new.
 
 - **A refund of a gift card, a pack or a membership payment counts once.** Up to 0.2.18 one made in Adminium of a payment
@@ -193,6 +193,9 @@ asks you to allow nothing new.
   money sent back was right. The update puts the earlier figures right by itself; take a figure you exported again.
 - **If you typed a payment only to make such a figure right,** note the same amount as given back after the update.
   Otherwise it counts as money you took.
+- **Look for cancelled sales that were never paid back.** On Adminium 0.4.17 and earlier, a sale or a visit cancelled in
+  the seconds its online payment was still being recorded was not refunded, and nothing said so. From 0.4.18 the payment
+  is marked "Refund owed" for you to send back. Earlier cases get no mark: the changelog says how to find them.
 
 ## Updating to 0.2.18
 
