@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "bookings",
   "name": "Bookings",
-  "version": "0.2.18",
+  "version": "0.2.19",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -13536,7 +13536,7 @@
                         ]
                       },
                       {
-                        "add": [
+                        "max": [
                           {
                             "coalesce": [
                               "refunded",
@@ -13588,7 +13588,7 @@
                     ]
                   },
                   {
-                    "add": [
+                    "max": [
                       {
                         "coalesce": [
                           "refunded",

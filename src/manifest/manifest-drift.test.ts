@@ -45,8 +45,8 @@ describe("manifest.json", () => {
   });
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
-  it("is Lumen 0.2.18, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.18", "0.4.17", ">=0.2.0"]);
+  it("is Lumen 0.2.19, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.19", "0.4.17", ">=0.2.0"]);
   });
 });
 

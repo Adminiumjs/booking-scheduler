@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.19 (December 2026)
+
+Bookings 0.2.19 needs **Adminium 0.4.17 or later**, as 0.2.18 did. It updates a studio on 0.2.18 in place and keeps
+every row.
+
+- **Money refunded counts once.** When you refunded a gift card, a pack or a membership payment that was paid online, the
+  refund was taken off twice: 50.00 paid and 50.00 refunded read as -50.00 kept. **The money sent back was right**: each
+  customer got the refund once, in the amount you gave.
+- **Wrong since:** 0.2.0 for gift cards and packs, 0.2.13 for membership payments. The figures were "Kept" on the
+  Payments page and "Paid", "Still to pay" and "Refunded" on the Purchases page, in Adminium, and what you exported
+  from them. If you gave such a figure to your bookkeeping, take it again after the update.
+- **Always right:** visits and their deposits, the studio's overview, the desk, members' pages, points and e-mails, and
+  a payment refunded only at the payment service or by the customer's bank.
+- **Nothing to do:** the update puts the earlier figures right, and your online payments stay switched on.
+
 ## 0.2.18 (December 2026)
 
 Bookings 0.2.18 needs **Adminium 0.4.17 or later**, as 0.2.17 did: update the app, then Offers & gift cards. It updates a studio on 0.2.17 in place and keeps every row.
