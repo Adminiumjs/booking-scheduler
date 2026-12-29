@@ -16,7 +16,7 @@
  *
  * DEMO BUILD ONLY: nothing in a real build imports it.
  */
-import type { BusyBlock, CalendarAccount, CalendarSyncState, Clash, DayCount, PersonCalendar, Slot } from "../desk/door.ts";
+import type { BusyBlock, CalendarAccount, CalendarSyncState, Clash, DayCount, PersonCalendar, SaleRefundInput, Slot } from "../desk/door.ts";
 import { addDays, weekdayOf } from "../desk/time.ts";
 import { same, type Id, type Row } from "../desk/wire.ts";
 import { DEMO_START, DEMO_ZONE, instantAt, moment, MORNING, sampleTables, WORLD, type Tables } from "./sample.ts";
@@ -705,15 +705,49 @@ export class LumenWorld {
     this.saleStates.set(String(row.id), outcome);
     if (outcome !== "paid") return;
     row["state"] = "paid";
+    row["paid_at"] = this.nowIso();
     const line = row["line"] as Record<string, unknown>;
+    const product = row["kind"] === "card" ? undefined : this.get("pack_products", line["pack_id"]);
+    const total = n(row["kind"] === "card" ? this.get("gift_amounts", line["gift_amount_id"])?.["amount"] : product?.["price"]);
+    row["total"] = total;
+    const sold = this.insert("purchase_lines", { purchase_id: row.id, kind: row["kind"], amount: total, to_name: line["to_name"] ?? null, message: line["message"] ?? null, pack_id: product?.id ?? null, pack_name: product?.["name"] ?? null, pack_uses: product?.["uses"] ?? null });
+    const from = { source_table: "purchase_lines", source_row: String(sold.id) };
+    this.insert("payments", { booking_id: null, purchase_id: row.id, kind: "taken", amount: total, method: "online", paid_at: this.nowIso(), provider: "stripe", payment_ref: this.code("pi_demo_"), refunded: 0, refund_rows: 0, returned: 0, kept: total, card_part: 0 });
     if (row["kind"] === "card") {
       const amount = n(this.get("gift_amounts", line["gift_amount_id"])?.["amount"]);
       const code = `LGC-${String(4200 + this.all("gift_cards").length)}`;
-      this.insert("gift_cards", { code, label: `Gift card ···${code.slice(-4)}`, amount, balance: amount, recipient_name: line["to_name"], recipient_email: line["to_email"], owner_email: row["buyer_email"], message: line["message"] ?? null, expires_on: null });
+      this.insert("gift_cards", { code, label: `Gift card ···${code.slice(-4)}`, amount, opening: amount, taken: 0, balance: amount, ...from, recipient_name: line["to_name"], recipient_email: line["to_email"], owner_email: row["buyer_email"], message: line["message"] ?? null, expires_on: null });
     } else {
       const pack = this.get("pack_products", line["pack_id"]);
-      if (pack !== undefined) this.insert("vouchers", { worth: "pack", public_name: pack["name"], pack_id: pack.id, service_id: pack["service_id"], holder_name: row["buyer_name"], holder_email: row["buyer_email"], uses_total: pack["uses"], uses_taken: 0, uses_left: pack["uses"], expires_on: addDays(this.today(), 365) });
+      if (pack !== undefined) this.insert("vouchers", { worth: "pack", public_name: pack["name"], pack_id: pack.id, service_id: pack["service_id"], holder_name: row["buyer_name"], holder_email: row["buyer_email"], uses_total: pack["uses"], uses_taken: 0, uses_left: pack["uses"], sale_table: from.source_table, sale_row: from.source_row, expires_on: addDays(this.today(), 365) });
     }
+    this.changed();
+  }
+
+  /** Money of a sale given back, as Adminium does it: a cancel takes the card or the pack with it, unless it was used. */
+  refundSale(input: SaleRefundInput): void {
+    const payment = this.get("payments", input.payment.id);
+    if (payment === undefined) throw new DemoRefusal(404, "NOT_FOUND", "No such payment.");
+    const amount = n(input.amount);
+    if (amount > n(payment["kept"])) throw new DemoRefusal(409, "BALANCE_EXCEEDED", "More than the payment keeps.");
+    if (this.members.refund(String(payment["payment_ref"]), amount)) {
+      payment["refund_rows"] = n(payment["refund_rows"]) + amount;
+      this.insert("purchase_refunds", { payment_id: payment.id, amount, reason: input.reason, refund_state: "done", automatic: false, made_at: this.nowIso() });
+      this.changed();
+      return;
+    }
+    if (input.cancel !== null) {
+      const sale = this.get("purchases", input.cancel.id)!;
+      const lines = this.all("purchase_lines").filter((l) => same(l["purchase_id"], sale.id));
+      const cards = this.all("gift_cards").filter((c) => lines.some((l) => same(c["source_row"], l.id)));
+      const packs = this.all("vouchers").filter((v) => lines.some((l) => same(v["sale_row"], l.id)));
+      if (cards.some((c) => n(c["taken"]) > 0) || packs.some((v) => n(v["uses_taken"]) > 0)) throw new DemoRefusal(409, "POSTING_REFUSED", "It was used.", { reason: "used-up" });
+      Object.assign(sale, { state: "cancelled", cancelled_at: this.nowIso(), refund_reason: input.reason });
+      for (const card of cards) this.remove("gift_cards", card.id);
+      for (const pack of packs) this.remove("vouchers", pack.id);
+    }
+    this.insert("purchase_refunds", { payment_id: payment.id, amount, reason: input.sends === "cancel" ? null : input.reason, refund_state: "done", automatic: input.sends === "cancel", made_at: this.nowIso() });
+    Object.assign(payment, { kept: n(payment["kept"]) - amount, returned: n(payment["returned"]) + amount, refunded: n(payment["refunded"]) + amount, refund_rows: n(payment["refund_rows"]) + amount });
     this.changed();
   }
 

@@ -2765,6 +2765,55 @@ span.lm-chip {
   color: var(--fg-muted);
   font-size: 12px;
 }
+/* Sales: one line for each, its refunds under it. */
+.lm-sales {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lm-sale {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-block-start: 1px solid var(--border);
+}
+.lm-sale:first-child {
+  border-block-start: 0;
+}
+.lm-sale-ico {
+  flex: none;
+  padding-block-start: 1px;
+  color: var(--fg-muted);
+}
+.lm-sale-what {
+  flex: 1;
+  min-width: 0;
+}
+.lm-sale-what strong,
+.lm-sale-what small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lm-sale-what small {
+  margin-block-start: 2px;
+  color: var(--fg-muted);
+  font-size: 12.5px;
+}
+.lm-sale-what small.lm-sale-not {
+  color: var(--danger);
+}
+.lm-sale-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+}
+.lm-sale-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .lm-back {
   display: inline-flex;
   align-items: center;
@@ -3140,6 +3189,12 @@ span.lm-chip {
 @media (max-width: 767px) {
   .lm-members-search {
     flex-basis: 100%;
+  }
+  .lm-sale-end,
+  .lm-sale-sum {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
   }
   .lm-member-main {
     max-width: none;

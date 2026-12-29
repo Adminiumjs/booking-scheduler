@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.4.18** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.25** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -72,9 +72,12 @@ provider account.
   the website snippet and the e-mails.
 - **Members:** each membership with its periods; pause, cancel, change or
   upgrade a plan, take a desk payment, refund a period, end a trial early.
+- **Sales:** the gift cards, packs and membership payments money was taken for,
+  and giving all or a part of it back.
 - **Overview:** the studio's numbers, for the owner.
 
-**Three roles** come with it: owner, front desk and specialist. Each is limited
+**Four roles** come with it: owner, front desk and specialist, and "Refunds",
+which the owner gives beside another to whoever may refund a sale. Each is limited
 by Adminium on the server, including what it can read of a guest's details.
 
 **Thirty e-mails** go out from the app's outbox. Twenty-nine go to guests, in
@@ -170,7 +173,7 @@ balance. Without the add-on, or with its points off, nothing of this shows anywh
 ## Installing it
 
 Install Bookings from Adminium's app catalog and choose the database it should
-use. Adminium creates its 27 `bookings_*` tables, 20 pages, the three roles, the
+use. Adminium creates its 27 `bookings_*` tables, 20 pages, the four roles, the
 guests' browser keys, the e-mails and the texts. Tick sample data at the install step to
 start with Lumen Studio, or leave it off to start empty.
 
@@ -182,6 +185,18 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.20
+
+0.2.20 needs **Adminium 0.4.25 or later** (0.2.19 needed 0.4.18): **update Adminium first, then the app**. It updates a
+studio on 0.2.19 in place and keeps every row: it adds the reason of a refund to the refunds and the sales.
+
+- **The update asks you to allow** more for the owner's role: to refund a sale, and to read which gift card or pack came
+  from it. A new role, "Refunds", comes with the update; nobody has it until you give it to them.
+- **Refunds stop at what was paid.** A refund that would come to more is refused, and nothing is sent.
+- **Partly used:** the desk does not refund a gift card that was partly spent or a pack that was partly used. It says how
+  to do it in Adminium.
+- **Reload the desk** after the update.
 
 ## Updating to 0.2.19
 

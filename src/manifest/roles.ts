@@ -11,6 +11,8 @@
  *               links. Reads the plans and every member and their payments,
  *               and takes the member panel's front-desk actions. Never a price
  *               change, a refund, settings, an export, or a review's state.
+ *   refunds     the right to give money back, given beside another role: the
+ *               desk's Sales screen and a visit's refund. Nothing else.
  *   specialist  the desk's screens only, their OWN rows only: their bookings
  *               without money, e-mail or phone; those clients' names and
  *               staff notes; their own team row, hours, days off and time off.
@@ -84,6 +86,9 @@ export const NOT_TYPED_ON_A_BOOKING = [
 
 /** What a specialist may never read of a booking: money, and how to reach the customer (§7). */
 export const NOT_THE_SPECIALISTS = [
+  "given_back",
+  "taken_left",
+  "may_give",
   "paid_online",
   "shown_paid",
   "rest_at_studio",
@@ -143,6 +148,14 @@ const REVIEWS_MODERATE = [
  */
 export const VOUCHER_READS = ["id", "code_last4", "public_name", "worth", "what", "points_spent", "uses_total", "uses_taken", "uses_left", "holder_email", "holder_key", "holder_name", "status", "expires_on", "issued_at"];
 export const GIFT_CARD_READS = ["id", "kind", "label", "owner_email", "owner_key", "status", "opening", "taken", "balance", "expires_on", "recipient_name", "recipient_email", "sender_name", "send_on", "issued_at"];
+/** What a card or a pack sold here has left, by the line that sold it: what a refund of the sale looks at. */
+export const SOLD_VOUCHER_READS = ["id", "status", "uses_total", "uses_taken", "uses_left", "sale_table", "sale_row"];
+export const SOLD_CARD_READS = ["id", "status", "opening", "taken", "balance", "source_table", "source_row"];
+/** The owner's: the client panel's, and what a refund looks at. */
+const OWNER_OFFERS_READ = [
+  { addOn: "offers", table: "vouchers", actions: ["read", "read_pii"], limit: { readable: [...VOUCHER_READS, "sale_table", "sale_row"] } },
+  { addOn: "offers", table: "gift_cards", actions: ["read", "read_pii"], limit: { readable: [...GIFT_CARD_READS, "source_table", "source_row"] } },
+];
 const OFFERS_READ = [
   { addOn: "offers", table: "vouchers", actions: ["read", "read_pii"], limit: { readable: VOUCHER_READS } },
   { addOn: "offers", table: "gift_cards", actions: ["read", "read_pii"], limit: { readable: GIFT_CARD_READS } },
@@ -194,9 +207,12 @@ const MEMBER_LIMITS = { memberships: { writable: ["staff_note"] } };
  * are Adminium's, and what was sold stays as it was once it is written.
  */
 const PURCHASE_LIMITS = {
-  purchases: { creatable: ["buyer_name", "buyer_email", "customer_id", "language", "client_key", "staff_note"], writable: ["state", "buyer_name", "buyer_email", "customer_id", "language", "staff_note", "link_stopped"] },
+  purchases: { creatable: ["buyer_name", "buyer_email", "customer_id", "language", "client_key", "staff_note"], writable: ["state", "refund_reason", "buyer_name", "buyer_email", "customer_id", "language", "staff_note", "link_stopped"] },
   purchase_lines: { creatable: ["purchase_id", "kind", "gift_amount_id", "pack_id", "to_name", "to_email", "message", "send_on"], writable: ["to_name", "to_email", "message", "send_on"] },
 };
+
+/** A refund asked on the desk: of which payment, how much and why. How it stands is Adminium's to write. */
+const REFUND_LIMITS = { creatable: ["payment_id", "amount", "reason", "client_key"] };
 
 /** Records of money and of what was sent: nobody deletes them. */
 const NO_DELETE = ["messages", "payments", "bookings", "purchases", "purchase_lines", "purchase_refunds", "calendar_busy"];
@@ -210,11 +226,10 @@ export const ROLES = [
     permissions: [
       "app:@:staff",
       ...TABLE_REFS.filter((table) => !CLOSED.includes(table)).flatMap((table) =>
-        // Adminium alone writes a sale's refund, from the owner's cancel: a row by hand would refund with no recall of the pack.
-        table === "purchase_refunds" || table === "membership_periods"
+        table === "membership_periods"
           ? grant(table, "read")
-          : // A payment is made and stays as it was: what is wrong is put right by the next, money given back too.
-            table === "payments"
+          : // A payment is made and stays as it was: what is wrong is put right by the next, money given back too. So is a refund.
+            table === "payments" || table === "purchase_refunds"
             ? grant(table, "read", "create")
           : table === "withdrawals" || table === "memberships"
             ? grant(table, "read", "update")
@@ -253,13 +268,14 @@ export const ROLES = [
         creatable: ["booking_id", "purchase_id", "kind", "amount", "method", "paid_at", "client_key"],
         creatableValues: { method: ["cash", "card"] },
       },
+      purchase_refunds: REFUND_LIMITS,
       ...PURCHASE_LIMITS,
       booking_codes: { readable: BOOKING_CODE_READS, creatable: ["booking_id", "typed"], writable: ["removed_at"] },
       withdrawals: WITHDRAWAL_LIMITS,
       ...MEMBER_LIMITS,
     },
     // The member groups a plan's price list goes to, picked on the plan form.
-    tables: [...REVIEWS_MODERATE, ...OFFERS_READ, ...POINTS_READ, { addOn: "offers", table: "groups", actions: ["read"] }],
+    tables: [...REVIEWS_MODERATE, ...OWNER_OFFERS_READ, ...POINTS_READ, { addOn: "offers", table: "groups", actions: ["read"] }],
   },
   {
     key: "front-desk",
@@ -321,6 +337,31 @@ export const ROLES = [
       ...MEMBER_LIMITS,
     },
     tables: [...REVIEWS_READ, ...OFFERS_READ, ...POINTS_READ],
+  },
+  {
+    // The right to give money back, which the owner gives to somebody beside their own role: the desk's Sales screen, and a
+    // visit's refund. Nothing else of the studio.
+    key: "refunds",
+    name: "Refunds",
+    screensOnly: true,
+    permissions: [
+      "app:@:staff",
+      ...["purchases", "purchase_lines"].flatMap(pii),
+      ...["settings", "purchases", "purchase_lines", "payments", "purchase_refunds", "memberships", "membership_periods"].flatMap((table) => grant(table, "read")),
+      ...grant("purchases", "update"),
+      ...grant("payments", "create"),
+      ...grant("purchase_refunds", "create"),
+      "payments:@:refund",
+    ],
+    limits: {
+      purchases: { writable: ["state", "refund_reason"], writableValues: { state: ["cancelled"] } },
+      payments: { readable: PAYMENT_READS, creatable: ["purchase_id", "kind", "amount", "method", "client_key"], creatableValues: { kind: ["given_back"], method: ["cash", "card"] } },
+      purchase_refunds: REFUND_LIMITS,
+    },
+    tables: [
+      { addOn: "offers", table: "vouchers", actions: ["read"], limit: { readable: SOLD_VOUCHER_READS } },
+      { addOn: "offers", table: "gift_cards", actions: ["read"], limit: { readable: SOLD_CARD_READS } },
+    ],
   },
   {
     key: "specialist",

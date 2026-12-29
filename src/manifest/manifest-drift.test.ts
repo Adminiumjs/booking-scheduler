@@ -45,8 +45,8 @@ describe("manifest.json", () => {
   });
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
-  it("is Lumen 0.2.19, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.19", "0.4.18", ">=0.2.0"]);
+  it("is Lumen 0.2.20, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.20", "0.4.25", ">=0.2.0"]);
   });
 });
 
@@ -97,11 +97,22 @@ describe("the tables, as ruled", () => {
     for (const name of ["name", "email", "phone", "note", "staff_note"]) expect(column("bookings", name)?.nullable, name).toBe(true);
   });
 
-  it("lets nobody write a sale's refund by hand: it comes only from the owner's cancel, which takes the pack back", () => {
-    const owner = ROLES.find((r) => r.key === "owner")!;
-    const onRefunds = owner.permissions.filter((p) => typeof p === "string" && p.includes("purchase_refunds"));
-    expect(onRefunds.length).toBeGreaterThan(0);
-    expect(onRefunds.filter((p) => /:(create|update|delete)$/.test(p))).toEqual([]);
+  it("lets the owner, and whoever they give the right to, ask for a refund of a sale: how it stands is Adminium's", () => {
+    const writes = ROLES.map((role) => [role.key, (role.permissions as string[]).filter((p) => /@purchase_refunds:(create|update|delete)$/.test(p))]);
+    expect(writes).toEqual([["owner", ["table:@purchase_refunds:create"]], ["front-desk", []], ["refunds", ["table:@purchase_refunds:create"]], ["specialist", []]]);
+    for (const key of ["owner", "refunds"]) {
+      const role = ROLES.find((r) => r.key === key) as unknown as { permissions: string[]; limits: Record<string, { creatable?: string[]; writable?: string[] }> };
+      expect(role.permissions).toContain("payments:@:refund");
+      expect(role.limits["purchase_refunds"]).toEqual({ creatable: ["payment_id", "amount", "reason", "client_key"] });
+    }
+    expect((table("purchases").states as { moves: { paid: unknown } }).moves.paid).toEqual([{ to: "cancelled", roles: ["owner", "refunds"] }]);
+  });
+
+  it("gives the right to refund and nothing else of the studio", () => {
+    const role = ROLES.find((r) => r.key === "refunds") as unknown as { permissions: string[]; limits: Record<string, Record<string, unknown>> };
+    expect(role.permissions.filter((p) => /:(create|update|delete|export|edit)$/.test(p)).sort()).toEqual(["table:@payments:create", "table:@purchase_refunds:create", "table:@purchases:update"]);
+    expect(role.limits["purchases"]).toEqual({ writable: ["state", "refund_reason"], writableValues: { state: ["cancelled"] } });
+    expect(role.limits["payments"]!["creatableValues"]).toEqual({ kind: ["given_back"], method: ["cash", "card"] });
   });
 
   it("gives a retry key to bookings and the waiting list (MOD-10)", () => {
@@ -169,7 +180,7 @@ describe("the public doors, as ruled", () => {
     const role = (key: string) => shipped.roles.find((one) => one.key === key)!;
     const writes = (key: string, table: string) => role(key).permissions.filter((one) => one.startsWith(`table:@${table}:`) && !/:(read|read_pii|export)$/.test(one));
     // The app's own word on points is the owner's desk's alone; a payment is made and stays.
-    expect([writes("front-desk", "points_rules"), writes("specialist", "points_rules"), writes("front-desk", "payments"), writes("owner", "payments"), writes("owner", "purchase_refunds")]).toEqual([[], [], [], ["table:@payments:create"], []]);
+    expect([writes("front-desk", "points_rules"), writes("specialist", "points_rules"), writes("front-desk", "payments"), writes("owner", "payments"), writes("owner", "purchase_refunds")]).toEqual([[], [], [], ["table:@payments:create"], ["table:@purchase_refunds:create"]]);
     const decided = ["balance", "discount", "pay_due", "points_on", "points_later", "points_rated", "points_each", "points_by", "points_from", "price", "deposit", "net_price", "paid", "done_at", "made_at"];
     for (const key of ["owner", "front-desk", "specialist"]) {
       const limits = role(key).limits!["bookings"]!;

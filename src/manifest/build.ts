@@ -17,7 +17,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.19";
+export const VERSION = "0.2.20";
 
 /**
  * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
@@ -59,9 +59,10 @@ export const VERSION = "0.2.19";
  * `onChange: "repost"`). 0.4.17 serves an add-on's own doors for a signed-in customer (Offers & gift cards' points, their
  * rewards and what the customer does with them), rows an add-on is handed for its points, and lets a booking with
  * nothing of a switched-off add-on through (`add-on-off`). 0.4.18 writes down a cancel that comes while the payment is
- * still being recorded: 0.4.17 forgot its refund, and marked nothing.
+ * still being recorded: 0.4.17 forgot its refund, and marked nothing. 0.4.25 holds a sum of rows to what it may come to
+ * (a rollup's `cap`), so that refunds of a payment never come to more than was taken.
  */
-export const MIN_ADMINIUM = "0.4.18";
+export const MIN_ADMINIUM = "0.4.25";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's
@@ -95,7 +96,7 @@ const ENV = {
   VITE_ADMINIUM_PUBLISHABLE_KEY: { required: false, example: "adm_pub_..." },
 };
 
-export const STAFF_ROUTES = { today: "/today", calendar: "/calendar", clients: "/clients", services: "/services", team: "/team", waiting: "/waiting", reviews: "/reviews", settings: "/settings" };
+export const STAFF_ROUTES = { today: "/today", calendar: "/calendar", clients: "/clients", sales: "/sales", services: "/services", team: "/team", waiting: "/waiting", reviews: "/reviews", settings: "/settings" };
 
 export const CUSTOMER_ROUTES = {
   home: "/",

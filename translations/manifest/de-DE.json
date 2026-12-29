@@ -2,6 +2,10 @@
   "Refund": "Erstattung",
   "Paid by gift card": "Mit Geschenkkarte bezahlt",
   "Refunded with its sale": "Mit dem Verkauf erstattet",
+  "Names nothing": "Ohne Bezug",
+  "Can still be given back": "Kann noch erstattet werden",
+  "Taken, less refunds": "Eingenommen, abzüglich Erstattungen",
+  "Given back by hand": "Von Hand zurückgegeben",
   "Refund of a sale": "Erstattung eines Verkaufs",
   "Refunds of sales": "Erstattungen von Verkäufen",
   "Refunded automatically": "Automatisch erstattet",
@@ -567,5 +571,12 @@
   "Of it packs": "Davon Pakete",
   "Gift cards in it": "Geschenkkarten darin",
   "Packs in it, their price": "Pakete darin, ihr Preis",
-  "Refund done": "Erstattung erledigt"
+  "Refund done": "Erstattung erledigt",
+  "Can still be refunded": "Noch erstattbar",
+  "Reason": "Grund",
+  "Our mistake": "Unser Fehler",
+  "Goodwill": "Kulanz",
+  "Paid twice": "Doppelt bezahlt",
+  "Other": "Anderer Grund",
+  "Why it was refunded": "Warum erstattet"
 }

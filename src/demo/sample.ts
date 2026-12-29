@@ -309,6 +309,8 @@ export function sampleTables(): Tables {
       uses_total: pack.uses,
       uses_taken: p.used,
       uses_left: pack.uses - p.used,
+      sale_table: "purchase_lines",
+      sale_row: String(CARDS.length + i + 1),
       expires_on: dayAt(p.day + 365),
     };
   });
@@ -321,13 +323,34 @@ export function sampleTables(): Tables {
       code: g.code,
       label: `Gift card ···${g.code.slice(-4)}`,
       amount: g.amount,
+      opening: g.amount,
+      taken: g.spent,
       balance: g.amount - g.spent,
+      source_table: "purchase_lines",
+      source_row: String(i + 1),
       recipient_name: g.to,
       recipient_email: to?.email ?? null,
       owner_email: from?.email ?? null,
       message: g.message,
       expires_on: null,
     };
+  });
+
+  // The sale each card and pack was bought in, one line each, and what was paid for it online.
+  const purchases: Row[] = [];
+  const purchaseLines: Row[] = [];
+  const sell = (code: string, buyer: { name: string; email: string | null } | undefined, day: number, total: number, line: Record<string, unknown>) => {
+    const id = purchases.length + 1;
+    const at = moment(Math.min(0, day), "11:20");
+    purchases.push({ id, code, buyer_name: buyer?.name ?? null, buyer_email: buyer?.email ?? null, language: "en-US", state: "paid", total, made_at: at, paid_at: at, cancelled_at: null });
+    purchaseLines.push({ id, purchase_id: id, amount: total, ...line });
+    paymentId += 1;
+    payments.push({ id: paymentId, booking_id: null, purchase_id: id, kind: "taken", amount: total, method: "online", paid_at: at, payment_ref: `sample_${code}`, provider: "stripe", refunded: 0, refund_rows: 0, returned: 0, kept: total, card_part: 0 });
+  };
+  CARDS.forEach((g) => sell(`LPO-${String(5001 + purchases.length)}`, customerByName.get(g.by), WORLD.giftSales.find((s) => s.code === g.code)?.day ?? -6, g.amount, { kind: "card", to_name: g.to, message: g.message }));
+  WORLD.packSales.forEach((p) => {
+    const pack = WORLD.packs.find((x) => x.id === p.pack)!;
+    sell(`LPO-${String(5001 + purchases.length)}`, customerByName.get(p.customer), p.day, pack.price, { kind: "pack", pack_id: pack.id, pack_name: pack.name, pack_uses: pack.uses });
   });
 
   return {
@@ -410,7 +433,9 @@ export function sampleTables(): Tables {
       offers_group: null,
     })),
     plan_services: WORLD.plans.flatMap((p) => p.covers.map((service) => ({ id: `${p.id}:${service}`, plan_id: p.id, service_id: service }))),
-    purchases: [],
+    purchases,
+    purchase_lines: purchaseLines,
+    purchase_refunds: [],
     reviews,
     vouchers,
     gift_cards: giftCards,

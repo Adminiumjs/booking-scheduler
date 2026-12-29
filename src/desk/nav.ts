@@ -14,6 +14,9 @@ import type en from "../../translations/staff/en-US.json";
 /** Who is offered the Settings row (and its Skin tab) in Adminium's sidebar: whoever may change the studio's settings. */
 export const SETTINGS_REQUIRES = "table:@settings:update";
 
+/** Who is offered the Sales row: whoever may refund a sale. */
+export const SALES_REQUIRES = "table:@purchase_refunds:create";
+
 export type DeskNavEntry = SurfaceNavEntry<string> & { labelKey: keyof typeof en; icon: string };
 
 export const DESK_NAV = [
@@ -22,6 +25,8 @@ export const DESK_NAV = [
   { id: "clients", path: "clients", view: "clients", side: "staff", icon: "users", labelKey: "nav.clients" },
   // Members follow Clients. Whoever reads no member rows is never shown the section, as Reviews.
   { id: "members", path: "members", view: "members", side: "staff", icon: "badge-check", labelKey: "nav.members" },
+  // Gift cards, packs and membership payments, for whoever may give their money back.
+  { id: "sales", path: "sales", view: "sales", side: "staff", icon: "receipt", labelKey: "nav.sales", requires: SALES_REQUIRES },
   { id: "services", path: "services", view: "services", side: "staff", icon: "sparkles", labelKey: "nav.services" },
   { id: "team", path: "team", view: "team", side: "staff", icon: "id-card", labelKey: "nav.team" },
   { id: "waiting", path: "waiting", view: "waiting", side: "staff", icon: "list-ordered", labelKey: "nav.waiting" },

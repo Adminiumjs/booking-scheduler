@@ -2,6 +2,10 @@
   "Refund": "Refund",
   "Paid by gift card": "Paid by gift card",
   "Refunded with its sale": "Refunded with its sale",
+  "Names nothing": "Names nothing",
+  "Can still be given back": "Can still be given back",
+  "Taken, less refunds": "Taken, less refunds",
+  "Given back by hand": "Given back by hand",
   "Refund of a sale": "Refund of a sale",
   "Refunds of sales": "Refunds of sales",
   "Refunded automatically": "Refunded automatically",
@@ -567,5 +571,12 @@
   "Of it packs": "Of it packs",
   "Gift cards in it": "Gift cards in it",
   "Packs in it, their price": "Packs in it, their price",
-  "Refund done": "Refund done"
+  "Refund done": "Refund done",
+  "Can still be refunded": "Can still be refunded",
+  "Reason": "Reason",
+  "Our mistake": "Our mistake",
+  "Goodwill": "Goodwill",
+  "Paid twice": "Paid twice",
+  "Other": "Other",
+  "Why it was refunded": "Why it was refunded"
 }

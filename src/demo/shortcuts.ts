@@ -373,6 +373,7 @@ const DESK_VIEWS: Record<string, DeskView> = {
   team: "team",
   dwait: "waiting",
   dreviews: "reviews",
+  dsales: "sales",
   settings: "settings",
 };
 

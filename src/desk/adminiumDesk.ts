@@ -38,6 +38,8 @@ import type {
   PersonCalendar,
   ReviewHold,
   ReviewRows,
+  SaleRefundInput,
+  SaleRows,
   Slot,
   StaffPayments,
   Table,
@@ -61,6 +63,8 @@ export const MOMENTS: Readonly<Partial<Record<string, readonly string[]>>> = {
   waitlist: ["created_at"],
   bookings: ["made_at", "starts_at", "free_until", "link_until", "pay_until", "offer_until", "arrived_at", "done_at", "cancelled_at", "link_expires", "reviewed_at", "google_pressed_at", "early_start_at"],
   payments: ["paid_at"],
+  purchases: ["made_at", "paid_at", "cancelled_at"],
+  purchase_refunds: ["made_at", "refund_done_at"],
   messages: ["due_at", "created_at", "sent_at"],
   withdrawals: ["received_at", "checked_at"],
   reviews: ["submitted_at", "replied_at"],
@@ -314,10 +318,17 @@ export class AdminiumDesk implements DeskDoor {
         this.legalNeeds(),
         this.pointsOn(),
       ]);
-      const members = await this.members(held.vouchers);
+      const [members, sales] = await Promise.all([this.members(held.vouchers), this.sales()]);
       const offers = held.lines;
-      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached, legalNeeds, members, pointsOn };
+      return { settings: settings[0] ?? null, openingHours, closures, categories, services, team, teamServices, teamHours, timeOff, customers, waitlist, bookings, payments, messages, withdrawals, reviews, offers, calendars, clashes, capReached, legalNeeds, members, sales, pointsOn };
     });
+  }
+
+  /** The sales and their refunds, for whoever may give money back; an install from before it lets no role ask. */
+  private async sales(): Promise<SaleRows | null> {
+    if (!this.who().can("purchase_refunds", "create")) return null;
+    const [purchases, lines, refunds, cards, packs] = await Promise.all([this.list("purchases", "id.asc"), this.list("purchase_lines", "id.asc"), this.list("purchase_refunds", "id.asc"), this.listAddOn("offers", "gift_cards"), this.listAddOn("offers", "vouchers")]);
+    return { purchases, lines, refunds, cards, packs };
   }
 
   private async reviews(): Promise<ReviewRows | null> {
@@ -692,16 +703,46 @@ export class AdminiumDesk implements DeskDoor {
   }
 
   panel(booking: Row): Promise<PaymentPanel | null> {
+    return this.panelOf("bookings", booking.id);
+  }
+
+  salePanel(kind: "purchase" | "period", id: Id): Promise<PaymentPanel | null> {
+    return this.panelOf(kind === "purchase" ? "purchases" : "membership_periods", id);
+  }
+
+  refundSale(input: SaleRefundInput): Promise<void> {
+    return this.run(async () => {
+      const { payment, amount, reason, key } = input;
+      // Cancelled first: Adminium refuses it when the card or the pack was used meanwhile, and then no money goes back.
+      if (input.cancel !== null) await this.change("purchases", input.cancel.id, { state: "cancelled", refund_reason: reason }, "paid");
+      if (input.sends === "cancel") return;
+      try {
+        if (input.sends === "row") await this.create("purchase_refunds", { payment_id: payment.id, amount, reason, client_key: key });
+        else await this.create("payments", { purchase_id: payment["purchase_id"], kind: "given_back", amount, method: input.method, client_key: key });
+      } catch (error) {
+        // The first press came through and only its answer was lost: its row is there, by its key.
+        const table = input.sends === "row" ? "purchase_refunds" : "payments";
+        const there = await this.listReal(table, this.real(table), { where: { column: "client_key", op: "eq", value: key } }).catch(() => []);
+        if (there.length === 0) throw error;
+      }
+    });
+  }
+
+  private panelOf(table: Table, id: Id): Promise<PaymentPanel | null> {
     return this.run(async () => {
       await this.t.port.config();
       const reply = await this.t.mutate<{ data: Record<string, unknown> | null }>("/api/v1/payments/panel", "POST", {
         connectionId: await this.conn(),
-        table: await this.t.tableId(this.real("bookings")),
-        recordId: String(booking.id),
+        table: await this.t.tableId(this.real(table)),
+        recordId: String(id),
       });
       const p = reply.data;
       if (p === null || p === undefined) return null;
       const payments = Array.isArray(p["payments"]) ? (p["payments"] as Record<string, unknown>[]) : [];
+      const failed = (value: unknown): string | null => {
+        const last = Array.isArray(value) ? (value as Record<string, unknown>[]).at(-1) : undefined;
+        return last?.["state"] === "failed" && typeof last["failureMessage"] === "string" ? last["failureMessage"] : null;
+      };
       const refusal = (value: unknown): string | null => (value !== null && typeof value === "object" ? String((value as Record<string, unknown>)["message"] ?? "") || null : null);
       return {
         currency: String(p["currency"] ?? ""),
@@ -720,6 +761,7 @@ export class AdminiumDesk implements DeskDoor {
             paidOn: String(one["paidOn"] ?? ""),
             refundable: str(one["refundable"]),
             refundRefusal: refusal(one["refundRefusal"]),
+            refundFailed: failed(one["refunds"]),
           }),
         ),
       };

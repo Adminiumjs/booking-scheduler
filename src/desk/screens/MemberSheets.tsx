@@ -19,7 +19,8 @@ import { addDays, dayIn, instantOf } from "../time.ts";
 import { FieldError, Fig } from "../ui.tsx";
 import { ApiError, num, same, text, type Id, type Row } from "../wire.ts";
 import { providerName } from "./Members.tsx";
-import { Frame, REFUND_WHY } from "./Sheets.tsx";
+import { SALE_WHY } from "./Sales.tsx";
+import { Frame } from "./Sheets.tsx";
 
 const retryKey = () => crypto.randomUUID().replace(/-/g, "");
 
@@ -610,10 +611,12 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
     if (retry.current?.what !== what) retry.current = { what, key: retryKey() };
     const key = retry.current.key;
     void run(async (d) => {
-      const answer = await d.refund({ attemptId: period.attemptId!, amount, reason: REFUND_WHY[why!]!.reason, note: t(REFUND_WHY[why!]!.word), key });
-      if (answer.state === "failed" || answer.state === "cancelled") throw new ApiError(422, "REFUND_FAILED", answer.failureMessage ?? t("refund.nothing"));
+      const payment = data.payments.find((p) => same(p["payment_ref"], period.attemptId));
+      if (payment === undefined) throw new ApiError(422, "REFUND_FAILED", t("sales.nothing"));
+      // Its refund is a row of the app's own, which Adminium sends: the payment service is never asked past it.
+      await d.refundSale({ cancel: null, payment, amount, sends: "row", reason: SALE_WHY[why!]!.reason, method: "card", key });
       closeSheet();
-      return answer.state === "succeeded" ? t("toast.refunded", { amt: fmt.money(amount), name }) : t("toast.refundPending", { amt: fmt.money(amount) });
+      return t("toast.refundPending", { amt: fmt.money(amount) });
     });
   };
   return (
@@ -681,7 +684,7 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
             <label htmlFor="lm-ms-rf-why">{t("refund.reason")}</label>
             <select id="lm-ms-rf-why" value={why ?? ""} aria-invalid={errs.why === true} onChange={(e) => { setWhy(e.target.value === "" ? null : Number(e.target.value)); setErrs({}); }}>
               <option value="">{t("refund.chooseReason")}</option>
-              {REFUND_WHY.map((r, i) => (
+              {SALE_WHY.map((r, i) => (
                 <option key={r.word} value={i}>
                   {t(r.word)}
                 </option>

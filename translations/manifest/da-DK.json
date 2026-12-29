@@ -2,6 +2,10 @@
   "Refund": "Refusion",
   "Paid by gift card": "Betalt med gavekort",
   "Refunded with its sale": "Refunderet med salget",
+  "Names nothing": "Uden tilknytning",
+  "Can still be given back": "Kan stadig refunderes",
+  "Taken, less refunds": "Modtaget, minus refusioner",
+  "Given back by hand": "Givet tilbage i hånden",
   "Refund of a sale": "Refusion af et salg",
   "Refunds of sales": "Refusioner af salg",
   "Refunded automatically": "Refunderet automatisk",
@@ -567,5 +571,12 @@
   "Of it packs": "Heraf klippekort",
   "Gift cards in it": "Gavekort i den",
   "Packs in it, their price": "Klippekort i den, deres pris",
-  "Refund done": "Refusion gennemført"
+  "Refund done": "Refusion gennemført",
+  "Can still be refunded": "Kan stadig tilbagebetales",
+  "Reason": "Årsag",
+  "Our mistake": "Vores fejl",
+  "Goodwill": "Kulance",
+  "Paid twice": "Betalt to gange",
+  "Other": "Andet",
+  "Why it was refunded": "Hvorfor det blev refunderet"
 }

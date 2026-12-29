@@ -1,5 +1,5 @@
 /**
- * The people of a contract, each as themselves: somebody holding one of the app's roles and no other, signed in to the
+ * The people of a contract, each as themselves: somebody holding the app's roles named and no other, signed in to the
  * studio's screens, and the desk's own door over their session. Tests only.
  */
 import { randomBytes } from "node:crypto";
@@ -10,12 +10,15 @@ import { loadStaffConfig } from "../desk/transport/staffConnection.ts";
 import { addOnHasTable, Caller, ok } from "./harness.ts";
 import type { Row, Stand } from "./stand.ts";
 
-export async function memberOf(stand: Stand, role: RegExp, who: string): Promise<{ caller: Caller; id: string }> {
+export async function memberOf(stand: Stand, role: RegExp | readonly RegExp[], who: string): Promise<{ caller: Caller; id: string }> {
   const roles = ok(await stand.staff.get<{ roles: { id: string; name: string; key?: string }[] }>("/api/v1/roles")).roles;
-  const found = roles.find((r) => role.test(r.name) || role.test(r.key ?? ""));
-  if (found === undefined) throw new Error(`no role ${String(role)} in ${JSON.stringify(roles.map((r) => r.name))}`);
+  const roleIds = [role].flat().map((one) => {
+    const found = roles.find((r) => one.test(r.name) || one.test(r.key ?? ""));
+    if (found === undefined) throw new Error(`no role ${String(one)} in ${JSON.stringify(roles.map((r) => r.name))}`);
+    return found.id;
+  });
   const email = `${who}@lumen-staff.dev`;
-  const invited = ok(await stand.staff.post<{ user?: { id: string }; id?: string; invite: { token: string } }>("/api/v1/users", { email, name: who.split(".")[0]!, roleIds: [found.id] }), 201);
+  const invited = ok(await stand.staff.post<{ user?: { id: string }; id?: string; invite: { token: string } }>("/api/v1/users", { email, name: who.split(".")[0]!, roleIds }), 201);
   const password = `${randomBytes(18).toString("base64url")}Aa1!`;
   ok(await new Caller(stand.server.base, { origin: stand.server.base }).post("/api/v1/auth/password/reset", { token: invited.invite.token, newPassword: password }));
   const caller = new Caller(stand.server.base, { origin: stand.server.base });

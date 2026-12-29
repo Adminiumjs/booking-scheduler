@@ -1,0 +1,110 @@
+/**
+ * What the desk says of a sale and its refunds, and which way a refund goes: all of a live, unused sale cancels it; a part,
+ * a cancelled sale and a membership's payment are a refund row; what was taken at the studio is only written down.
+ */
+import { describe, expect, it } from "vitest";
+
+import type { DeskData } from "./door.ts";
+import { blockOf, findSales, salesOf, wayOf, type Sale } from "./sales.ts";
+import type { Row } from "./wire.ts";
+
+const NOW = Date.parse("2026-12-29T12:00:00Z");
+const paid = (id: number, of: Record<string, unknown>, amount: string, more: Record<string, unknown> = {}): Row => ({ id, kind: "taken", method: "online", amount, kept: amount, returned: "0.00", refunded: "0.00", refund_rows: "0.00", payment_ref: `att${String(id)}`, provider: "stripe", paid_at: `2026-12-0${String(id)}T10:00:00Z`, ...of, ...more });
+const sale = (id: number, state = "paid", more: Record<string, unknown> = {}): Row => ({ id, code: `LPO-500${String(id)}`, state, buyer_name: "Ida Back", buyer_email: "ida@example.com", total: "50.00", paid_at: `2026-12-0${String(id)}T10:00:00Z`, ...more });
+
+function data(parts: { purchases?: Row[]; lines?: Row[]; refunds?: Row[]; payments?: Row[]; cards?: Row[] | null; packs?: Row[] | null; periods?: Row[] }): DeskData {
+  return {
+    payments: parts.payments ?? [],
+    customers: [{ id: 9, name: "Mara Member" }],
+    members: { members: [{ id: 4, customer_id: 9 }], periods: parts.periods ?? [] },
+    sales: { purchases: parts.purchases ?? [], lines: parts.lines ?? [], refunds: parts.refunds ?? [], cards: parts.cards === undefined ? [] : parts.cards, packs: parts.packs === undefined ? [] : parts.packs },
+  } as unknown as DeskData;
+}
+const card = (id: number, of: number): Row => ({ id, purchase_id: of, kind: "card", amount: "50.00" });
+const pack = (id: number, of: number): Row => ({ id, purchase_id: of, kind: "pack", amount: "50.00", pack_name: "Glow Five" });
+const only = (d: DeskData): Sale => {
+  const [one, ...rest] = salesOf(d, NOW);
+  expect(rest).toEqual([]);
+  return one!;
+};
+
+describe("a sale on the desk", () => {
+  it("is only for whoever may refund, and shows nothing that was never paid", () => {
+    expect(salesOf({ ...data({}), sales: null }, NOW)).toEqual([]);
+    expect(salesOf(data({ purchases: [sale(1, "lapsed")] }), NOW)).toEqual([]);
+  });
+
+  it("gives an unused card back whole by its cancel, and in part by a refund row", () => {
+    const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], cards: [{ id: 3, source_table: "bookings_purchase_lines", source_row: "11", opening: "50.00", taken: "0.00", balance: "50.00" }] }));
+    expect([one.kind, one.held, one.max, one.online, blockOf(one)]).toEqual(["card", 50, 50, true, null]);
+    expect(wayOf(one, 50)).toEqual({ cancels: true, sends: "cancel" });
+    expect(wayOf(one, 49.99)).toEqual({ cancels: false, sends: "row" });
+  });
+
+  it("gives the rest back by the cancel once a part went, to the cent", () => {
+    const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00", { kept: "20.10", returned: "29.90", refunded: "29.90", refund_rows: "29.90" })], refunds: [{ id: 1, payment_id: 1, amount: "29.90", refund_state: "done" }] }));
+    expect([one.held, one.refunded, one.max]).toEqual([20.1, 29.9, 20.1]);
+    expect(wayOf(one, 20.1).cancels).toBe(true);
+    expect(one.refunds.map((r) => [r.amount, r.look, r.byHand])).toEqual([[29.9, "done", false]]);
+  });
+
+  it("does not refund a card or a pack used in part, and tells another sale's card and a membership's pack apart", () => {
+    const cards = [{ id: 3, source_table: "bookings_purchase_lines", source_row: "11", opening: "50.00", taken: "12.50", balance: "37.50" }];
+    const used = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], cards }));
+    expect([used.used, blockOf(used)]).toEqual([{ kind: "card", spent: 12.5, total: 50, left: 37.5 }, "used"]);
+    const packs = [
+      { id: 7, sale_table: "bookings_membership_periods", sale_row: "11", uses_taken: 4, uses_total: 5 },
+      { id: 8, sale_table: "bookings_purchase_lines", sale_row: "11", uses_taken: 0, uses_total: 5 },
+    ];
+    const fresh = only(data({ purchases: [sale(1)], lines: [pack(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], packs }));
+    expect([fresh.title, fresh.used, blockOf(fresh)]).toEqual(["Glow Five", null, null]);
+    packs[1]!.uses_taken = 2;
+    expect(blockOf(only(data({ purchases: [sale(1)], lines: [pack(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], packs })))).toBe("used");
+  });
+
+  it("says a refund is owed for a cancelled sale whose money is still held, once Adminium had its time to send it", () => {
+    const cancelled = (minutes: number) => data({ purchases: [sale(1, "cancelled", { cancelled_at: new Date(NOW - minutes * 60_000).toISOString() })], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")] });
+    const fresh = only(cancelled(2));
+    expect([fresh.owed, fresh.settling, blockOf(fresh)]).toEqual([false, true, "settling"]);
+    const left = only(cancelled(11));
+    expect([left.owed, left.settling, blockOf(left)]).toEqual([true, false, null]);
+    expect(wayOf(left, 50)).toEqual({ cancels: false, sends: "row" });
+    // Its card may have been used: it is gone with the sale, and only money is left to give.
+    expect(findSales([fresh, left], "owed", "")).toEqual([left]);
+  });
+
+  it("shows a refund on its way, one that did not go through, and one made at the payment service", () => {
+    const payments = [paid(1, { purchase_id: 1 }, "50.00", { kept: "25.00", returned: "25.00", refunded: "15.00", refund_rows: "10.00" })];
+    const refunds = [
+      { id: 1, payment_id: 1, amount: "10.00", refund_state: "pending", made_at: "2026-12-10T10:00:00Z", reason: "goodwill" },
+      { id: 2, payment_id: 1, amount: "5.00", refund_state: "not-sent", made_at: "2026-12-11T10:00:00Z" },
+      { id: 3, payment_id: 2, amount: "9.00", refund_state: "done" },
+    ];
+    const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments, refunds }));
+    expect(one.refunds.map((r) => [r.amount, r.look])).toEqual([[5, "not-sent"], [10, "going"], [5, "done"]]);
+  });
+
+  it("only writes down what was taken at the studio, less what was given back there", () => {
+    const payments = [paid(1, { purchase_id: 1 }, "50.00", { method: "cash", payment_ref: null, provider: null }), paid(2, { purchase_id: 1 }, "20.00", { kind: "given_back", method: "cash", payment_ref: null, kept: "-20.00", returned: "20.00" })];
+    const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments }));
+    expect([one.held, one.max, one.online]).toEqual([30, 30, false]);
+    expect(wayOf(one, 30)).toEqual({ cancels: true, sends: "by-hand" });
+    expect(wayOf(one, 10)).toEqual({ cancels: false, sends: "by-hand" });
+    expect(one.refunds).toMatchObject([{ amount: 20, byHand: true, look: "done" }]);
+  });
+
+  it("gives a membership's online payment back by a refund row, whole or in part, and leaves the desk's own to the member's page", () => {
+    const period = (state: string): Row => ({ id: 6, code: "MP-1001", membership_id: 4, state, amount: "80.00", plan_name: "Club", holder_email: "mara@example.com" });
+    const one = only(data({ periods: [period("paid")], payments: [paid(1, { period_id: 6 }, "80.00")] }));
+    expect([one.kind, one.who, one.title, one.total, blockOf(one)]).toEqual(["period", "Mara Member", "Club", 80, null]);
+    expect([wayOf(one, 80), wayOf(one, 5)]).toEqual([{ cancels: false, sends: "row" }, { cancels: false, sends: "row" }]);
+    expect(blockOf(only(data({ periods: [period("disputed")], payments: [paid(1, { period_id: 6 }, "80.00")] })))).toBe("disputed");
+    expect(salesOf(data({ periods: [period("paid")], payments: [paid(1, { period_id: 6 }, "80.00", { method: "cash", payment_ref: null })] }), NOW)).toEqual([]);
+  });
+
+  it("finds a sale by name, e-mail, number or what was sold", () => {
+    const all = salesOf(data({ purchases: [sale(1), sale(2, "paid", { buyer_name: "Ola Gift", buyer_email: "ola@example.com" })], lines: [pack(11, 1), card(12, 2)], payments: [paid(1, { purchase_id: 1 }, "50.00"), paid(2, { purchase_id: 2 }, "50.00")] }), NOW);
+    expect(all.map((s) => s.code)).toEqual(["LPO-5002", "LPO-5001"]);
+    for (const [query, codes] of [["ola", ["LPO-5002"]], ["IDA@", ["LPO-5001"]], ["5001", ["LPO-5001"]], ["glow", ["LPO-5001"]], ["nobody", []]] as const) expect(findSales(all, "all", query).map((s) => s.code)).toEqual(codes);
+  });
+});

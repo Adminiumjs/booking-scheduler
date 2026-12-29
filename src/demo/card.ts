@@ -126,6 +126,7 @@ const WORDS: Record<string, Eight> = {
   "screen.team": ["Team", "Team", "Équipe", "Team", "Tým", "الفريق", "团队", "團隊"],
   "screen.dwait": ["Waiting list", "Warteliste", "Liste d'attente", "Venteliste", "Čekací listina", "قائمة الانتظار", "候补名单", "候補名單"],
   "screen.dreviews": ["Reviews", "Bewertungen", "Avis", "Anmeldelser", "Recenze", "التقييمات", "评价", "評價"],
+  "screen.dsales": ["Sales", "Verkäufe", "Ventes", "Salg", "Prodeje", "المبيعات", "销售", "銷售"],
   "screen.settings": ["Settings", "Einstellungen", "Paramètres", "Indstillinger", "Nastavení", "الإعدادات", "设置", "設定"],
 
   "do.taken": ["Someone takes your time", "Jemand nimmt Ihren Termin", "Quelqu'un prend votre créneau", "En anden tager din tid", "Někdo vám vezme termín", "شخص آخر يأخذ موعدك", "有人抢先订了这个时间", "有人搶先訂了這個時間"],
@@ -295,6 +296,7 @@ export const DEMO_CARD: Omit<DemoEmitOptions, "messages"> = {
     ]),
     desk("dwait", "waiting", "list-plus", [["theo", "send"]]),
     desk("dreviews", "reviews", "star"),
+    desk("dsales", "sales", "receipt"),
     desk("settings", "settings", "settings"),
   ],
   clock: {

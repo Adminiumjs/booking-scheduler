@@ -1,0 +1,204 @@
+/**
+ * What the desk says about sales (gift cards, packs, membership payments) and
+ * the money given back of them, from the app's own rows and what Offers keeps
+ * of each card and pack. Every figure is a column Adminium or Offers wrote;
+ * this joins and sorts the rows, and says which way a refund goes.
+ */
+import type { DeskData, SaleRows } from "./door.ts";
+import { num, same, text, type Id, type Row } from "./wire.ts";
+
+export type SaleKind = "card" | "pack" | "period";
+export type SaleFilter = "all" | "owed";
+export type RefundLook = "going" | "done" | "not-sent";
+
+/** One refund as the list shows it. */
+export interface SaleRefund {
+  key: string;
+  amount: number;
+  at: string | null;
+  look: RefundLook;
+  /** Written down by hand: the studio gave it in cash or on its card reader. */
+  byHand: boolean;
+  reason: string | null;
+}
+
+/** What was used of what the sale sold; null while nothing was. */
+export type SaleUsed = { kind: "card"; spent: number; total: number; left: number } | { kind: "pack"; used: number; uses: number } | null;
+
+export interface Sale {
+  key: string;
+  kind: SaleKind;
+  /** The purchase, or the membership's payment. */
+  row: Row;
+  code: string;
+  who: string | null;
+  email: string | null;
+  /** The pack's or the plan's name; null for a gift card, which is named by its amount. */
+  title: string | null;
+  at: string | null;
+  /** What it cost, and what of it is still held. */
+  total: number;
+  held: number;
+  refunded: number;
+  state: string;
+  /** Cancelled, and money of it is still held. */
+  owed: boolean;
+  /** Cancelled a moment ago: Adminium is still asking for its refund. */
+  settling: boolean;
+  /** The payment that money goes back of next; null when nothing is held. */
+  payment: Row | null;
+  online: boolean;
+  /** The most that can go back of that payment. */
+  max: number;
+  used: SaleUsed;
+  /** Whether what it sold could be looked at: without Offers it cannot. */
+  seen: boolean;
+  refunds: SaleRefund[];
+}
+
+/** Adminium asks for a cancelled sale's refund by itself, in this time. */
+const SETTLES_MS = 10 * 60_000;
+
+/** Two figures of one currency, taken apart without a float's dust. */
+const minus = (a: number, b: number): number => Math.round((a - b) * 10_000) / 10_000;
+const n = (value: unknown): number => num(value) ?? 0;
+const isOnline = (payment: Row): boolean => payment["method"] === "online" && text(payment["payment_ref"]) !== null;
+
+const LOOK: Record<string, RefundLook> = { asked: "going", pending: "going", done: "done", "not-sent": "not-sent" };
+
+function refundsOf(payments: readonly Row[], refunds: readonly Row[]): SaleRefund[] {
+  const own = new Map(payments.map((p) => [String(p.id), p]));
+  const out: SaleRefund[] = refunds
+    .filter((r) => own.has(String(r["payment_id"])))
+    .map((r) => {
+      const online = isOnline(own.get(String(r["payment_id"]))!);
+      return { key: `r${String(r.id)}`, amount: n(r["amount"]), at: text(r["made_at"]), look: LOOK[String(r["refund_state"])] ?? (online ? "going" : "done"), byHand: !online, reason: text(r["reason"]) };
+    });
+  for (const p of payments) {
+    if (p["kind"] === "given_back") {
+      out.push({ key: `p${String(p.id)}`, amount: n(p["amount"]), at: text(p["paid_at"]), look: "done", byHand: true, reason: null });
+      continue;
+    }
+    // Given back at the payment service itself, or taken back by the customer's bank: only the payment's total says so.
+    const beside = minus(n(p["refunded"]), n(p["refund_rows"]));
+    if (isOnline(p) && beside > 0) out.push({ key: `s${String(p.id)}`, amount: beside, at: null, look: "done", byHand: false, reason: null });
+  }
+  return out.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
+}
+
+function usedOf(line: Row, sold: SaleRows): { used: SaleUsed; seen: boolean } {
+  if (line["kind"] === "card") {
+    const card = sold.cards?.find((c) => same(c["source_row"], line.id) && isLines(c["source_table"]));
+    if (card === undefined) return { used: null, seen: sold.cards !== null };
+    const spent = n(card["taken"]);
+    return { used: spent > 0 ? { kind: "card", spent, total: n(card["opening"]), left: n(card["balance"]) } : null, seen: true };
+  }
+  const pack = sold.packs?.find((v) => same(v["sale_row"], line.id) && isLines(v["sale_table"]));
+  if (pack === undefined) return { used: null, seen: sold.packs !== null };
+  const used = n(pack["uses_taken"]);
+  return { used: used > 0 ? { kind: "pack", used, uses: n(pack["uses_total"]) } : null, seen: true };
+}
+/** This app's sold lines, whatever prefix its tables carry: a membership's pack is sold by its period, another app's by its own. */
+const isLines = (table: unknown): boolean => /(^|_|\.)purchase_lines$/.test(String(table ?? ""));
+
+/** Every sale with money taken, newest first. */
+export function salesOf(data: DeskData, now: number): Sale[] {
+  const sold = data.sales;
+  if (sold === null || sold === undefined) return [];
+  const by = (column: string) => {
+    const map = new Map<string, Row[]>();
+    for (const p of data.payments) {
+      const id = p[column];
+      if (id === null || id === undefined) continue;
+      const list = map.get(String(id));
+      if (list === undefined) map.set(String(id), [p]);
+      else list.push(p);
+    }
+    return map;
+  };
+  const ofPurchase = by("purchase_id");
+  const ofPeriod = by("period_id");
+  const make = (row: Row, payments: Row[], more: Pick<Sale, "kind" | "who" | "email" | "title" | "at" | "total" | "used" | "seen">, live: boolean, settling: boolean): Sale => {
+    const taken = payments.filter((p) => p["kind"] !== "given_back");
+    // `kept` is negative on a row of money given back by hand, so the sum is what is still held.
+    const held = Math.max(0, payments.reduce((sum, p) => minus(sum, -n(p["kept"])), 0));
+    const payment = held > 0 ? (taken.filter((p) => n(p["kept"]) > 0).sort((a, b) => Number(isOnline(b)) - Number(isOnline(a)))[0] ?? null) : null;
+    const online = payment !== null && isOnline(payment);
+    const wait = settling && online;
+    return {
+      ...more,
+      key: `${more.kind}:${String(row.id)}`,
+      row,
+      code: text(row["code"]) ?? "",
+      held,
+      refunded: payments.reduce((sum, p) => minus(sum, -n(p["returned"])), 0),
+      state: String(row["state"]),
+      owed: !live && held > 0 && !wait,
+      settling: !live && held > 0 && wait,
+      payment,
+      online,
+      max: payment === null ? 0 : Math.min(held, n(payment["kept"])),
+      refunds: refundsOf(payments, sold.refunds),
+    };
+  };
+  const out: Sale[] = [];
+  for (const row of sold.purchases) {
+    const payments = ofPurchase.get(String(row.id));
+    if (payments === undefined) continue;
+    const line = sold.lines.find((l) => same(l["purchase_id"], row.id));
+    const kind: SaleKind = line?.["kind"] === "pack" || (line === undefined && text(row["pack_name"]) !== null) ? "pack" : "card";
+    const cancelled = Date.parse(String(row["cancelled_at"] ?? ""));
+    out.push(
+      make(
+        row,
+        payments,
+        { kind, who: text(row["buyer_name"]), email: text(row["buyer_email"]), title: kind === "pack" ? (text(line?.["pack_name"]) ?? text(row["pack_name"])) : null, at: text(row["paid_at"]) ?? text(payments[0]!["paid_at"]), total: n(row["total"]), ...(line === undefined ? { used: null, seen: false } : usedOf(line, sold)) },
+        row["state"] === "paid" || row["state"] === "paying",
+        Number.isFinite(cancelled) && now - cancelled < SETTLES_MS,
+      ),
+    );
+  }
+  for (const row of data.members?.periods ?? []) {
+    // A membership's money is Adminium's to write: what was taken at the desk is given back on the member's page.
+    const payments = (ofPeriod.get(String(row.id)) ?? []).filter(isOnline);
+    if (payments.length === 0) continue;
+    const member = data.members!.members.find((m) => same(m.id, row["membership_id"]));
+    const customer = data.customers.find((c) => same(c.id, member?.["customer_id"]));
+    const email = text(row["holder_email"]) ?? text(member?.["email"]);
+    out.push(make(row, payments, { kind: "period", who: text(customer?.["name"]) ?? email, email, title: text(row["plan_name"]) ?? text(member?.["plan_name"]), at: text(payments[0]!["paid_at"]), total: n(row["amount"]), used: null, seen: true }, row["state"] !== "void", false));
+  }
+  return out.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")) || b.key.localeCompare(a.key, undefined, { numeric: true }));
+}
+
+export const saleOf = (data: DeskData, now: number, kind: SaleKind, id: Id): Sale | undefined => salesOf(data, now).find((s) => s.row !== undefined && same(s.row.id, id) && (s.kind === "period") === (kind === "period"));
+
+export function findSales(sales: readonly Sale[], filter: SaleFilter, query: string): Sale[] {
+  const q = query.trim().toLowerCase();
+  return sales.filter((s) => (filter === "all" || s.owed) && (q === "" || [s.who, s.email, s.code, s.title].some((word) => (word ?? "").toLowerCase().includes(q))));
+}
+
+/**
+ * How money of a sale goes back now:
+ *
+ *   cancel   all of a live sale that nothing was used of: the sale is
+ *            cancelled, which takes the card or the pack with it, and Adminium
+ *            sends the refund of what was paid online;
+ *   row      a part of it, a sale cancelled already, or a membership's
+ *            payment: a refund row, which Adminium sends;
+ *   by-hand  taken in cash or on the studio's card reader: written down, and
+ *            the studio gives it.
+ */
+export type RefundWay = { cancels: boolean; sends: "cancel" | "row" | "by-hand" };
+export function wayOf(sale: Sale, amount: number): RefundWay {
+  const whole = minus(sale.held, amount) <= 0;
+  const cancels = sale.kind !== "period" && sale.state === "paid" && whole;
+  return { cancels, sends: !sale.online ? "by-hand" : cancels ? "cancel" : "row" };
+}
+
+/** Why a sale is not refunded on this screen; null when it can be. */
+export function blockOf(sale: Sale): "nothing" | "settling" | "used" | "disputed" | null {
+  if (sale.settling) return "settling";
+  if (sale.payment === null || sale.max <= 0) return "nothing";
+  if (sale.state === "disputed") return "disputed";
+  return sale.used !== null && sale.state === "paid" ? "used" : null;
+}

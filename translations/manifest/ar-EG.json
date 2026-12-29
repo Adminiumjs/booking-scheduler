@@ -2,6 +2,10 @@
   "Refund": "استرداد",
   "Paid by gift card": "مدفوع ببطاقة هدية",
   "Refunded with its sale": "مسترد مع البيع",
+  "Names nothing": "غير مرتبط بشيء",
+  "Can still be given back": "ما زال يمكن رده",
+  "Taken, less refunds": "المقبوض ناقص المبالغ المستردة",
+  "Given back by hand": "أُعيد يدويًا",
   "Refund of a sale": "استرداد عملية بيع",
   "Refunds of sales": "استردادات المبيعات",
   "Refunded automatically": "مسترد تلقائيًا",
@@ -567,5 +571,12 @@
   "Of it packs": "منها باقات",
   "Gift cards in it": "بطاقات الهدايا فيه",
   "Packs in it, their price": "الباقات فيه وسعرها",
-  "Refund done": "تم الاسترداد"
+  "Refund done": "تم الاسترداد",
+  "Can still be refunded": "ما زال يمكن استرداده",
+  "Reason": "السبب",
+  "Our mistake": "خطأ منا",
+  "Goodwill": "بادرة حسن نية",
+  "Paid twice": "دُفع مرتين",
+  "Other": "سبب آخر",
+  "Why it was refunded": "سبب الاسترداد"
 }

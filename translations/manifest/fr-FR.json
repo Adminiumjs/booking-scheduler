@@ -2,6 +2,10 @@
   "Refund": "Remboursement",
   "Paid by gift card": "Payé par carte cadeau",
   "Refunded with its sale": "Remboursé avec la vente",
+  "Names nothing": "Sans rattachement",
+  "Can still be given back": "Peut encore être remboursé",
+  "Taken, less refunds": "Encaissé, moins les remboursements",
+  "Given back by hand": "Rendu à la main",
   "Refund of a sale": "Remboursement d'une vente",
   "Refunds of sales": "Remboursements de ventes",
   "Refunded automatically": "Remboursé automatiquement",
@@ -567,5 +571,12 @@
   "Of it packs": "Dont forfaits",
   "Gift cards in it": "Cartes cadeaux incluses",
   "Packs in it, their price": "Forfaits inclus, leur prix",
-  "Refund done": "Remboursement effectué"
+  "Refund done": "Remboursement effectué",
+  "Can still be refunded": "Encore remboursable",
+  "Reason": "Motif",
+  "Our mistake": "Notre erreur",
+  "Goodwill": "Geste commerciale",
+  "Paid twice": "Payé deux fois",
+  "Other": "Autre",
+  "Why it was refunded": "Motif du remboursement"
 }

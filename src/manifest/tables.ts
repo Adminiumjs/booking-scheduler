@@ -350,13 +350,16 @@ const WAITLIST_LIFE = {
   children: { bookings: { via: "waitlist_id", createIn: ["waiting"], moveOnCreate: "offered" } },
 };
 
+/** Why money of a sale or a membership goes back, as the desk asks it. */
+export const REFUND_REASONS = { mistake: "Our mistake", goodwill: "Goodwill", twice: "Paid twice", other: "Other" };
+
 const PURCHASE_LIFE = {
   column: "state",
   initial: "paying",
   strict: true,
   moves: {
     paying: [{ to: "paid", requires: { where: [{ column: "due", lte: 0 }] } }, { to: "lapsed", requires: { noPaymentInFlight: true } }],
-    paid: [{ to: "cancelled", roles: ["owner"] }],
+    paid: [{ to: "cancelled", roles: ["owner", "refunds"] }],
     cancelled: [],
     lapsed: [],
   },
@@ -1221,6 +1224,10 @@ export const TABLES: Table[] = [
       // What is still to pay online: it falls to nothing as money lands (MON-1).
       money("pay_due", "Still to pay online", { formula: { max: [0, { sub: ["asked", c0("paid")] }] } }),
       money("refunded", "Refunded", { rollup: { from: "payments", via: "booking_id", sum: "returned" } }),
+      // Written down as given back by hand: never more than what was taken still holds after what went back online.
+      { ...money("given_back", "Given back by hand", { rollup: { from: "payments", via: "booking_id", sum: "amount", where: { column: "kind", eq: "given_back" }, balance: { column: "may_give", of: "taken_left" }, cap: true } }), hidden: true },
+      { ...money("taken_left", "Taken, less refunds", { rollup: { from: "payments", via: "booking_id", sum: "kept", where: { column: "kind", eq: "taken" } } }), hidden: true },
+      { ...amount("may_give", "Can still be given back"), hidden: true },
       // For the e-mails: each is empty when there is nothing to say, so the line is left out (a formula divided by zero is empty).
       // What came in online or from a gift card: the only money a cancel gives back by itself. Cash at the studio is the desk's to return.
       money("paid_online", "Paid online", { rollup: { from: "payments", via: "booking_id", sum: "online_part" } }),
@@ -1342,11 +1349,17 @@ export const TABLES: Table[] = [
       money("paid", "Paid", { rollup: { from: "payments", via: "purchase_id", sum: "kept", balance: { column: "due", of: "total" }, cap: true } }),
       amount("due", "Still to pay"),
       money("refunded", "Refunded", { rollup: { from: "payments", via: "purchase_id", sum: "returned" } }),
+      // Written down as given back by hand: never more than what was taken still holds after what went back online.
+      { ...money("given_back", "Given back by hand", { rollup: { from: "payments", via: "purchase_id", sum: "amount", where: { column: "kind", eq: "given_back" }, balance: { column: "may_give", of: "taken_left" }, cap: true } }), hidden: true },
+      { ...money("taken_left", "Taken, less refunds", { rollup: { from: "payments", via: "purchase_id", sum: "kept", where: { column: "kind", eq: "taken" } } }), hidden: true },
+      { ...amount("may_give", "Can still be given back"), hidden: true },
       at("made_at", "Made", { ...opt, rules: stamp("now", "create") }),
       at("pay_until", "Pay by", { ...opt, rules: stamp({ addMinutes: { minutes: setting("hold_min") } }, "create") }),
       at("paid_at", "Paid at", { ...opt, rules: stamp("now", onState("state", "paid")) }),
       at("cancelled_at", "Cancelled at", { ...opt, rules: stamp("now", onState("state", "cancelled")) }),
       text("client_key", 64, "Retry key", { ...opt, unique: true }),
+      // Why it was cancelled and given back in full, as picked on the desk.
+      choice("refund_reason", "Why it was refunded", REFUND_REASONS, opt),
       text("staff_note", 500, "Note for the studio", { ...opt, rules: { personal: true } }),
       text("link_token", 16, "Link code", { ...opt, rules: { code: { length: 16, hiddenFromStaff: true } } }),
       bool("link_stopped", "Link stopped", false),
@@ -1664,11 +1677,13 @@ export const TABLES: Table[] = [
     ],
     columns: [
       id,
-      fk("booking_id", "bookings", "Booking", { ...opt, index: true }),
+      // Money names what it was paid for: a payment of nothing is refused, and money given back of nothing.
+      fk("booking_id", "bookings", "Booking", { ...opt, index: true, rules: { requiredWhen: { column: "of_nothing", in: [1] } } }),
       fk("purchase_id", "purchases", "Purchase", { ...opt, index: true }),
       // A membership's period, paid through its pay link or charged by the payment service: written by Adminium.
       fk("period_id", "membership_periods", "Membership payment", opt),
       choice("kind", "Kind", { taken: "Taken", given_back: "Given back" }, { default: "taken" }),
+      { ref: "of_nothing", type: "int", nullable: true, hidden: true, label: l("Names nothing"), rules: { formula: { if: [{ and: [{ isNull: "booking_id" }, { isNull: "purchase_id" }, { isNull: "period_id" }] }, 1, 0] } } },
       // Empty only until Offers says what a gift card paid, inside the same save.
       { ref: "amount", type: "decimal", scale: "currency", nullable: true, label: l("Amount"), rules: { validation: { min: 0.01 }, requiredWhen: { column: "method", in: ["online", "cash", "card"] } } },
       choice("method", "Method", { online: "Online", gift_card: "Gift card", cash: "Cash", card: "Card" }, { default: "online" }),
@@ -1682,8 +1697,9 @@ export const TABLES: Table[] = [
       amount("card_balance_after", "Left on the card"),
       // What went back of it, a running total Adminium writes.
       price("refunded", "Refunded", { default: 0 }),
-      // What went back of a sale's payment, through the owner's cancel (`purchase_refunds`).
-      money("refund_rows", "Refunded with its sale", { rollup: { from: "purchase_refunds", via: "payment_id", sum: "counted" } }),
+      // What went back of a sale's payment, by its cancel or by a refund on the desk (`purchase_refunds`): never more than was paid.
+      money("refund_rows", "Refunded with its sale", { rollup: { from: "purchase_refunds", via: "payment_id", sum: "counted", balance: { column: "refund_left", of: "amount" }, cap: true } }),
+      { ...amount("refund_left", "Can still be refunded"), hidden: true },
       money("card_part", "Paid by gift card", { formula: { if: [{ eq: ["method", "gift_card"] }, c0("amount"), 0] } }),
       // What the row holds: a row of money given back counts against the booking, whatever way it went.
       money("online_part", "Paid online", { formula: { if: [{ or: [{ eq: ["method", "online"] }, { eq: ["method", "gift_card"] }] }, "kept", 0] } }),
@@ -1693,8 +1709,9 @@ export const TABLES: Table[] = [
     ],
   },
   {
-    // Money given back of a sale. Adminium writes these when the owner cancels a sale, and only then: a pack's refund must go
-    // through its cancel, or the pack would stay usable.
+    // Money given back of a sale or a membership's payment. Adminium writes one when a sale is cancelled, which takes the
+    // card or the pack back; the desk writes one for a part of the money, for a sale cancelled already, and for a period.
+    // Adminium then asks the payment service for it.
     ref: "purchase_refunds",
     keep: KEPT_FOR_TAX,
     label: l("Refund of a sale"),
@@ -1704,6 +1721,7 @@ export const TABLES: Table[] = [
       fk("payment_id", "payments", "Payment", { index: true }),
       choice("method", "Method", { online: "Online", gift_card: "Gift card", cash: "Cash", card: "Card" }, { rules: frozen("payment_id", "method") }),
       { ref: "amount", type: "decimal", scale: "currency", label: l("Amount"), rules: { validation: { min: 0.01 } } },
+      choice("reason", "Reason", REFUND_REASONS, opt),
       bool("automatic", "Refunded automatically", false),
       choice("refund_state", "Refund", { asked: "Asked", pending: "On its way", done: "Refunded", "not-sent": "Not sent" }, opt),
       text("provider_ref", 255, "Refund reference", opt),
@@ -1711,6 +1729,7 @@ export const TABLES: Table[] = [
       // When a refund asked of the payment service was done: another day than it was asked, sometimes.
       at("refund_done_at", "Refund done", { ...opt, rules: stamp("now", { column: "refund_state", values: ["done"] }) }),
       at("made_at", "Made", { ...opt, rules: stamp("now", "create") }),
+      text("client_key", 64, "Retry key", { ...opt, unique: true }),
     ],
   },
   WITHDRAWALS,

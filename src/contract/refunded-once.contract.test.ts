@@ -249,9 +249,9 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
               const may = who === "admin" || (who === "owner" && kind === "sale");
               expect([who, reply.status], JSON.stringify(reply.body).slice(0, 400)).toEqual([who, may ? 201 : 403]);
               if (may) paid.noted.push(reply.body.data["id"]);
-              // The refund rows are Adminium's: nobody of the studio writes one, or types what Adminium counts.
+              // A refund is the owner's to ask for, from the desk: nobody else of the studio writes one, and none types what Adminium counts.
               if (who !== "admin") {
-                expect((await caller.post(stand.data("purchase_refunds"), { values: { payment_id: paid.payment, amount: "20.00" } })).status).toBe(403);
+                if (who !== "owner") expect((await caller.post(stand.data("purchase_refunds"), { values: { payment_id: paid.payment, amount: "20.00" } })).status).toBe(403);
                 expect((await caller.patch(`${stand.data("payments")}/${String(paid.payment)}`, { values: { refunded: "20.00" } })).status).toBe(403);
               }
               online.push(paid);

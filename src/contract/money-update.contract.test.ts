@@ -162,6 +162,15 @@ describe.skipIf(why !== null)(`the update of a studio with sales, refunds and po
         const visited = await stand.rows("bookings");
         expect(kept(visited)).toEqual(kept(before.visits));
         expect(visited.filter((one) => (one["points_rated"] ?? null) !== null || (one["points_due_rated"] ?? null) !== null)).toEqual([]);
+        // What may still be given back of each visit and sale, from the payments that were there; of one that gave back more than it took, nothing.
+        const payments = await stand.rows("payments");
+        for (const [link, rows] of [["booking_id", visited], ["purchase_id", now]] as const)
+          for (const one of rows) {
+            const of = (kind: string, column: string) => payments.filter((p) => String(p[link]) === String(one["id"]) && p["kind"] === kind).reduce((sum, p) => sum + num(p[column]), 0);
+            expect([link, one["id"], num(one["may_give"]).toFixed(2)]).toEqual([link, one["id"], (of("taken", "kept") - of("given_back", "amount")).toFixed(2)]);
+          }
+        const more = await owner.post(stand.data("payments"), { values: { booking_id: visits[0]!["id"], kind: "given_back", amount: "0.01", method: "cash" } });
+        expect([more.status, more.code]).toEqual([409, "BALANCE_EXCEEDED"]);
         expect((await stand.rows("purchase_refunds")).map((one) => String(one["id"]))).toEqual(before.refunds.map((one) => String(one["id"])));
         expect(await balance()).toBe(70);
       }, 300_000);

@@ -27,6 +27,9 @@ export type Table =
   | "waitlist"
   | "bookings"
   | "payments"
+  | "purchases"
+  | "purchase_lines"
+  | "purchase_refunds"
   | "messages"
   | "withdrawals"
   | "membership_plans"
@@ -301,6 +304,16 @@ export interface MemberRows {
   looks: Record<string, string>;
 }
 
+/** The gift cards and packs sold here and the refunds asked of any sale, for whoever may give money back. */
+export interface SaleRows {
+  purchases: Row[];
+  lines: Row[];
+  refunds: Row[];
+  /** What Offers keeps of each card and pack sold, by the line that sold it; null where this person reads none. */
+  cards: Row[] | null;
+  packs: Row[] | null;
+}
+
 /** Everything the desk's screens read, at one moment. */
 export interface DeskData {
   settings: Row | null;
@@ -339,6 +352,8 @@ export interface DeskData {
   legalNeeds?: LegalNeed[];
   /** Memberships; null (or absent, before them) for a role that reads no member rows. */
   members?: MemberRows | null;
+  /** Null (or absent) for whoever may not refund a sale. */
+  sales?: SaleRows | null;
 }
 
 /** One thing the studio's legal texts still need: a text, the business named on them, or the earlier texts copied in. */
@@ -377,6 +392,8 @@ export interface PanelPayment {
   paidOn: string;
   refundable: string;
   refundRefusal: string | null;
+  /** Why the payment service did not make its last refund, in its words; null when it did, or none was asked. */
+  refundFailed?: string | null;
 }
 
 export interface PaymentPanel {
@@ -387,6 +404,19 @@ export interface PaymentPanel {
   mayRefund: boolean;
   waiting: boolean;
   payments: PanelPayment[];
+}
+
+/** Money of a gift card's, a pack's or a membership's sale to give back. */
+export interface SaleRefundInput {
+  /** The purchase to cancel with it; null when it stays as it is. */
+  cancel: Row | null;
+  payment: Row;
+  amount: string;
+  sends: "cancel" | "row" | "by-hand";
+  reason: string;
+  /** Given back in cash or on the studio's card reader, for `by-hand`. */
+  method: "cash" | "card";
+  key: string;
 }
 
 export interface NewBooking {
@@ -439,6 +469,11 @@ export interface DeskDoor {
   panel(booking: Row): Promise<PaymentPanel | null>;
   /** Asks for a refund. The payment service may settle it later, or refuse it: the answer says which. */
   refund(input: { attemptId: string; amount: string; reason: string; note: string; key: string }): Promise<{ state: string; failureMessage: string | null }>;
+
+  /** One sale's payments as Adminium's Payment panel shows them; null when it has none to show. */
+  salePanel(kind: "purchase" | "period", id: Id): Promise<PaymentPanel | null>;
+  /** Gives money of a sale back: `sends` says which way (`sales.ts`). The same press sent again gives it back once. */
+  refundSale(input: SaleRefundInput): Promise<void>;
 
   createCustomer(values: { name: string; email: string | null; phone: string | null }): Promise<Row>;
   saveCustomer(customer: Row, values: Record<string, unknown>): Promise<Row>;

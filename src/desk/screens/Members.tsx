@@ -473,7 +473,8 @@ export function MemberPanelView({ panel, member }: { panel: MemberPanel; member:
   const left = rows === null ? null : classesLeft(rows, member, dayIn(now, zone));
   const look = rows === null ? null : lookOf(rows, member);
   const rowStatus = RECORD_OF_ROW[String(member["status"])];
-  const { front, more } = panelActions(panel);
+  // Its refund is a row of the app's own: only for whoever may write one.
+  const { front, more } = panelActions({ ...panel, mayRefund: panel.mayRefund && data.sales !== null && data.sales !== undefined });
   // Upgrade now sits beside Change plan: right after it when that is under More too.
   const menu = [...front.slice(3), ...more];
   if (menu.includes("change") && menu.includes("upgrade")) menu.splice(menu.indexOf("change") + 1, 0, ...menu.splice(menu.indexOf("upgrade"), 1));

@@ -8,7 +8,7 @@
  * may not use is absent. What their roles cannot do, Adminium refuses anyway.
  */
 import { Catch, type AgainWords } from "../Catch.tsx";
-import { BadgeCheck, CalendarDays, House, IdCard, ListOrdered, Menu, Plus, Search, Settings, Sparkles, Star, Sun, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, House, IdCard, ListOrdered, Menu, Plus, Receipt, Search, Settings, Sparkles, Star, Sun, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { DeskData, Person } from "./door.ts";
@@ -23,6 +23,7 @@ import { ClientsScreen } from "./screens/Clients.tsx";
 import { MembersScreen } from "./screens/Members.tsx";
 import { BookingPanel, ClientPanel } from "./screens/Panels.tsx";
 import { ReviewsScreen } from "./screens/Reviews.tsx";
+import { SalesScreen } from "./screens/Sales.tsx";
 import { ServicesScreen } from "./screens/Services.tsx";
 import { SettingsScreen } from "./screens/Settings.tsx";
 import { Sheets } from "./screens/Sheets.tsx";
@@ -38,6 +39,7 @@ const ICON: Record<string, ReactNode> = {
   "calendar-days": <CalendarDays size={18} aria-hidden="true" />,
   users: <Users size={18} aria-hidden="true" />,
   "badge-check": <BadgeCheck size={18} aria-hidden="true" />,
+  receipt: <Receipt size={18} aria-hidden="true" />,
   sparkles: <Sparkles size={18} aria-hidden="true" />,
   "id-card": <IdCard size={18} aria-hidden="true" />,
   "list-ordered": <ListOrdered size={18} aria-hidden="true" />,
@@ -58,6 +60,8 @@ export function sectionsFor(who: Person, data: DeskData): string[] {
       // Whoever reads the member rows: the front desk and the owner. Switched off in Studio, it says so in one line.
       case "members":
         return data.members !== null && data.members !== undefined;
+      case "sales":
+        return data.sales !== null && data.sales !== undefined;
       case "reviews":
         return data.reviews !== null;
       case "settings":
@@ -78,6 +82,8 @@ function Screen({ view }: { view: View }) {
       return <ClientsScreen />;
     case "members":
       return <MembersScreen />;
+    case "sales":
+      return <SalesScreen />;
     case "services":
       return <ServicesScreen />;
     case "team":

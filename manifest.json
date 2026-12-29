@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "bookings",
   "name": "Bookings",
-  "version": "0.2.19",
+  "version": "0.2.20",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.18",
+    "minAdminiumVersion": "0.4.25",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -54,6 +54,7 @@
         "today": "/today",
         "calendar": "/calendar",
         "clients": "/clients",
+        "sales": "/sales",
         "services": "/services",
         "team": "/team",
         "waiting": "/waiting",
@@ -6651,6 +6652,84 @@
             }
           },
           {
+            "ref": "given_back",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Given back by hand",
+              "de-DE": "Von Hand zurückgegeben",
+              "fr-FR": "Rendu à la main",
+              "da-DK": "Givet tilbage i hånden",
+              "cs-CZ": "Vráceno ručně",
+              "ar-EG": "أُعيد يدويًا",
+              "zh-CN": "手动退还",
+              "zh-TW": "手動退還"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "booking_id",
+                "sum": "amount",
+                "where": {
+                  "column": "kind",
+                  "eq": "given_back"
+                },
+                "balance": {
+                  "column": "may_give",
+                  "of": "taken_left"
+                },
+                "cap": true
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "taken_left",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Taken, less refunds",
+              "de-DE": "Eingenommen, abzüglich Erstattungen",
+              "fr-FR": "Encaissé, moins les remboursements",
+              "da-DK": "Modtaget, minus refusioner",
+              "cs-CZ": "Přijato po odečtení vrácených plateb",
+              "ar-EG": "المقبوض ناقص المبالغ المستردة",
+              "zh-CN": "实收减去退款",
+              "zh-TW": "實收減去退款"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "booking_id",
+                "sum": "kept",
+                "where": {
+                  "column": "kind",
+                  "eq": "taken"
+                }
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "may_give",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Can still be given back",
+              "de-DE": "Kann noch erstattet werden",
+              "fr-FR": "Peut encore être remboursé",
+              "da-DK": "Kan stadig refunderes",
+              "cs-CZ": "Lze ještě vrátit",
+              "ar-EG": "ما زال يمكن رده",
+              "zh-CN": "还可退还",
+              "zh-TW": "還可退還"
+            },
+            "hidden": true
+          },
+          {
             "ref": "paid_online",
             "type": "decimal",
             "scale": "currency",
@@ -8562,7 +8641,8 @@
               {
                 "to": "cancelled",
                 "roles": [
-                  "owner"
+                  "owner",
+                  "refunds"
                 ]
               }
             ],
@@ -9031,6 +9111,84 @@
             }
           },
           {
+            "ref": "given_back",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Given back by hand",
+              "de-DE": "Von Hand zurückgegeben",
+              "fr-FR": "Rendu à la main",
+              "da-DK": "Givet tilbage i hånden",
+              "cs-CZ": "Vráceno ručně",
+              "ar-EG": "أُعيد يدويًا",
+              "zh-CN": "手动退还",
+              "zh-TW": "手動退還"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "purchase_id",
+                "sum": "amount",
+                "where": {
+                  "column": "kind",
+                  "eq": "given_back"
+                },
+                "balance": {
+                  "column": "may_give",
+                  "of": "taken_left"
+                },
+                "cap": true
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "taken_left",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Taken, less refunds",
+              "de-DE": "Eingenommen, abzüglich Erstattungen",
+              "fr-FR": "Encaissé, moins les remboursements",
+              "da-DK": "Modtaget, minus refusioner",
+              "cs-CZ": "Přijato po odečtení vrácených plateb",
+              "ar-EG": "المقبوض ناقص المبالغ المستردة",
+              "zh-CN": "实收减去退款",
+              "zh-TW": "實收減去退款"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "purchase_id",
+                "sum": "kept",
+                "where": {
+                  "column": "kind",
+                  "eq": "taken"
+                }
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "may_give",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Can still be given back",
+              "de-DE": "Kann noch erstattet werden",
+              "fr-FR": "Peut encore être remboursé",
+              "da-DK": "Kan stadig refunderes",
+              "cs-CZ": "Lze ještě vrátit",
+              "ar-EG": "ما زال يمكن رده",
+              "zh-CN": "还可退还",
+              "zh-TW": "還可退還"
+            },
+            "hidden": true
+          },
+          {
             "ref": "made_at",
             "type": "timestamptz",
             "label": {
@@ -9147,6 +9305,73 @@
             },
             "nullable": true,
             "unique": true
+          },
+          {
+            "ref": "refund_reason",
+            "type": "enum",
+            "enum": [
+              "mistake",
+              "goodwill",
+              "twice",
+              "other"
+            ],
+            "label": {
+              "en-US": "Why it was refunded",
+              "de-DE": "Warum erstattet",
+              "fr-FR": "Motif du remboursement",
+              "da-DK": "Hvorfor det blev refunderet",
+              "cs-CZ": "Proč byl vrácen",
+              "ar-EG": "سبب الاسترداد",
+              "zh-CN": "退款原因",
+              "zh-TW": "退款原因"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "mistake": {
+                    "en-US": "Our mistake",
+                    "de-DE": "Unser Fehler",
+                    "fr-FR": "Notre erreur",
+                    "da-DK": "Vores fejl",
+                    "cs-CZ": "Naše chyba",
+                    "ar-EG": "خطأ منا",
+                    "zh-CN": "我们的失误",
+                    "zh-TW": "我們的失誤"
+                  },
+                  "goodwill": {
+                    "en-US": "Goodwill",
+                    "de-DE": "Kulanz",
+                    "fr-FR": "Geste commerciale",
+                    "da-DK": "Kulance",
+                    "cs-CZ": "Vstřícné gesto",
+                    "ar-EG": "بادرة حسن نية",
+                    "zh-CN": "善意补偿",
+                    "zh-TW": "善意補償"
+                  },
+                  "twice": {
+                    "en-US": "Paid twice",
+                    "de-DE": "Doppelt bezahlt",
+                    "fr-FR": "Payé deux fois",
+                    "da-DK": "Betalt to gange",
+                    "cs-CZ": "Zaplaceno dvakrát",
+                    "ar-EG": "دُفع مرتين",
+                    "zh-CN": "重复付款",
+                    "zh-TW": "重複付款"
+                  },
+                  "other": {
+                    "en-US": "Other",
+                    "de-DE": "Anderer Grund",
+                    "fr-FR": "Autre",
+                    "da-DK": "Andet",
+                    "cs-CZ": "Jiný",
+                    "ar-EG": "سبب آخر",
+                    "zh-CN": "其他",
+                    "zh-TW": "其他"
+                  }
+                }
+              }
+            }
           },
           {
             "ref": "staff_note",
@@ -13062,7 +13287,15 @@
               "zh-TW": "預約"
             },
             "nullable": true,
-            "index": true
+            "index": true,
+            "rules": {
+              "requiredWhen": {
+                "column": "of_nothing",
+                "in": [
+                  1
+                ]
+              }
+            }
           },
           {
             "ref": "purchase_id",
@@ -13139,6 +13372,43 @@
                     "zh-TW": "已退回"
                   }
                 }
+              }
+            }
+          },
+          {
+            "ref": "of_nothing",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Names nothing",
+              "de-DE": "Ohne Bezug",
+              "fr-FR": "Sans rattachement",
+              "da-DK": "Uden tilknytning",
+              "cs-CZ": "Bez vazby",
+              "ar-EG": "غير مرتبط بشيء",
+              "zh-CN": "未关联任何记录",
+              "zh-TW": "未關聯任何記錄"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "isNull": "booking_id"
+                      },
+                      {
+                        "isNull": "purchase_id"
+                      },
+                      {
+                        "isNull": "period_id"
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
               }
             }
           },
@@ -13413,9 +13683,31 @@
               "rollup": {
                 "from": "purchase_refunds",
                 "via": "payment_id",
-                "sum": "counted"
+                "sum": "counted",
+                "balance": {
+                  "column": "refund_left",
+                  "of": "amount"
+                },
+                "cap": true
               }
             }
+          },
+          {
+            "ref": "refund_left",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Can still be refunded",
+              "de-DE": "Noch erstattbar",
+              "fr-FR": "Encore remboursable",
+              "da-DK": "Kan stadig tilbagebetales",
+              "cs-CZ": "Lze ještě refundovat",
+              "ar-EG": "ما زال يمكن استرداده",
+              "zh-CN": "仍可退款",
+              "zh-TW": "仍可退款"
+            },
+            "hidden": true
           },
           {
             "ref": "card_part",
@@ -13825,6 +14117,73 @@
             }
           },
           {
+            "ref": "reason",
+            "type": "enum",
+            "enum": [
+              "mistake",
+              "goodwill",
+              "twice",
+              "other"
+            ],
+            "label": {
+              "en-US": "Reason",
+              "de-DE": "Grund",
+              "fr-FR": "Motif",
+              "da-DK": "Årsag",
+              "cs-CZ": "Důvod",
+              "ar-EG": "السبب",
+              "zh-CN": "原因",
+              "zh-TW": "原因"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "mistake": {
+                    "en-US": "Our mistake",
+                    "de-DE": "Unser Fehler",
+                    "fr-FR": "Notre erreur",
+                    "da-DK": "Vores fejl",
+                    "cs-CZ": "Naše chyba",
+                    "ar-EG": "خطأ منا",
+                    "zh-CN": "我们的失误",
+                    "zh-TW": "我們的失誤"
+                  },
+                  "goodwill": {
+                    "en-US": "Goodwill",
+                    "de-DE": "Kulanz",
+                    "fr-FR": "Geste commerciale",
+                    "da-DK": "Kulance",
+                    "cs-CZ": "Vstřícné gesto",
+                    "ar-EG": "بادرة حسن نية",
+                    "zh-CN": "善意补偿",
+                    "zh-TW": "善意補償"
+                  },
+                  "twice": {
+                    "en-US": "Paid twice",
+                    "de-DE": "Doppelt bezahlt",
+                    "fr-FR": "Payé deux fois",
+                    "da-DK": "Betalt to gange",
+                    "cs-CZ": "Zaplaceno dvakrát",
+                    "ar-EG": "دُفع مرتين",
+                    "zh-CN": "重复付款",
+                    "zh-TW": "重複付款"
+                  },
+                  "other": {
+                    "en-US": "Other",
+                    "de-DE": "Anderer Grund",
+                    "fr-FR": "Autre",
+                    "da-DK": "Andet",
+                    "cs-CZ": "Jiný",
+                    "ar-EG": "سبب آخر",
+                    "zh-CN": "其他",
+                    "zh-TW": "其他"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "automatic",
             "type": "bool",
             "default": false,
@@ -13998,6 +14357,23 @@
                 "on": "create"
               }
             }
+          },
+          {
+            "ref": "client_key",
+            "type": "text",
+            "maxLength": 64,
+            "label": {
+              "en-US": "Retry key",
+              "de-DE": "Wiederholungsschlüssel",
+              "fr-FR": "Clé de nouvel essai",
+              "da-DK": "Genforsøgsnøgle",
+              "cs-CZ": "Klíč opakování",
+              "ar-EG": "مفتاح إعادة المحاولة",
+              "zh-CN": "重试密钥",
+              "zh-TW": "重試金鑰"
+            },
+            "nullable": true,
+            "unique": true
           }
         ]
       },
@@ -18889,6 +19265,7 @@
         "table:@payments:read",
         "table:@payments:create",
         "table:@purchase_refunds:read",
+        "table:@purchase_refunds:create",
         "table:@withdrawals:read",
         "table:@withdrawals:update",
         "table:@messages:read",
@@ -18977,6 +19354,7 @@
             "staff_note",
             "client_key",
             "starts_at",
+            "may_give",
             "state",
             "cancelled_by",
             "cancel_reason",
@@ -18999,6 +19377,7 @@
             "waitlist_id",
             "starts_at",
             "ask_online",
+            "may_give",
             "deposit_link",
             "state",
             "cancelled_by",
@@ -19038,6 +19417,7 @@
             "purchase_id",
             "period_id",
             "kind",
+            "of_nothing",
             "amount",
             "method",
             "paid_at",
@@ -19048,6 +19428,7 @@
             "card_balance_after",
             "refunded",
             "refund_rows",
+            "refund_left",
             "card_part",
             "online_part",
             "kept",
@@ -19070,6 +19451,14 @@
             ]
           }
         },
+        "purchase_refunds": {
+          "creatable": [
+            "payment_id",
+            "amount",
+            "reason",
+            "client_key"
+          ]
+        },
         "purchases": {
           "creatable": [
             "buyer_name",
@@ -19081,6 +19470,7 @@
           ],
           "writable": [
             "state",
+            "refund_reason",
             "buyer_name",
             "buyer_email",
             "customer_id",
@@ -19184,7 +19574,9 @@
               "holder_name",
               "status",
               "expires_on",
-              "issued_at"
+              "issued_at",
+              "sale_table",
+              "sale_row"
             ]
           }
         },
@@ -19211,7 +19603,9 @@
               "recipient_email",
               "sender_name",
               "send_on",
-              "issued_at"
+              "issued_at",
+              "source_table",
+              "source_row"
             ]
           }
         },
@@ -19338,6 +19732,7 @@
             "staff_note",
             "client_key",
             "starts_at",
+            "may_give",
             "state",
             "cancelled_by",
             "cancel_reason",
@@ -19360,6 +19755,7 @@
             "waitlist_id",
             "starts_at",
             "ask_online",
+            "may_give",
             "deposit_link",
             "state",
             "cancelled_by",
@@ -19437,6 +19833,7 @@
             "purchase_id",
             "period_id",
             "kind",
+            "of_nothing",
             "amount",
             "method",
             "paid_at",
@@ -19447,6 +19844,7 @@
             "card_balance_after",
             "refunded",
             "refund_rows",
+            "refund_left",
             "card_part",
             "online_part",
             "kept",
@@ -19597,6 +19995,128 @@
               "id",
               "name",
               "from_points"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "refunds",
+      "name": "Refunds",
+      "screensOnly": true,
+      "permissions": [
+        "app:@:staff",
+        "table:@purchases:read_pii",
+        "table:@purchase_lines:read_pii",
+        "table:@settings:read",
+        "table:@purchases:read",
+        "table:@purchase_lines:read",
+        "table:@payments:read",
+        "table:@purchase_refunds:read",
+        "table:@memberships:read",
+        "table:@membership_periods:read",
+        "table:@purchases:update",
+        "table:@payments:create",
+        "table:@purchase_refunds:create",
+        "payments:@:refund"
+      ],
+      "limits": {
+        "purchases": {
+          "writable": [
+            "state",
+            "refund_reason"
+          ],
+          "writableValues": {
+            "state": [
+              "cancelled"
+            ]
+          }
+        },
+        "payments": {
+          "readable": [
+            "id",
+            "booking_id",
+            "purchase_id",
+            "period_id",
+            "kind",
+            "of_nothing",
+            "amount",
+            "method",
+            "paid_at",
+            "payment_ref",
+            "provider",
+            "currency",
+            "card_id",
+            "card_balance_after",
+            "refunded",
+            "refund_rows",
+            "refund_left",
+            "card_part",
+            "online_part",
+            "kept",
+            "returned",
+            "client_key"
+          ],
+          "creatable": [
+            "purchase_id",
+            "kind",
+            "amount",
+            "method",
+            "client_key"
+          ],
+          "creatableValues": {
+            "kind": [
+              "given_back"
+            ],
+            "method": [
+              "cash",
+              "card"
+            ]
+          }
+        },
+        "purchase_refunds": {
+          "creatable": [
+            "payment_id",
+            "amount",
+            "reason",
+            "client_key"
+          ]
+        }
+      },
+      "tables": [
+        {
+          "addOn": "offers",
+          "table": "vouchers",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "status",
+              "uses_total",
+              "uses_taken",
+              "uses_left",
+              "sale_table",
+              "sale_row"
+            ]
+          }
+        },
+        {
+          "addOn": "offers",
+          "table": "gift_cards",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "status",
+              "opening",
+              "taken",
+              "balance",
+              "source_table",
+              "source_row"
             ]
           }
         }

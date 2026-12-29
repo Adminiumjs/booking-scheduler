@@ -572,6 +572,19 @@ interface DeskState {
   pane?: string;
 }
 
+/** The refund of the demo's first gift card sale that is unused, or used in part. */
+async function saleSheet(page: Page, used: boolean): Promise<void> {
+  await go(page, "dsales");
+  for (const refund of await page.locator(".lm-sale:has(.lucide-gift) .lm-btn").all()) {
+    await refund.click();
+    await page.locator(".lm-sheet-foot").waitFor();
+    if (((await page.locator("#lm-sale-amount").count()) === 0) === used) return;
+    await page.locator(".lm-sheet-foot .lm-btn").first().click();
+    await page.locator(".lm-sheet-foot").waitFor({ state: "detached" });
+  }
+  throw new Error(`the demo has no gift card sale that is ${used ? "used" : "unused"}`);
+}
+
 const DESK_STATES: DeskState[] = [
   { id: "skin-pane", drive: skinPane, proof: ".lm-skin-thumbs", looks: [BASE, DARK, PHONE, PHONE_AR] },
   {
@@ -612,6 +625,10 @@ const DESK_STATES: DeskState[] = [
   },
   // New booking: the review tick, with the sentence to read out.
   { id: "desk-book-told", drive: (p) => go(p, "new"), proof: "text=Told about the review e-mail", at: ".lm-sheet-foot", pane: '[role="dialog"], [role="alertdialog"]', looks: [BASE] },
+  // Sales: what was sold, how its refunds stand, and giving money back of one.
+  { id: "desk-sales", drive: (p) => go(p, "dsales"), proof: ".lm-sale", pane: ".lm-page", looks: [BASE, PHONE, PHONE_DARK, PHONE_AR] },
+  { id: "desk-sale-refund", drive: (p) => saleSheet(p, false), proof: "#lm-sale-why", pane: '[role="dialog"], [role="alertdialog"]', looks: [BASE, PHONE, PHONE_DARK, PHONE_AR] },
+  { id: "desk-sale-used", drive: (p) => saleSheet(p, true), proof: ".lm-sheet-foot", pane: '[role="dialog"], [role="alertdialog"]', looks: [PHONE, PHONE_AR] },
 ];
 
 // ── axe ─────────────────────────────────────────────────────────────────────

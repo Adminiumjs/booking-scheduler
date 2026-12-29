@@ -2,6 +2,10 @@
   "Refund": "Vrácení",
   "Paid by gift card": "Zaplaceno dárkovou kartou",
   "Refunded with its sale": "Vráceno s prodejem",
+  "Names nothing": "Bez vazby",
+  "Can still be given back": "Lze ještě vrátit",
+  "Taken, less refunds": "Přijato po odečtení vrácených plateb",
+  "Given back by hand": "Vráceno ručně",
   "Refund of a sale": "Vrácení prodeje",
   "Refunds of sales": "Vrácení prodejů",
   "Refunded automatically": "Vráceno automaticky",
@@ -567,5 +571,12 @@
   "Of it packs": "Z toho balíčky",
   "Gift cards in it": "Dárkové karty v něm",
   "Packs in it, their price": "Balíčky v něm, jejich cena",
-  "Refund done": "Vrácení provedeno"
+  "Refund done": "Vrácení provedeno",
+  "Can still be refunded": "Lze ještě refundovat",
+  "Reason": "Důvod",
+  "Our mistake": "Naše chyba",
+  "Goodwill": "Vstřícné gesto",
+  "Paid twice": "Zaplaceno dvakrát",
+  "Other": "Jiný",
+  "Why it was refunded": "Proč byl vrácen"
 }

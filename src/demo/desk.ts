@@ -9,7 +9,7 @@
  *
  * DEMO BUILD ONLY: nothing in a real build imports it.
  */
-import type { BusyBlock, Clash, DayCount, DeskData, DeskDoor, DeskFacts, EmbedFacts, MemberActionInput, MemberPanel, MemberSettings, NewBooking, OfferLine, PaymentPanel, Person, Slot, StaffPayments, UpgradePreview } from "../desk/door.ts";
+import type { BusyBlock, Clash, DayCount, DeskData, DeskDoor, DeskFacts, EmbedFacts, MemberActionInput, MemberPanel, MemberSettings, NewBooking, OfferLine, PaymentPanel, Person, SaleRefundInput, Slot, StaffPayments, UpgradePreview } from "../desk/door.ts";
 import { ApiError, same, type Id, type Row } from "../desk/wire.ts";
 import type { PreviewValues } from "@adminiumjs/skin-kit/preview";
 import { showPreview, stopPreview } from "../customer/preview.tsx";
@@ -99,6 +99,7 @@ export class DemoDesk implements DeskDoor {
         capReached: 0,
         pointsOn: true,
         members: w.members.rows(),
+        sales: { purchases: all("purchases"), lines: all("purchase_lines"), refunds: all("purchase_refunds"), cards: all("gift_cards"), packs: all("vouchers") },
       };
     });
   }
@@ -212,6 +213,26 @@ export class DemoDesk implements DeskDoor {
       w.changed();
       return { state: "done", failureMessage: null };
     });
+  }
+
+  salePanel(kind: "purchase" | "period", id: Id): Promise<PaymentPanel | null> {
+    return run((): PaymentPanel => {
+      const payments = this.world.all("payments").filter((p) => same(p[kind === "purchase" ? "purchase_id" : "period_id"], id) && p["method"] === "online");
+      const sum = (column: string) => String(payments.reduce((all, p) => all + n(p[column]), 0));
+      return {
+        currency: this.world.currency,
+        total: sum("amount"),
+        due: "0",
+        paid: sum("kept"),
+        mayRefund: true,
+        waiting: false,
+        payments: payments.map((p) => ({ attemptId: String(p["payment_ref"]), amount: String(p["amount"]), method: "card", provider: (p["provider"] as string | null) ?? null, test: false, paidOn: String(p["paid_at"]).slice(0, 10), refundable: String(p["kept"]), refundRefusal: null })),
+      };
+    });
+  }
+
+  refundSale(input: SaleRefundInput): Promise<void> {
+    return run(() => this.world.refundSale(input));
   }
 
   // ── memberships ───────────────────────────────────────────────────────────

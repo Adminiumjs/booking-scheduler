@@ -4,12 +4,13 @@
  * offer, a person's calendar, a connect link, time off, the service editor,
  * hiding a review, a closure, and the phone's More.
  */
-import { BadgeCheck, IdCard, Info, Link2, ListOrdered, Settings, Sparkles, Star, Undo2, X } from "lucide-react";
+import { BadgeCheck, IdCard, Info, Link2, ListOrdered, Receipt, Settings, Sparkles, Star, Undo2, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useData, useEnv, useRun } from "../env.tsx";
 import { MemberSheetFor } from "./MemberSheets.tsx";
 import { PlanSheet } from "./Plans.tsx";
+import { SaleRefundSheet } from "./Sales.tsx";
 import type { DayCount, Slot } from "../door.ts";
 import { byId, firstName, letGoAt, moveRefusal, onlinePaid, personDay } from "../facts.ts";
 import { useFmt } from "../format.ts";
@@ -561,7 +562,7 @@ function LetGoSheet({ bookingId }: { bookingId: Id }) {
 
 // ── Refund, in two steps ────────────────────────────────────────────────────
 
-export const REFUND_WHY: { word: DeskKey; reason: string }[] = [
+const REFUND_WHY: { word: DeskKey; reason: string }[] = [
   { word: "refund.whyStudio", reason: "other" },
   { word: "refund.whyGoodwill", reason: "requested_by_customer" },
   { word: "refund.whyMistake", reason: "duplicate" },
@@ -1361,6 +1362,7 @@ const MORE_ICON: Record<string, ReactNode> = {
   reviews: <Star size={16} aria-hidden="true" />,
   waiting: <ListOrdered size={16} aria-hidden="true" />,
   members: <BadgeCheck size={16} aria-hidden="true" />,
+  sales: <Receipt size={16} aria-hidden="true" />,
   settings: <Settings size={16} aria-hidden="true" />,
 };
 
@@ -1395,6 +1397,8 @@ export function Sheets({ sections }: { sections: readonly string[] }) {
       return <LetGoSheet bookingId={overlay.bookingId} />;
     case "refund":
       return <RefundSheet bookingId={overlay.bookingId} />;
+    case "saleRefund":
+      return <SaleRefundSheet key={`${overlay.sale}:${String(overlay.id)}`} kind={overlay.sale} id={overlay.id} />;
     case "offer":
       return <OfferSheet overlay={overlay} />;
     case "calendar":

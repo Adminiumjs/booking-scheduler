@@ -170,7 +170,7 @@ describe("the box for texts in booking step 4", () => {
   });
 
   it("asks for Adminium 0.4.18, a release that sends texts (0.3.76 and later) and takes the cancel page’s fields", () => {
-    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.4.18");
+    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.4.25");
     expect(doc["textReplies"]).toBe("on");
   });
 });

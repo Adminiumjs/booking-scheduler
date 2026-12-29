@@ -2,6 +2,10 @@
   "Refund": "退款",
   "Paid by gift card": "礼品卡支付",
   "Refunded with its sale": "随销售退款",
+  "Names nothing": "未关联任何记录",
+  "Can still be given back": "还可退还",
+  "Taken, less refunds": "实收减去退款",
+  "Given back by hand": "手动退还",
   "Refund of a sale": "销售退款",
   "Refunds of sales": "销售退款",
   "Refunded automatically": "自动退款",
@@ -567,5 +571,12 @@
   "Of it packs": "其中套餐",
   "Gift cards in it": "包含的礼品卡",
   "Packs in it, their price": "包含的套餐金额",
-  "Refund done": "退款完成时间"
+  "Refund done": "退款完成时间",
+  "Can still be refunded": "仍可退款",
+  "Reason": "原因",
+  "Our mistake": "我们的失误",
+  "Goodwill": "善意补偿",
+  "Paid twice": "重复付款",
+  "Other": "其他",
+  "Why it was refunded": "退款原因"
 }

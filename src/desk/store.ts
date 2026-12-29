@@ -7,9 +7,10 @@ import { create } from "zustand";
 
 import type { Clash, DeskData, MemberPanel } from "./door.ts";
 import type { WaitFit } from "./facts.ts";
+import type { SaleFilter, SaleKind } from "./sales.ts";
 import type { Id } from "./wire.ts";
 
-export type View = "today" | "calendar" | "clients" | "members" | "services" | "team" | "waiting" | "reviews" | "settings";
+export type View = "today" | "calendar" | "clients" | "members" | "sales" | "services" | "team" | "waiting" | "reviews" | "settings";
 
 /** The member list's filters: by status, or what needs someone (Today's cards open these). */
 export type MemberFilter = "all" | "current" | "trial" | "pastDue" | "lapsed" | "paused" | "ending" | "ended" | "dueSoon" | "trialsEnding" | "look";
@@ -32,6 +33,7 @@ export type Overlay =
   | { kind: "cancel"; bookingId: Id }
   | { kind: "letGo"; bookingId: Id }
   | { kind: "refund"; bookingId: Id }
+  | { kind: "saleRefund"; sale: SaleKind; id: Id }
   | { kind: "offer"; entryId: Id; person: Id; day: string; clock: string; freedBy: Id | null }
   | { kind: "calendar"; teamId: Id }
   | { kind: "disconnect"; teamId: Id; addOn: string; provider: string }
@@ -66,6 +68,7 @@ export interface DeskState {
   reviewTab: "waiting" | "published" | "hidden";
   settingsTab: "studio" | "skin" | "rules" | "payments" | "memberships" | "plans" | "requests" | "website" | "emails" | "legal";
   memberFilter: MemberFilter;
+  saleFilter: SaleFilter;
   /** The member page open in Members, by the app's member row; null for the list. */
   memberId: Id | null;
   /** The member panel last read for the member page, which its sheets act from. */
@@ -93,6 +96,7 @@ export const useDesk = create<DeskState>(() => ({
   reviewTab: "waiting",
   settingsTab: "studio",
   memberFilter: "all",
+  saleFilter: "all",
   memberId: null,
   memberPanel: null,
   clientSegment: "all",

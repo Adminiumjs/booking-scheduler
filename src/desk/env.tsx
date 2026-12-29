@@ -150,6 +150,9 @@ export function refusalWords(t: DeskT, error: unknown): { text: string; tone: "w
     // A membership moved on since the panel was read, or settings someone else saved meanwhile.
     // What Offers & gift cards should have done with this write, while it is switched off or gone.
     if (reason === "add-on-off" || reason === "add-on-unavailable" || error.code === "ADD_ON_OFF") return { text: t("err.offersOff"), tone: "warn" };
+    // What was sold was used since the screen was read, so its sale is not cancelled and no money goes back.
+    if (error.code === "POSTING_REFUSED" && (reason === "used-up" || reason === "used")) return { text: t("err.saleUsed"), tone: "warn" };
+    if (error.code === "BALANCE_EXCEEDED") return { text: t("err.moreThanLeft"), tone: "warn" };
     if (reason === "not-now") return { text: t("err.memberNotNow"), tone: "warn" };
     if (reason === "stale") return { text: t("err.moved"), tone: "warn" };
     if (error.status === 403) return { text: t("err.notAllowed"), tone: "danger" };

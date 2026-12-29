@@ -33,12 +33,12 @@ describe("demo.json", () => {
     expect(doc.frames).toEqual(["desktop", "phone"]);
   });
 
-  it("offers the guest's fifteen screens and the desk's nine, with no console chip (C1)", () => {
+  it("offers the guest's fifteen screens and the desk's ten, with no console chip (C1)", () => {
     expect(doc.screens.filter((s) => s.persona === "guest").map((s) => s.id)).toEqual(["page", "book", "paying", "booked", "yours", "find", "visits", "wait", "how", "reviews", "gifts", "packs", "web", "help", "404"]);
-    expect(doc.screens.filter((s) => s.persona === "desk").map((s) => s.id)).toEqual(["today", "cal", "new", "clients", "services", "team", "dwait", "dreviews", "settings"]);
+    expect(doc.screens.filter((s) => s.persona === "desk").map((s) => s.id)).toEqual(["today", "cal", "new", "clients", "services", "team", "dwait", "dreviews", "dsales", "settings"]);
     expect(doc.screens.map((s) => s.labels["en-US"])).not.toContain("Overview");
     expect(doc.screens.map((s) => s.labels["en-US"])).not.toContain("Calendars");
-    expect(new Set(doc.screens.map((s) => s.id)).size).toBe(24);
+    expect(new Set(doc.screens.map((s) => s.id)).size).toBe(25);
     expect(doc.personas?.map((p) => [p.id, p.icon, p.labels["en-US"]])).toEqual([
       ["guest", "user", "Guest"],
       ["desk", "store", "Studio desk"],
@@ -122,7 +122,7 @@ describe("demo.json", () => {
   it("has no screen or shortcut the bridge does not answer to", () => {
     expect(doc.screens.map((s) => s.id).filter((id) => !SCREEN_IDS.includes(id))).toEqual([]);
     expect(doc.screens.flatMap((s) => s.shortcuts ?? []).map((s) => s.id).filter((id) => !SHORTCUT_IDS.includes(id))).toEqual([]);
-    expect(SCREEN_IDS).toHaveLength(24);
+    expect(SCREEN_IDS).toHaveLength(25);
     expect(SHORTCUT_IDS).toHaveLength(25);
   });
 

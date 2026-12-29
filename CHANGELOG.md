@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.20 (December 2026)
+
+Bookings 0.2.20 needs **Adminium 0.4.25 or later** (0.2.19 needed 0.4.18): update Adminium first, then the app. It
+updates a studio on 0.2.19 in place and keeps every row.
+
+- **Refund a sale from the desk.** A new page, **Sales**, lists the gift cards, packs and membership payments you took
+  money for, with what went back and how each refund stands. Press Refund, choose the amount and a reason, and check it
+  once more before the money goes.
+- **All of it, or a part.** Give all of an unused gift card or pack back and its sale is cancelled: the card or the pack
+  can't be used any more. Give a part back and it stays as it is. A membership payment works the same way: all of it
+  ends that period.
+- **Refund owed.** A cancelled sale whose money was never sent back has its own filter, and the same button.
+- **Taken in cash or on your card reader?** The page writes down what you gave back. No money is sent by itself.
+- **Not here yet:** a gift card that was partly spent, and a pack that was partly used. The page says so and tells you
+  how to do it in Adminium.
+- **Who may refund.** The owner. To let somebody else, an admin gives them the new role "Refunds" beside their own.
+- **Never more than was paid.** Refunds of a payment can't come to more than the payment, also when two people press at
+  once.
+- **Put right:** "Refund" on a member's page always answered with an error. It works now.
+
 ## 0.2.19 (December 2026)
 
 Bookings 0.2.19 needs **Adminium 0.4.18 or later** (0.2.18 needed 0.4.17): update Adminium first, then the app. It
