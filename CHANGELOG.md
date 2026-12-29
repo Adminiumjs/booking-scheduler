@@ -18,14 +18,17 @@ updates a studio on 0.2.18 in place and keeps every row.
   off. Visits and sales go on taking payments.)
 - **One thing to check:** if you typed a payment only to make such a figure right, note the same amount as given back
   after the update. Otherwise it counts as money you took.
-- **A cancelled sale that was never paid back.** On Adminium 0.4.17 and earlier, a sale or a visit cancelled in the
-  seconds its online payment was still being recorded was not refunded, and nothing said so. From 0.4.18 such a refund
-  is still not sent by itself, but it is no longer lost: within about seven minutes Adminium marks the payment "Refund
-  owed" under Studio › Payments and tells whoever may refund, and one of them sends the money back there.
-- **Look for earlier cases once.** They get no mark from the update, and nothing is sent for them. On the Purchases page
-  in Adminium, look for sales that are cancelled and still show an amount under "Paid", and were paid online. For
-  visits, look for cancelled ones whose deposit was paid online and not given back; a deposit you keep after a late
-  cancel is right. Send the money back under Studio › Payments, on that payment.
+- **A cancel that was never paid back.** On Adminium 0.4.17 and earlier, a sale or a visit cancelled in the seconds its
+  online payment was still being recorded was not refunded, and nothing said so. From 0.4.18 such a refund is still not
+  sent by itself, but within about seven minutes Adminium marks the payment "Refund owed" under Studio › Payments and
+  tells whoever may refund. The mark goes once the payment service has confirmed the refund.
+- **Look for earlier cases once.** They get no mark from the update, and nothing is sent for them. Sales: on the
+  Purchases page in Adminium, look for those that are cancelled, still show an amount under "Paid" and were paid online.
+  Visits: look for cancelled ones whose deposit was paid online and not given back; a deposit you keep after a late
+  cancel is right.
+- **How to send the money back.** A visit: the owner opens it and presses Refund. A gift card, a pack or a membership
+  payment: an admin of Adminium adds a row to the table "Refunds of sales", with the payment and the amount. Adminium
+  sends the money for it, once.
 - **Still so:** while a refund started in Bookings is on its way, another one made at the payment service shows only once
   the first is done.
 

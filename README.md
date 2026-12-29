@@ -193,9 +193,10 @@ asks you to allow nothing new.
   money sent back was right. The update puts the earlier figures right by itself; take a figure you exported again.
 - **If you typed a payment only to make such a figure right,** note the same amount as given back after the update.
   Otherwise it counts as money you took.
-- **Look for cancelled sales that were never paid back.** On Adminium 0.4.17 and earlier, a sale or a visit cancelled in
-  the seconds its online payment was still being recorded was not refunded, and nothing said so. From 0.4.18 the payment
-  is marked "Refund owed" for you to send back. Earlier cases get no mark: the changelog says how to find them.
+- **Look once for cancels that were never paid back.** On Adminium 0.4.17 and earlier, a sale or a visit cancelled in the
+  seconds its online payment was still being recorded was not refunded, and nothing said so. From 0.4.18 the payment is
+  marked "Refund owed" for you to send back. Earlier cases get no mark: the changelog says how to find them, and how
+  to send the money back.
 
 ## Updating to 0.2.18
 
