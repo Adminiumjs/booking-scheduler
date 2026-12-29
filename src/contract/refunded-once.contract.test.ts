@@ -250,31 +250,6 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             expect(await Promise.all(online.map(says))).toEqual(back.map((sum) => reads(kind, sum)));
           }, 240_000);
 
-          it("gives sales from before the update back on the desk: whole, and what is left after a part by hand", async () => {
-            const owner = await deskOf((await memberOf(stand, /^owner$/i, "owner.back")).caller);
-            const sale = async (one: Paid) => saleOf(await owner.load(), owner.now(), "pack", one.of as Id)!;
-            const press = async (one: Paid, amount: string): Promise<void> => {
-              const now = await sale(one);
-              const way = wayOf(now, Number(amount));
-              await owner.refundSale({ cancel: way.cancels ? now.row : null, payment: now.payment!, studio: now.studio, amount, sends: way.sends, reason: "goodwill", method: "cash", key: `old${String(turn)}${String(one.of)}` });
-            };
-            const cash = await pay("sale");
-            // A sale written down in Adminium is called paid by whoever takes the money, while all of it is there.
-            await stand.patch("purchases", cash.of, { state: "paid" }).catch(() => undefined);
-            await stand.create("payments", givenBack(cash));
-            expect((await sale(cash)).held).toBe(30);
-            await press(cash, "30");
-            expect([(await stand.row("purchases", cash.of))["state"], (await sale(cash)).held]).toEqual(["cancelled", 0]);
-            const whole = paidOf("sale", "nothing back");
-            await stand.patch("purchases", whole.of, { state: "paid" }).catch(() => undefined);
-            expect((await sale(whole)).held).toBe(50);
-            await press(whole, "50");
-            expect((await stand.row("purchases", whole.of))["state"]).toBe("cancelled");
-            await until(async () => ((await sale(whole)).held === 0 ? true : undefined), "the cancel's refund", 60_000);
-            // Whoever is to refund beside the owner gets the right that came with the update.
-            expect((await (await deskOf((await memberOf(stand, /^refunds$/i, "helper.back")).caller)).load()).sales).not.toBeNull();
-          }, 240_000);
-
           it.each(KINDS)("asks the service for an admin's refund row of a %s paid online, typed or from a file, whatever it says of the way", async (kind) => {
             const [typed, file] = [await pay(kind), await pay(kind)];
             service([take(typed), take(file)]);
@@ -311,6 +286,32 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             const said = await stand.row("payments", bare);
             expect([said["payment_ref"], said["provider"], num(said["kept"]), num(said["returned"])]).toEqual([null, null, 0, 50]);
           }, 120_000);
+
+          // Last: Adminium's refund at a cancel waits its turn behind the mails too, and the imports above saw them out.
+          it("gives sales from before the update back on the desk: whole, and what is left after a part by hand", async () => {
+            const owner = await deskOf((await memberOf(stand, /^owner$/i, "owner.back")).caller);
+            const sale = async (one: Paid) => saleOf(await owner.load(), owner.now(), "pack", one.of as Id)!;
+            const press = async (one: Paid, amount: string): Promise<void> => {
+              const now = await sale(one);
+              const way = wayOf(now, Number(amount));
+              await owner.refundSale({ cancel: way.cancels ? now.row : null, payment: now.payment!, studio: now.studio, amount, sends: way.sends, reason: "goodwill", method: "cash", key: `old${String(turn)}${String(one.of)}` });
+            };
+            const cash = await pay("sale");
+            // A sale written down in Adminium is called paid by whoever takes the money, while all of it is there.
+            await stand.patch("purchases", cash.of, { state: "paid" }).catch(() => undefined);
+            await stand.create("payments", givenBack(cash));
+            expect((await sale(cash)).held).toBe(30);
+            await press(cash, "30");
+            expect([(await stand.row("purchases", cash.of))["state"], (await sale(cash)).held]).toEqual(["cancelled", 0]);
+            const whole = paidOf("sale", "nothing back");
+            await stand.patch("purchases", whole.of, { state: "paid" }).catch(() => undefined);
+            expect((await sale(whole)).held).toBe(50);
+            await press(whole, "50");
+            expect((await stand.row("purchases", whole.of))["state"]).toBe("cancelled");
+            await until(async () => ((await sale(whole)).held === 0 ? true : undefined), "the cancel's refund", 60_000);
+            // Whoever is to refund beside the owner gets the right that came with the update.
+            expect((await (await deskOf((await memberOf(stand, /^refunds$/i, "helper.back")).caller)).load()).sales).not.toBeNull();
+          }, 240_000);
         });
       });
     });
