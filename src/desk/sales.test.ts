@@ -73,6 +73,21 @@ describe("a sale on the desk", () => {
     expect(findSales([fresh, left], "owed", "")).toEqual([left]);
   });
 
+  it("finds an old cancelled sale nobody marked, and leaves out what is kept on purpose", () => {
+    const cancelled = [sale(1, "cancelled", { cancelled_at: "2026-12-05T10:00:00Z" })];
+    const owed = (kept: string, refunds: Row[], purchases = cancelled) => salesOf(data({ purchases, lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00", { kept })], refunds }), NOW).map((s) => [s.held, s.owed]);
+    const back = (made_at: string, more: Record<string, unknown> = {}): Row => ({ id: 1, payment_id: 1, amount: "20.00", refund_state: "done", made_at, ...more });
+    // Forgotten by an earlier Adminium: no refund row at all, whatever went back before the cancel.
+    expect(owed("50.00", [])).toEqual([[50, true]]);
+    expect(owed("30.00", [back("2026-12-04T10:00:00Z")])).toEqual([[30, true]]);
+    // A part given back after the cancel is somebody's decision; one that failed is none, nor what the cancel itself sent.
+    expect(owed("30.00", [back("2026-12-06T10:00:00Z")])).toEqual([[30, false]]);
+    expect(owed("50.00", [back("2026-12-06T10:00:00Z", { refund_state: "not-sent" })])).toEqual([[50, true]]);
+    expect(owed("30.00", [back("2026-12-06T10:00:00Z", { automatic: true })])).toEqual([[30, true]]);
+    // A visit's deposit, kept after a late cancel, is no sale.
+    expect(salesOf(data({ payments: [paid(1, { booking_id: 5 }, "50.00")] }), NOW)).toEqual([]);
+  });
+
   it("shows a refund on its way, one that did not go through, and one made at the payment service", () => {
     const payments = [paid(1, { purchase_id: 1 }, "50.00", { kept: "25.00", returned: "25.00", refunded: "15.00", refund_rows: "10.00" })];
     const refunds = [

@@ -19,6 +19,8 @@ export interface SaleRefund {
   look: RefundLook;
   /** Written down by hand: the studio gave it in cash or on its card reader. */
   byHand: boolean;
+  /** Asked for by a cancel, not by a person. */
+  automatic: boolean;
   reason: string | null;
 }
 
@@ -41,7 +43,10 @@ export interface Sale {
   held: number;
   refunded: number;
   state: string;
-  /** Cancelled, and money of it is still held. */
+  /**
+   * Cancelled, and money of it is still held, whether Adminium marked it or not (up to 0.4.17 it did not). Not when somebody
+   * gave a part back after the cancel: they settled the sum, and the rest is kept on purpose.
+   */
   owed: boolean;
   /** Cancelled a moment ago: Adminium is still asking for its refund. */
   settling: boolean;
@@ -72,16 +77,16 @@ function refundsOf(payments: readonly Row[], refunds: readonly Row[]): SaleRefun
     .filter((r) => own.has(String(r["payment_id"])))
     .map((r) => {
       const online = isOnline(own.get(String(r["payment_id"]))!);
-      return { key: `r${String(r.id)}`, amount: n(r["amount"]), at: text(r["made_at"]), look: LOOK[String(r["refund_state"])] ?? (online ? "going" : "done"), byHand: !online, reason: text(r["reason"]) };
+      return { key: `r${String(r.id)}`, amount: n(r["amount"]), at: text(r["made_at"]), look: LOOK[String(r["refund_state"])] ?? (online ? "going" : "done"), byHand: !online, automatic: r["automatic"] === true || r["automatic"] === 1, reason: text(r["reason"]) };
     });
   for (const p of payments) {
     if (p["kind"] === "given_back") {
-      out.push({ key: `p${String(p.id)}`, amount: n(p["amount"]), at: text(p["paid_at"]), look: "done", byHand: true, reason: null });
+      out.push({ key: `p${String(p.id)}`, amount: n(p["amount"]), at: text(p["paid_at"]), look: "done", byHand: true, automatic: false, reason: null });
       continue;
     }
     // Given back at the payment service itself, or taken back by the customer's bank: only the payment's total says so.
     const beside = minus(n(p["refunded"]), n(p["refund_rows"]));
-    if (isOnline(p) && beside > 0) out.push({ key: `s${String(p.id)}`, amount: beside, at: null, look: "done", byHand: false, reason: null });
+    if (isOnline(p) && beside > 0) out.push({ key: `s${String(p.id)}`, amount: beside, at: null, look: "done", byHand: false, automatic: false, reason: null });
   }
   return out.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
 }
@@ -118,13 +123,15 @@ export function salesOf(data: DeskData, now: number): Sale[] {
   };
   const ofPurchase = by("purchase_id");
   const ofPeriod = by("period_id");
-  const make = (row: Row, payments: Row[], more: Pick<Sale, "kind" | "who" | "email" | "title" | "at" | "total" | "used" | "seen">, live: boolean, settling: boolean): Sale => {
+  const make = (row: Row, payments: Row[], more: Pick<Sale, "kind" | "who" | "email" | "title" | "at" | "total" | "used" | "seen">, live: boolean, cancelled: number | null): Sale => {
     const taken = payments.filter((p) => p["kind"] !== "given_back");
     // `kept` is negative on a row of money given back by hand, so the sum is what is still held.
     const held = Math.max(0, payments.reduce((sum, p) => minus(sum, -n(p["kept"])), 0));
     const payment = held > 0 ? (taken.filter((p) => n(p["kept"]) > 0).sort((a, b) => Number(isOnline(b)) - Number(isOnline(a)))[0] ?? null) : null;
     const online = payment !== null && isOnline(payment);
-    const wait = settling && online;
+    const wait = online && cancelled !== null && now - cancelled < SETTLES_MS;
+    const given = refundsOf(payments, sold.refunds);
+    const settled = cancelled !== null && given.some((r) => !r.automatic && r.look !== "not-sent" && r.at !== null && Date.parse(r.at) > cancelled);
     return {
       ...more,
       key: `${more.kind}:${String(row.id)}`,
@@ -133,12 +140,12 @@ export function salesOf(data: DeskData, now: number): Sale[] {
       held,
       refunded: payments.reduce((sum, p) => minus(sum, -n(p["returned"])), 0),
       state: String(row["state"]),
-      owed: !live && held > 0 && !wait,
+      owed: !live && held > 0 && !wait && !settled,
       settling: !live && held > 0 && wait,
       payment,
       online,
       max: payment === null ? 0 : Math.min(held, n(payment["kept"])),
-      refunds: refundsOf(payments, sold.refunds),
+      refunds: given,
     };
   };
   const out: Sale[] = [];
@@ -154,7 +161,7 @@ export function salesOf(data: DeskData, now: number): Sale[] {
         payments,
         { kind, who: text(row["buyer_name"]), email: text(row["buyer_email"]), title: kind === "pack" ? (text(line?.["pack_name"]) ?? text(row["pack_name"])) : null, at: text(row["paid_at"]) ?? text(payments[0]!["paid_at"]), total: n(row["total"]), ...(line === undefined ? { used: null, seen: false } : usedOf(line, sold)) },
         row["state"] === "paid" || row["state"] === "paying",
-        Number.isFinite(cancelled) && now - cancelled < SETTLES_MS,
+        Number.isFinite(cancelled) ? cancelled : null,
       ),
     );
   }
@@ -165,7 +172,7 @@ export function salesOf(data: DeskData, now: number): Sale[] {
     const member = data.members!.members.find((m) => same(m.id, row["membership_id"]));
     const customer = data.customers.find((c) => same(c.id, member?.["customer_id"]));
     const email = text(row["holder_email"]) ?? text(member?.["email"]);
-    out.push(make(row, payments, { kind: "period", who: text(customer?.["name"]) ?? email, email, title: text(row["plan_name"]) ?? text(member?.["plan_name"]), at: text(payments[0]!["paid_at"]), total: n(row["amount"]), used: null, seen: true }, row["state"] !== "void", false));
+    out.push(make(row, payments, { kind: "period", who: text(customer?.["name"]) ?? email, email, title: text(row["plan_name"]) ?? text(member?.["plan_name"]), at: text(payments[0]!["paid_at"]), total: n(row["amount"]), used: null, seen: true }, row["state"] !== "void", null));
   }
   return out.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")) || b.key.localeCompare(a.key, undefined, { numeric: true }));
 }
