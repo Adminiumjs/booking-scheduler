@@ -18,7 +18,8 @@ updates a studio on 0.2.19 in place and keeps every row.
 - **Who may refund.** The owner. To let somebody else, an admin gives them the new role "Refunds" beside their own.
 - **Never more than was paid.** Refunds of a payment can't come to more than the payment, also when two people press at
   once.
-- **Put right:** "Refund" on a member's page always answered with an error. It works now.
+- **Put right on a member's page:** "Refund" always answered with an error, and the owner wasn't offered it. It works
+  now, for whoever may refund a sale. The blank entry under "More" is gone.
 
 ## 0.2.19 (December 2026)
 
