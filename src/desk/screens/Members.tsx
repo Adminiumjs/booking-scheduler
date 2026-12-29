@@ -345,6 +345,8 @@ const FRONT: readonly MemberAction[] = ["pause", "resume", "cancel", "undo-cance
 /** The actions that apply now, of those Adminium gives this person, in the panel's order: none greyed, none that would refuse. */
 export function panelActions(panel: MemberPanel): { front: MemberSheet[]; more: MemberSheet[] } {
   const given = panel.actions.filter((action) => {
+    // A newer Adminium may offer what this desk has no sheet for.
+    if (!(action in ACTION_WORD)) return false;
     if (action === "desk-payment") return panel.periods.some((p) => p.state === "due");
     if (action === "move-price") return panel.plan !== null && Number(panel.plan.amount) !== Number(panel.membership.priceAmount) && !priceOffered(panel);
     // An upgrade with no dearer plan on the same cycle would only be refused.
@@ -473,8 +475,8 @@ export function MemberPanelView({ panel, member }: { panel: MemberPanel; member:
   const left = rows === null ? null : classesLeft(rows, member, dayIn(now, zone));
   const look = rows === null ? null : lookOf(rows, member);
   const rowStatus = RECORD_OF_ROW[String(member["status"])];
-  // Its refund is a row of the app's own: only for whoever may write one.
-  const { front, more } = panelActions({ ...panel, mayRefund: panel.mayRefund && data.sales !== null && data.sales !== undefined });
+  // Its refund is a row of the app's own, so the app's right decides: Adminium's own answer is about refunds it keeps itself.
+  const { front, more } = panelActions({ ...panel, mayRefund: data.sales !== null && data.sales !== undefined });
   // Upgrade now sits beside Change plan: right after it when that is under More too.
   const menu = [...front.slice(3), ...more];
   if (menu.includes("change") && menu.includes("upgrade")) menu.splice(menu.indexOf("change") + 1, 0, ...menu.splice(menu.indexOf("upgrade"), 1));

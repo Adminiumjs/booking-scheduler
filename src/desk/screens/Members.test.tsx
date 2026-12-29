@@ -14,7 +14,7 @@ import { en, makeDeskT } from "../i18n/index.ts";
 import { useDesk } from "../store.ts";
 import { MembersScreen, MemberPanelView, MembershipLine, panelActions } from "./Members.tsx";
 
-const held = vi.hoisted(() => ({ members: null as unknown, locale: "en-US" }));
+const held = vi.hoisted(() => ({ members: null as unknown, sales: null as unknown, locale: "en-US" }));
 
 vi.mock("../env.tsx", () => ({
   useEnv: () => ({
@@ -24,7 +24,7 @@ vi.mock("../env.tsx", () => ({
       now: () => Date.parse("2026-12-14T10:00:00Z"),
     },
   }),
-  useData: () => ({ customers: [{ id: 11, name: "Ada Brook" }, { id: 12, name: "Ben Ito" }], bookings: [], payments: [], services: [], members: held.members }),
+  useData: () => ({ customers: [{ id: 11, name: "Ada Brook" }, { id: 12, name: "Ben Ito" }], bookings: [], payments: [], services: [], members: held.members, sales: held.sales }),
   useRun: () => ({ busy: false, run: () => undefined }),
 }));
 
@@ -118,6 +118,22 @@ describe("the member panel's actions", () => {
     expect(html).toContain(en["member.more"]);
     expect(html).toContain('aria-haspopup="menu"');
     expect(html).not.toContain("disabled");
+  });
+
+  it("offers the refund to whoever may refund a sale in Bookings, whatever Adminium says of its own refunds", () => {
+    const only = (mayRefund: boolean) => <MemberPanelView panel={panel([], { mayRefund })} member={ada} />;
+    expect(draw(only(true))).not.toContain(en["member.more"]);
+    held.sales = { lines: [], purchases: [], payments: [], refunds: [], cards: [], vouchers: [] };
+    try {
+      expect(draw(only(false))).toContain(en["member.more"]);
+    } finally {
+      held.sales = null;
+    }
+  });
+
+  it("leaves out an action it has no word for", () => {
+    const { front, more } = panelActions(panel([...FRONT_DESK, "record-cancel" as MemberAction]));
+    expect([...front, ...more]).toEqual(["pause", "cancel", "change"]);
   });
 
   it("offers no move to the new price while the member already pays it", () => {
