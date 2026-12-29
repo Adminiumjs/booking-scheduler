@@ -92,6 +92,18 @@ describe("a sale on the desk", () => {
     expect(findSales([fresh, left], "owed", "")).toEqual([left]);
   });
 
+  it("asks for the rest itself where a part paid online was given back by hand: the cancel's own refund would be of too much", () => {
+    const back = paid(2, { purchase_id: 1 }, "10.00", { kind: "given_back", method: "cash", payment_ref: null, provider: null, kept: "-10.00", returned: "10.00" });
+    const of = (state: string, more: Record<string, unknown> = {}) => only(data({ purchases: [sale(1, state, more)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00"), back] }));
+    const live = of("paid");
+    expect([live.held, live.max, live.short, blockOf(live)]).toEqual([40, 40, true, null]);
+    expect(wayOf(live, 40)).toEqual({ cancels: true, sends: "row" });
+    // Cancelled a moment ago, here or in Adminium: nothing is on its way, so it is owed at once.
+    const now = of("cancelled", { cancelled_at: new Date(NOW - 1000).toISOString() });
+    expect([now.owed, now.settling, now.max, blockOf(now)]).toEqual([true, false, 40, null]);
+    expect(wayOf(now, 40)).toEqual({ cancels: false, sends: "row" });
+  });
+
   it("finds an old cancelled sale nobody marked, and leaves out what is kept on purpose", () => {
     const cancelled = [sale(1, "cancelled", { cancelled_at: "2026-12-05T10:00:00Z" })];
     const owed = (kept: string, refunds: Row[], purchases = cancelled) => salesOf(data({ purchases, lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00", { kept })], refunds }), NOW).map((s) => [s.held, s.owed]);

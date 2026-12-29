@@ -234,6 +234,52 @@ describe("the Sales screen", () => {
     expect(sheet().textContent).not.toContain("nothing left");
   });
 
+  it("reads again what was noted when the second of two payments is refused, and wants the sum typed anew", async () => {
+    let id: unknown;
+    const sent: { amount: string; key: string; payment: unknown }[] = [];
+    await draw((d) => {
+      const { sale } = ((world) => {
+        const unused = world.all("gift_cards").find((c) => Number(c["taken"]) === 0)!;
+        return { sale: world.get("purchases", world.get("purchase_lines", unused["source_row"])!["purchase_id"])! };
+      })(d.world);
+      id = sale.id;
+      // Cancelled a while ago, and paid at the studio in two goes: 20 and 30.
+      Object.assign(sale, { state: "cancelled", cancelled_at: "2020-01-01T10:00:00Z", total: 50 });
+      const first = d.world.all("payments").find((p) => String(p["purchase_id"]) === String(id))!;
+      const cash = { method: "cash", payment_ref: null, provider: null, returned: 0, refunded: 0, refund_rows: 0 };
+      Object.assign(first, { ...cash, amount: 20, kept: 20 });
+      const second = d.world.insert("payments", { ...first, ...cash, id: undefined, amount: 30, kept: 30 });
+      d.desk.refundSale = async (input) => {
+        sent.push({ amount: input.amount, key: input.key, payment: input.payment.id });
+        if (sent.length > 1) return;
+        Object.assign(first, { kept: 0, returned: 20, refunded: 20, refund_rows: 20 });
+        d.world.insert("purchase_refunds", { payment_id: first.id, amount: 20, reason: input.reason, automatic: false, made_at: d.world.nowIso() });
+        expect(second["kept"]).toBe(30);
+        throw new Error("offline");
+      };
+    });
+    const code = demo.world.get("purchases", id as never)!["code"];
+    await press(button("Refund", lineOf(code)));
+    await type(sheet().querySelector<HTMLInputElement>("#lm-sale-amount")!, "30");
+    await type(sheet().querySelector<HTMLSelectElement>("#lm-sale-why")!, "0");
+    await press(button("Continue", sheet()));
+    await press(sheet().querySelector<HTMLElement>(".lm-btn--danger")!);
+    // Back at the sum, which is empty, with what was noted and what is left.
+    expect(sheet().querySelector<HTMLInputElement>("#lm-sale-amount")!.value).toBe("");
+    expect(sheet().textContent).toContain("$20 given back at the studio");
+    expect(sheet().textContent).toContain("$30");
+    expect(sheet().querySelector(".lm-btn--danger")).toBeNull();
+    // Pressing on without a sum sends nothing.
+    await press(button("Continue", sheet()));
+    expect(sheet().textContent).toContain("Enter an amount above zero");
+    expect(sent).toHaveLength(1);
+    await type(sheet().querySelector<HTMLInputElement>("#lm-sale-amount")!, "10");
+    await press(button("Continue", sheet()));
+    await press(sheet().querySelector<HTMLElement>(".lm-btn--danger")!);
+    expect(sent.map((one) => one.amount)).toEqual(["30", "10"]);
+    expect(sent[1]!.key).not.toBe(sent[0]!.key);
+  });
+
   it("takes a sum with a comma, and refuses one above what is left", async () => {
     await draw();
     const period = demo.world.all("membership_periods").find((p) => demo.world.all("payments").some((pay) => String(pay["period_id"]) === String(p.id) && pay["method"] === "online" && Number(pay["kept"]) > 100))!;

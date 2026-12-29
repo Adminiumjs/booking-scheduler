@@ -18,16 +18,19 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LumenDoor } from "../customer/door.ts";
 import { appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { saleOf, wayOf } from "../desk/sales.ts";
+import type { Id } from "../desk/wire.ts";
 import { liveSteps, type LiveStep } from "./live.ts";
-import { memberOf } from "./people.ts";
+import { deskOf, memberOf } from "./people.ts";
 import { ADD_ONS, ADMIN, inbox, isCodeMail, num, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the refunds contract must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_PORT_BASE"] ?? 5310) + 340;
 
-/** The last release and the first with memberships, by the commits their tags name (a checkout without tags has them too). */
+/** The last release, the last that counted a refund twice, and the first with memberships, by the commits their tags name (a checkout without tags has them too). */
 const FROM = [
+  ["0.2.19", "762daf1"],
   ["0.2.18", "3df3387"],
   ["0.2.13", "4020c05"],
 ] as const;
@@ -62,6 +65,8 @@ const CASES: { name: string; online: boolean; here?: number[]; there?: number; l
   { name: "in cash, an admin's refund and an amount typed", online: false, row: "typed", typed: 30, back: 50 },
   { name: "in cash, a refund from a file and an amount typed", online: false, row: "file", typed: 30, back: 50 },
   { name: "in cash, called online afterwards", online: false, row: "typed", typed: 30, turned: true, back: 50 },
+  // Nothing held a refund to what was paid: such a sale takes the update too, and says what it said.
+  { name: "in cash, more given back than was paid", online: false, noted: "typed", typed: 40, back: 60 },
 ];
 
 describe.skipIf(why !== null)(`money given back counts once${why === null ? "" : ` — skipped: ${why}`}`, () => {
@@ -181,8 +186,8 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             await stand?.server.stop();
           });
 
-          it("took a refund made here off twice, before the update", async () => {
-            for (const kind of KINDS) for (const one of CASES) expect([kind, one.name, await says(paidOf(kind, one.name))]).toEqual([kind, one.name, reads(kind, one.twice ?? one.back)]);
+          it(version === "0.2.19" ? "counts each refund once before the update too" : "took a refund made here off twice, before the update", async () => {
+            for (const kind of KINDS) for (const one of CASES) expect([kind, one.name, await says(paidOf(kind, one.name))]).toEqual([kind, one.name, reads(kind, version === "0.2.19" ? one.back : (one.twice ?? one.back))]);
           }, 60_000);
 
           it("is right at once after it, for every payment from before, and nothing was switched off", async () => {
@@ -243,6 +248,31 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             }
             service(online.map((paid) => ({ do: "there", payment: paid.payment, amount: "30.00" })));
             expect(await Promise.all(online.map(says))).toEqual(back.map((sum) => reads(kind, sum)));
+          }, 240_000);
+
+          it("gives sales from before the update back on the desk: whole, and what is left after a part by hand", async () => {
+            const owner = await deskOf((await memberOf(stand, /^owner$/i, "owner.back")).caller);
+            const sale = async (one: Paid) => saleOf(await owner.load(), owner.now(), "pack", one.of as Id)!;
+            const press = async (one: Paid, amount: string): Promise<void> => {
+              const now = await sale(one);
+              const way = wayOf(now, Number(amount));
+              await owner.refundSale({ cancel: way.cancels ? now.row : null, payment: now.payment!, studio: now.studio, amount, sends: way.sends, reason: "goodwill", method: "cash", key: `old${String(turn)}${String(one.of)}` });
+            };
+            const cash = await pay("sale");
+            // A sale written down in Adminium is called paid by whoever takes the money, while all of it is there.
+            await stand.patch("purchases", cash.of, { state: "paid" }).catch(() => undefined);
+            await stand.create("payments", givenBack(cash));
+            expect((await sale(cash)).held).toBe(30);
+            await press(cash, "30");
+            expect([(await stand.row("purchases", cash.of))["state"], (await sale(cash)).held]).toEqual(["cancelled", 0]);
+            const whole = paidOf("sale", "nothing back");
+            await stand.patch("purchases", whole.of, { state: "paid" }).catch(() => undefined);
+            expect((await sale(whole)).held).toBe(50);
+            await press(whole, "50");
+            expect((await stand.row("purchases", whole.of))["state"]).toBe("cancelled");
+            await until(async () => ((await sale(whole)).held === 0 ? true : undefined), "the cancel's refund", 60_000);
+            // Whoever is to refund beside the owner gets the right that came with the update.
+            expect((await (await deskOf((await memberOf(stand, /^refunds$/i, "helper.back")).caller)).load()).sales).not.toBeNull();
           }, 240_000);
 
           it.each(KINDS)("asks the service for an admin's refund row of a %s paid online, typed or from a file, whatever it says of the way", async (kind) => {

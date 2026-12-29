@@ -56,6 +56,11 @@ export interface Sale {
   /** The payment that money goes back of next; null when nothing is held. */
   payment: Row | null;
   online: boolean;
+  /**
+   * More was paid online than is held, as the studio gave a part back by hand: Adminium's own refund at the cancel would be
+   * of all that was paid online, which its limit refuses. So the desk asks for what is left itself, and nothing is waited for.
+   */
+  short: boolean;
   /** What was taken at the studio and still keeps money, in the order it came. */
   studio: Row[];
   /** The most that can go back of that payment. */
@@ -145,8 +150,9 @@ export function salesOf(data: DeskData, now: number): Sale[] {
     const payment = [...holds].sort((a, b) => Number(settled(a)) - Number(settled(b)) || Number(isOnline(b)) - Number(isOnline(a)))[0] ?? null;
     const online = payment !== null && isOnline(payment);
     const failed = more.kind === "period" && given[0]?.look === "not-sent";
-    // Once the cancel's refund is known to have failed, there is nothing left to wait for.
-    const wait = online && cancelled !== null && now - cancelled < SETTLES_MS && !given.some((r) => r.automatic && r.look === "not-sent");
+    const short = held > 0 && taken.reduce((sum, p) => (isOnline(p) ? minus(sum, -n(p["kept"])) : sum), 0) > held;
+    // Once the cancel's refund is known to have failed, or can't be made at all, there is nothing left to wait for.
+    const wait = online && !short && cancelled !== null && now - cancelled < SETTLES_MS && !given.some((r) => r.automatic && r.look === "not-sent");
     return {
       ...more,
       key: `${more.kind}:${String(row.id)}`,
@@ -159,6 +165,7 @@ export function salesOf(data: DeskData, now: number): Sale[] {
       settling: !live && held > 0 && wait,
       payment,
       online,
+      short,
       studio: holds.filter((p) => !isOnline(p)).sort((a, b) => n(a.id) - n(b.id)),
       max: payment === null ? 0 : online ? Math.min(held, n(payment["kept"])) : atStudio,
       refunds: given,
@@ -218,7 +225,9 @@ export function packShare(sale: Sale, digits: number): number | null {
  *
  *   cancel   all of a live sale that nothing was used of: the sale is
  *            cancelled, which takes the card or the pack with it, and Adminium
- *            sends the refund of what was paid online;
+ *            sends the refund of what was paid online, or, where the studio
+ *            gave a part back by hand before, the desk asks for the rest by
+ *            a refund row right after the cancel;
  *   row      a sale cancelled already, or a membership's payment, whole or
  *            in part: a refund row, which Adminium sends;
  *   by-hand  taken in cash or on the studio's card reader: a refund row of the
@@ -228,7 +237,7 @@ export type RefundWay = { cancels: boolean; sends: "cancel" | "row" | "by-hand" 
 export function wayOf(sale: Sale, amount: number): RefundWay {
   const whole = minus(sale.held, amount) <= 0;
   const cancels = wholeOnly(sale) && whole;
-  return { cancels, sends: !sale.online ? "by-hand" : cancels ? "cancel" : "row" };
+  return { cancels, sends: !sale.online ? "by-hand" : cancels && !sale.short ? "cancel" : "row" };
 }
 
 /**

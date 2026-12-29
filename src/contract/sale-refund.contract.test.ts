@@ -320,6 +320,74 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         expect([after.held, after.owed, after.refunds.map((r) => [r.look, r.byHand])]).toEqual([0, false, [["done", true], ["done", true]]]);
       }, 240_000);
 
+      /** A card's sale of 50.00, written down in Adminium. */
+      const cardSale = async (): Promise<unknown> => {
+        const id = (await stand.create("purchases", { buyer_name: "Ida Back", buyer_email: email, customer_id: ida, language: "en-US" }))["id"];
+        await stand.create("purchase_lines", { purchase_id: id, kind: "card", gift_amount_id: (await stand.rows("gift_amounts")).find((a) => num(a["amount"]) === 50)!["id"], to_name: "Ola Gift", to_email: `ola.${engine}@lumen-guests.dev` });
+        return id;
+      };
+      const row = async (payment: unknown, amount: string) => {
+        const reply = await patient(() => stand.staff.post(stand.data("purchase_refunds"), { values: { payment_id: payment, amount } }));
+        return reply.status < 300 ? "goes" : JSON.stringify(reply.body).match(/BALANCE_EXCEEDED/)?.[0] ?? `${String(reply.status)} ${JSON.stringify(reply.body)}`;
+      };
+
+      it("money given back by hand before counts in Adminium's own limit on refund rows", async () => {
+        const id = await cardSale();
+        const payment = (await stand.create("payments", { purchase_id: id, kind: "taken", method: "cash", amount: "50.00" }))["id"];
+        await stand.patch("purchases", id, { state: "paid" }).catch(() => undefined);
+        await paid(id);
+        await stand.create("payments", { purchase_id: id, kind: "given_back", method: "cash", amount: "10.00" });
+        expect(await row(payment, "40.01")).toBe("BALANCE_EXCEEDED");
+        expect(await row(payment, "40.00")).toBe("goes");
+        expect((await seen(owner, "card", id)).held).toBe(0);
+      }, 240_000);
+
+      it("a card paid online with a part given back by hand: the press ends the card and asks for the rest, which nothing else sends", async () => {
+        const id = await buyCard();
+        await stand.create("payments", { purchase_id: id, kind: "given_back", method: "cash", amount: "10.00" });
+        const sale = await seen(owner, "card", id);
+        expect([sale.held, sale.max, sale.short, blockOf(sale)]).toEqual([40, 40, true, null]);
+        await refund(owner, press(sale, "40"));
+        expect([(await stand.row("purchases", id))["state"], await worth(id)]).toEqual(["cancelled", ["void", 0]]);
+        await until(async () => ((await asked("purchase", id)).length > 0 ? true : undefined), "the rest asked");
+        // Adminium's own refund at the cancel had its time too, and sent nothing beside it.
+        await new Promise((resolve) => setTimeout(resolve, 5_000));
+        expect(await asked("purchase", id)).toEqual(["40.00"]);
+        const after = await seen(owner, "card", id);
+        expect([after.held, after.owed, after.settling]).toEqual([0, false, false]);
+      }, 240_000);
+
+      it("the same sale cancelled elsewhere shows at once as owed, and goes back at a press", async () => {
+        const id = await buyCard();
+        await stand.create("payments", { purchase_id: id, kind: "given_back", method: "cash", amount: "10.00" });
+        await stand.patch("purchases", id, { state: "cancelled" });
+        await new Promise((resolve) => setTimeout(resolve, 5_000));
+        expect(await asked("purchase", id)).toEqual([]);
+        const owed = await seen(owner, "card", id);
+        expect([owed.held, owed.owed, owed.settling, blockOf(owed)]).toEqual([40, true, false, null]);
+        await refund(owner, press(owed, "40"));
+        await until(async () => ((await asked("purchase", id)).length > 0 ? true : undefined), "the rest asked");
+        expect([await asked("purchase", id), (await seen(owner, "card", id)).held]).toEqual([["40.00"], 0]);
+      }, 240_000);
+
+      it("a sum over two payments whose second row is refused leaves the first noted, and the desk reads what is left", async () => {
+        const id = await cardSale();
+        await stand.create("payments", { purchase_id: id, kind: "taken", method: "cash", amount: "20.00" });
+        const second = (await stand.create("payments", { purchase_id: id, kind: "taken", method: "card", amount: "30.00" }))["id"];
+        await stand.patch("purchases", id, { state: "paid" }).catch(() => undefined);
+        await paid(id);
+        await stand.patch("purchases", id, { state: "cancelled" });
+        const stale = await seen(owner, "card", id);
+        // Somebody else notes 25 of the second payment meanwhile: of the 10 this press wants of it, 5 are there.
+        expect(await row(second, "25.00")).toBe("goes");
+        await expect(refund(owner, press(stale, "30")).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
+        const now = await seen(owner, "card", id);
+        expect([now.held, now.max, String(now.payment!.id), now.refunds.map((r) => r.amount).sort((a, b) => a - b)]).toEqual([5, 5, String(second), [20, 25]]);
+        await expect(refund(owner, { ...press(now, "5"), amount: "5.01" }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
+        await refund(owner, press(now, "5"));
+        expect((await seen(owner, "card", id)).held).toBe(0);
+      }, 240_000);
+
       it("goes from the front desk too, once the owner gives them the right beside their own", async () => {
         const id = await buyCard();
         const both = (await memberOf(stand, [/front/i, /^refunds$/i], `both.sales.${engine}`)).caller;

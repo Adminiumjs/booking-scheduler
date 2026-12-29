@@ -181,6 +181,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
   const [why, setWhy] = useState<number | null>(null);
   const [method, setMethod] = useState<"cash" | "card">("cash");
   const [errs, setErrs] = useState<{ amount?: boolean; why?: boolean }>({});
+  const [failed, setFailed] = useState(0);
   const retry = useRef<{ what: string; key: string } | null>(null);
   const online = sale?.online === true;
   const paymentKey = sale?.payment?.id;
@@ -195,7 +196,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
     return () => {
       live = false;
     };
-  }, [door, kind, String(id), online, String(paymentKey)]);
+  }, [door, kind, String(id), online, String(paymentKey), failed]);
   if (sale === undefined) return null;
   const name = sale.who ?? sale.email ?? t("common.noName");
   const asked = panel?.payments.find((p) => p.attemptId !== null && same(p.attemptId, sale.payment?.["payment_ref"]));
@@ -225,13 +226,19 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
   };
   const send = () => {
     const way = wayOf(sale, Number(amount));
-    const what = JSON.stringify({ payment: sale.payment!.id, amount, why, method });
+    const what = JSON.stringify({ payment: sale.payment!.id, held: sale.held, amount, why, method });
     if (retry.current?.what !== what) retry.current = { what, key: crypto.randomUUID().replace(/-/g, "") };
     const key = retry.current.key;
     void run(async (d) => {
       await d.refundSale({ cancel: way.cancels ? sale.row : null, payment: sale.payment!, studio: sale.studio, amount, sends: way.sends, reason: SALE_WHY[why!]!.reason, method, key });
       closeSheet();
       return t(way.sends === "by-hand" ? "toast.givenBack" : "toast.refundPending", { amt: fmt.money(amount), name });
+    }).then((went) => {
+      if (went) return;
+      // Some of it may be noted already: the sale was read again, and the sum is typed anew for what is left now.
+      setFailed((times) => times + 1);
+      setTyped("");
+      setStep(1);
     });
   };
   const after = ready ? afterwards(t, fmt, sale, Number(amount), to) : null;
@@ -291,6 +298,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
         <>
           <p>{t(online ? "refund.lead" : "sales.leadHand", { name, amt: fmt.money(sale.payment!["amount"]), provider })}</p>
           {asked?.refundFailed != null && <Note icon={<TriangleAlert size={15} aria-hidden="true" />}>{t("sales.failed", { why: asked.refundFailed })}</Note>}
+          {failed > 0 && sale.refunds.map((r) => <Note key={r.key}>{t(refundWord(r), { amt: fmt.money(r.amount) })}</Note>)}
           {whole && (
             <div className="lm-field">
               <span className="lm-label">{t("refund.amount")}</span>

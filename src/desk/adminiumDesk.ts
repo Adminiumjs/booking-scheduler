@@ -715,8 +715,8 @@ export class AdminiumDesk implements DeskDoor {
     return this.run(async () => {
       const { payment, amount, reason, key } = input;
       // The cancel takes the card or the pack whether the money can go back or not: asked before it, not after.
-      if (input.sends === "cancel") {
-        const one = (await this.salePanel("purchase", input.cancel!.id))?.payments.find((p) => p.attemptId !== null && same(p.attemptId, payment["payment_ref"]));
+      if (input.cancel !== null && input.sends !== "by-hand") {
+        const one = (await this.salePanel("purchase", input.cancel.id))?.payments.find((p) => p.attemptId !== null && same(p.attemptId, payment["payment_ref"]));
         if (one === undefined || one.refundRefusal !== null || Number(one.refundable) < Number(amount)) throw new ApiError(409, one?.refundRefusalCode === "DISPUTED" ? "REFUND_DISPUTED" : "REFUND_NOT_NOW", one?.refundRefusal ?? "This payment can't be refunded now.");
       }
       // Cancelled first: Adminium refuses it when the card or the pack was used meanwhile, and then no money goes back.
