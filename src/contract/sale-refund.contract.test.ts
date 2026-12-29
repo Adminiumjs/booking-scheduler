@@ -77,6 +77,8 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const way = wayOf(sale, Number(amount));
         return { cancel: way.cancels ? sale.row : null, payment: sale.payment!, studio: sale.studio, amount, sends: way.sends, reason: "goodwill", method: "cash", key };
       };
+      /** The press, sent again while Adminium asks for patience: that refusal comes before anything is written. */
+      const refund = (desk: AdminiumDesk, input: SaleRefundInput): Promise<void> => patient(() => desk.refundSale(input));
       const code = (error: unknown) => (error as { code?: string }).code ?? String(error);
       const refundsOf = async (sale: Sale) => (await stand.rows("purchase_refunds")).filter((r) => String(r["payment_id"]) === String(sale.payment!.id));
       /** What the payment service was asked, as Adminium's Payment panel lists it. */
@@ -131,7 +133,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const id = await buyCard();
         const sale = await seen(owner, "card", id);
         expect([sale.held, sale.max, sale.online, sale.seen, blockOf(sale)]).toEqual([50, 50, true, true, null]);
-        await owner.refundSale(press(sale, "50"));
+        await refund(owner, press(sale, "50"));
         const [row] = await until(async () => ((await refundsOf(sale)).length > 0 ? refundsOf(sale) : undefined), "the cancel's refund");
         expect([num(row!["amount"]), row!["automatic"] === true || row!["automatic"] === 1]).toEqual([50, true]);
         const now = await stand.row("purchases", id);
@@ -152,8 +154,8 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         expect(await worth(id)).toEqual(["active", 50]);
         const left = await seen(helper, "card", id);
         expect([left.held, left.max, left.refunded, left.state, blockOf(left)]).toEqual([30, 30, 20, "paid", null]);
-        await expect(helper.refundSale({ ...press(left, "20"), amount: "30.01", sends: "row", cancel: null }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
-        await helper.refundSale(press(left, "30"));
+        await expect(refund(helper, { ...press(left, "20"), amount: "30.01", sends: "row", cancel: null }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
+        await refund(helper, press(left, "30"));
         await until(async () => ((await asked("purchase", id)).length > 1 ? true : undefined), "the rest asked");
         expect((await asked("purchase", id)).sort()).toEqual(["20.00", "30.00"]);
         const now = await stand.row("purchases", id);
@@ -181,7 +183,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         // Adminium still calls the whole sum refundable, beside its refusal: the refusal is what counts.
         const told = (await patient(() => owner.salePanel("purchase", id as Id)))!.payments[0]!;
         expect([Number(told.refundable), told.refundRefusalCode]).toEqual([50, "DISPUTED"]);
-        await expect(owner.refundSale(press(sale, "50")).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("REFUND_DISPUTED");
+        await expect(refund(owner, press(sale, "50")).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("REFUND_DISPUTED");
         expect([(await stand.row("purchases", id))["state"], await worth(id), await refundsOf(sale)]).toEqual(["paid", ["active", 50], []]);
       }, 240_000);
 
@@ -195,7 +197,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const ended = async () => (kind === "card" ? worth(id) : [(await packOf(id))["status"], 0]);
         const sale = await seen(owner, kind, id);
         expect([sale.held, sale.online, blockOf(sale)]).toEqual([50, true, null]);
-        await owner.refundSale(press(sale, "50"));
+        await refund(owner, press(sale, "50"));
         const [row] = await until(async () => ((await refundsOf(sale)).length > 0 ? refundsOf(sale) : undefined), "the cancel's refund");
         const gone = [kind === "card" ? "void" : "voided", 0];
         expect(await ended()).toEqual(gone);
@@ -205,7 +207,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         expect(await ended()).toEqual(gone);
         const owed = await seen(owner, kind, id);
         expect([owed.held, owed.owed, owed.settling, wholeOnly(owed), blockOf(owed)]).toEqual([50, true, false, false, null]);
-        await owner.refundSale(press(owed, "50"));
+        await refund(owner, press(owed, "50"));
         const again = (await refundsOf(sale)).find((r) => String(r["id"]) !== String(row!["id"]))!;
         live([{ do: "send", payment, refund: again["id"] }]);
         expect([(await stand.row("purchase_refunds", again["id"]))["refund_state"], await ended()]).toEqual(["done", gone]);
@@ -227,7 +229,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         expect(paying.status, JSON.stringify(paying.body).slice(0, 400)).toBe(201);
         const left = num((await cardOf(id))["balance"]);
         expect(left).toBeLessThan(50);
-        const refusal = await owner.refundSale(press(before, "50")).then(
+        const refusal = await refund(owner, press(before, "50")).then(
           () => null,
           (error: unknown) => error as { status?: number; code?: string; params?: Record<string, unknown> },
         );
@@ -242,7 +244,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
 
       it("a pack unused goes back whole; one used in part is not cancelled, and nothing is sent", async () => {
         const fresh = await buyPack();
-        await owner.refundSale(press(await seen(owner, "pack", fresh), String((await seen(owner, "pack", fresh)).held)));
+        await refund(owner, press(await seen(owner, "pack", fresh), String((await seen(owner, "pack", fresh)).held)));
         await until(async () => ((await asked("purchase", fresh)).length === 1 ? true : undefined), "the pack's refund");
         expect([(await stand.row("purchases", fresh))["state"], (await packOf(fresh))["status"]]).toEqual(["cancelled", "voided"]);
 
@@ -250,7 +252,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         // Looked at before it was used, pressed after.
         const before = await seen(owner, "pack", id);
         ok(await stand.staff.post(stand.data("offers_voucher_actions"), { values: { voucher_id: (await packOf(id))["id"], action: "use" } }), 201);
-        const refusal = await owner.refundSale(press(before, String(before.held))).then(
+        const refusal = await refund(owner, press(before, String(before.held))).then(
           () => null,
           (error: unknown) => error as { status?: number; code?: string; params?: Record<string, unknown> },
         );
@@ -277,16 +279,20 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         await recorded(period["id"]);
         const sale = await seen(owner, "period", period["id"]);
         expect([sale.who, sale.title, sale.online, blockOf(sale)]).toEqual(["Ida Back", "Movement Four", true, null]);
+        // Whoever only holds the right sees the same payment, and by whose address.
+        const theirs = await seen(helper, "period", period["id"]);
+        expect([theirs.who, theirs.held]).toEqual([email, sale.held]);
+        expect((await patient(() => helper.salePanel("period", period["id"] as Id)))?.payments.map((p) => Number(p.refundable))).toEqual([sale.held]);
         // The same press sent twice is one refund.
         const first = press(sale, "10");
-        await owner.refundSale(first);
-        await owner.refundSale(first);
+        await refund(owner, first);
+        await refund(owner, first);
         expect((await refundsOf(sale)).map((r) => [num(r["amount"]), r["reason"]])).toEqual([[10, "goodwill"]]);
         await until(async () => ((await asked("period", period["id"])).length > 0 ? true : undefined), "the part asked");
         expect((await stand.row("membership_periods", period["id"]))["state"]).toBe("paid");
         const left = await seen(owner, "period", period["id"]);
         expect(left.held).toBe(sale.held - 10);
-        await owner.refundSale(press(left, String(left.held)));
+        await refund(owner, press(left, String(left.held)));
         await until(async () => ((await asked("period", period["id"])).length > 1 ? true : undefined), "the rest asked");
         expect(await asked("period", period["id"])).toEqual(["10.00", left.held.toFixed(2)]);
         expect((await seen(owner, "period", period["id"])).held).toBe(0);
@@ -303,8 +309,8 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         await paid(id);
         const sale = await seen(helper, "pack", id);
         expect([sale.online, sale.held, sale.max, sale.studio.length, blockOf(sale)]).toEqual([false, num(pack["price"]), num(pack["price"]), 2, null]);
-        await expect(helper.refundSale({ ...press(sale, "5"), amount: String(sale.held + 0.01) }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
-        await helper.refundSale(press(sale, String(sale.held)));
+        await expect(refund(helper, { ...press(sale, "5"), amount: String(sale.held + 0.01) }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
+        await refund(helper, press(sale, String(sale.held)));
         const now = await stand.row("purchases", id);
         expect([now["state"], num(now["paid"]), num(now["refunded"]), (await packOf(id))["status"]]).toEqual(["cancelled", 0, num(pack["price"]), "voided"]);
         // One refund of each payment, asked of nobody: Adminium has no payment service for cash.
@@ -320,7 +326,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const desk = await deskOf(both);
         const sale = await seen(desk, "card", id);
         expect((await desk.load()).bookings.length).toBeGreaterThan(0);
-        await desk.refundSale(press(sale, "50"));
+        await refund(desk, press(sale, "50"));
         await until(async () => ((await asked("purchase", id)).length > 0 ? true : undefined), "the refund asked");
         expect([(await stand.row("purchases", id))["state"], await asked("purchase", id)]).toEqual(["cancelled", ["50.00"]]);
       }, 240_000);

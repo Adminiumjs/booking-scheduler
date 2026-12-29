@@ -225,9 +225,9 @@ describe("the Sales screen", () => {
     expect([demo.world.get("purchases", sale.id)!["state"], demo.world.get("gift_cards", card.id)?.id]).toEqual(["paid", card.id]);
   });
 
-  it("says when the payment could not be loaded, never that nothing is left", async () => {
+  it.each([["not loaded", () => Promise.reject(new Error("offline"))], ["not shown to this person", () => Promise.resolve(null)]] as const)("says when the payment is %s, never that nothing is left", async (_, panel) => {
     await draw((d) => {
-      d.desk.salePanel = () => Promise.reject(new Error("offline"));
+      d.desk.salePanel = panel;
     });
     await press(button("Refund", lineOf(cardSale(false).sale["code"])));
     expect(sheet().textContent).toContain("couldn't be loaded");

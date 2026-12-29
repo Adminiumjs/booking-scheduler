@@ -175,8 +175,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
   const fmt = useFmt();
   const { busy, run } = useRun();
   const sale = saleOf(data, door.now(), kind, id);
-  // Undefined while it loads; "lost" when it could not be: that says nothing of the money.
-  const [panel, setPanel] = useState<PaymentPanel | null | "lost" | undefined>(undefined);
+  const [panel, setPanel] = useState<PaymentPanel | null | undefined>(undefined);
   const [step, setStep] = useState(1);
   const [typed, setTyped] = useState<string | null>(null);
   const [why, setWhy] = useState<number | null>(null);
@@ -192,14 +191,16 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
       return;
     }
     let live = true;
-    void door.salePanel(kind === "period" ? "period" : "purchase", id).then((got) => live && setPanel(got), () => live && setPanel("lost"));
+    void door.salePanel(kind === "period" ? "period" : "purchase", id).then((got) => live && setPanel(got), () => live && setPanel(null));
     return () => {
       live = false;
     };
   }, [door, kind, String(id), online, String(paymentKey)]);
   if (sale === undefined) return null;
   const name = sale.who ?? sale.email ?? t("common.noName");
-  const asked = (panel === "lost" ? null : panel)?.payments.find((p) => p.attemptId !== null && same(p.attemptId, sale.payment?.["payment_ref"]));
+  const asked = panel?.payments.find((p) => p.attemptId !== null && same(p.attemptId, sale.payment?.["payment_ref"]));
+  // Adminium did not answer, or shows this person nothing of the payment: that says nothing of the money.
+  const lost = online && panel !== undefined && asked === undefined;
   // What Adminium still lets go back of the payment: what the service or the bank gave back already is taken off.
   const max = online ? Math.min(sale.max, num(asked?.refundable) ?? 0) : sale.max;
   const whole = wholeOnly(sale);
@@ -283,9 +284,9 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
       {block === "disputed" && <p>{t("sales.disputed")}</p>}
       {block === "refused" && <p>{asked?.refundRefusalCode === "FULLY_REFUNDED" ? t("sales.nothing") : t("sales.notNow")}</p>}
       {block === "nothing" && <p>{t("sales.nothing")}</p>}
-      {block === null && panel === "lost" && <p>{t("sales.lost")}</p>}
+      {block === null && lost && <p>{t("sales.lost")}</p>}
       {block === null && online && panel === undefined && <p className="lm-muted-sm">{t("common.loading")}</p>}
-      {block === null && online && panel !== undefined && panel !== "lost" && max <= 0 && <p>{t("sales.nothing")}</p>}
+      {block === null && online && panel !== undefined && !lost && max <= 0 && <p>{t("sales.nothing")}</p>}
       {ready && step === 1 && (
         <>
           <p>{t(online ? "refund.lead" : "sales.leadHand", { name, amt: fmt.money(sale.payment!["amount"]), provider })}</p>

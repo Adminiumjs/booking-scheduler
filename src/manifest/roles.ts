@@ -215,12 +215,13 @@ const PURCHASE_LIMITS = {
 /** A refund asked on the desk: of which payment, how much and why. How it stands is Adminium's to write. */
 const REFUND_LIMITS = { creatable: ["payment_id", "amount", "reason", "given_as", "client_key"] };
 
-/** What a refund looks at: who bought what, for whom, what it cost and how it stands. Never the studio's notes, a card's message or where it was sent. */
+/** What a refund looks at: who bought what, for whom, what it cost and how it stands. Never the studio's notes, a card's message or where it was sent.
+ * `due` is what Adminium asks for before it shows a payment and what of it can go back. */
 const REFUND_READS = {
-  purchases: { readable: ["id", "code", "buyer_name", "buyer_email", "state", "total", "paid", "refunded", "refund_reason", "pack_name", "made_at", "paid_at", "cancelled_at"] },
+  purchases: { readable: ["id", "code", "buyer_name", "buyer_email", "state", "total", "due", "paid", "refunded", "refund_reason", "pack_name", "made_at", "paid_at", "cancelled_at"] },
   purchase_lines: { readable: ["id", "purchase_id", "kind", "amount", "pack_name", "to_name"] },
   memberships: { readable: ["id", "email", "plan_name", "status"] },
-  membership_periods: { readable: ["id", "code", "membership_id", "kind", "state", "amount", "holder_email", "plan_name", "starts_on", "ends_on"] },
+  membership_periods: { readable: ["id", "code", "membership_id", "kind", "state", "amount", "due", "holder_email", "plan_name", "starts_on", "ends_on"] },
 };
 
 /** Records of money and of what was sent: nobody deletes them. */

@@ -113,6 +113,8 @@ describe("the tables, as ruled", () => {
     expect(role.permissions.filter((p) => /:(create|update|delete|export|edit)$/.test(p)).sort()).toEqual(["table:@purchase_refunds:create", "table:@purchases:update"]);
     const reads = (table: string) => (role.limits[table] as { readable?: string[] }).readable ?? ["everything"];
     for (const table of ["purchases", "purchase_lines", "memberships", "membership_periods"]) expect(reads(table).filter((c) => /everything|note|message|to_email|link|key|proved/.test(c)), table).toEqual([]);
+    // Adminium shows a sale's payment only to who may read its money: what it cost, and what is still due.
+    for (const [table, money] of [["purchases", "total"], ["membership_periods", "amount"]] as const) expect(reads(table)).toEqual(expect.arrayContaining([money, "due"]));
     expect(role.limits["purchases"]).toEqual({ readable: reads("purchases"), writable: ["state", "refund_reason"], writableValues: { state: ["cancelled"] } });
     // A payment that leaves out its kind is money taken: this role writes none.
     expect(role.limits["payments"]!["creatable"]).toBeUndefined();
