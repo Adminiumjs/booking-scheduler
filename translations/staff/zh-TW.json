@@ -1093,6 +1093,7 @@
   "sales.wholeCard": "禮物卡只能全額退還，暫時無法在這裡退還部分金額。",
   "sales.wholePack": "套票只能全額退還，暫時無法在這裡退還部分金額。",
   "sales.staysPeriod": "僅退還部分金額：會員資格照常繼續。",
+  "sales.staysMember": "僅退還款項。會員資格照常繼續。",
   "sales.onlyMoney": "此筆銷售已取消，僅退還款項。",
   "sales.usedCard": "此禮物卡已使用 {spent}（共 {total}），暫時無法在這裡退款。",
   "sales.usedPack": "此套票已使用 {used} 次（共 {uses} 次），暫時無法在這裡退款。",

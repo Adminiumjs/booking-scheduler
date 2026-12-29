@@ -1093,6 +1093,7 @@
   "sales.wholeCard": "礼品卡只能全额退还，暂时无法在这里退还部分金额。",
   "sales.wholePack": "套餐只能全额退还，暂时无法在这里退还部分金额。",
   "sales.staysPeriod": "仅退还部分金额：会员资格照常继续。",
+  "sales.staysMember": "仅退还款项。会员资格照常继续。",
   "sales.onlyMoney": "该销售已取消，仅退还款项。",
   "sales.usedCard": "此礼品卡已使用 {spent}（共 {total}），暂时无法在这里退款。",
   "sales.usedPack": "此套餐已使用 {used} 次（共 {uses} 次），暂时无法在这里退款。",

@@ -1093,6 +1093,7 @@
   "sales.wholeCard": "A gift card goes back in full. A part can't be given back here yet.",
   "sales.wholePack": "A pack goes back in full. A part can't be given back here yet.",
   "sales.staysPeriod": "Only a part goes back, so the membership goes on as it is.",
+  "sales.staysMember": "Only the money goes back. The membership goes on as it is.",
   "sales.onlyMoney": "The sale is cancelled already, so only the money goes back.",
   "sales.usedCard": "{spent} of {total} on this gift card is spent, so it can't be refunded here yet.",
   "sales.usedPack": "{used} of {uses} visits of this pack are used, so it can't be refunded here yet.",

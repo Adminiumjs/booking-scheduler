@@ -586,7 +586,10 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
   const { busy, run } = useRun();
   const { zone } = door.facts();
   const data = useData();
-  const paid = panel.periods.filter((p) => p.state === "paid" && p.attemptId !== null);
+  const paymentOf = (p: { attemptId: string | null }) => data.payments.find((one) => same(one["payment_ref"], p.attemptId));
+  /** What is still held of a period's payment: an earlier part is off it. */
+  const leftOf = (p: { attemptId: string | null; amount: string }): number => num(paymentOf(p)?.["kept"]) ?? Number(p.amount);
+  const paid = panel.periods.filter((p) => p.state === "paid" && p.attemptId !== null && leftOf(p) > 0);
   const [periodId, setPeriodId] = useState(paid[0]?.id ?? "");
   const [step, setStep] = useState(1);
   const [whole, setWhole] = useState(true);
@@ -596,13 +599,17 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
   const retry = useRef<{ what: string; key: string } | null>(null);
   const period = paid.find((p) => p.id === periodId);
   if (period === undefined) return null;
-  const amount = whole ? period.amount : part;
+  const left = leftOf(period);
+  const rest = left < Number(period.amount);
+  const amount = whole ? String(left) : part;
+  // All that is left ends the period, however it was typed.
+  const ends = period.kind === "period" && Number(amount) >= left;
   const provider = providerName(panel.membership.provider) || t("refund.theService");
   const code = text(data.members?.periods.find((p) => same(p.id, period.periodKey))?.["code"]);
   const dates = periodDates(period, zone, fmt);
   const next = () => {
     const n = Number(amount);
-    const bad = { amount: !(n > 0 && n <= Number(period.amount)), why: why === null };
+    const bad = { amount: !(n > 0 && n <= left), why: why === null };
     setErrs(bad);
     if (!bad.amount && !bad.why) setStep(2);
   };
@@ -611,7 +618,7 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
     if (retry.current?.what !== what) retry.current = { what, key: retryKey() };
     const key = retry.current.key;
     void run(async (d) => {
-      const payment = data.payments.find((p) => same(p["payment_ref"], period.attemptId));
+      const payment = paymentOf(period);
       if (payment === undefined) throw new ApiError(422, "REFUND_FAILED", t("sales.nothing"));
       // Its refund is a row of the app's own, which Adminium sends: the payment service is never asked past it.
       await d.refundSale({ cancel: null, payment, amount, sends: "row", reason: SALE_WHY[why!]!.reason, method: "card", key });
@@ -672,12 +679,13 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
               {t("ms.refund.part")}
             </button>
           </div>
-          {whole && period.kind === "period" && <Line icon={<TriangleAlert size={15} aria-hidden="true" />}>{t("ms.refund.ends")}</Line>}
+          {ends && <Line icon={<TriangleAlert size={15} aria-hidden="true" />}>{rest ? t("sales.restPeriod", { amt: fmt.money(left) }) : t("ms.refund.ends")}</Line>}
+          {rest && !ends && <span className="lm-hint">{t("sales.max", { max: fmt.money(left) })}</span>}
           {!whole && (
             <div className="lm-field">
               <label htmlFor="lm-ms-rf-amt">{t("refund.amount")}</label>
               <input id="lm-ms-rf-amt" inputMode="decimal" className="lm-input-mono" value={part} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-ms-rf-amt-err" : undefined} onChange={(e) => { setPart(decimal(e.target.value)); setErrs({}); }} />
-              {errs.amount && <FieldError id="lm-ms-rf-amt-err">{t("refund.errAmount", { max: fmt.money(period.amount) })}</FieldError>}
+              {errs.amount && <FieldError id="lm-ms-rf-amt-err">{t("refund.errAmount", { max: fmt.money(left) })}</FieldError>}
             </div>
           )}
           <div className="lm-field">
@@ -694,7 +702,7 @@ function RefundPeriodSheet({ panel, name }: SheetProps) {
           </div>
         </>
       ) : (
-        <p className="lm-strong">{whole && period.kind === "period" ? t("ms.refund.sentenceWhole", { amt: fmt.money(amount), name, provider, dates }) : t("ms.refund.sentence", { amt: fmt.money(amount), name, provider, dates })}</p>
+        <p className="lm-strong">{ends ? t("ms.refund.sentenceWhole", { amt: fmt.money(amount), name, provider, dates }) : t("ms.refund.sentence", { amt: fmt.money(amount), name, provider, dates })}</p>
       )}
     </Frame>
   );

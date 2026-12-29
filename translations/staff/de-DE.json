@@ -1093,6 +1093,7 @@
   "sales.wholeCard": "Eine Geschenkkarte geht ganz zurück. Ein Teil lässt sich hier noch nicht erstatten.",
   "sales.wholePack": "Ein Paket geht ganz zurück. Ein Teil lässt sich hier noch nicht erstatten.",
   "sales.staysPeriod": "Nur ein Teil geht zurück: Die Mitgliedschaft läuft unverändert weiter.",
+  "sales.staysMember": "Nur das Geld geht zurück. Die Mitgliedschaft läuft unverändert weiter.",
   "sales.onlyMoney": "Der Verkauf ist schon storniert: Nur das Geld geht zurück.",
   "sales.usedCard": "Von dieser Geschenkkarte sind {spent} von {total} ausgegeben. Deshalb lässt sie sich hier noch nicht erstatten.",
   "sales.usedPack": "Von diesem Paket sind {used} von {uses} Besuchen genutzt. Deshalb lässt es sich hier noch nicht erstatten.",

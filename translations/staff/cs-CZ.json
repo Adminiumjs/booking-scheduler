@@ -1093,6 +1093,7 @@
   "sales.wholeCard": "Dárková karta se vrací celá. Část zde zatím vrátit nelze.",
   "sales.wholePack": "Balíček se vrací celý. Část zde zatím vrátit nelze.",
   "sales.staysPeriod": "Vrací se jen část: členství pokračuje beze změny.",
+  "sales.staysMember": "Vrací se jen peníze. Členství pokračuje beze změny.",
   "sales.onlyMoney": "Prodej už je zrušený, vrací se jen peníze.",
   "sales.usedCard": "Z této dárkové karty je utraceno {spent} z {total}, proto ji zde zatím nelze vrátit.",
   "sales.usedPack": "Z tohoto balíčku je využito {used} z {uses} návštěv, proto ho zde zatím nelze vrátit.",

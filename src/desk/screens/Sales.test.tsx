@@ -147,6 +147,16 @@ describe("the Sales screen", () => {
     expect(period()["state"]).toBe("refunded");
   });
 
+  it("says of a joining fee that the membership goes on, whole or in part", async () => {
+    await draw((d) => {
+      const pay = d.world.all("payments").find((p) => p["period_id"] != null && Number(p["refunded"]) === 60)!;
+      Object.assign(d.world.get("membership_periods", pay["period_id"])!, { kind: "fee", code: "MP-7777" });
+    });
+    await press(button("Refund", lineOf("MP-7777")));
+    expect(sheet().textContent).toContain("Only the money goes back. The membership goes on as it is.");
+    expect(sheet().textContent).not.toContain("the period ends");
+  });
+
   it("refuses a used card in words, with what works instead and no button to press", async () => {
     await draw((d) => Object.assign(d.world.all("gift_cards").find((c) => Number(c["taken"]) > 0)!, { opening: 50, taken: 20, balance: 30 }));
     const { sale } = cardSale(true);

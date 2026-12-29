@@ -93,6 +93,31 @@ describe("the desk's members on the demo", () => {
     expect(after).toMatchObject({ plan_name: "Movement Eight", next_plan_id: null });
     expect(demo.world.all("vouchers").find((v) => v["holder_email"] === "hana.costa@example.com" && v["public_name"] === "Movement Eight")).toMatchObject({ uses_left: 4 });
   });
+
+  it("gives back only what is left of a period a part went back of already", async () => {
+    const demo = await drawDesk();
+    const pay = demo.world.all("payments").find((p) => p["period_id"] != null && Number(p["refunded"]) === 60)!;
+    const member = demo.world.all("memberships").find((r) => r.id === demo.world.get("membership_periods", pay["period_id"])!["membership_id"])!;
+    act(() => openMember(member.id));
+    await settle();
+    act(() => openSheet({ kind: "member", sheet: "refund", memberId: member.id }));
+    await settle();
+    const period = document.querySelector<HTMLSelectElement>("#lm-ms-rf-period");
+    if (period !== null) {
+      const at = useDesk.getState().memberPanel!.panel.periods.find((p) => p.attemptId === pay["payment_ref"])!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(period, at.id);
+        period.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+    expect(text()).toContain("The remaining $220 goes back, so the period ends");
+    await act(async () => button(en["refund.continue"])!.click());
+    expect(text()).toContain("Refund $220 to Owen Byrne");
+    await act(async () => button("Refund $220")!.click());
+    await settle();
+    expect(demo.world.all("purchase_refunds").map((r) => Number(r["amount"]))).toEqual([60, 220]);
+    expect(demo.world.get("membership_periods", pay["period_id"])!["state"]).toBe("refunded");
+  });
 });
 
 describe("the guest pages on the demo", () => {

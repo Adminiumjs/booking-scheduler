@@ -1093,6 +1093,7 @@
   "sales.wholeCard": "Une carte cadeau est remboursée en entier. Un remboursement partiel n’est pas encore possible ici.",
   "sales.wholePack": "Un forfait est remboursé en entier. Un remboursement partiel n’est pas encore possible ici.",
   "sales.staysPeriod": "Une partie seulement est rendue : l’abonnement continue tel quel.",
+  "sales.staysMember": "Seul l’argent est rendu. L’abonnement continue tel quel.",
   "sales.onlyMoney": "La vente est déjà annulée : seul l’argent est rendu.",
   "sales.usedCard": "{spent} sur {total} de cette carte cadeau sont dépensés : elle ne peut pas encore être remboursée ici.",
   "sales.usedPack": "{used} visites sur {uses} de ce forfait sont utilisées : il ne peut pas encore être remboursé ici.",

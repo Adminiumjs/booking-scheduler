@@ -1093,6 +1093,7 @@
   "sales.wholeCard": "Et gavekort refunderes helt. En del kan ikke gives tilbage her endnu.",
   "sales.wholePack": "En pakke refunderes helt. En del kan ikke gives tilbage her endnu.",
   "sales.staysPeriod": "Kun en del går tilbage, så medlemskabet fortsætter uændret.",
+  "sales.staysMember": "Kun pengene går tilbage. Medlemskabet fortsætter uændret.",
   "sales.onlyMoney": "Salget er allerede annulleret, så kun pengene går tilbage.",
   "sales.usedCard": "{spent} af {total} på gavekortet er brugt, så det kan ikke refunderes her endnu.",
   "sales.usedPack": "{used} af {uses} besøg i pakken er brugt, så den kan ikke refunderes her endnu.",

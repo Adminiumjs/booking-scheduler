@@ -158,6 +158,8 @@ function afterwards(t: DeskT, fmt: Fmt, sale: Sale, amount: number, to: string |
   // After an earlier part it is the rest that goes back, not all of it.
   const rest = sale.refunded > 0;
   const amt = fmt.money(amount);
+  // A joining fee or an upgrade's difference: its money goes back, and the period it came with goes on.
+  if (sale.kind === "period" && (sale.row["kind"] ?? "period") !== "period") return t("sales.staysMember");
   if (sale.kind === "period") return amount < sale.held ? t("sales.staysPeriod") : rest ? t("sales.restPeriod", { amt }) : t("ms.refund.ends");
   if (sale.state !== "paid") return t("sales.onlyMoney");
   if (sale.kind === "pack") return rest ? t("sales.restPack", { amt }) : t("sales.cancelsPack");
