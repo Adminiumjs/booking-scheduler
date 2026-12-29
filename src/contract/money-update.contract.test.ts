@@ -116,6 +116,7 @@ describe.skipIf(why !== null)(`the update of a studio with sales, refunds and po
         sales.card = await paid((await buyer.buyCard({ gift_amount_id: amount["id"], to_name: "Ola Gift", to_email: `ola.money.${engine}@lumen-guests.dev` }, who, retryKey("mc"))) as never);
         sales.pack = await paid((await buyer.buyPack(String(pack["id"]), who, retryKey("mp"))) as never);
         sales.undone = await paid((await buyer.buyPack(String(pack["id"]), who, retryKey("mx"))) as never);
+        await stand.recorded(sales.undone);
         await stand.patch("purchases", sales.undone, { state: "cancelled" });
         await until(async () => ((await stand.rows("purchase_refunds")).length > 0 ? true : undefined), "the sale's refund", 60_000);
         await stand.patch("settings", (await stand.rows("settings"))[0]!["id"], { online_payments: "off" });

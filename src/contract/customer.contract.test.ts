@@ -564,6 +564,7 @@ describe.skipIf(why !== null)(`the customer's door${why === null ? "" : ` — sk
           await paidPurchase(made.row["id"]);
           const glow = () => nell.held().then((h) => h.packs.find((p) => p["public_name"] === "Glow Five"));
           await until(glow, "the second pack");
+          await stand.recorded(made.row["id"]);
           await stand.patch("purchases", made.row["id"], { state: "cancelled" });
           await until(async () => ((await glow()) === undefined ? true : undefined), "the pack recalled");
           // The money goes with it: the sale's refund is the cancel's own.

@@ -168,6 +168,11 @@ export interface Stand {
   rehearsing(): Promise<Guest>;
   /** Pay an order on the pay page with the demo service, as the person rehearsing. */
   payDemo(payUrl: string): Promise<void>;
+  /**
+   * Waits until Adminium has written a sale's online payment down to its end. The sale reads "paid" a moment earlier, and a
+   * cancel in that moment is not refunded by itself (Adminium marks the payment "Refund owed").
+   */
+  recorded(purchase: unknown): Promise<void>;
 }
 
 const tableName = (ref: string) => (ref.includes("_") && /^(offers|forms)_/.test(ref) ? ref : `${PREFIX}${ref}`);
@@ -271,6 +276,13 @@ export async function standUp(engine: Engine, port: number, name: string, option
         const done = ok(await staff.post<{ back: string }>(`/pay/api/demo/${attempt}`, { action: "succeeds" }));
         const nonce = done.back.split("/").pop()!.split("?")[0]!;
         ok(await staff.get(`/pay/api/back/${nonce}`));
+      },
+      recorded: async (purchase: unknown) => {
+        const attempt = (await rows("payments")).find((p) => String(p["purchase_id"]) === String(purchase))?.["payment_ref"];
+        await until(async () => {
+          const seen = ok(await staff.get<{ data: { rows: { id: string; times: { recorded: number | null } }[] } }>("/api/v1/payments/activity")).data.rows;
+          return seen.some((one) => one.id === attempt && one.times.recorded !== null) ? true : undefined;
+        }, "the payment written down", 60_000);
       },
     };
   } catch (error) {
