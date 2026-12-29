@@ -200,6 +200,9 @@ refunds how money taken at the studio was handed back.
   and leaves the card or the pack its value until its sale is cancelled. That holds for everybody who may refund.
 - **Partly used:** the desk does not refund a gift card that was partly spent or a pack that was partly used. It says how
   to do it in Adminium.
+- **Paid online, and you gave a part back by hand before:** the desk sends the rest. Adminium's Payments page may still
+  say "Refund owed" for that payment. Nothing more is owed when the desk shows the sale as refunded; asked for there again,
+  it is refused and nothing is sent.
 - **Reload the desk** after the update.
 
 ## Updating to 0.2.19
