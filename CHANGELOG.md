@@ -29,6 +29,9 @@ updates a studio on 0.2.18 in place and keeps every row.
 - **How to send the money back.** A visit: the owner opens it and presses Refund. A gift card, a pack or a membership
   payment: an admin of Adminium adds a row to the table "Refunds of sales", with the payment and the amount. Adminium
   sends the money for it, once.
+- **"Refund" on a member's page doesn't work yet.** The owner isn't offered it. An admin of Adminium is, but Adminium
+  answers "Refund this payment in its app" and sends nothing. Until a later version mends it, refund a membership
+  payment with a row in "Refunds of sales", as above. One entry under "More" there is blank: leave it alone.
 - **Still so:** while a refund started in Bookings is on its way, another one made at the payment service shows only once
   the first is done.
 
