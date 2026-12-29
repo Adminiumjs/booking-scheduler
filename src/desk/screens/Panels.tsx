@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { ClientPoints } from "../../points.ts";
 import { useData, useEnv, useRun } from "../env.tsx";
-import { byId, calendarName, clientFacts, endOf, firstName, initials, kindOf, letGoAt, movesOf, payLine, reviewsOfClient, startOf } from "../facts.ts";
+import { addressUnproved, byId, calendarName, clientFacts, endOf, firstName, initials, kindOf, letGoAt, movesOf, payLine, reviewsOfClient, startOf } from "../facts.ts";
 import { useFmt } from "../format.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import { closePanel, newBooking, openBooking, openClient, openSheet, useDesk } from "../store.ts";
@@ -181,7 +181,7 @@ export function BookingPanel({ id }: { id: Id }) {
   const clash = (data.clashes ?? []).find((c) => !c.kept && same(c.row, booking.id));
   const provider = person === undefined ? null : calendarName(data.calendars[String(person.id)]);
   const asksNoReviews = customer !== undefined && customer["review_requests"] === false;
-  const unproved = "proved_by" in booking && booking["proved_by"] === null && booking["channel"] !== "desk";
+  const unproved = addressUnproved(booking);
   const hold = letGoAt(booking);
   const line = payLine(booking);
 

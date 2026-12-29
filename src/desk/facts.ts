@@ -23,6 +23,16 @@ export type Kind = "offered" | "paying" | "booked" | "soon" | "late" | "arrived"
 export const byId = (rows: readonly Row[], id: unknown): Row | undefined => rows.find((row) => same(row.id, id));
 export const startOf = (booking: Row): number => Date.parse(String(booking["starts_at"]));
 export const endOf = (booking: Row): number => startOf(booking) + (num(booking["minutes"]) ?? 0) * MINUTE;
+/**
+ * Whether the guest typed an address nobody proved is theirs: made on a guest page, not signed in. Where it was made is
+ * Adminium's word (`made_from`), never `channel`, which a guest sends or leaves out. Before 0.2.11 there was no such word:
+ * only a guest page's door writes `door`, and an older row than that is taken at the page's.
+ */
+export function addressUnproved(booking: Row): boolean {
+  if (!("proved_by" in booking) || text(booking["proved_by"]) !== null) return false;
+  const from = text(booking["made_from"]);
+  return from !== null ? from !== "desk" : text(booking["door"]) !== null || booking["channel"] !== "desk";
+}
 export const firstName = (name: unknown): string => (text(name) ?? "").split(" ")[0] ?? "";
 export const initials = (name: unknown): string =>
   (text(name) ?? "")

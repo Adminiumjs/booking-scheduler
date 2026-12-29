@@ -207,7 +207,9 @@ const PUBLIC_FACE = [
 ];
 
 /**
- * What every door takes from the guest. `channel` is their word, a statistic only (MOD-16). `early_start` is the tick that
+ * What every door takes from the guest. `channel` is their word, and one who
+ * leaves it out is noted as "desk", the column's default: it counts bookings and proves nothing (MOD-16). It has no fixed
+ * value here, which would replace what the page sends. Who made a booking is Adminium's own word, `made_from`. `early_start` is the tick that
  * asks the studio to start inside the withdrawal period: only ever `true`, and required where Adminium says.
  * `legal_version` is the version of the studio's legal texts the page showed (Adminium 0.3.86): sent only where the
  * install's config says it takes one, and Adminium refuses one that is not the newest. The points program's rate goes as the

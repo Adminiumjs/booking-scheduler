@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DeskData, Person, Table } from "./door.ts";
-import { clientFacts, clipToDay, firstRunGaps, gridHours, guestFits, guestLastDay, holdsLetGo, isMine, kindOf, letGoAt, moveRefusal, movesOf, needsOf, onlinePaid, payLine, personDay, reviewsOfClient, search, shortName, whyRefused, withBookablePerson } from "./facts.ts";
+import { addressUnproved, clientFacts, clipToDay, firstRunGaps, gridHours, guestFits, guestLastDay, holdsLetGo, isMine, kindOf, letGoAt, moveRefusal, movesOf, needsOf, onlinePaid, payLine, personDay, reviewsOfClient, search, shortName, whyRefused, withBookablePerson } from "./facts.ts";
 import { instantOf } from "./time.ts";
 import type { Row } from "./wire.ts";
 
@@ -10,6 +10,18 @@ const ZONE = "America/Los_Angeles";
 const at = (day: string, clock: string) => instantOf(day, clock, ZONE);
 const iso = (day: string, clock: string) => new Date(at(day, clock)).toISOString();
 const NOW = at("2026-09-15", "10:40");
+
+describe("an address nobody proved", () => {
+  const says = (row: Record<string, unknown>) => addressUnproved({ id: 1, proved_by: null, ...row });
+  it("goes by where Adminium says it was made, not by the channel a guest sends or leaves out", () => {
+    expect([says({ made_from: "online", channel: "page" }), says({ made_from: "online", channel: "desk" }), says({ made_from: "online", channel: "desk", door: "at_studio" })]).toEqual([true, true, true]);
+    expect([says({ made_from: "desk", channel: "desk" }), says({ made_from: "online", channel: "page", proved_by: "claim-1" })]).toEqual([false, false]);
+  });
+  it("knows an older booking by its door, and says nothing to who may not read it", () => {
+    expect([says({ made_from: null, door: "with_money", channel: "desk" }), says({ made_from: null, door: null, channel: "page" }), says({ made_from: null, door: null, channel: "desk" })]).toEqual([true, true, false]);
+    expect(addressUnproved({ id: 1, channel: "page" })).toBe(false);
+  });
+});
 
 const person = (grants: string[]): Person => ({ id: "u1", name: "Pat", roles: [], can: (table: Table, action) => grants.includes(`${table}:${action}`) });
 const OWNER = person(["bookings:update", "bookings:create", "settings:update", "waitlist:update"]);

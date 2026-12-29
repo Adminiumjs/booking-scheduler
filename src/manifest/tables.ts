@@ -1100,7 +1100,7 @@ export const TABLES: Table[] = [
       // The booking form's box for texts: unticked, never required, and ticked only by the guest. Ticked, they
       // asked for texts about this booking; Adminium's consent log keeps the yes with its wording, and checks it at every send.
       bool("texts_ok", "Texts about this booking", false),
-      // A statistic only: nothing may branch on it (MOD-16).
+      // A guest's word or left out: it counts bookings, and nothing may branch on it (MOD-16). `made_from` below is Adminium's.
       choice("channel", "Booked through", CHANNELS, { default: "desk" }),
       // Where it was made, written once by Adminium from who made it: a guest page, or staff (the desk, Adminium's own
       // form). What the review request branches on; empty on a booking made before 0.2.11.

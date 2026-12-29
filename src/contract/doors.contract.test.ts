@@ -22,6 +22,7 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { addressUnproved } from "../desk/facts.ts";
 import { ADMINIUM_REPO, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { ADD_ONS, ADMIN, CLOCK, dbName, Guest, num, retryKey, standUp, yes, type Row, type Stand } from "./stand.ts";
 
@@ -335,6 +336,20 @@ describe.skipIf(why !== null)(`Lumen's doors${why === null ? "" : ` — skipped:
           expect(row["proved_by"] ?? null).toBeNull();
           const desk = await stand.create("bookings", { service_id: services["Gel Manicure"]!["id"], team_id: team["June"]!["id"], name: "Desk Made", starts_at: pdt("2026-10-16", "17:00") });
           expect(desk["proved_by"]).not.toBeNull();
+        }, 60_000);
+
+        it("a guest who leaves out where they booked, under somebody else's address, is still marked unproved at the desk", async () => {
+          await nextHour();
+          const owner = (await stand.rows("customers")).find((c) => typeof c["email"] === "string" && String(c["email"]).includes("@"))!;
+          const values = { language: "en-US", client_key: retryKey("sly"), service_id: services["Gel Manicure"]!["id"], starts_at: pdt("2026-10-16", "12:00"), name: String(owner["name"]), email: String(owner["email"]) };
+          const reply = await guest().create(doors.studio, { values });
+          expect(reply.status, say(reply)).toBe(201);
+          const row = await stand.row("bookings", reply.body.data["id"]);
+          // The channel says "desk", as nobody sent one. Adminium's own word says a guest page, and the desk goes by that.
+          expect([row["channel"], row["made_from"], row["proved_by"] ?? null, String(row["customer_id"])]).toEqual(["desk", "online", null, String(owner["id"])]);
+          expect(addressUnproved(row as never)).toBe(true);
+          const claimed = await guest().create(doors.studio, { values: { ...values, client_key: retryKey("sly"), starts_at: pdt("2026-10-16", "14:00"), channel: "desk" } });
+          expect(claimed.status, say(claimed)).toBeGreaterThanOrEqual(400);
         }, 60_000);
 
         it("moves and cancels within the rules, and a cancel in time is not late", async () => {
