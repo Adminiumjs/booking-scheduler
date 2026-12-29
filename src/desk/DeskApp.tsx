@@ -137,6 +137,7 @@ function Shell() {
   const view = useDesk((s) => s.view);
   const panel = useDesk((s) => s.panel);
   const fits = useDesk((s) => s.fits);
+  const fmt = useFmt();
   const said = useDesk((s) => s.said);
   const toasts = useDesk((s) => s.toasts);
   const who = door.who();
@@ -190,7 +191,7 @@ function Shell() {
                 <button key={n.id} type="button" aria-current={shown === n.view ? "page" : undefined} aria-label={t(n.labelKey)} className={shown === n.view ? "is-on" : ""} onClick={() => go(n.view)}>
                   {ICON[n.icon]}
                   <span>{t(n.labelKey)}</span>
-                  {count !== null && <em>{count}</em>}
+                  {count !== null && <em>{fmt.number(count)}</em>}
                 </button>
               );
             })}

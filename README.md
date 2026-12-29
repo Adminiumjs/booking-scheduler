@@ -73,7 +73,7 @@ provider account.
 - **Members:** each membership with its periods; pause, cancel, change or
   upgrade a plan, take a desk payment, refund a period, end a trial early.
 - **Sales:** the gift cards, packs and membership payments money was taken for,
-  and giving all or a part of it back.
+  and giving the money of one back.
 - **Overview:** the studio's numbers, for the owner.
 
 **Four roles** come with it: owner, front desk and specialist, and "Refunds",
@@ -194,6 +194,7 @@ studio on 0.2.19 in place and keeps every row: it adds the reason of a refund to
 - **The update asks you to allow** more for the owner's role: to refund a sale, and to read which gift card or pack came
   from it. A new role, "Refunds", comes with the update; nobody has it until you give it to them.
 - **Refunds stop at what was paid.** A refund that would come to more is refused, and nothing is sent.
+- **In full:** a gift card or a pack goes back whole; only a membership payment can go back in part.
 - **Partly used:** the desk does not refund a gift card that was partly spent or a pack that was partly used. It says how
   to do it in Adminium.
 - **Reload the desk** after the update.

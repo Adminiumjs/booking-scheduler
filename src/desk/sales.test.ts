@@ -1,11 +1,11 @@
 /**
- * What the desk says of a sale and its refunds, and which way a refund goes: all of a live, unused sale cancels it; a part,
+ * What the desk says of a sale and its refunds, and which way a refund goes: a live, unused sale goes back whole, by its cancel;
  * a cancelled sale and a membership's payment are a refund row; what was taken at the studio is only written down.
  */
 import { describe, expect, it } from "vitest";
 
 import type { DeskData } from "./door.ts";
-import { blockOf, findSales, salesOf, wayOf, type Sale } from "./sales.ts";
+import { blockOf, findSales, packShare, salesOf, wayOf, wholeOnly, type Sale } from "./sales.ts";
 import type { Row } from "./wire.ts";
 
 const NOW = Date.parse("2026-12-29T12:00:00Z");
@@ -34,11 +34,27 @@ describe("a sale on the desk", () => {
     expect(salesOf(data({ purchases: [sale(1, "lapsed")] }), NOW)).toEqual([]);
   });
 
-  it("gives an unused card back whole by its cancel, and in part by a refund row", () => {
+  it("gives an unused card back by its cancel, and whole only: a part would leave it with all its value", () => {
     const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], cards: [{ id: 3, source_table: "bookings:purchase_lines", source_row: "11", status: "active", balance: "50.00" }] }));
     expect([one.kind, one.held, one.max, one.online, blockOf(one)]).toEqual(["card", 50, 50, true, null]);
     expect(wayOf(one, 50)).toEqual({ cancels: true, sends: "cancel" });
-    expect(wayOf(one, 49.99)).toEqual({ cancels: false, sends: "row" });
+    expect(wholeOnly(one)).toBe(true);
+    expect(wayOf(one, 49.99).cancels).toBe(false);
+  });
+
+  it("refuses a live sale whose money cannot all go back at once, and gives it back in parts once it is cancelled", () => {
+    const payments = [paid(1, { purchase_id: 1 }, "30.00"), paid(2, { purchase_id: 1 }, "20.00", { method: "cash", payment_ref: null, provider: null })];
+    const live = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments }));
+    expect([live.held, live.max, blockOf(live)]).toEqual([50, 30, "split"]);
+    const gone = only(data({ purchases: [sale(1, "cancelled", { cancelled_at: "2026-12-05T10:00:00Z" })], lines: [card(11, 1)], payments }));
+    expect([gone.max, wholeOnly(gone), blockOf(gone)]).toEqual([30, false, null]);
+  });
+
+  it("names the unused visits' share at the price paid, to the cent for the client", () => {
+    const of = (uses_taken: number, uses_total: unknown, kept = "50.00", returned = "0.00") => only(data({ purchases: [sale(1)], lines: [pack(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00", { kept, returned })], packs: [{ id: 8, sale_table: "bookings:purchase_lines", sale_row: "11", uses_taken, uses_total }] }));
+    expect([packShare(of(3, 10), 2), packShare(of(1, 3), 2), packShare(of(1, 3), 0), packShare(of(2, 7), 2)]).toEqual([35, 33.34, 34, 35.72]);
+    // Unused, used up, without a number of visits, or partly given back already: no example.
+    expect([of(0, 10), of(5, 5), of(4, null), of(3, 10, "30.00", "20.00")].map((one) => packShare(one, 2))).toEqual([null, null, null, null]);
   });
 
   it("gives the rest back by the cancel once a part went, to the cent", () => {
@@ -69,6 +85,9 @@ describe("a sale on the desk", () => {
     const left = only(cancelled(11));
     expect([left.owed, left.settling, blockOf(left)]).toEqual([true, false, null]);
     expect(wayOf(left, 50)).toEqual({ cancels: false, sends: "row" });
+    // A refund that failed is waited for no longer.
+    const failed = only({ ...cancelled(2), sales: { ...cancelled(2).sales!, refunds: [{ id: 1, payment_id: 1, amount: "50.00", refund_state: "not-sent", automatic: true, made_at: "2026-12-29T11:58:00Z" }] } });
+    expect([failed.owed, failed.settling, blockOf(failed)]).toEqual([true, false, null]);
     // Its card may have been used: it is gone with the sale, and only money is left to give.
     expect(findSales([fresh, left], "owed", "")).toEqual([left]);
   });
@@ -104,7 +123,9 @@ describe("a sale on the desk", () => {
     const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments }));
     expect([one.held, one.max, one.online]).toEqual([30, 30, false]);
     expect(wayOf(one, 30)).toEqual({ cancels: true, sends: "by-hand" });
-    expect(wayOf(one, 10)).toEqual({ cancels: false, sends: "by-hand" });
+    // Taken in two payments: noted as given back once, for the whole sale.
+    const two = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "30.00", { method: "cash", payment_ref: null, provider: null }), paid(3, { purchase_id: 1 }, "20.00", { method: "card", payment_ref: null, provider: null })] }));
+    expect([two.held, two.max, blockOf(two)]).toEqual([50, 50, null]);
     expect(one.refunds).toMatchObject([{ amount: 20, byHand: true, look: "done" }]);
   });
 

@@ -102,22 +102,49 @@ describe("the Sales screen", () => {
     expect(button("Refund", lineOf(sale["code"]))).toBeUndefined();
   });
 
-  it("gives a part back, never more than is left, and the card stays", async () => {
-    await draw();
+  it("offers no part of a card, and says after an earlier part that the rest goes back", async () => {
+    await draw((d) => {
+      const unused = d.world.all("gift_cards").find((c) => Number(c["taken"]) === 0)!;
+      const id = d.world.get("purchase_lines", unused["source_row"])!["purchase_id"];
+      const pay = d.world.all("payments").find((p) => String(p["purchase_id"]) === String(id))!;
+      Object.assign(pay, { kept: Number(pay["amount"]) - 10, returned: 10, refunded: 10, refund_rows: 10 });
+    });
     const { sale, card } = cardSale(false);
+    const rest = `$${String(Number(sale["total"]) - 10)}`;
     await press(button("Refund", lineOf(sale["code"])));
+    expect(sheet().querySelector("input")).toBeNull();
+    expect(sheet().textContent).toContain("A part can't be given back here yet");
+    expect(sheet().textContent).toContain(`The remaining ${rest} goes back, so the sale is cancelled`);
+    expect(sheet().textContent).not.toContain("All of it");
+    await type(sheet().querySelector("select")!, "1");
+    await press(button("Continue", sheet()));
+    await press(button(`Refund ${rest}`, sheet()));
+    expect([demo.world.get("purchases", sale.id)!["state"], demo.world.get("gift_cards", card.id)]).toEqual(["cancelled", undefined]);
+  });
+
+  it("gives a part of a membership's payment back, never more than is left, and then the rest, which ends the period", async () => {
+    await draw();
+    const pay = demo.world.all("payments").find((p) => p["period_id"] != null && Number(p["refunded"]) === 60)!;
+    const period = () => demo.world.get("membership_periods", pay["period_id"])!;
+    const line = () => lineOf(period()["code"]);
+    expect(line().textContent).toContain("Partly refunded");
+    await press(button("Refund", line()));
     await type(sheet().querySelector("select")!, "1");
     await type(sheet().querySelector("input")!, "5000");
     await press(button("Continue", sheet()));
     expect(sheet().textContent).toContain("Enter an amount above zero");
     await type(sheet().querySelector("input")!, "5,50");
-    expect(sheet().textContent).toContain("stays valid with its full value");
+    expect(sheet().textContent).toContain("the membership goes on as it is");
     await press(button("Continue", sheet()));
     await press(button("Refund $5.50", sheet()));
-    const kept = demo.world.all("payments").find((p) => p["purchase_id"] === sale.id)!["kept"];
-    expect([demo.world.get("purchases", sale.id)!["state"], demo.world.get("gift_cards", card.id) !== undefined, kept]).toEqual(["paid", true, Number(sale["total"]) - 5.5]);
-    expect(demo.world.all("purchase_refunds").map((r) => [Number(r["amount"]), r["reason"]])).toEqual([[40, "goodwill"], [5.5, "goodwill"]]);
-    expect(lineOf(sale["code"]).textContent).toContain("Partly refunded");
+    const now = demo.world.all("payments").find((p) => String(p.id) === String(pay.id))!;
+    expect([Number(now["kept"]), demo.world.all("purchase_refunds").map((r) => Number(r["amount"])), period()["state"]]).toEqual([214.5, [60, 5.5], "paid"]);
+    await press(button("Refund", line()));
+    expect(sheet().textContent).toContain("The remaining $214.50 goes back, so the period ends");
+    await type(sheet().querySelector("select")!, "1");
+    await press(button("Continue", sheet()));
+    await press(button("Refund $214.50", sheet()));
+    expect(period()["state"]).toBe("refunded");
   });
 
   it("refuses a used card in words, with what works instead and no button to press", async () => {
@@ -127,7 +154,21 @@ describe("the Sales screen", () => {
     expect(sheet().textContent).toContain("$20 of $50 on this gift card is spent");
     expect(sheet().textContent).toContain("can't be refunded here yet");
     expect(sheet().textContent).toContain(`the payment of ${String(sale["code"])}`);
+    expect(sheet().textContent).toContain("At most $30 can go back");
     expect(button("Continue", sheet())).toBeUndefined();
+  });
+
+  it("shows for a used pack what the unused visits come to, so nobody types the whole price", async () => {
+    await draw((d) => {
+      const pack = d.world.all("vouchers").find((v) => v["sale_table"] === "bookings:purchase_lines")!;
+      Object.assign(pack, { uses_total: 10, uses_taken: 3 });
+      const id = d.world.get("purchase_lines", pack["sale_row"])!["purchase_id"];
+      Object.assign(d.world.all("payments").find((p) => String(p["purchase_id"]) === String(id))!, { amount: 99.99, kept: 99.99 });
+      Object.assign(d.world.get("purchases", id)!, { code: "LPO-7777", total: 99.99 });
+    });
+    await press(button("Refund", lineOf("LPO-7777")));
+    expect(sheet().textContent).toContain("3 of 10 visits of this pack are used");
+    expect(sheet().textContent).toContain("$99.99 was paid. Less 3 of 10 visits, that is $70.");
   });
 
   it("says of a card spent to the last cent that nothing is left to give back", async () => {

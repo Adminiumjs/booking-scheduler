@@ -578,16 +578,17 @@ async function saleSheet(page: Page, used: boolean): Promise<void> {
   for (const refund of await page.locator(`.lm-sale:has(.lucide-${used ? "ticket" : "gift"}) .lm-btn:not(.lm-btn--primary)`).all()) {
     await refund.click();
     await page.locator(".lm-sheet-foot").waitFor();
-    if (((await page.locator("#lm-sale-amount").count()) === 0) === used) return;
+    if (((await page.locator("#lm-sale-why").count()) === 0) === used) return;
     await page.locator(".lm-sheet-foot .lm-btn").first().click();
     await page.locator(".lm-sheet-foot").waitFor({ state: "detached" });
   }
   throw new Error(`the demo has no ${used ? "pack used in part" : "unused gift card"}`);
 }
 
-/** The second step of the same refund, with a reason chosen. */
+/** The second step for a membership payment a part of went back already: the rest of it. */
 async function saleSure(page: Page): Promise<void> {
-  await saleSheet(page, false);
+  await go(page, "dsales");
+  await page.locator(".lm-sale:has(.lucide-credit-card):has(.lm-chip--info) .lm-btn").first().click();
   await page.locator("#lm-sale-why").selectOption({ index: 1 });
   await page.locator(".lm-sheet-foot .lm-btn--primary").click();
 }

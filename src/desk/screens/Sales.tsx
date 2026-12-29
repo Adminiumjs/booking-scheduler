@@ -14,7 +14,7 @@ import type { PaymentPanel } from "../door.ts";
 import { useData, useEnv, useRun } from "../env.tsx";
 import { useFmt, type Fmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
-import { blockOf, findSales, saleOf, salesOf, wayOf, type Sale, type SaleFilter, type SaleKind, type SaleRefund } from "../sales.ts";
+import { blockOf, findSales, packShare, saleOf, salesOf, wayOf, wholeOnly, type Sale, type SaleFilter, type SaleKind, type SaleRefund } from "../sales.ts";
 import { closeSheet, openSheet, useDesk } from "../store.ts";
 import { Chip, FieldError, Fig, type Tone } from "../ui.tsx";
 import { num, same, text, type Id } from "../wire.ts";
@@ -57,6 +57,7 @@ export function SalesScreen() {
   const { door } = useEnv();
   const data = useData();
   const t = useDeskT();
+  const fmt = useFmt();
   const filter = useDesk((s) => s.saleFilter);
   const [query, setQuery] = useState("");
   const [many, setMany] = useState(50);
@@ -78,7 +79,7 @@ export function SalesScreen() {
       <div role="group" aria-label={t("nav.sales")} className="lm-chip-row">
         {filters.map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} className={`lm-chip${filter === f.id ? " is-on" : ""}`} onClick={() => useDesk.setState({ saleFilter: f.id })}>
-            {t(f.word)} <Fig>{findSales(sales, f.id, "").length}</Fig>
+            {t(f.word)} <Fig>{fmt.number(findSales(sales, f.id, "").length)}</Fig>
           </button>
         ))}
       </div>
@@ -103,6 +104,9 @@ export function SalesScreen() {
   );
 }
 
+/** A day in the page's own letters: words, not a number to compare. */
+const Day = ({ children }: { children: ReactNode }) => <bdi className="lm-sale-day">{children}</bdi>;
+
 function SaleLine({ sale }: { sale: Sale }) {
   const t = useDeskT();
   const fmt = useFmt();
@@ -118,12 +122,12 @@ function SaleLine({ sale }: { sale: Sale }) {
         <strong dir="auto">{title}</strong>
         <small>
           <bdi>{who}</bdi> · <Fig>{sale.code}</Fig>
-          {sale.at !== null && <> · <Fig>{fmt.day(sale.at)}</Fig></>}
+          {sale.at !== null && <> · <Day>{fmt.day(sale.at)}</Day></>}
         </small>
         {sale.refunds.map((refund) => (
           <small key={refund.key} className={refund.look === "not-sent" ? "lm-sale-not" : undefined}>
             {t(refundWord(refund), { amt: fmt.money(refund.amount) })}
-            {refund.at !== null && <> · <Fig>{fmt.day(refund.at)}</Fig></>}
+            {refund.at !== null && <> · <Day>{fmt.day(refund.at)}</Day></>}
           </small>
         ))}
       </div>
@@ -150,12 +154,15 @@ const Note = ({ icon, children }: { icon?: ReactNode; children: ReactNode }) => 
 );
 
 /** What becomes of the card, the pack or the membership with this refund. */
-function afterwards(t: DeskT, sale: Sale, amount: number, to: string | null): string | null {
-  if (sale.kind === "period") return wayOf(sale, amount).cancels || amount >= sale.held ? t("ms.refund.ends") : t("sales.staysPeriod");
+function afterwards(t: DeskT, fmt: Fmt, sale: Sale, amount: number, to: string | null): string | null {
+  // After an earlier part it is the rest that goes back, not all of it.
+  const rest = sale.refunded > 0;
+  const amt = fmt.money(amount);
+  if (sale.kind === "period") return amount < sale.held ? t("sales.staysPeriod") : rest ? t("sales.restPeriod", { amt }) : t("ms.refund.ends");
   if (sale.state !== "paid") return t("sales.onlyMoney");
-  if (!wayOf(sale, amount).cancels) return t(sale.kind === "card" ? "sales.staysCard" : "sales.staysPack");
-  if (sale.kind === "pack") return t("sales.cancelsPack");
-  return to === null ? t("sales.cancelsCard") : t("sales.cancelsCardOf", { to });
+  if (sale.kind === "pack") return rest ? t("sales.restPack", { amt }) : t("sales.cancelsPack");
+  const card = rest ? t("sales.restCard", { amt }) : t("sales.cancelsCard");
+  return to === null ? card : `${card} ${t("sales.givenTo", { to })}`;
 }
 
 /** Money of a sale given back, in two steps. */
@@ -192,8 +199,11 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
   const asked = panel?.payments.find((p) => p.attemptId !== null && same(p.attemptId, sale.payment?.["payment_ref"]));
   // What Adminium still lets go back of the payment: what the service or the bank gave back already is taken off.
   const max = online ? Math.min(sale.max, num(asked?.refundable) ?? 0) : sale.max;
-  const block = blockOf(sale);
-  const amount = typed ?? String(max);
+  const whole = wholeOnly(sale);
+  // All or nothing, and the payment service has less of it left than the sale says: not in one go.
+  const block = blockOf(sale) ?? (whole && online && asked !== undefined && max > 0 && max < sale.held ? "split" : null);
+  const amount = whole ? String(max) : (typed ?? String(max));
+  const share = packShare(sale, new Intl.NumberFormat("en", { style: "currency", currency: door.facts().currency }).resolvedOptions().maximumFractionDigits ?? 2);
   const provider = providerName(text(sale.payment?.["provider"])) || t("refund.theService");
   const line = data.sales?.lines.find((l) => same(l["purchase_id"], sale.row.id));
   const given = kind === "card" ? text(line?.["to_name"]) : null;
@@ -216,7 +226,7 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
       return t(way.sends === "by-hand" ? "toast.givenBack" : "toast.refundPending", { amt: fmt.money(amount), name });
     });
   };
-  const after = ready ? afterwards(t, sale, Number(amount), to) : null;
+  const after = ready ? afterwards(t, fmt, sale, Number(amount), to) : null;
   return (
     <Frame
       alert={step === 2}
@@ -250,8 +260,16 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
       <p className="lm-strong" dir="auto">{titleOf(t, fmt, sale)}</p>
       {block === "used" && sale.used !== null && (
         <>
-          <p>{sale.used.kind === "card" ? t("sales.usedCard", { spent: fmt.money(sale.used.spent), total: fmt.money(sale.used.total) }) : t("sales.usedPack", { used: sale.used.used, uses: sale.used.uses })}</p>
+          <p>{sale.used.kind === "card" ? t("sales.usedCard", { spent: fmt.money(sale.used.spent), total: fmt.money(sale.used.total) }) : t("sales.usedPack", { used: fmt.number(sale.used.used), uses: fmt.number(sale.used.uses) })}</p>
+          {sale.used.kind === "card" && sale.used.left > 0 && <p>{t("sales.usedCardMost", { left: fmt.money(Math.min(sale.used.left, sale.held)) })}</p>}
           <Note>{sale.used.kind === "card" && sale.used.left <= 0 ? t("sales.usedAll") : t(sale.used.kind === "card" ? "sales.usedCardHow" : "sales.usedPackHow", { code: sale.code })}</Note>
+        </>
+      )}
+      {sale.used?.kind === "pack" && block === "used" && share !== null && <p className="lm-sheet-line lm-sale-eg">{t("sales.usedPackSum", { paid: fmt.money(sale.held), used: fmt.number(sale.used.used), uses: fmt.number(sale.used.uses), sum: fmt.money(share) })}</p>}
+      {block === "split" && (
+        <>
+          <p>{t("sales.split")}</p>
+          <Note>{t("sales.splitHow", { code: sale.code })}</Note>
         </>
       )}
       {block === "settling" && <p>{t("sales.settling")}</p>}
@@ -263,12 +281,19 @@ export function SaleRefundSheet({ kind, id }: { kind: SaleKind; id: Id }) {
         <>
           <p>{t(online ? "refund.lead" : "sales.leadHand", { name, amt: fmt.money(sale.payment!["amount"]), provider })}</p>
           {asked?.refundFailed != null && <Note icon={<TriangleAlert size={15} aria-hidden="true" />}>{t("sales.failed", { why: asked.refundFailed })}</Note>}
-          <div className="lm-field">
+          {whole && (
+            <div className="lm-field">
+              <span className="lm-label">{t("refund.amount")}</span>
+              <strong className="lm-sale-whole"><Fig strong>{fmt.money(max)}</Fig></strong>
+              <span className="lm-hint">{t(sale.kind === "card" ? "sales.wholeCard" : "sales.wholePack")}</span>
+            </div>
+          )}
+          {!whole && <div className="lm-field">
             <label htmlFor="lm-sale-amount">{t("refund.amount")}</label>
             <input id="lm-sale-amount" inputMode="decimal" className="lm-input-mono" value={amount} aria-invalid={errs.amount === true} aria-describedby={errs.amount ? "lm-sale-amount-err" : "lm-sale-amount-max"} onChange={(e) => { setTyped(e.target.value.replace(",", ".").replace(/[^0-9.]/g, "")); setErrs({}); }} />
             <span id="lm-sale-amount-max" className="lm-hint">{t("sales.max", { max: fmt.money(max) })}</span>
             {errs.amount && <FieldError id="lm-sale-amount-err">{t("sales.errAmount", { max: fmt.money(max) })}</FieldError>}
-          </div>
+          </div>}
           {!online && (
             <div className="lm-field">
               <label htmlFor="lm-sale-how">{t("sales.how")}</label>

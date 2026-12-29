@@ -132,8 +132,9 @@ export function salesOf(data: DeskData, now: number): Sale[] {
     const held = Math.max(0, payments.reduce((sum, p) => minus(sum, -n(p["kept"])), 0));
     const payment = held > 0 ? (taken.filter((p) => n(p["kept"]) > 0).sort((a, b) => Number(isOnline(b)) - Number(isOnline(a)))[0] ?? null) : null;
     const online = payment !== null && isOnline(payment);
-    const wait = online && cancelled !== null && now - cancelled < SETTLES_MS;
     const given = refundsOf(payments, sold.refunds);
+    // Once the cancel's refund is known to have failed, there is nothing left to wait for.
+    const wait = online && cancelled !== null && now - cancelled < SETTLES_MS && !given.some((r) => r.automatic && r.look === "not-sent");
     const settled = cancelled !== null && given.some((r) => !r.automatic && r.look !== "not-sent" && r.at !== null && Date.parse(r.at) > cancelled);
     return {
       ...more,
@@ -147,7 +148,8 @@ export function salesOf(data: DeskData, now: number): Sale[] {
       settling: !live && held > 0 && wait,
       payment,
       online,
-      max: payment === null ? 0 : Math.min(held, n(payment["kept"])),
+      // What was taken at the studio is noted once for the whole sale, however many payments it came in.
+      max: payment === null ? 0 : online ? Math.min(held, n(payment["kept"])) : held,
       refunds: given,
     };
   };
@@ -187,28 +189,43 @@ export function findSales(sales: readonly Sale[], filter: SaleFilter, query: str
   return sales.filter((s) => (filter === "all" || s.owed) && (q === "" || [s.who, s.email, s.code, s.title].some((word) => (word ?? "").toLowerCase().includes(q))));
 }
 
+/** A live card or pack goes back in full only: a part would leave it with its whole value, and the client with both. */
+export const wholeOnly = (sale: Sale): boolean => sale.kind !== "period" && sale.state === "paid";
+
+/**
+ * What is left of a used pack at the price paid for it, as an example of the sum to type: the unused visits' share, to the
+ * smallest coin in the client's favour. Null when a visit of it has no price, or some of the money went back already.
+ */
+export function packShare(sale: Sale, digits: number): number | null {
+  if (sale.used?.kind !== "pack" || sale.used.uses <= sale.used.used || sale.refunded > 0) return null;
+  const coin = 10 ** digits;
+  return Math.ceil(minus((sale.held * (sale.used.uses - sale.used.used) * coin) / sale.used.uses, 0)) / coin;
+}
+
 /**
  * How money of a sale goes back now:
  *
  *   cancel   all of a live sale that nothing was used of: the sale is
  *            cancelled, which takes the card or the pack with it, and Adminium
  *            sends the refund of what was paid online;
- *   row      a part of it, a sale cancelled already, or a membership's
- *            payment: a refund row, which Adminium sends;
+ *   row      a sale cancelled already, or a membership's payment, whole or
+ *            in part: a refund row, which Adminium sends;
  *   by-hand  taken in cash or on the studio's card reader: written down, and
  *            the studio gives it.
  */
 export type RefundWay = { cancels: boolean; sends: "cancel" | "row" | "by-hand" };
 export function wayOf(sale: Sale, amount: number): RefundWay {
   const whole = minus(sale.held, amount) <= 0;
-  const cancels = sale.kind !== "period" && sale.state === "paid" && whole;
+  const cancels = wholeOnly(sale) && whole;
   return { cancels, sends: !sale.online ? "by-hand" : cancels ? "cancel" : "row" };
 }
 
 /** Why a sale is not refunded on this screen; null when it can be. */
-export function blockOf(sale: Sale): "nothing" | "settling" | "used" | "disputed" | null {
+export function blockOf(sale: Sale): "nothing" | "settling" | "used" | "disputed" | "split" | null {
   if (sale.settling) return "settling";
   if (sale.payment === null || sale.max <= 0) return "nothing";
   if (sale.state === "disputed") return "disputed";
-  return sale.used !== null && sale.state === "paid" ? "used" : null;
+  if (!wholeOnly(sale)) return null;
+  if (sale.used !== null) return "used";
+  return sale.max < sale.held ? "split" : null;
 }

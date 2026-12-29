@@ -43,7 +43,7 @@ export function ClientsScreen() {
       <div role="group" aria-label={t("nav.clients")} className="lm-chip-row">
         {segments.map((s) => (
           <button key={s.id} type="button" aria-pressed={segment === s.id} className={`lm-chip${segment === s.id ? " is-on" : ""}`} onClick={() => useDesk.setState({ clientSegment: s.id })}>
-            {s.label} <Fig>{s.n}</Fig>
+            {s.label} <Fig>{fmt.number(s.n)}</Fig>
           </button>
         ))}
       </div>

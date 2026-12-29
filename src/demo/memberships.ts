@@ -906,10 +906,10 @@ export class DemoMemberships {
     for (const m of this.list) {
       const period = m.periods.find((p) => p.attemptId === attemptId);
       if (period === undefined) continue;
-      if (amount > period.amount) throw new DemoRefusal(409, "BALANCE_EXCEEDED", "More than the payment keeps.");
       const pay = this.world.all("payments").find((p) => same(p["period_id"], period.row) && p["payment_ref"] === attemptId);
+      if (amount > (pay === undefined ? period.amount : n(pay["kept"]))) throw new DemoRefusal(409, "BALANCE_EXCEEDED", "More than the payment keeps.");
       if (pay !== undefined) Object.assign(pay, { refunded: n(pay["refunded"]) + amount, returned: n(pay["returned"]) + amount, kept: Math.max(0, n(pay["kept"]) - amount) });
-      if (amount >= period.amount) {
+      if (pay === undefined ? amount >= period.amount : n(pay["kept"]) <= 0) {
         period.state = "refunded";
         this.recallPack(period);
         // The whole period running now given back ends the membership's paid time with it.

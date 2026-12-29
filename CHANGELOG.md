@@ -8,13 +8,15 @@ updates a studio on 0.2.19 in place and keeps every row.
 - **Refund a sale from the desk.** A new page, **Sales**, lists the gift cards, packs and membership payments you took
   money for, with what went back and how each refund stands. Press Refund, choose the amount and a reason, and check it
   once more before the money goes.
-- **All of it, or a part.** Give all of an unused gift card or pack back and its sale is cancelled: the card or the pack
-  can't be used any more. Give a part back and it stays as it is. A membership payment works the same way: all of it
-  ends that period.
+- **Gift cards and packs go back in full.** Refund one that wasn't used: its sale is cancelled and the card or the pack
+  can't be used any more. A part of one can't be given back here yet, because the card would keep its whole value.
+- **Membership payments go back in full or in part.** A part leaves the membership as it is; all of it ends that period.
+- **When a refund doesn't go through,** the page says so and shows the sale under "Refund owed", to try again. The gift
+  card or the pack stays ended.
 - **Refund owed.** A cancelled sale whose money was never sent back has its own filter, and the same button.
 - **Taken in cash or on your card reader?** The page writes down what you gave back. No money is sent by itself.
-- **Not here yet:** a gift card that was partly spent, and a pack that was partly used. The page says so and tells you
-  how to do it in Adminium.
+- **Not here yet:** a gift card that was partly spent, and a pack that was partly used. The page says so, tells you how
+  to do it in Adminium, and names the sum.
 - **Who may refund.** The owner. To let somebody else, an admin gives them the new role "Refunds" beside their own.
 - **Never more than was paid.** Refunds of a payment can't come to more than the payment, also when two people press at
   once.

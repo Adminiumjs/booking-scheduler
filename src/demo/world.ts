@@ -155,6 +155,9 @@ export class LumenWorld {
       () => this.all("bookings"),
     );
     this.derive();
+    // One member got a part of a period back: it shows on the desk's Sales, and the membership goes on.
+    const part = this.all("payments").find((p) => p["method"] === "online" && p["period_id"] != null && n(p["amount"]) === 280 && n(p["refunded"]) === 0);
+    if (part !== undefined) this.refundSale({ cancel: null, payment: part, amount: "60", sends: "row", reason: "goodwill", method: "card", key: "sample" });
   }
 
   // ── reading ───────────────────────────────────────────────────────────────

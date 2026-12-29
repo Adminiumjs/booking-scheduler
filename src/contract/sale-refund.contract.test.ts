@@ -2,9 +2,10 @@
  * MONEY OF A SALE GIVEN BACK FROM THE DESK, ON A BUILT ADMINIUM.
  *
  * Gift cards, packs and a membership's payment are bought and paid online, and given back through the desk's own door as
- * the owner and as somebody the owner gave the right "Refunds": all of an unused one, which cancels its sale and takes the
- * card or the pack with it; a part of one; a sale cancelled already; a used one, whose cancel Adminium refuses with no
- * money sent; and what was taken at the studio. Each refund is asked of the payment service once, and the front desk, which
+ * the owner and as somebody the owner gave the right "Refunds": an unused one, whole, which cancels its sale and takes the
+ * card or the pack with it, also when the payment service fails the refund later; the rest after an earlier part; a used
+ * one, whose cancel Adminium refuses with no money sent; and what was taken at the studio. What a card is worth after
+ * each is read from the card itself. Each refund is asked of the payment service once, and the front desk, which
  * has no such right, neither sees nor makes one. On SQLite, Postgres and MySQL.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,9 +13,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LumenDoor } from "../customer/door.ts";
 import type { AdminiumDesk } from "../desk/adminiumDesk.ts";
 import type { SaleRefundInput } from "../desk/door.ts";
-import { blockOf, saleOf, wayOf, type Sale, type SaleKind } from "../desk/sales.ts";
+import { blockOf, packShare, saleOf, wayOf, wholeOnly, type Sale, type SaleKind } from "../desk/sales.ts";
 import type { Id, Row as DeskRow } from "../desk/wire.ts";
 import { Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { liveSteps } from "./live.ts";
 import { deskOf, memberOf } from "./people.ts";
 import { ADD_ONS, inbox, isCodeMail, num, retryKey, standUp, type Row, type Stand } from "./stand.ts";
 
@@ -22,9 +24,12 @@ const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) =
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the contract for refunds of sales must run here, and cannot: ${why}`);
 const PORT_BASE = Number(process.env["CONTRACT_PORT_BASE"] ?? 5310) + 340;
 
+const NAME = "sale_refund";
+
 describe.skipIf(why !== null)(`money of a sale given back from the desk${why === null ? "" : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available], index) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
+      const port = PORT_BASE + index * PORTS_PER_ENGINE;
       let stand: Stand;
       let ownerCaller: Caller;
       let owner: AdminiumDesk;
@@ -86,13 +91,15 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const sold = await line(id);
         return (await stand.rows("offers_gift_cards")).find((c) => String(c["source_row"]) === String(sold["id"]) && /purchase_lines$/.test(String(c["source_table"])))!;
       };
+      /** What the card a sale made is worth now, read from Offers' own row. */
+      const worth = async (id: unknown) => [(await cardOf(id))["status"], num((await cardOf(id))["balance"])];
       const packOf = async (id: unknown): Promise<Row> => {
         const sold = await line(id);
         return (await stand.rows("offers_vouchers")).find((v) => String(v["sale_row"]) === String(sold["id"]) && /purchase_lines$/.test(String(v["sale_table"])))!;
       };
 
       beforeAll(async () => {
-        stand = await standUp(engine as Engine, PORT_BASE + index * PORTS_PER_ENGINE, "sale_refund");
+        stand = await standUp(engine as Engine, port, NAME);
         const settings = (await stand.rows("settings"))[0]!;
         await stand.patch("settings", settings["id"], { online_payments: "on" });
         ok(await stand.staff.post("/api/v1/payments/apps/switch", { connectionId: stand.connectionId, appKey: "bookings", enabled: true }));
@@ -129,30 +136,59 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         expect([num(row!["amount"]), row!["automatic"] === true || row!["automatic"] === 1]).toEqual([50, true]);
         const now = await stand.row("purchases", id);
         expect([now["state"], now["refund_reason"], num(now["paid"]), num(now["refunded"])]).toEqual(["cancelled", "goodwill", 0, 50]);
-        expect((await cardOf(id))["status"]).toBe("void");
+        expect(await worth(id)).toEqual(["void", 0]);
         await until(async () => ((await asked("purchase", id)).length > 0 ? true : undefined), "the refund asked");
         expect(await asked("purchase", id)).toEqual(["50.00"]);
         const after = await seen(owner, "card", id);
         expect([after.held, after.owed, blockOf(after)]).toEqual([0, false, "nothing"]);
       }, 240_000);
 
-      it("a part goes back and the card stays; the same press twice is one refund, more than is left is refused, and the rest cancels it", async () => {
+      it("a part written down in Adminium leaves the card its whole value, so the desk offers none; the rest from the desk ends the card", async () => {
         const id = await buyCard();
         const sale = await seen(helper, "card", id);
-        const first = press(sale, "20");
-        await helper.refundSale(first);
-        await helper.refundSale(first);
-        expect((await refundsOf(sale)).map((r) => [num(r["amount"]), r["reason"]])).toEqual([[20, "goodwill"]]);
+        expect(wholeOnly(sale)).toBe(true);
+        await stand.create("purchase_refunds", { payment_id: sale.payment!.id, amount: "20.00" });
         await until(async () => ((await asked("purchase", id)).length > 0 ? true : undefined), "the part asked");
-        expect([(await cardOf(id))["status"], num((await cardOf(id))["balance"])]).toEqual(["active", 50]);
+        expect(await worth(id)).toEqual(["active", 50]);
         const left = await seen(helper, "card", id);
-        expect([left.held, left.refunded, left.state]).toEqual([30, 20, "paid"]);
+        expect([left.held, left.max, left.refunded, left.state, blockOf(left)]).toEqual([30, 30, 20, "paid", null]);
         await expect(helper.refundSale({ ...press(left, "20"), amount: "30.01", sends: "row", cancel: null }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
         await helper.refundSale(press(left, "30"));
         await until(async () => ((await asked("purchase", id)).length > 1 ? true : undefined), "the rest asked");
         expect((await asked("purchase", id)).sort()).toEqual(["20.00", "30.00"]);
         const now = await stand.row("purchases", id);
-        expect([now["state"], num(now["paid"]), num(now["refunded"])]).toEqual(["cancelled", 0, 50]);
+        expect([now["state"], num(now["paid"]), num(now["refunded"]), await worth(id)]).toEqual(["cancelled", 0, 50, ["void", 0]]);
+      }, 240_000);
+
+      it.each(["card", "pack"] as const)("a %s whose refund fails at the payment service stays ended, its money shows as owed, and goes back at the next press", async (kind) => {
+        let of: Row;
+        if (kind === "card") of = { gift_amount_id: (await stand.rows("gift_amounts")).find((a) => num(a["amount"]) === 50)!["id"], to_name: "Ola Gift", to_email: `ola.${engine}@lumen-guests.dev` };
+        else of = { pack_id: (await stand.create("pack_products", { name: "Five", price: "50.00", what: "category", category_id: (await stand.rows("categories"))[0]!["id"], uses: 5 }))["id"] };
+        const id = (await stand.create("purchases", { buyer_name: "Ida Back", buyer_email: email, customer_id: ida, language: "en-US" }))["id"];
+        await stand.create("purchase_lines", { purchase_id: id, kind, ...of });
+        const payment = (await stand.create("payments", { purchase_id: id, kind: "taken", method: "cash", amount: "50.00" }))["id"];
+        await paid(id);
+        const live = (steps: Parameters<typeof liveSteps>[4], answers?: string) => liveSteps(stand, engine as Engine, port, NAME, steps, answers);
+        live([{ do: "take", payment, table: "bookings_purchases", record: id }]);
+        const ended = async () => (kind === "card" ? worth(id) : [(await packOf(id))["status"], 0]);
+        const sale = await seen(owner, kind, id);
+        expect([sale.held, sale.online, blockOf(sale)]).toEqual([50, true, null]);
+        await owner.refundSale(press(sale, "50"));
+        const [row] = await until(async () => ((await refundsOf(sale)).length > 0 ? refundsOf(sale) : undefined), "the cancel's refund");
+        const gone = [kind === "card" ? "void" : "voided", 0];
+        expect(await ended()).toEqual(gone);
+        live([{ do: "send", payment, refund: row!["id"] }], "failed");
+        expect((await stand.row("purchase_refunds", row!["id"]))["refund_state"]).toBe("not-sent");
+        // The client has neither the card nor the money: the desk says so at once, and nothing of the card came back.
+        expect(await ended()).toEqual(gone);
+        const owed = await seen(owner, kind, id);
+        expect([owed.held, owed.owed, owed.settling, wholeOnly(owed), blockOf(owed)]).toEqual([50, true, false, false, null]);
+        await owner.refundSale(press(owed, "50"));
+        const again = (await refundsOf(sale)).find((r) => String(r["id"]) !== String(row!["id"]))!;
+        live([{ do: "send", payment, refund: again["id"] }]);
+        expect([(await stand.row("purchase_refunds", again["id"]))["refund_state"], await ended()]).toEqual(["done", gone]);
+        const last = await seen(owner, kind, id);
+        expect([last.held, last.owed]).toEqual([0, false]);
       }, 240_000);
 
       it("a card spent in part is neither cancelled nor refunded from the desk; the way the sheet names works", async () => {
@@ -202,9 +238,12 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         expect([now.used, blockOf(now)]).toEqual([{ kind: "pack", used: 1, uses: 5 }, "used"]);
         // What the sheet says works instead: the pack cancelled in Offers, and the refund's row added by whoever manages Adminium.
         ok(await stand.staff.post(stand.data("offers_voucher_actions"), { values: { voucher_id: (await packOf(id))["id"], action: "void", note: "Refunded in part" } }), 201);
-        await stand.create("purchase_refunds", { payment_id: now.payment!.id, amount: "30.00" });
+        // One of five visits is used: four fifths of the price paid, as the sheet's example says.
+        const share = packShare(now, 2)!;
+        expect(share).toBeCloseTo((now.total * 4) / 5, 2);
+        await stand.create("purchase_refunds", { payment_id: now.payment!.id, amount: share.toFixed(2) });
         await until(async () => ((await asked("purchase", id)).length > 0 ? true : undefined), "the row's refund asked");
-        expect([(await packOf(id))["status"], await asked("purchase", id)]).toEqual(["voided", ["30.00"]]);
+        expect([(await packOf(id))["status"], await asked("purchase", id)]).toEqual(["voided", [share.toFixed(2)]]);
       }, 300_000);
 
       it("a membership's payment goes back in part, then the rest, which ends its period", async () => {
@@ -216,7 +255,11 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         await recorded(period["id"]);
         const sale = await seen(owner, "period", period["id"]);
         expect([sale.who, sale.title, sale.online, blockOf(sale)]).toEqual(["Ida Back", "Movement Four", true, null]);
-        await owner.refundSale(press(sale, "10"));
+        // The same press sent twice is one refund.
+        const first = press(sale, "10");
+        await owner.refundSale(first);
+        await owner.refundSale(first);
+        expect((await refundsOf(sale)).map((r) => [num(r["amount"]), r["reason"]])).toEqual([[10, "goodwill"]]);
         await until(async () => ((await asked("period", period["id"])).length > 0 ? true : undefined), "the part asked");
         expect((await stand.row("membership_periods", period["id"]))["state"]).toBe("paid");
         const left = await seen(owner, "period", period["id"]);
@@ -231,16 +274,15 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const pack = (await stand.rows("pack_products")).find((p) => p["name"] === "Glow Five")!;
         const id = (await stand.create("purchases", { buyer_name: "Ida Back", buyer_email: email, customer_id: ida, language: "en-US" }))["id"];
         await stand.create("purchase_lines", { purchase_id: id, kind: "pack", pack_id: pack["id"] });
-        await stand.create("payments", { purchase_id: id, kind: "taken", method: "cash", amount: String(pack["price"]) });
+        // Paid in two goes: given back in one.
+        await stand.create("payments", { purchase_id: id, kind: "taken", method: "cash", amount: "20.00" });
+        await stand.create("payments", { purchase_id: id, kind: "taken", method: "card", amount: (num(pack["price"]) - 20).toFixed(2) });
         await stand.patch("purchases", id, { state: "paid" }).catch(() => undefined);
         await paid(id);
         const sale = await seen(helper, "pack", id);
-        expect([sale.online, sale.held]).toEqual([false, num(pack["price"])]);
-        await helper.refundSale(press(sale, "5"));
-        await expect(helper.refundSale({ ...press(sale, "5"), amount: String(sale.held) }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
-        const left = await seen(helper, "pack", id);
-        expect(left.held).toBe(sale.held - 5);
-        await helper.refundSale(press(left, String(left.held)));
+        expect([sale.online, sale.held, sale.max, blockOf(sale)]).toEqual([false, num(pack["price"]), num(pack["price"]), null]);
+        await expect(helper.refundSale({ ...press(sale, "5"), amount: String(sale.held + 0.01) }).catch((error: unknown) => Promise.reject(new Error(code(error))))).rejects.toThrow("BALANCE_EXCEEDED");
+        await helper.refundSale(press(sale, String(sale.held)));
         const now = await stand.row("purchases", id);
         expect([now["state"], num(now["paid"]), (await packOf(id))["status"], await refundsOf(sale)]).toEqual(["cancelled", 0, "voided", []]);
       }, 240_000);

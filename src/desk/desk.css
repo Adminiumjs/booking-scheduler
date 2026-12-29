@@ -2806,6 +2806,12 @@ span.lm-chip {
 .lm-sale-what small .lm-fig {
   white-space: nowrap;
 }
+.lm-sale-what small .lm-sale-day {
+  white-space: nowrap;
+}
+.lm-sale-whole {
+  font-size: 20px;
+}
 .lm-sale-what small.lm-sale-not {
   color: var(--danger);
 }

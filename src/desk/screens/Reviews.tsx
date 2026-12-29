@@ -238,7 +238,7 @@ export function ReviewsScreen() {
           <div role="tablist" aria-label={t("nav.reviews")} className="lm-seg">
             {tabs.map((x) => (
               <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} className={tab === x.id ? "is-on" : ""} onClick={() => useDesk.setState({ reviewTab: x.id })}>
-                {x.label} <Fig>{inTab(x.id).length}</Fig>
+                {x.label} <Fig>{fmt.number(inTab(x.id).length)}</Fig>
               </button>
             ))}
           </div>

@@ -105,7 +105,7 @@ function MemberList({ rows }: { rows: MemberRows }) {
       <div role="group" aria-label={t("members.filters")} className={phone ? "lm-chip-row lm-chips-scroll" : "lm-chip-row"}>
         {filters.map((f) => (
           <button key={f} type="button" aria-pressed={filter === f} className={`lm-chip${filter === f ? " is-on" : ""}`} onClick={() => setFilter(f)}>
-            {t(FILTER_WORD[f])} <Fig>{count(f)}</Fig>
+            {t(FILTER_WORD[f])} <Fig>{fmt.number(count(f))}</Fig>
           </button>
         ))}
       </div>

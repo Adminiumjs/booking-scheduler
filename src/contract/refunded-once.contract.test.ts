@@ -12,17 +12,15 @@
  * else is spoken over HTTP. On SQLite, Postgres and MySQL.
  */
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LumenDoor } from "../customer/door.ts";
 import { appBundle, Caller, ENGINES, missing, missingAddOn, ok, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
+import { liveSteps, type LiveStep } from "./live.ts";
 import { memberOf } from "./people.ts";
-import { ADD_ONS, ADMIN, dbName, inbox, isCodeMail, num, standUp, type Row, type Stand } from "./stand.ts";
+import { ADD_ONS, ADMIN, inbox, isCodeMail, num, standUp, type Row, type Stand } from "./stand.ts";
 
 const why = missing() ?? ADD_ONS.map((key) => missingAddOn(key)).find((reason) => reason !== null) ?? null;
 if (why !== null && process.env["ADMINIUM_REQUIRE_CONTRACT"] === "1") throw new Error(`the refunds contract must run here, and cannot: ${why}`);
@@ -34,7 +32,6 @@ const FROM = [
   ["0.2.13", "4020c05"],
 ] as const;
 const shipped = (commit: string, file: string) => execFileSync("git", ["-C", fileURLToPath(new URL("../..", import.meta.url)), "show", `${commit}:${file}`], { encoding: "utf8", maxBuffer: 64_000_000 });
-const SERVICE = fileURLToPath(new URL("./service.mjs", import.meta.url));
 
 const IDA = "ida.back@lumen-guests.dev";
 const KINDS = ["sale", "period"] as const;
@@ -48,7 +45,6 @@ interface Paid {
   /** Rows of money given back, noted beside it. */
   noted: unknown[];
 }
-type Step = { do: "take" | "here" | "send" | "there" | "lost"; payment: unknown } & Row;
 
 /** What becomes of a payment of 50 on the old release, and what went back of it. `twice`: what the old release read. */
 const CASES: { name: string; online: boolean; here?: number[]; there?: number; lost?: number; onItsWay?: number; noted?: "typed" | "file"; row?: "typed" | "file"; typed?: number; turned?: boolean; back: number; twice?: number }[] = [
@@ -83,19 +79,7 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
           const paidOf = (kind: Kind, what: string) => made.get(`${kind}: ${what}`)!;
 
           /** Adminium's own code for live payments, on this server's databases. */
-          const service = (steps: Step[], answers = "succeeded"): void => {
-            const database = dbName(name, engine as Engine);
-            let dsn = `sqlite:${join(tmpdir(), `${database}-${String(port)}.db`)}`;
-            if (engine !== "sqlite") {
-              const url = new URL(engine === "postgres" ? process.env["TEST_POSTGRES_URL"]! : process.env["TEST_MYSQL_URL"]!);
-              url.pathname = `/${database}`;
-              dsn = url.toString();
-            }
-            const dir = readFileSync(join(tmpdir(), `adminium-e2e-datadir-${String(port)}.txt`), "utf8").trim();
-            const meta = readdirSync(dir).filter((file) => file.endsWith(".db")).map((file) => join(dir, file))[0]!;
-            const said = execFileSync(process.execPath, [SERVICE], { input: JSON.stringify({ dsn, database, connection: stand.connectionId, meta, answers, steps }), encoding: "utf8", timeout: 120_000 });
-            expect(JSON.parse(said), said).toEqual({ done: steps.length, warned: [] });
-          };
+          const service = (steps: LiveStep[], answers?: string): void => liveSteps(stand, engine as Engine, port, name, steps, answers);
           const link = ({ kind, of }: Pick<Paid, "kind" | "of">): Row => (kind === "sale" ? { purchase_id: of } : { period_id: of });
           const pay = async (kind: Kind): Promise<Paid> => {
             let of = period;
@@ -106,7 +90,7 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             const payment = (await stand.create("payments", { ...link({ kind, of }), kind: "taken", method: "cash", amount: "50.00" }))["id"];
             return { kind, of, payment, noted: [] };
           };
-          const take = (one: Paid): Step => ({ do: "take", payment: one.payment, table: one.kind === "sale" ? "bookings_purchases" : "bookings_membership_periods", record: one.of });
+          const take = (one: Paid): LiveStep => ({ do: "take", payment: one.payment, table: one.kind === "sale" ? "bookings_purchases" : "bookings_membership_periods", record: one.of });
           /**
            * A row brought in from a file, as the Import page does it. The new row's id, or what refused it. An import waits its
            * turn behind the mails these payments and refunds sent, some hundreds at two a second.
@@ -173,8 +157,8 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
             const category = (await stand.create("categories", { name: "Hair" }))["id"];
             pack = String((await stand.create("pack_products", { name: "Five", price: "50.00", what: "category", category_id: category, uses: 5 }))["id"]);
             period = await joins();
-            const steps: Step[] = [];
-            const waiting: Step[] = [];
+            const steps: LiveStep[] = [];
+            const waiting: LiveStep[] = [];
             for (const kind of KINDS)
               for (const one of CASES) {
                 const paid = await pay(kind);
