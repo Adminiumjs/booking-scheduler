@@ -191,6 +191,8 @@ asks you to allow nothing new.
 - **A refund of a gift card, a pack or a membership payment counts once.** Up to 0.2.18 one made in Adminium of a payment
   taken online was taken off twice in "Kept" (Payments) and in "Paid", "Still to pay" and "Refunded" (Purchases). The
   money sent back was right. The update puts the earlier figures right by itself; take a figure you exported again.
+- **If you typed a payment only to make such a figure right,** note the same amount as given back after the update.
+  Otherwise it counts as money you took.
 
 ## Updating to 0.2.18
 

@@ -13,7 +13,11 @@ every row.
   from them. If you gave such a figure to your bookkeeping, take it again after the update.
 - **Always right:** visits and their deposits, the studio's overview, the desk, members' pages, points and e-mails, and
   a payment refunded only at the payment service or by the customer's bank.
-- **Nothing to do:** the update puts the earlier figures right, and your online payments stay switched on.
+- **The update puts the earlier figures right by itself,** and your online payments stay switched on. (Coming from a
+  version before 0.2.13, Studio › Payments shows Bookings as off, because memberships are new there and start switched
+  off. Visits and sales go on taking payments.)
+- **One thing to check:** if you typed a payment only to make such a figure right, note the same amount as given back
+  after the update. Otherwise it counts as money you took.
 - **Still so:** while a refund started in Bookings is on its way, another one made at the payment service shows only once
   the first is done.
 
