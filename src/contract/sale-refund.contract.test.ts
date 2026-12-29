@@ -167,6 +167,8 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         const id = (await stand.create("purchases", { buyer_name: "Ida Back", buyer_email: email, customer_id: ida, language: "en-US" }))["id"];
         await stand.create("purchase_lines", { purchase_id: id, kind, ...of });
         const payment = (await stand.create("payments", { purchase_id: id, kind: "taken", method: "cash", amount: "50.00" }))["id"];
+        // A sale written down in Adminium is called paid by whoever takes the money.
+        await stand.patch("purchases", id, { state: "paid" }).catch(() => undefined);
         await paid(id);
         const live = (steps: Parameters<typeof liveSteps>[4], answers?: string) => liveSteps(stand, engine as Engine, port, NAME, steps, answers);
         live([{ do: "take", payment, table: "bookings_purchases", record: id }]);
