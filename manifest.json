@@ -20112,8 +20112,6 @@
             "readable": [
               "id",
               "status",
-              "opening",
-              "taken",
               "balance",
               "source_table",
               "source_row"

@@ -150,11 +150,11 @@ export const VOUCHER_READS = ["id", "code_last4", "public_name", "worth", "what"
 export const GIFT_CARD_READS = ["id", "kind", "label", "owner_email", "owner_key", "status", "opening", "taken", "balance", "expires_on", "recipient_name", "recipient_email", "sender_name", "send_on", "issued_at"];
 /** What a card or a pack sold here has left, by the line that sold it: what a refund of the sale looks at. */
 export const SOLD_VOUCHER_READS = ["id", "status", "uses_total", "uses_taken", "uses_left", "sale_table", "sale_row"];
-export const SOLD_CARD_READS = ["id", "status", "opening", "taken", "balance", "source_table", "source_row"];
+export const SOLD_CARD_READS = ["id", "status", "balance", "source_table", "source_row"];
 /** The owner's: the client panel's, and what a refund looks at. */
 const OWNER_OFFERS_READ = [
-  { addOn: "offers", table: "vouchers", actions: ["read", "read_pii"], limit: { readable: [...VOUCHER_READS, "sale_table", "sale_row"] } },
-  { addOn: "offers", table: "gift_cards", actions: ["read", "read_pii"], limit: { readable: [...GIFT_CARD_READS, "source_table", "source_row"] } },
+  { addOn: "offers", table: "vouchers", actions: ["read", "read_pii"], limit: { readable: [...new Set([...VOUCHER_READS, ...SOLD_VOUCHER_READS])] } },
+  { addOn: "offers", table: "gift_cards", actions: ["read", "read_pii"], limit: { readable: [...new Set([...GIFT_CARD_READS, ...SOLD_CARD_READS])] } },
 ];
 const OFFERS_READ = [
   { addOn: "offers", table: "vouchers", actions: ["read", "read_pii"], limit: { readable: VOUCHER_READS } },

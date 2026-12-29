@@ -37,9 +37,19 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
       const email = `ida.${engine}@lumen-guests.dev`;
 
       const paid = (id: unknown) => until(async () => ((await stand.row("purchases", id))["state"] === "paid" ? true : undefined), "the sale paid", 60_000);
+      /** A person asks for the panel now and then; these tests do so all the time, and wait when Adminium says so. */
+      const patient = <T,>(ask: () => Promise<T>): Promise<T> =>
+        until(async () => {
+          try {
+            return { said: await ask() };
+          } catch (error) {
+            if ((error as { status?: number }).status !== 429 && !/too many requests/i.test(String(error))) throw error;
+            return undefined;
+          }
+        }, "Adminium to take questions again", 90_000).then((got) => got.said);
       /** Recorded by Adminium to its end: a refund asked before is another case. */
       const recorded = (kind: "purchase" | "period", id: unknown) =>
-        until(async () => (((await owner.salePanel(kind, id as Id))?.payments ?? []).some((p) => p.attemptId !== null && Number(p.refundable) > 0) ? true : undefined), "the payment recorded", 60_000);
+        until(async () => (((await patient(() => owner.salePanel(kind, id as Id)))?.payments ?? []).some((p) => p.attemptId !== null && Number(p.refundable) > 0) ? true : undefined), "the payment recorded", 60_000);
       const buyCard = async (): Promise<unknown> => {
         const amount = (await stand.rows("gift_amounts")).find((a) => num(a["amount"]) === 50)!;
         const made = await door.buyCard({ gift_amount_id: amount["id"], to_name: "Ola Gift", to_email: `ola.${engine}@lumen-guests.dev` }, { buyer_name: "Ida Back", buyer_email: email, language: "en-US" }, retryKey("card"));
@@ -67,7 +77,7 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
       /** What the payment service was asked, as Adminium's Payment panel lists it. */
       const asked = async (kind: "purchase" | "period", id: unknown): Promise<string[]> => {
         const table = await tableId(kind === "purchase" ? "bookings_purchases" : "bookings_membership_periods");
-        const panel = ok(await stand.staff.post<{ data: { payments: { refunds: { amount: string; state: string }[] }[] } }>("/api/v1/payments/panel", { connectionId: stand.connectionId, table, recordId: String(id) })).data;
+        const panel = await patient(async () => ok(await stand.staff.post<{ data: { payments: { refunds: { amount: string; state: string }[] }[] } }>("/api/v1/payments/panel", { connectionId: stand.connectionId, table, recordId: String(id) })).data);
         return panel.payments.flatMap((p) => p.refunds).map((r) => Number(r.amount).toFixed(2));
       };
       const tableId = async (name: string): Promise<string> => ok(await stand.staff.get<{ model: { tables: { id: string; name: string }[] } }>(`/api/v1/connections/${stand.connectionId}/schema`)).model.tables.find((t) => t.name === name)!.id;

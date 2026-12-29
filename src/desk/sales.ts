@@ -56,7 +56,7 @@ export interface Sale {
   /** The most that can go back of that payment. */
   max: number;
   used: SaleUsed;
-  /** Whether what it sold could be looked at: without Offers it cannot. */
+  /** Whether the card or the pack it sold was found: without Offers it cannot be. */
   seen: boolean;
   refunds: SaleRefund[];
 }
@@ -94,17 +94,20 @@ function refundsOf(payments: readonly Row[], refunds: readonly Row[]): SaleRefun
 function usedOf(line: Row, sold: SaleRows): { used: SaleUsed; seen: boolean } {
   if (line["kind"] === "card") {
     const card = sold.cards?.find((c) => same(c["source_row"], line.id) && isLines(c["source_table"]));
-    if (card === undefined) return { used: null, seen: sold.cards !== null };
-    const spent = n(card["taken"]);
-    return { used: spent > 0 ? { kind: "card", spent, total: n(card["opening"]), left: n(card["balance"]) } : null, seen: true };
+    if (card === undefined) return { used: null, seen: false };
+    // Loaded with what the line sold it for. A card that ended reads 0 without having been spent: whether it was, Offers says at the cancel.
+    const total = n(line["amount"]);
+    const left = n(card["balance"]);
+    const spent = card["status"] === "active" ? minus(total, left) : 0;
+    return { used: spent > 0 ? { kind: "card", spent, total, left } : null, seen: true };
   }
   const pack = sold.packs?.find((v) => same(v["sale_row"], line.id) && isLines(v["sale_table"]));
-  if (pack === undefined) return { used: null, seen: sold.packs !== null };
+  if (pack === undefined) return { used: null, seen: false };
   const used = n(pack["uses_taken"]);
   return { used: used > 0 ? { kind: "pack", used, uses: n(pack["uses_total"]) } : null, seen: true };
 }
-/** This app's sold lines, whatever prefix its tables carry: a membership's pack is sold by its period, another app's by its own. */
-const isLines = (table: unknown): boolean => /(^|_|\.)purchase_lines$/.test(String(table ?? ""));
+/** This app's sold lines, as Adminium names them for Offers: a membership's pack is sold by its period, another app's by its own lines. */
+const isLines = (table: unknown): boolean => table === "bookings:purchase_lines" || /^(.+\.)?bookings_purchase_lines$/.test(String(table ?? ""));
 
 /** Every sale with money taken, newest first. */
 export function salesOf(data: DeskData, now: number): Sale[] {

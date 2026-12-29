@@ -711,12 +711,12 @@ export class LumenWorld {
     const total = n(row["kind"] === "card" ? this.get("gift_amounts", line["gift_amount_id"])?.["amount"] : product?.["price"]);
     row["total"] = total;
     const sold = this.insert("purchase_lines", { purchase_id: row.id, kind: row["kind"], amount: total, to_name: line["to_name"] ?? null, message: line["message"] ?? null, pack_id: product?.id ?? null, pack_name: product?.["name"] ?? null, pack_uses: product?.["uses"] ?? null });
-    const from = { source_table: "purchase_lines", source_row: String(sold.id) };
+    const from = { source_table: "bookings:purchase_lines", source_row: String(sold.id) };
     this.insert("payments", { booking_id: null, purchase_id: row.id, kind: "taken", amount: total, method: "online", paid_at: this.nowIso(), provider: "stripe", payment_ref: this.code("pi_demo_"), refunded: 0, refund_rows: 0, returned: 0, kept: total, card_part: 0 });
     if (row["kind"] === "card") {
       const amount = n(this.get("gift_amounts", line["gift_amount_id"])?.["amount"]);
       const code = `LGC-${String(4200 + this.all("gift_cards").length)}`;
-      this.insert("gift_cards", { code, label: `Gift card ···${code.slice(-4)}`, amount, opening: amount, taken: 0, balance: amount, ...from, recipient_name: line["to_name"], recipient_email: line["to_email"], owner_email: row["buyer_email"], message: line["message"] ?? null, expires_on: null });
+      this.insert("gift_cards", { code, label: `Gift card ···${code.slice(-4)}`, amount, status: "active", opening: amount, taken: 0, balance: amount, ...from, recipient_name: line["to_name"], recipient_email: line["to_email"], owner_email: row["buyer_email"], message: line["message"] ?? null, expires_on: null });
     } else {
       const pack = this.get("pack_products", line["pack_id"]);
       if (pack !== undefined) this.insert("vouchers", { worth: "pack", public_name: pack["name"], pack_id: pack.id, service_id: pack["service_id"], holder_name: row["buyer_name"], holder_email: row["buyer_email"], uses_total: pack["uses"], uses_taken: 0, uses_left: pack["uses"], sale_table: from.source_table, sale_row: from.source_row, expires_on: addDays(this.today(), 365) });

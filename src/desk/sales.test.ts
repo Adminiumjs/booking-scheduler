@@ -35,7 +35,7 @@ describe("a sale on the desk", () => {
   });
 
   it("gives an unused card back whole by its cancel, and in part by a refund row", () => {
-    const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], cards: [{ id: 3, source_table: "bookings_purchase_lines", source_row: "11", opening: "50.00", taken: "0.00", balance: "50.00" }] }));
+    const one = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], cards: [{ id: 3, source_table: "bookings:purchase_lines", source_row: "11", status: "active", balance: "50.00" }] }));
     expect([one.kind, one.held, one.max, one.online, blockOf(one)]).toEqual(["card", 50, 50, true, null]);
     expect(wayOf(one, 50)).toEqual({ cancels: true, sends: "cancel" });
     expect(wayOf(one, 49.99)).toEqual({ cancels: false, sends: "row" });
@@ -49,12 +49,12 @@ describe("a sale on the desk", () => {
   });
 
   it("does not refund a card or a pack used in part, and tells another sale's card and a membership's pack apart", () => {
-    const cards = [{ id: 3, source_table: "bookings_purchase_lines", source_row: "11", opening: "50.00", taken: "12.50", balance: "37.50" }];
+    const cards = [{ id: 3, source_table: "bookings:purchase_lines", source_row: "11", status: "active", balance: "37.50" }, { id: 4, source_table: "shop:purchase_lines", source_row: "11", status: "active", balance: "1.00" }];
     const used = only(data({ purchases: [sale(1)], lines: [card(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], cards }));
     expect([used.used, blockOf(used)]).toEqual([{ kind: "card", spent: 12.5, total: 50, left: 37.5 }, "used"]);
     const packs = [
-      { id: 7, sale_table: "bookings_membership_periods", sale_row: "11", uses_taken: 4, uses_total: 5 },
-      { id: 8, sale_table: "bookings_purchase_lines", sale_row: "11", uses_taken: 0, uses_total: 5 },
+      { id: 7, sale_table: "bookings:membership_periods", sale_row: "11", uses_taken: 4, uses_total: 5 },
+      { id: 8, sale_table: "bookings:purchase_lines", sale_row: "11", uses_taken: 0, uses_total: 5 },
     ];
     const fresh = only(data({ purchases: [sale(1)], lines: [pack(11, 1)], payments: [paid(1, { purchase_id: 1 }, "50.00")], packs }));
     expect([fresh.title, fresh.used, blockOf(fresh)]).toEqual(["Glow Five", null, null]);
