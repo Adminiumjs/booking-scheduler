@@ -75,6 +75,8 @@ describe.skipIf(why !== null)(`an Offers & gift cards from before points, and th
         expect((await guest.verifySignIn(OLU, /\b(\d{6})\b/.exec(mail.text)![1]!)).ok).toBe(true);
       };
       const back = async (id: unknown) => {
+        // Only what was paid goes back.
+        await stand.create("payments", { booking_id: id, kind: "taken", amount: "8.00", method: "cash" });
         await stand.create("payments", { booking_id: id, kind: "given_back", amount: "8.00", method: "cash" });
         return num((await stand.row("bookings", id))["refunded"]);
       };

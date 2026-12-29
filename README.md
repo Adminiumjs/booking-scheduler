@@ -194,7 +194,8 @@ refunds how money taken at the studio was handed back.
 
 - **The update asks you to allow** more for the owner's role: to refund a sale, and to read which gift card or pack came
   from it. A new role, "Refunds", comes with the update; nobody has it until you give it to them.
-- **Refunds stop at what was paid.** A refund that would come to more is refused, and nothing is sent.
+- **Refunds stop at what was paid.** A refund that would come to more is refused, and nothing is sent. Took money for a visit
+  and never noted it? Note the payment first, then what you gave back.
 - **In full:** a gift card or a pack goes back whole; only a membership payment can go back in part.
 - **Refund cards and packs from the desk's Sales page.** A row added by hand to "Refunds of sales" sends the money back
   and leaves the card or the pack its value until its sale is cancelled. That holds for everybody who may refund.

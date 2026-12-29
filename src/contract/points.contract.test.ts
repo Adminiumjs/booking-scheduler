@@ -260,6 +260,8 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         const held = (await balance())!;
         const visited = await book(page, "Signature Facial", AMA);
         const back = (amount: string) => stand.create("payments", { booking_id: visited["id"], kind: "given_back", amount, method: "cash" });
+        // Only what was paid goes back.
+        await stand.create("payments", { booking_id: visited["id"], kind: "taken", amount: "50.00", method: "cash" });
         await back("20.00");
         await done(visited["id"]);
         expect([num((await stand.row("bookings", visited["id"]))["points_base"]), await balance()]).toEqual([90, held + 90]);

@@ -142,7 +142,7 @@ describe.skipIf(why !== null)(`several customer surfaces, on a built Adminium${w
       // Adminium (0.3.89 on) reads a staff row's `requires`: Settings, where the skin is chosen, is offered in its sidebar
       // only to who may change the studio's settings, as the desk's own sidebar decides. The desk's own roles open the
       // app's screens alone, so the other reader is a dashboard role made as a copy of the front desk's rights.
-      it("offers the Settings row in Adminium's sidebar to who may change the settings, every other desk row to both", async () => {
+      it("offers Settings and Sales in Adminium's sidebar to who may change the settings and refund a sale, every other desk row to both", async () => {
         const roles = ok(await stand.staff.get<{ roles?: { id: string; slug: string }[] }>("/api/v1/roles")).roles ?? [];
         const roleId = (slug: string) => roles.find((r) => r.slug === slug)!.id;
         const desk = ok(await stand.staff.post<{ id: string }>("/api/v1/roles", { name: `Reception ${engine}`, cloneFromRoleId: roleId("bookings-front-desk") }), 201);
@@ -158,10 +158,12 @@ describe.skipIf(why !== null)(`several customer surfaces, on a built Adminium${w
         };
         const owner = await rowsOf(roleId("bookings-owner"), "owner");
         const reception = await rowsOf(desk.id, "reception");
-        expect(owner).toContain("settings");
-        expect(reception).not.toContain("settings");
+        for (const own of ["settings", "sales"]) {
+          expect(owner).toContain(own);
+          expect(reception).not.toContain(own);
+        }
         expect(reception.length).toBeGreaterThan(0);
-        expect(owner.filter((id) => id !== "settings")).toEqual(reception);
+        expect(owner.filter((id) => id !== "settings" && id !== "sales")).toEqual(reception);
       }, 300_000);
 
       it("names each surface in its config, and serves the switched-off one", async () => {
