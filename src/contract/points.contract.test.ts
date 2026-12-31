@@ -59,7 +59,13 @@ describe.skipIf(why !== null)(`points at the studio${why === null ? "" : ` — s
         );
       const signIn = async (door: LumenDoor, email: string) => {
         const before = (await inbox(stand.server)).length;
-        await door.requestSignIn(email, "en-US");
+        // Too many in one minute is the server's flood guard, by the real clock: waited out, as a person would.
+        for (let tries = 0; ; tries += 1) {
+          const refused = await door.requestSignIn(email, "en-US").then(() => null, (error: unknown) => error);
+          if (refused === null) break;
+          if ((refused as { status?: number }).status !== 429 || tries >= 6) throw refused;
+          await new Promise((next) => setTimeout(next, 12_000));
+        }
         const mail = await until(async () => (await inbox(stand.server)).slice(before).find((m) => m.to.includes(email) && isCodeMail(m)), `the code for ${email}`, 90_000);
         expect((await door.verifySignIn(email, /\b(\d{6})\b/.exec(mail.text)![1]!)).ok).toBe(true);
       };
