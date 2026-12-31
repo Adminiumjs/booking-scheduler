@@ -195,6 +195,8 @@ const POINTS_DUE_RATED = { if: [{ and: [{ eq: ["state", "done"] }, { eq: ["point
  */
 const NOT_TAKEN_ONLINE = { or: [{ isNull: "payment_ref" }, { isNull: "provider" }] };
 const WENT_BACK = { if: [NOT_TAKEN_ONLINE, { add: [c0("refunded"), c0("refund_rows")] }, { max: [c0("refunded"), c0("refund_rows")] }] };
+/** Of that, what no refund row says: made on the service's own pages, taken by the customer's bank, or typed on a payment not taken online. */
+const WENT_ELSEWHERE = { if: [NOT_TAKEN_ONLINE, c0("refunded"), { max: [0, { sub: [c0("refunded"), c0("refund_rows")] }] }] };
 /** What the visit's points are counted from: what it came to after codes, packs and member prices, less what went back. */
 const POINTS_BASE = { max: [0, { sub: [c0("net_price"), c0("refunded")] }] };
 
@@ -1228,6 +1230,10 @@ export const TABLES: Table[] = [
       { ...money("given_back", "Given back by hand", { rollup: { from: "payments", via: "booking_id", sum: "amount", where: { column: "kind", eq: "given_back" }, balance: { column: "may_give", of: "taken_left" }, cap: true } }), hidden: true },
       { ...money("taken_left", "Taken, less refunds", { rollup: { from: "payments", via: "booking_id", sum: "kept", where: { column: "kind", eq: "taken" } } }), hidden: true },
       { ...amount("may_give", "Can still be given back"), hidden: true },
+      // What the visit comes to in the books, before anything that went back: its price, or all that was ever taken for it
+      // where that is more. Part of a deposit given back before the visit is owed again: 50 taken, 20 given back and 70 paid
+      // at the desk are 120 for a visit of 100, and the 20 takes its part off again. Not paid again, it has made the visit cheaper.
+      { ...money("books_total", "Total for the books", { formula: { max: [c0("net_price"), { add: [c0("taken_left"), { sub: [c0("refunded"), c0("given_back")] }] }] } }), hidden: true },
       // For the e-mails: each is empty when there is nothing to say, so the line is left out (a formula divided by zero is empty).
       // What came in online or from a gift card: the only money a cancel gives back by itself. Cash at the studio is the desk's to return.
       money("paid_online", "Paid online", { rollup: { from: "payments", via: "booking_id", sum: "online_part" } }),
@@ -1705,6 +1711,8 @@ export const TABLES: Table[] = [
       money("online_part", "Paid online", { formula: { if: [{ or: [{ eq: ["method", "online"] }, { eq: ["method", "gift_card"] }] }, "kept", 0] } }),
       money("kept", "Kept", { formula: { if: [{ eq: ["kind", "given_back"] }, { sub: [0, c0("amount")] }, { sub: [c0("amount"), WENT_BACK] }] } }),
       money("returned", "Given back", { formula: { if: [{ eq: ["kind", "given_back"] }, c0("amount"), WENT_BACK] } }),
+      // For the books: a sale's refund rows stand there with their own day, and this beside them.
+      { ...money("went_elsewhere", "Given back with no refund row", { formula: WENT_ELSEWHERE }), hidden: true },
       text("client_key", 64, "Retry key", { ...opt, unique: true }),
     ],
   },

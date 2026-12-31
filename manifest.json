@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "bookings",
   "name": "Bookings",
-  "version": "0.2.20",
+  "version": "0.2.21",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -6726,6 +6726,61 @@
               "ar-EG": "ما زال يمكن رده",
               "zh-CN": "还可退还",
               "zh-TW": "還可退還"
+            },
+            "hidden": true
+          },
+          {
+            "ref": "books_total",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Total for the books",
+              "de-DE": "Summe für die Buchhaltung",
+              "fr-FR": "Total pour la comptabilité",
+              "da-DK": "Total til bogføringen",
+              "cs-CZ": "Celkem pro účetnictví",
+              "ar-EG": "الإجمالي للدفاتر",
+              "zh-CN": "计入账簿的总额",
+              "zh-TW": "計入帳簿的總額"
+            },
+            "rules": {
+              "formula": {
+                "max": [
+                  {
+                    "coalesce": [
+                      "net_price",
+                      0
+                    ]
+                  },
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "taken_left",
+                          0
+                        ]
+                      },
+                      {
+                        "sub": [
+                          {
+                            "coalesce": [
+                              "refunded",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "given_back",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
             },
             "hidden": true
           },
@@ -13958,6 +14013,66 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "went_elsewhere",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Given back with no refund row",
+              "de-DE": "Zurückgegeben ohne Eintrag bei den Erstattungen",
+              "fr-FR": "Rendu sans ligne de remboursement",
+              "da-DK": "Givet tilbage uden en refusionsrække",
+              "cs-CZ": "Vráceno bez záznamu o vrácení",
+              "ar-EG": "أُعيد دون سجل استرداد",
+              "zh-CN": "已退回但无退款记录",
+              "zh-TW": "已退回但無退款紀錄"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "payment_ref"
+                      },
+                      {
+                        "isNull": "provider"
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "refunded",
+                      0
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "coalesce": [
+                              "refunded",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "refund_rows",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
           },
           {
             "ref": "client_key",
@@ -23428,6 +23543,165 @@
       "returnTo": "/membership"
     }
   ],
+  "books": {
+    "takings": [
+      {
+        "id": "bookings",
+        "table": "bookings",
+        "number": "code",
+        "sold": {
+          "when": {
+            "column": "state",
+            "in": [
+              "done"
+            ]
+          },
+          "at": "done_at"
+        },
+        "kept": [
+          "cancelled",
+          "no_show"
+        ],
+        "none": [
+          "offered",
+          "paying",
+          "booked",
+          "arrived",
+          "lapsed"
+        ],
+        "unentered": "ask",
+        "total": "books_total",
+        "parts": [
+          {
+            "as": "sales",
+            "amount": "books_total",
+            "tax": "inside"
+          }
+        ],
+        "money": {
+          "less": [
+            "returned"
+          ],
+          "minus": {
+            "column": "kind",
+            "in": [
+              "given_back"
+            ]
+          },
+          "undone": {
+            "method": [
+              "gift_card"
+            ],
+            "when": {
+              "column": "gives_back",
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        "paid": {
+          "column": "paid",
+          "refunds": "taken-off"
+        }
+      },
+      {
+        "id": "purchases",
+        "table": "purchases",
+        "number": "code",
+        "sold": {
+          "when": {
+            "column": "state",
+            "in": [
+              "paid",
+              "cancelled"
+            ]
+          },
+          "at": "paid_at"
+        },
+        "none": [
+          "paying",
+          "lapsed"
+        ],
+        "total": "total",
+        "parts": [
+          {
+            "as": "cards",
+            "amount": "cards_sold"
+          },
+          {
+            "as": "packs",
+            "amount": "packs_sold",
+            "tax": "inside"
+          }
+        ],
+        "money": {
+          "less": [
+            "went_elsewhere"
+          ],
+          "minus": {
+            "column": "kind",
+            "in": [
+              "given_back"
+            ]
+          }
+        },
+        "paid": {
+          "column": "paid",
+          "refunds": "taken-off"
+        },
+        "refunds": {
+          "at": "made_at",
+          "way": "given_as",
+          "done": "refund_done_at"
+        }
+      },
+      {
+        "id": "memberships",
+        "table": "membership_periods",
+        "number": "code",
+        "sold": {
+          "when": {
+            "column": "state",
+            "in": [
+              "paid",
+              "disputed",
+              "refunded"
+            ]
+          },
+          "at": "paid"
+        },
+        "none": [
+          "due",
+          "void"
+        ],
+        "total": "amount",
+        "parts": [
+          {
+            "as": "memberships",
+            "amount": "amount",
+            "tax": "inside"
+          }
+        ],
+        "money": {
+          "less": [
+            "went_elsewhere"
+          ],
+          "minus": {
+            "column": "kind",
+            "in": [
+              "given_back"
+            ]
+          }
+        },
+        "refunds": {
+          "at": "made_at",
+          "way": "given_as",
+          "done": "refund_done_at"
+        }
+      }
+    ]
+  },
   "legal": {
     "kinds": [
       "legal_notice",

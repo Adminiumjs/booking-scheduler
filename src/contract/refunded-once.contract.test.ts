@@ -84,7 +84,7 @@ describe.skipIf(why !== null)(`money given back counts once${why === null ? "" :
           const paidOf = (kind: Kind, what: string) => made.get(`${kind}: ${what}`)!;
 
           /** Adminium's own code for live payments, on this server's databases. */
-          const service = (steps: LiveStep[], answers?: string): void => liveSteps(stand, engine as Engine, port, name, steps, answers);
+          const service = (steps: LiveStep[], answers?: string): void => void liveSteps(stand, engine as Engine, port, name, steps, answers);
           const link = ({ kind, of }: Pick<Paid, "kind" | "of">): Row => (kind === "sale" ? { purchase_id: of } : { period_id: of });
           const pay = async (kind: Kind): Promise<Paid> => {
             let of = period;

@@ -579,5 +579,7 @@
   "Goodwill": "Kulanz",
   "Paid twice": "Doppelt bezahlt",
   "Other": "Anderer Grund",
-  "Why it was refunded": "Warum erstattet"
+  "Why it was refunded": "Warum erstattet",
+  "Total for the books": "Summe für die Buchhaltung",
+  "Given back with no refund row": "Zurückgegeben ohne Eintrag bei den Erstattungen"
 }

@@ -90,6 +90,7 @@ export const NOT_THE_SPECIALISTS = [
   "given_back",
   "taken_left",
   "may_give",
+  "books_total",
   "paid_online",
   "shown_paid",
   "rest_at_studio",
@@ -175,8 +176,9 @@ const POINTS_READ = [
 /**
  * A gift card's whole code is the card: whoever reads it can spend it. A guest's typed code stays in the row that paid with it,
  * and no role reads that column, the owner's included. A code typed on a booking is the same (`typed`).
+ * `went_elsewhere` is Adminium's alone, for the books: no screen shows it.
  */
-export const PAYMENT_READS = allBut("payments", "card_code");
+export const PAYMENT_READS = allBut("payments", "card_code", "went_elsewhere");
 export const BOOKING_CODE_READS = allBut("booking_codes", "typed");
 
 /** What staff say when they make a booking, and never change afterwards: that they told the guest about the review e-mail. */

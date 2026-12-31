@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.21 (December 2026)
+
+Bookings 0.2.21 needs **Adminium 0.4.25 or later**, as 0.2.20 did. It updates a studio on 0.2.20 in place, keeps every row
+and asks you to allow nothing new.
+
+- **Your takings go to the books.** Connect a business's books in Adminium, and Bookings hands over each day: visits done,
+  deposits, what you keep of late cancels and no-shows, gift cards, packs and members' payments, and money given back of
+  each. You see every day before it goes, and Adminium compares the books with your own rows.
+- **Each on its own day.** A deposit is no income until the visit is done. A gift card is owed until it pays for a visit.
+  A refund counts on the day it was made, by the way it went back.
+- **Rows from before the update count too.** Choose the first day of your books yourself.
+- **One tax rate for each kind.** You choose a rate for visits, one for packs and one for memberships. Visits at different
+  rates can't be sent yet: tell Adminium so when it asks, and enter them yourself.
+- **Keep corrections switched on in the books.** They are off until you turn on **Corrections** under **Switches** in your
+  accounting add-on. Without them, whatever changes after its day was sent stays as it was: a gift card that gets its
+  value back after a cancelled visit, a deposit handed back before the visit was cancelled, a visit paid again on a later
+  day. The comparison names each.
+- **A cancel in time:** here too a deposit counts as income until you have given it back.
+
 ## 0.2.20 (December 2026)
 
 Bookings 0.2.20 needs **Adminium 0.4.25 or later** (0.2.19 needed 0.4.18): update Adminium first, then the app. It

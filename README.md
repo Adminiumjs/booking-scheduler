@@ -170,6 +170,37 @@ balance. Without the add-on, or with its points off, nothing of this shows anywh
 - **With the add-on switched off** (not removed), visits with nothing of Offers are booked, done and refunded as ever; a
   code, a pack, a gift card or a reward is refused, with words that say so.
 
+## Your takings in the books
+
+Where you connect a business's books in Adminium, Bookings hands over its takings a day at a time. Adminium shows you each
+day, splits the tax, and compares the books with Bookings' own rows. Nothing is sent before you switch it on.
+
+| In Bookings | In the books |
+|---|---|
+| A visit marked done | A sale on that day, at its price after codes, packs and member prices |
+| A deposit | Money on the day it came, not yet income until the visit is done |
+| A late cancel or a no-show | What was paid and not given back is income, from the day the books look |
+| A gift card sold | Owed to whoever holds it, until it pays for a visit |
+| A pack sold, a member's payment | Income on the day it was paid. A visit it covers brings nothing more |
+| Money given back | On its own day, by the way it went back |
+
+- **Is every payment entered in Bookings?** Adminium asks you once. If guests also pay at a till you don't note here,
+  answer no: a visit then counts as far as its money is written down, and the rest is listed.
+- **Visits at different tax rates can't go to the books yet.** Know this before you connect them. Prices include tax, and
+  Bookings keeps no rate, so you choose one for visits, one for packs and one for memberships. If your visits have
+  different rates, answer no when Adminium asks: the takings are then not sent, and you enter them yourself.
+- **Part of a deposit given back before the visit** makes the visit cheaper, unless it is paid again. If you wrote that
+  refund down by hand on a day before the visit, the visit first goes to the books at its full price. The refund comes
+  off it the day after, once corrections are on (next point). Without them your books show that visit too high by the
+  refund.
+- **Keep corrections switched on in the books.** They are off until you turn them on: open **Switches** in your
+  accounting add-on and turn on **Corrections**. Without them, whatever changes after its day was sent stays as it was: a
+  gift card that gets its value back after a cancelled visit, a deposit handed back before the visit was cancelled, a
+  visit paid again on a later day. The comparison names each.
+- **Also after a cancel in time,** a deposit counts as income until you have given it back.
+- **A payment or a refund typed later for an earlier day** is listed in the comparison from Adminium 0.4.30 on, if that
+  day is before the first day of your books. On an earlier Adminium look for it yourself.
+
 ## Installing it
 
 Install Bookings from Adminium's app catalog and choose the database it should
@@ -185,6 +216,16 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to 0.2.21
+
+0.2.21 needs **Adminium 0.4.25 or later**, as 0.2.20 did. It updates a studio on 0.2.20 in place, keeps every row and asks
+you to allow nothing new. Your booking page and your online payments go on as they are.
+
+- **Your takings can go to the books** (above). Nothing changes until you connect a business's books in Adminium.
+- **Two sums are added** to the bookings and the payments, for the books alone, and filled for those you have.
+- **Books can begin before the update:** choose an earlier first day, and the days since then are taken from the rows you
+  have. With a later first day, nothing from before it is sent.
 
 ## Updating to 0.2.20
 

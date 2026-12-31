@@ -579,5 +579,7 @@
   "Goodwill": "Geste commerciale",
   "Paid twice": "Payé deux fois",
   "Other": "Autre",
-  "Why it was refunded": "Motif du remboursement"
+  "Why it was refunded": "Motif du remboursement",
+  "Total for the books": "Total pour la comptabilité",
+  "Given back with no refund row": "Rendu sans ligne de remboursement"
 }

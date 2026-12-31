@@ -579,5 +579,7 @@
   "Goodwill": "善意补偿",
   "Paid twice": "重复付款",
   "Other": "其他",
-  "Why it was refunded": "退款原因"
+  "Why it was refunded": "退款原因",
+  "Total for the books": "计入账簿的总额",
+  "Given back with no refund row": "已退回但无退款记录"
 }

@@ -343,6 +343,11 @@ describe.skipIf(why !== null)(`Lumen's doors${why === null ? "" : ` — skipped:
           const owner = (await stand.rows("customers")).find((c) => typeof c["email"] === "string" && String(c["email"]).includes("@"))!;
           const values = { language: "en-US", client_key: retryKey("sly"), service_id: services["Gel Manicure"]!["id"], starts_at: pdt("2026-10-16", "12:00"), name: String(owner["name"]), email: String(owner["email"]) };
           const reply = await guest().create(doors.studio, { values });
+          // From Adminium 0.4.27 on such a booking is refused before it is made: the entry takes "page" and "link" alone, and a choice left out must be one of them.
+          if (reply.status === 400) {
+            expect(JSON.stringify(reply.body)).toContain("channel");
+            return;
+          }
           expect(reply.status, say(reply)).toBe(201);
           const row = await stand.row("bookings", reply.body.data["id"]);
           // The channel says "desk", as nobody sent one. Adminium's own word says a guest page, and the desk goes by that.

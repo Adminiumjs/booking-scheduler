@@ -45,13 +45,16 @@ describe("manifest.json", () => {
   });
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
-  it("is Lumen 0.2.20, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.20", "0.4.25", ">=0.2.0"]);
+  it("is Lumen 0.2.21, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.21", "0.4.25", ">=0.2.0"]);
   });
 });
 
 /** A word the memberships brought (Adminium 0.4.0-rc.13), the renewal notice's lead among them, refused at every older floor: `memberships.test.ts` holds it. */
 const MEMBERSHIP_WORD = (path: string): boolean => /^"memberships"$|^"memberships\.\d+\.periods\.(plan|trials)"$|\.holds"$|^"roles\.\d+\.permissions\.\d+"$|before\.lead\.(memberships|max)"$|postings\.\d+\.onChange"$/.test(path);
+
+/** The books' words (Adminium 0.4.12, and two of 0.4.23), refused at every older floor: `books.test.ts` holds them. */
+const BOOKS_WORD = (path: string): boolean => /^"books[".]/.test(path);
 
 describe("the tables, as ruled", () => {
   it("keeps no time zone and no review hour in settings (MOD-4, REV-11)", () => {
@@ -152,7 +155,7 @@ describe("the public doors, as ruled", () => {
     const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.4" } });
     // The walk-in's word (0.4.0-rc.10) and the memberships' (0.4.0-rc.13) are refused there too: tests of their own hold them.
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !p.includes("identity.staff") && !MEMBERSHIP_WORD(p))).toEqual([
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !p.includes("identity.staff") && !MEMBERSHIP_WORD(p) && !BOOKS_WORD(p))).toEqual([
       expect.stringContaining("review.publish"),
       expect.stringMatching(/fields\.\d+\.help/),
       expect.stringMatching(/fields\.\d+\.showWhen/),
@@ -169,7 +172,7 @@ describe("the public doors, as ruled", () => {
     expect(shipped.publicAccess.filter((e) => e.table === "bookings" && e["identity"] !== undefined)).toEqual(says);
     expect(says.map((e) => e["identity"])).toEqual(says.map(() => ({ table: "customers", email: "email", link: "customer_id", fill: { name: "name", phone: "phone", language: "language" }, staff: true })));
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.9" } });
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !MEMBERSHIP_WORD(p))).toEqual(says.map(() => expect.stringMatching(/publicAccess.*identity.*staff/)));
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !MEMBERSHIP_WORD(p) && !BOOKS_WORD(p))).toEqual(says.map(() => expect.stringMatching(/publicAccess.*identity.*staff/)));
   });
 
   it("moves a member's price group with a plan change from Adminium 0.4.0-rc.15: the validator refuses the word at rc.14", () => {
@@ -177,7 +180,7 @@ describe("the public doors, as ruled", () => {
     const posting = table("memberships").postings?.find((p) => p.id === "member-price") as Record<string, unknown> | undefined;
     expect(posting?.["onChange"]).toBe("repost");
     const older = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: "0.4.0-rc.14" } });
-    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path))).toEqual([expect.stringMatching(/postings\.\d+\.onChange"$/)]);
+    expect(older.ok ? [] : older.issues.map((i) => JSON.stringify(i.path)).filter((p) => !BOOKS_WORD(p))).toEqual([expect.stringMatching(/postings\.\d+\.onChange"$/)]);
   });
 
   it("leaves what decides about money and points to Adminium and the owner", () => {
@@ -193,8 +196,8 @@ describe("the public doors, as ruled", () => {
     }
     const sale = role("owner").limits!;
     for (const list of [sale["purchases"]!.writable!, sale["purchases"]!.creatable!, sale["purchase_lines"]!.writable!]) expect(list.filter((column) => /due|paid|amount|total|_at$|customer_proved|gift_amount_id|pack_id|tax_later/.test(column))).toEqual([]);
-    // Not `recordBy`, though it fits: Adminium reads any new word on a payable as money going elsewhere, and an update
-    // that brings one switches the studio's online payments off until somebody switches them on again.
+    // Not `recordBy`: Adminium then takes no payment row from a public page, and a guest who pays a booking by gift card
+    // writes one.
     expect(shipped.payments.payables.filter((one) => one.recordBy !== undefined)).toEqual([]);
   });
 

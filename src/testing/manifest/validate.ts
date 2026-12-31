@@ -34,8 +34,9 @@ import {
 } from './schema.ts';
 import { heldColumns, namedByHolds, plainTextLengthWarnings, type ChildEntry, type PublicAccess } from './public-access.ts';
 import { ledgerIndexIssues } from './ledger-indexes.ts';
+import { limitsNotKept } from './kept-limits.ts';
 import { emptyMailWarnings } from './outbox-readers.ts';
-import { recordByWarnings } from './saved-parts.ts';
+import { recordByWarnings, refundedTwiceWarnings } from './saved-parts.ts';
 import { statusLinkWarnings } from './status-pages.ts';
 import { tableShapeIssues } from './table-shapes.ts';
 import { NAMES_SHOWN_FLOOR, namesOnlyShown } from './words.ts';
@@ -78,6 +79,13 @@ export interface ValidateManifestOptions {
    * on, anything but a template package is refused.
    */
   template?: boolean;
+  /**
+   * The document is coming IN: installed, updated, checked, copied, saved or
+   * reviewed, not one an install already keeps. A limit on values that is not
+   * kept (`kept-limits.ts`) is then refused; everywhere else it is a warning,
+   * so what is installed goes on running.
+   */
+  incoming?: boolean;
 }
 
 /** A template package's key: `template-<slug>`, whoever publishes it. */
@@ -250,6 +258,8 @@ export function manifestWarnings(manifest: Manifest): ManifestIssue[] {
   for (const warning of emptyMailWarnings(manifest.outbox, manifest.emailTemplates ?? [])) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
   // A payment anybody who may change the record could record.
   for (const warning of recordByWarnings(manifest)) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
+  // Refunds an app keeps as rows, and is told of once more in the payment's own column.
+  for (const warning of refundedTwiceWarnings(manifest)) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
   // A message that may go without its status link, in words that need it.
   for (const warning of statusLinkWarnings(manifest)) out.push({ path: warning.path.map(String).join('.'), message: warning.message });
   // A picture visitors see, in a column that takes files larger than one served to them.
@@ -555,6 +565,9 @@ export function validateManifest(
   if (manifest.kind === 'app') issues.push(...tableShapeIssues(manifest));
 
   const warnings = manifestWarnings(manifest);
+  // A limit on a new row's values in a column whose value Adminium works out: it reads as kept, and is not.
+  const unkept = limitsNotKept(manifest as Parameters<typeof limitsNotKept>[0]).map((issue) => ({ path: issue.path.map(String).join('.'), message: issue.message }));
+  (opts.incoming === true ? issues : warnings).push(...unkept);
   if (issues.length > 0) return { ok: false, issues, warnings };
   return { ok: true, manifest, warnings };
 }

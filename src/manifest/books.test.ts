@@ -1,0 +1,42 @@
+/** The daily takings, as declared: every state says what it is, no figure is anybody's to type, and the floor knows every word. */
+import { describe, expect, it } from "vitest";
+
+import { validateManifest } from "../testing/manifest/index.ts";
+import { BOOKS } from "./books.ts";
+import { manifestText } from "./build.ts";
+import { ROLES } from "./roles.ts";
+import { TABLES } from "./tables.ts";
+
+const column = (table: string, ref: string) => TABLES.find((one) => one.ref === table)!.columns.find((one) => one.ref === ref) as (Record<string, unknown> & { enum?: string[]; hidden?: boolean }) | undefined;
+type Limits = Record<string, { readable?: string[]; writable?: string[]; creatable?: string[] }>;
+
+describe("the takings that go to the books", () => {
+  it("says of every state of a visit, a sale and a member's payment what it is, once", () => {
+    for (const entry of BOOKS.takings) {
+      const said = [...entry.sold.when.in, ...("kept" in entry ? entry.kept! : []), ...entry.none];
+      expect([entry.id, [...said].sort()]).toEqual([entry.id, [...column(entry.table, "state")!.enum!].sort()]);
+    }
+  });
+
+  it("reads figures that nobody types and no screen shows", () => {
+    for (const [table, ref] of [["bookings", "books_total"], ["payments", "went_elsewhere"]] as const) {
+      expect([ref, column(table, ref)?.hidden]).toEqual([ref, true]);
+      for (const role of ROLES as unknown as { key: string; limits?: Limits }[]) {
+        const limits = role.limits?.[table];
+        expect([role.key, ref, limits?.writable?.includes(ref) ?? false, limits?.creatable?.includes(ref) ?? false]).toEqual([role.key, ref, false, false]);
+      }
+    }
+    const reads = (role: string, table: string) => (ROLES as unknown as { key: string; limits?: Limits }[]).find((one) => one.key === role)!.limits![table]!.readable!;
+    expect(reads("specialist", "bookings")).not.toContain("books_total");
+  });
+
+  it("is understood by the Adminium the app asks for, and by none before 0.4.23", () => {
+    const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
+    const refused = (floor: string) => {
+      const said = validateManifest({ ...shipped, compatibility: { ...shipped.compatibility, minAdminiumVersion: floor } });
+      return said.ok ? [] : said.issues.map((one) => one.path).filter((path) => path.startsWith("books"));
+    };
+    expect(refused(String(shipped.compatibility["minAdminiumVersion"]))).toEqual([]);
+    expect(refused("0.4.22").sort()).toEqual(["books.takings.0.unentered", "books.takings.1.refunds.done", "books.takings.2.refunds.done"]);
+  });
+});

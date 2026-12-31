@@ -6,6 +6,7 @@
  * same two databases, with a pretend service behind it: it marks a payment as taken online as Adminium marks it, refunds
  * it as the owner's refund does, and hears of refunds made at the service and of lost disputes.
  *
+ * It runs on the server's clock (`live.ts` hands it over): a refund whose payment lies months back is not sent by itself.
  * It reads one JSON object from its input (`{ dsn, connection, meta, steps }`) and answers with one. Tests only.
  */
 import { randomUUID } from "node:crypto";
@@ -20,7 +21,7 @@ const server = (...path) => load("apps", "server", "dist", ...path);
 const Database = createRequire(join(repo, "apps", "server", "package.json"))("better-sqlite3");
 
 const input = JSON.parse(readFileSync(0, "utf8"));
-const [{ createSqliteMetaDb, paymentAttemptsRepo, refundsRepo }, { AdapterRegistry }, { registerAdapters }, { ConnectionManager }, { createPayableSources }, { createWriteService }, { writeStores }, { askAppRefund }, { refundEvent, disputeEvent, settleRefund }, { normalizeWriteValue }] = await Promise.all([
+const [{ createSqliteMetaDb, paymentAttemptsRepo, refundsRepo }, { AdapterRegistry }, { registerAdapters }, { ConnectionManager }, { createPayableSources }, { createWriteService }, { writeStores }, { askAppRefund }, { refundEvent, disputeEvent, requestRefund, settleRefund }, { normalizeWriteValue }] = await Promise.all([
   load("packages", "meta", "dist", "index.js"),
   load("packages", "engine", "dist", "adapter.js"),
   server("connections", "register-adapters.js"),
@@ -84,16 +85,42 @@ const attemptOf = async (payment) => {
   return attempts.byId(String(row.payment_ref));
 };
 
+/**
+ * A row put in as it is, and its id: a member's rows are written by memberships alone, and their packs and prices by
+ * Offers, which runs in the server alone. What nothing here reads (a pack, a price group) is left out.
+ */
+const put = async (found, values) => {
+  const db = found.target.db;
+  await db.insertInto(found.table.id).values(prepared(found, values)).execute();
+  return (await db.selectFrom(found.table.id).select("id").orderBy("id", "desc").limit(1).executeTakeFirstOrThrow()).id;
+};
+
 const STEPS = {
   /** Taken online: the attempt a service charged, and the payment marked with it. */
-  async take({ payment, table, record }) {
+  async take({ payment, table, record, amount = "50.00" }) {
     const of = await tableOf(table);
-    const made = await attempts.create({ provider: "fakepay", mode: "live", accountId: "acct", payable: { kind: "profile", connectionId: input.connection, tableName: of.table.id, rowKey: String(record) }, payableLabel: `P-${String(payment)}`, amount: "50.00", currency: "USD", linkId: null, nonce: randomUUID().replaceAll("-", ""), payerKey: null, idempotencyKey: `ik_${randomUUID()}` });
+    const made = await attempts.create({ provider: "fakepay", mode: "live", accountId: "acct", payable: { kind: "profile", connectionId: input.connection, tableName: of.table.id, rowKey: String(record) }, payableLabel: `P-${String(payment)}`, amount, currency: "USD", linkId: null, nonce: randomUUID().replaceAll("-", ""), payerKey: null, idempotencyKey: `ik_${randomUUID()}` });
     await attempts.move(made.id, "open", { providerRef: `cs_${made.id}` });
-    await attempts.move(made.id, "succeeded", { takenAmount: "50.00", takenCurrency: "USD", paymentRef: `pi_${made.id}`, paidWith: { method: "card", label: "Visa", delayed: false } });
+    await attempts.move(made.id, "succeeded", { takenAmount: amount, takenCurrency: "USD", paymentRef: `pi_${made.id}`, paidWith: { method: "card", label: "Visa", delayed: false } });
     await attempts.move(made.id, "recording", {});
     await writes.update({ target: payments.target, pk: { id: payment }, values: prepared(payments, { method: "online", payment_ref: made.id, provider: "fakepay", currency: "USD" }), context: PAYMENT, announce: async () => undefined });
     await attempts.move(made.id, "recorded", { recordedKey: `row:${payments.table.id}:${String(payment)}`, recordedAt: Date.now() });
+  },
+  /** Somebody who is a member. The row's id. */
+  async member({ customer, plan }) {
+    return put(await tableOf("bookings_memberships"), { customer_id: customer, plan_id: plan, status: "active", way: "link" });
+  },
+  /** What a member is to pay, or with `paid` that it was paid. The row's id. */
+  async period({ do: _step, membership, paid, ...values }) {
+    const periods = await tableOf("bookings_membership_periods");
+    if (paid === undefined) return put(periods, { membership_id: membership, state: "due", due: values.amount, ...values });
+    await periods.target.db.updateTable(periods.table.id).set(prepared(periods, { state: "paid", due: "0.00" })).where("id", "=", paid).execute();
+    return paid;
+  },
+  /** A visit's payment refunded in Adminium: a visit keeps no refund rows, so the sum stands on the payment. */
+  async back({ payment, amount }) {
+    const said = await requestRefund(deps, { attemptId: (await attemptOf(payment)).id, amount, reason: "requested_by_customer", note: null, key: `rk_${randomUUID()}`, requestedBy: null });
+    if (!said.ok) throw new Error(JSON.stringify(said.refusal));
   },
   /** Refunded in Adminium: its row, sent to the service and stamped. */
   async here({ payment, amount }) {
@@ -107,6 +134,17 @@ const STEPS = {
     // Asked by the server already, while no service was there: asked again now that one is.
     for (const one of await refundsRepo(meta).forAttempt((await attemptOf(payment)).id)) if (one.state === "requested") await settleRefund(deps, one.id);
     await askAppRefund(deps, row);
+  },
+  /** What the server asked for while no service was there is asked now, and what the service had under way came through. How many. */
+  async settle({ payment }) {
+    let many = 0;
+    for (const one of await refundsRepo(meta).forAttempt((await attemptOf(payment)).id)) {
+      if (!["requested", "pending"].includes(one.state)) continue;
+      if (one.providerRefundId !== null) asked.set(one.providerRefundId, { amount: one.amount, status: "succeeded" });
+      await settleRefund(deps, one.id);
+      many += 1;
+    }
+    return many;
   },
   /** Refunded on the service's own pages: Adminium hears of it. */
   async there({ payment, amount }) {
@@ -126,7 +164,8 @@ const STEPS = {
   },
 };
 
-for (const step of input.steps) await STEPS[step.do](step);
+const made = [];
+for (const step of input.steps) made.push((await STEPS[step.do](step)) ?? null);
 await manager.disposeAll();
 await meta.db.destroy();
-process.stdout.write(JSON.stringify({ done: input.steps.length, warned }));
+process.stdout.write(JSON.stringify({ done: input.steps.length, made, warned }));

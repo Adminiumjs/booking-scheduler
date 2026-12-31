@@ -48,6 +48,7 @@ import { columnHistorySchema, removalIssues, removalSchema } from './removal.ts'
 import { rowHistoryIssues } from './row-history.ts';
 import { capacityIssues, capacitySchema, isLegacyCapacity, kindOf, rulesOf, viaIndexIssues, type Capacity } from './capacity.ts';
 import { appDocumentIssues, appDocumentSchema, mappingIssues, type AppDocument } from './documents.ts';
+import { issuedToIssues } from './issued-to.ts';
 import { formulaColumns, formulaExprSchema, tableFormulaIssues } from './formula.ts';
 import { lookUpIssues, lookUpSchema, type LookUp, type LookUpTable } from './look-up.ts';
 import { pageBoardIssues } from './page-board.ts';
@@ -72,6 +73,7 @@ import {
   isRef,
   labelsSchema,
   refSchema,
+  refusalWordsSchema,
   scalarSchema,
   settingSourceSchema,
   tableIndex,
@@ -101,7 +103,7 @@ import { keepSchema, peopleIssues, peopleSchema, publicConsentIssues, textConsen
 import { shippingIssues, shippingSchema } from './shipping.ts';
 import { pointsIssues, pointsSchema } from './points.ts';
 import { LEGAL_EDIT_GRANT, LEGAL_VERSION_ID_LENGTH, LEGAL_VERSION_WRITTEN_ALONE, legalIssues, legalSchema, legalVersionColumns, legalVersionEntryIssues, legalVersionRuleSchema } from './legal.ts';
-import { fromTemplateIssues, fromTemplateSchema, type FromTemplate } from './from-template.ts';
+import { fromTemplateIssues, fromTemplateWordSchema, type FromTemplateWord } from './from-template.ts';
 import { expiryNoticeIssues, expiryNoticeSchema, type ExpiryNotice } from './expiry-notice.ts';
 import { recordClassIssues, recordClassesSchema, type RecordClassDocument } from './record-classes.ts';
 import { issueIssues, issuesSchema, type Issue } from './issues.ts';
@@ -758,6 +760,13 @@ export const columnRulesSchema = z
         max: z.number().optional(),
         minLength: z.number().int().nonnegative().optional(),
         maxLength: z.number().int().positive().optional(),
+        /**
+         * Numbers refused, both ends counted, with the app's own words for it
+         * (a tax rate in hundredths of a percent: 1 to 99 is a rate somebody
+         * wrote as a percent). Judged on a new row and where the value
+         * changes, never on a value the row holds already.
+         */
+        not: z.object({ from: z.number(), to: z.number(), say: refusalWordsSchema }).strict().optional(),
       })
       .strict()
       .optional(),
@@ -1493,7 +1502,7 @@ export const requiredTableSchema = z
     /** What the law protects most: one narrow, logged read, in nothing that is made from rows, and deleted for good (see `special.ts`). */
     special: specialSchema.optional(),
     /** A row made with a template gets the template's tasks as its own rows, in the same write (see `from-template.ts`). */
-    fromTemplate: fromTemplateSchema.optional(),
+    fromTemplate: fromTemplateWordSchema.optional(),
     /** Each morning its holders are told how many rows run out within `days`, and the first date: a read-logged table only (see `expiry-notice.ts`). */
     expiryNotice: expiryNoticeSchema.optional(),
     /** An add-on's table: the most an app's role may be given of it (see `app-grants.ts`). */
@@ -2964,6 +2973,15 @@ export function appReferenceIssues(
         const stampedLive = deciders.length === 1 && deciders[0] === 'stamp';
         if (deciders.length > 0 && !fillsWhatIsLeftOut && !stampedLive) out.push({ path: here('requiredWhen'), message: 'Adminium fills this column, so nobody is asked for it' });
       }
+      const refused = rules.validation?.not;
+      if (refused !== undefined) {
+        const start = (column as { default?: unknown }).default;
+        if (!NUMERIC_TYPES.includes(column.type)) out.push({ path: here('validation', 'not'), message: `only a number has a range to refuse, and "${table.ref}.${column.ref}" is ${column.type}` });
+        else if (refused.from > refused.to) out.push({ path: here('validation', 'not'), message: 'the range begins after it ends' });
+        else if (typeof start === 'number' && start >= refused.from && start <= refused.to) {
+          out.push({ path: here('validation', 'not'), message: `"${table.ref}.${column.ref}" starts at ${String(start)}, which the range refuses` });
+        }
+      }
       if (rules.default !== undefined) {
         const from = rules.default.from;
         if (from === 'connection.currency') {
@@ -3826,6 +3844,10 @@ export function appReferenceIssues(
           ),
         unlisted: (table, column) => unlistedColumn(m, table, column),
       }),
+      ...issuedToIssues(m.documents, {
+        index,
+        people: new Set([...((m as { people?: readonly { table: string }[] }).people ?? []).map((one) => one.table), ...(m.publicAccess ?? []).flatMap((entry) => (entry.claimedBy === undefined ? [] : [entry.claimedBy.table]))]),
+      }),
     );
   }
   out.push(...givenDecidedIssues(m.requiredSchema?.tables ?? [], (table, column) => decided.get(table)?.has(column) === true));
@@ -4462,7 +4484,7 @@ export interface RequiredTableShape {
   history?: 'named' | undefined;
   readLog?: { subject: string } | undefined;
   special?: Special | undefined;
-  fromTemplate?: FromTemplate | undefined;
+  fromTemplate?: FromTemplateWord | undefined;
   expiryNotice?: ExpiryNotice | undefined;
   module?: string | undefined;
   /** Sets of columns unique together. */

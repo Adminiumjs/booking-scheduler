@@ -222,6 +222,8 @@ export interface Server {
   log(): string;
   /** Set the server's clock to `at` (epoch ms); it runs on from there, or with `still` stands at it until set again. */
   setClock(at: number, still?: boolean): Promise<void>;
+  /** What the server's clock says now (epoch ms). */
+  now(): number;
   stop(): Promise<void>;
 }
 
@@ -266,6 +268,7 @@ export async function boot(engine: Engine, port: number, now: number, options: B
     ...options.env,
   };
   const script = join(checkout, "apps", "e2e", "scripts", "e2e-server.mjs");
+  const bootedAt = Date.now();
   const child: ChildProcess = spawn(process.execPath, [script], { cwd: join(checkout, "apps", "e2e"), env, stdio: ["ignore", "pipe", "pipe"] });
   let log = "";
   child.stdout?.on("data", (chunk: Buffer) => (log += chunk.toString()));
@@ -286,12 +289,17 @@ export async function boot(engine: Engine, port: number, now: number, options: B
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
+  let ahead = now - bootedAt;
+  let stands: number | null = null;
   return {
     base,
     sink: `http://127.0.0.1:${String(port + 2)}`,
     log: () => log,
+    now: () => stands ?? Date.now() + ahead,
     setClock: async (at, still = false) => {
       const turn = randomUUID();
+      ahead = at - Date.now();
+      stands = still ? at : null;
       writeFileSync(clockFile, `${String(at)} ${still ? "still" : "runs"} ${turn}`);
       child.kill("SIGUSR2");
       // The signal is handled on the server's next turn of its loop, which a busy machine puts off: wait until it says so.

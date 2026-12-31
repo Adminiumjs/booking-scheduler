@@ -579,5 +579,7 @@
   "Goodwill": "Kulance",
   "Paid twice": "Betalt to gange",
   "Other": "Andet",
-  "Why it was refunded": "Hvorfor det blev refunderet"
+  "Why it was refunded": "Hvorfor det blev refunderet",
+  "Total for the books": "Total til bogføringen",
+  "Given back with no refund row": "Givet tilbage uden en refusionsrække"
 }

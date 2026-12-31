@@ -5,6 +5,7 @@
  */
 import { ADD_ONS } from "./add-ons.ts";
 import { AUTOMATIONS } from "./automations.ts";
+import { BOOKS } from "./books.ts";
 import { emailTemplates } from "./emails.ts";
 import { MEMBERSHIPS } from "./memberships.ts";
 import { TEXT_REPLIES, textTemplates } from "./texts.ts";
@@ -17,7 +18,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.20";
+export const VERSION = "0.2.21";
 
 /**
  * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
@@ -60,7 +61,9 @@ export const VERSION = "0.2.20";
  * rewards and what the customer does with them), rows an add-on is handed for its points, and lets a booking with
  * nothing of a switched-off add-on through (`add-on-off`). 0.4.18 writes down a cancel that comes while the payment is
  * still being recorded: 0.4.17 forgot its refund, and marked nothing. 0.4.25 holds a sum of rows to what it may come to
- * (a rollup's `cap`), so that refunds of a payment never come to more than was taken.
+ * (a rollup's `cap`), so that refunds of a payment never come to more than was taken; it also knows every word the
+ * takings in the books use (`books.ts`; 0.4.23 was the first with all of them). 0.4.30 names
+ * money typed in later with a day from before the books began; the sums are right without it, so it is no floor.
  */
 export const MIN_ADMINIUM = "0.4.25";
 
@@ -189,6 +192,7 @@ export function buildManifest(): Record<string, unknown> {
     people: PEOPLE,
     payments: PAYMENTS,
     memberships: MEMBERSHIPS,
+    books: BOOKS,
     legal: LEGAL,
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),

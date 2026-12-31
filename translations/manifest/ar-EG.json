@@ -579,5 +579,7 @@
   "Goodwill": "بادرة حسن نية",
   "Paid twice": "دُفع مرتين",
   "Other": "سبب آخر",
-  "Why it was refunded": "سبب الاسترداد"
+  "Why it was refunded": "سبب الاسترداد",
+  "Total for the books": "الإجمالي للدفاتر",
+  "Given back with no refund row": "أُعيد دون سجل استرداد"
 }
