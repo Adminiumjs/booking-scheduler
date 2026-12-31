@@ -302,7 +302,8 @@ describe.skipIf(why !== null)(`memberships${why === null ? "" : ` — skipped: $
           await noor.joinList({ service_id: cut, team_id: null, day: "2026-10-29", name: "Noor Member", email, language: "en-US" }, retryKey("n2"));
           const customer = (await stand.row("bookings", visit.row["id"]))["customer_id"];
           const waiting = (await stand.rows("waitlist")).find((w) => String(w["customer_id"]) === String(customer) && w["state"] === "waiting")!;
-          const theirs = async () => JSON.stringify([await stand.row("bookings", visit.row["id"]), await stand.row("waitlist", waiting["id"]), await stand.row("customers", customer)]);
+          // The moment the specialist's own mail went out is Adminium's to write, any time after the booking.
+          const theirs = async () => JSON.stringify([{ ...(await stand.row("bookings", visit.row["id"])), specialist_told_at: null }, await stand.row("waitlist", waiting["id"]), await stand.row("customers", customer)]);
           expect((await stand.row("bookings", visit.row["id"]))["state"]).toBe("booked");
 
           const before = (await inbox(stand.server)).length;
