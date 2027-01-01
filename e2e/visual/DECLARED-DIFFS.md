@@ -310,3 +310,11 @@ points" above the packs, and a reward can go on a visit while booking.
 
 The 256 earlier shots compared in the same run: 255 passed, the one above
 moved.
+
+## 0.2.22 (terms, the late cancel, an Arabic button)
+
+### States that moved
+- `terms`, `gate-closed-terms`, `soft-terms`, `arch-terms`, `editorial-terms`: "with any tax already in them" in place of "no tax line".
+- `policy`: guests get the difference back if they show that the studio lost less.
+- `arch-page`: headings in the look's own weight, no longer thickened by the browser (the shared site kit).
+- `withdraw`, `withdraw-refused`, `frame-inline-foot` (390, Arabic): the title, the button and the link say "withdraw from the contract" alike.
