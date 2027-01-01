@@ -352,6 +352,18 @@ const WAITLIST_LIFE = {
   children: { bookings: { via: "waitlist_id", createIn: ["waiting"], moveOnCreate: "offered" } },
 };
 
+/** Said where somebody writes "Cash" or "Card" on the refund of an online payment. */
+const NOT_BY_HAND = {
+  "en-US": "This was paid online and goes back the same way. Leave “Given back as” empty.",
+  "de-DE": "Das wurde online bezahlt und geht auf demselben Weg zurück. Lassen Sie „Zurückgegeben als“ leer.",
+  "fr-FR": "Ceci a été payé en ligne et repart par le même moyen. Laissez « Rendu en » vide.",
+  "da-DK": "Det blev betalt online og går tilbage samme vej. Lad ”Givet tilbage som” være tomt.",
+  "cs-CZ": "Bylo to zaplaceno online a vrátí se stejnou cestou. Pole „Vráceno jako“ nechte prázdné.",
+  "ar-EG": "دُفع هذا عبر الإنترنت ويعود بالطريقة نفسها. اترك «طريقة الإرجاع» فارغًا.",
+  "zh-CN": "这笔款项是在线支付的，会原路退回。请将“退还方式”留空。",
+  "zh-TW": "這筆款項是線上支付的，會原路退回。請將「退還方式」留空。",
+};
+
 /** Why money of a sale or a membership goes back, as the desk asks it. */
 export const REFUND_REASONS = { mistake: "Our mistake", goodwill: "Goodwill", twice: "Paid twice", other: "Other" };
 
@@ -802,6 +814,9 @@ export const TABLES: Table[] = [
       price("price", "Price", { default: 0, rules: { validation: { min: 0 } } }),
       choice("online", "Paid", PAY_MODES, { default: "none" }),
       price("deposit", "Deposit", { ...opt, rules: { requiredWhen: { column: "online", in: ["deposit"] }, validation: { min: 0.01 } } }),
+      // The tax inside its price, in percent, for the books alone: no page and no mail prints it. Empty: the rate the owner
+      // matched the visits with when they connected their books.
+      { ref: "tax_rate", type: "decimal", scale: 3, nullable: true, label: l("Tax rate (%)"), rules: { validation: { min: 0, max: 50 } } },
       // A plain yes for a door to hold a booking to: `agrees` has no "not equal" (MON-4).
       { ref: "pays_online", type: "int", nullable: true, label: l("Takes money online"), rules: { formula: { if: [{ neq: ["online", "none"] }, 1, 0] } } },
       bool("bookable_online", "Bookable online", true),
@@ -1234,6 +1249,14 @@ export const TABLES: Table[] = [
       // where that is more. Part of a deposit given back before the visit is owed again: 50 taken, 20 given back and 70 paid
       // at the desk are 120 for a visit of 100, and the 20 takes its part off again. Not paid again, it has made the visit cheaper.
       { ...money("books_total", "Total for the books", { formula: { max: [c0("net_price"), { add: [c0("taken_left"), { sub: [c0("refunded"), c0("given_back")] }] }] } }), hidden: true },
+      // The visit's own tax rate in the books: its service's when it is booked (a deposit is open money at that rate), and once
+      // more as the visit is done, missed or cancelled, for tax goes by the day of the visit. After that it stays as it is.
+      // `service_rate` only keeps in step with the service, so that the stamp finds today's rate on the row.
+      { ref: "service_rate", type: "decimal", scale: 3, nullable: true, hidden: true, label: l("Tax rate of its service (%)"), rules: { copy: { via: "service_id", from: "tax_rate", mode: "always", follow: true } } },
+      { ref: "tax_rate", type: "decimal", scale: 3, nullable: true, hidden: true, label: l("Tax rate (%)"), rules: stamp({ copy: "service_rate" }, ["create", onState("state", "done", "no_show", "cancelled")]) },
+      // With no rate of its own there is no tax beside the sum: the books take it at the rate the owner matched.
+      { ...money("books_tax", "Tax for the books", { formula: { div: [{ mul: [c0("books_total"), c0("tax_rate")] }, { add: [100, c0("tax_rate")] }] } }), hidden: true },
+      { ...money("books_net", "Total for the books, without tax", { formula: { sub: [c0("books_total"), c0("books_tax")] } }), hidden: true },
       // For the e-mails: each is empty when there is nothing to say, so the line is left out (a formula divided by zero is empty).
       // What came in online or from a gift card: the only money a cancel gives back by itself. Cash at the studio is the desk's to return.
       money("paid_online", "Paid online", { rollup: { from: "payments", via: "booking_id", sum: "online_part" } }),
@@ -1732,6 +1755,18 @@ export const TABLES: Table[] = [
       choice("reason", "Reason", REFUND_REASONS, opt),
       // Of what was taken at the studio: how it was handed back. Empty for a refund the payment service sends.
       choice("given_as", "Given back as", { cash: "Cash", card: "Card" }, opt),
+      // Money paid online, or by a gift card, goes back the way it came, whatever somebody writes here: the books would look for it in the drawer.
+      {
+        ref: "not_by_hand",
+        type: "int",
+        nullable: true,
+        hidden: true,
+        label: l("Given back as does not fit"),
+        rules: {
+          formula: { if: [{ or: [{ eq: ["method", "cash"] }, { eq: ["method", "card"] }] }, 0, { if: [{ isNull: "given_as" }, 0, 1] }] },
+          validation: { not: { from: 1, to: 1, say: NOT_BY_HAND } },
+        },
+      },
       bool("automatic", "Refunded automatically", false),
       choice("refund_state", "Refund", { asked: "Asked", pending: "On its way", done: "Refunded", "not-sent": "Not sent" }, opt),
       text("provider_ref", 255, "Refund reference", opt),

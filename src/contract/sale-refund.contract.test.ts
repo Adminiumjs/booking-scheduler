@@ -145,6 +145,15 @@ describe.skipIf(why !== null)(`money of a sale given back from the desk${why ===
         expect([after.held, after.owed, blockOf(after)]).toEqual([0, false, "nothing"]);
       }, 240_000);
 
+      it("money paid online can't be written down as handed back in cash, by anybody, and a counter payment can", async () => {
+        const sale = await seen(helper, "card", await buyCard());
+        for (const given_as of ["cash", "card"]) {
+          const reply = await stand.staff.post<{ error: { details?: unknown } }>(stand.data("purchase_refunds"), { values: { payment_id: sale.payment!.id, amount: "20.00", given_as } });
+          expect([given_as, reply.status, /refused-range/.test(JSON.stringify(reply.body)), /goes back the same way/.test(JSON.stringify(reply.body))], JSON.stringify(reply.body).slice(0, 800)).toEqual([given_as, 422, true, true]);
+        }
+        expect(await refundsOf(sale)).toEqual([]);
+      }, 240_000);
+
       it("a part written down in Adminium leaves the card its whole value, so the desk offers none; the rest from the desk ends the card", async () => {
         const id = await buyCard();
         const sale = await seen(helper, "card", id);

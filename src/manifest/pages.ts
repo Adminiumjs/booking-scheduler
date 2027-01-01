@@ -103,7 +103,7 @@ const SPECS: PageSpec[] = [
     table: "services",
     config: form(
       [title("name"), ref("category_id"), wide("blurb", "text"), f("minutes", { control: "stepper" }), f("buffer_min", { control: "stepper" })],
-      [money("price"), f("online", { control: "segmented" }), money("deposit"), toggle("bookable_online"), f("anyone_pick"), toggle("active"), f("position", { control: "stepper" })],
+      [money("price"), f("online", { control: "segmented" }), money("deposit"), f("tax_rate", { control: "number" }), toggle("bookable_online"), f("anyone_pick"), toggle("active"), f("position", { control: "stepper" })],
       [wide("bring", "text"), toggle("leisure"), toggle("members_only")],
     ),
   },

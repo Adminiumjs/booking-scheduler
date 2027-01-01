@@ -164,10 +164,7 @@ describe.skipIf(why !== null)(`the books after an update${why === null ? "" : ` 
             studio.means({ sales: COLOR, card: COLOR - 3000, open: -3000 });
             await studio.is(v["back"], "arrived", "done");
             await studio.take(visit(v["back"]), "cash", CUT - 3000);
-            // What went back by hand on a day before the visit comes off the sale as a correction, when Adminium looks.
-            const byHand = 2000;
-            studio.means({ sales: CUT + byHand, cash: CUT - 3000, open: -3000 - byHand });
-            studio.isFound(v["back"], { sales: -byHand, open: byHand });
+            studio.means({ sales: CUT, cash: CUT - 3000, open: -3000 });
             await studio.is(v["card"], "arrived", "done");
             await studio.take(visit(v["card"]), "card", COLOR - DEPOSIT);
             studio.means({ sales: COLOR, card: COLOR - DEPOSIT, open: -DEPOSIT });

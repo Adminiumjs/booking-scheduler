@@ -169,8 +169,8 @@ describe("the box for texts in booking step 4", () => {
     expect(TEXT_BOX["zh-TW"].sub).toBe("到訪前提醒，以及您候補的空檔通知。");
   });
 
-  it("asks for Adminium 0.4.18, a release that sends texts (0.3.76 and later) and takes the cancel page’s fields", () => {
-    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.4.25");
+  it("asks for a release that sends texts (0.3.76 and later) and takes the cancel page’s fields", () => {
+    expect(doc["compatibility"]["minAdminiumVersion"]).toBe("0.4.33");
     expect(doc["textReplies"]).toBe("on");
   });
 });

@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.25",
+    "minAdminiumVersion": "0.4.33",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -2616,6 +2616,28 @@
               },
               "validation": {
                 "min": 0.01
+              }
+            }
+          },
+          {
+            "ref": "tax_rate",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate (%)",
+              "de-DE": "Steuersatz (%)",
+              "fr-FR": "Taux de taxe (%)",
+              "da-DK": "Momssats (%)",
+              "cs-CZ": "Sazba daně (%)",
+              "ar-EG": "نسبة الضريبة (%)",
+              "zh-CN": "税率（%）",
+              "zh-TW": "稅率（%）"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 50
               }
             }
           },
@@ -6785,6 +6807,151 @@
             "hidden": true
           },
           {
+            "ref": "service_rate",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Tax rate of its service (%)",
+              "de-DE": "Steuersatz der Leistung (%)",
+              "fr-FR": "Taux de taxe de la prestation (%)",
+              "da-DK": "Ydelsens momssats (%)",
+              "cs-CZ": "Sazba daně služby (%)",
+              "ar-EG": "نسبة ضريبة الخدمة (%)",
+              "zh-CN": "服务的税率（%）",
+              "zh-TW": "服務的稅率（%）"
+            },
+            "rules": {
+              "copy": {
+                "via": "service_id",
+                "from": "tax_rate",
+                "mode": "always",
+                "follow": true
+              }
+            }
+          },
+          {
+            "ref": "tax_rate",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Tax rate (%)",
+              "de-DE": "Steuersatz (%)",
+              "fr-FR": "Taux de taxe (%)",
+              "da-DK": "Momssats (%)",
+              "cs-CZ": "Sazba daně (%)",
+              "ar-EG": "نسبة الضريبة (%)",
+              "zh-CN": "税率（%）",
+              "zh-TW": "稅率（%）"
+            },
+            "rules": {
+              "stamp": {
+                "set": {
+                  "copy": "service_rate"
+                },
+                "on": [
+                  "create",
+                  {
+                    "column": "state",
+                    "values": [
+                      "done",
+                      "no_show",
+                      "cancelled"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_tax",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax for the books",
+              "de-DE": "Steuer für die Buchhaltung",
+              "fr-FR": "Taxe pour la comptabilité",
+              "da-DK": "Moms til regnskabet",
+              "cs-CZ": "Daň pro účetnictví",
+              "ar-EG": "الضريبة للدفاتر",
+              "zh-CN": "计入账簿的税额",
+              "zh-TW": "計入帳簿的稅額"
+            },
+            "rules": {
+              "formula": {
+                "div": [
+                  {
+                    "mul": [
+                      {
+                        "coalesce": [
+                          "books_total",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "tax_rate",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "add": [
+                      100,
+                      {
+                        "coalesce": [
+                          "tax_rate",
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
+            "ref": "books_net",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Total for the books, without tax",
+              "de-DE": "Summe für die Buchhaltung, ohne Steuer",
+              "fr-FR": "Total pour la comptabilité, hors taxe",
+              "da-DK": "Total til regnskabet, uden moms",
+              "cs-CZ": "Celkem pro účetnictví, bez daně",
+              "ar-EG": "الإجمالي للدفاتر دون ضريبة",
+              "zh-CN": "计入账簿的总额，不含税",
+              "zh-TW": "計入帳簿的總額，不含稅"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "books_total",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "books_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "paid_online",
             "type": "decimal",
             "scale": "currency",
@@ -10824,7 +10991,7 @@
               "zh-CN": "有效期（天）",
               "zh-TW": "有效期（天）"
             },
-            "default": 365,
+            "default": 1095,
             "rules": {
               "validation": {
                 "min": 1,
@@ -14338,6 +14505,70 @@
                     "ar-EG": "بطاقة",
                     "zh-CN": "银行卡",
                     "zh-TW": "信用卡"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "not_by_hand",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Given back as does not fit",
+              "de-DE": "Zurückgegeben als passt nicht",
+              "fr-FR": "Rendu en ne convient pas",
+              "da-DK": "Givet tilbage som passer ikke",
+              "cs-CZ": "Vráceno jako nesedí",
+              "ar-EG": "طريقة الإرجاع غير مناسبة",
+              "zh-CN": "退还方式不符",
+              "zh-TW": "退還方式不符"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "method",
+                          "cash"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "method",
+                          "card"
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "isNull": "given_as"
+                      },
+                      0,
+                      1
+                    ]
+                  }
+                ]
+              },
+              "validation": {
+                "not": {
+                  "from": 1,
+                  "to": 1,
+                  "say": {
+                    "en-US": "This was paid online and goes back the same way. Leave “Given back as” empty.",
+                    "de-DE": "Das wurde online bezahlt und geht auf demselben Weg zurück. Lassen Sie „Zurückgegeben als“ leer.",
+                    "fr-FR": "Ceci a été payé en ligne et repart par le même moyen. Laissez « Rendu en » vide.",
+                    "da-DK": "Det blev betalt online og går tilbage samme vej. Lad ”Givet tilbage som” være tomt.",
+                    "cs-CZ": "Bylo to zaplaceno online a vrátí se stejnou cestou. Pole „Vráceno jako“ nechte prázdné.",
+                    "ar-EG": "دُفع هذا عبر الإنترنت ويعود بالطريقة نفسها. اترك «طريقة الإرجاع» فارغًا.",
+                    "zh-CN": "这笔款项是在线支付的，会原路退回。请将“退还方式”留空。",
+                    "zh-TW": "這筆款項是線上支付的，會原路退回。請將「退還方式」留空。"
                   }
                 }
               }
@@ -17968,6 +18199,10 @@
                 {
                   "column": "deposit",
                   "control": "currency"
+                },
+                {
+                  "column": "tax_rate",
+                  "control": "number"
                 },
                 {
                   "column": "bookable_online",
@@ -23571,11 +23806,13 @@
         ],
         "unentered": "ask",
         "total": "books_total",
+        "ownRate": true,
         "parts": [
           {
             "as": "sales",
-            "amount": "books_total",
-            "tax": "inside"
+            "net": "books_net",
+            "tax": "books_tax",
+            "rate": "tax_rate"
           }
         ],
         "money": {
@@ -35245,7 +35482,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "The {{was.shown_paid.money}} you paid is kept, as our policy says."
+                  "The {{was.shown_paid.money}} you paid is kept, as our policy says. If you can show that we lost less than that, we pay the difference back."
                 ]
               },
               "showWhen": {
@@ -35330,7 +35567,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "Die von Ihnen gezahlten {{was.shown_paid.money}} werden laut unseren Bedingungen einbehalten."
+                  "Die von Ihnen gezahlten {{was.shown_paid.money}} werden laut unseren Bedingungen einbehalten. Können Sie zeigen, dass unser Schaden geringer ist oder dass wir keinen haben, erstatten wir die Differenz."
                 ]
               },
               "showWhen": {
@@ -35415,7 +35652,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "Les {{was.shown_paid.money}} que vous avez payés sont conservés, selon nos conditions."
+                  "Les {{was.shown_paid.money}} que vous avez payés sont conservés, selon nos conditions. Si vous pouvez montrer que nous avons perdu moins, nous vous remboursons la différence."
                 ]
               },
               "showWhen": {
@@ -35500,7 +35737,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "De {{was.shown_paid.money}}, du betalte, beholdes i henhold til vores regler."
+                  "De {{was.shown_paid.money}}, du betalte, beholdes i henhold til vores regler. Kan du vise, at vi har mistet mindre end det, betaler vi forskellen tilbage."
                 ]
               },
               "showWhen": {
@@ -35585,7 +35822,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "Zaplacená částka {{was.shown_paid.money}} podle našich pravidel propadá."
+                  "Zaplacená částka {{was.shown_paid.money}} podle našich pravidel propadá. Pokud doložíte, že naše ztráta je nižší, rozdíl vám vrátíme."
                 ]
               },
               "showWhen": {
@@ -35670,7 +35907,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "يُحتفظ بالمبلغ الذي دفعته ({{was.shown_paid.money}}) وفق سياستنا."
+                  "يُحتفظ بالمبلغ الذي دفعته ({{was.shown_paid.money}}) وفق سياستنا. إذا استطعت أن تبيّن أن خسارتنا أقل من ذلك، نعيد لك الفرق."
                 ]
               },
               "showWhen": {
@@ -35755,7 +35992,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "根据我们的政策，您支付的 {{was.shown_paid.money}} 不予退还。"
+                  "根据我们的政策，您支付的 {{was.shown_paid.money}} 不予退还。如果您能说明我们的损失低于此金额，我们会退还差额。"
                 ]
               },
               "showWhen": {
@@ -35840,7 +36077,7 @@
               "id": "kept",
               "data": {
                 "paras": [
-                  "依我們的政策，您支付的 {{was.shown_paid.money}} 不予退還。"
+                  "依我們的政策，您支付的 {{was.shown_paid.money}} 不予退還。若您能說明我們的損失低於此金額，我們會退還差額。"
                 ]
               },
               "showWhen": {

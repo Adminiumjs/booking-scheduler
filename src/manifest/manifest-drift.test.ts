@@ -46,15 +46,15 @@ describe("manifest.json", () => {
 
   // A patch: releases move only the patch (owner policy). The floor is the engine that keeps the legal texts per install.
   it("is Lumen 0.2.21, on the engine that serves points to a customer, and refuses an update from the old example (MOD-14)", () => {
-    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.21", "0.4.25", ">=0.2.0"]);
+    expect([VERSION, MIN_ADMINIUM, UPDATES_FROM]).toEqual(["0.2.21", "0.4.33", ">=0.2.0"]);
   });
 });
 
 /** A word the memberships brought (Adminium 0.4.0-rc.13), the renewal notice's lead among them, refused at every older floor: `memberships.test.ts` holds it. */
 const MEMBERSHIP_WORD = (path: string): boolean => /^"memberships"$|^"memberships\.\d+\.periods\.(plan|trials)"$|\.holds"$|^"roles\.\d+\.permissions\.\d+"$|before\.lead\.(memberships|max)"$|postings\.\d+\.onChange"$/.test(path);
 
-/** The books' words (Adminium 0.4.12, and two of 0.4.23), refused at every older floor: `books.test.ts` holds them. */
-const BOOKS_WORD = (path: string): boolean => /^"books[".]/.test(path);
+/** The books' words (Adminium 0.4.12 to 0.4.33: `books.test.ts` holds them), the points to check (0.4.12) and a refused range (0.4.25), refused at every older floor. */
+const BOOKS_WORD = (path: string): boolean => /^"books[".]|^"points[".]|\.validation\.not"$/.test(path);
 
 describe("the tables, as ruled", () => {
   it("keeps no time zone and no review hour in settings (MOD-4, REV-11)", () => {

@@ -14,7 +14,7 @@ import { liveSteps, type LiveStep } from "./live.ts";
 import type { Row, Stand } from "./stand.ts";
 
 /**
- * A day in the books, in cents. Sold: `sales` (visits), `cards`, `packs`, `memberships`. Money, by its way: `cash`,
+ * A day in the books, in cents. Sold: `sales` (visits; `sales.700` those at 7 %), `cards`, `packs`, `memberships`. Money, by its way: `cash`,
  * `card` (the terminal), `online`, `value` (taken off a gift card). `open`: money for what is not done yet.
  */
 export type Day = Record<string, number>;
@@ -154,9 +154,9 @@ export async function connectBooks(stand: Stand, startDay: string, choices: { en
   const { id } = ok(await stand.staff.post<{ id: string }>("/api/v1/books/company", { accountId, company: "acme", name: "Acme Ltd", startDay }));
   const books = `/api/v1/books/company/${id}`;
   const { taxCodes } = ok(await stand.staff.get<{ taxCodes: { id: string; rateBp: number | null }[] }>(`${books}/lists`));
-  /** Visits at 20 %, packs and memberships at another rate the company has, so that no line can hide in another. */
+  /** Visits that say no rate at 20 %, packs and memberships at another rate the company has, so that no line can hide in another. */
   const rates = [...new Set(taxCodes.map((one) => one.rateBp).filter((rate): rate is number => rate !== null && rate > 0))].sort((a, b) => b - a);
-  const rateOf = (line: string) => (named(line) === "sales" ? rates[0]! : (rates[1] ?? rates[0]!));
+  const rateOf = (line: string) => (/\.\d+$/.test(line) ? Number(line.slice(line.lastIndexOf(".") + 1)) : named(line) === "sales" ? rates[0]! : (rates[1] ?? rates[0]!));
   const lines = async () => ok(await stand.staff.get<{ lines: { line: string; group: string; taxed: boolean; rateBp: number | null }[] }>(`${books}/lines`)).lines;
   const match = async () =>
     void ok(await stand.staff.put(`${books}/lines`, { lines: (await lines()).map((one) => ({ line: one.line, account: one.group === "money" || one.group === "debts" ? "acc-cash" : "acc-sales", taxCode: one.taxed ? taxCodes.find((code) => code.rateBp === (one.rateBp ?? rateOf(one.line)))!.id : null })) }));

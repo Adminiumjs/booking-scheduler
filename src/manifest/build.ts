@@ -63,9 +63,10 @@ export const VERSION = "0.2.21";
  * still being recorded: 0.4.17 forgot its refund, and marked nothing. 0.4.25 holds a sum of rows to what it may come to
  * (a rollup's `cap`), so that refunds of a payment never come to more than was taken; it also knows every word the
  * takings in the books use (`books.ts`; 0.4.23 was the first with all of them). 0.4.30 names
- * money typed in later with a day from before the books began; the sums are right without it, so it is no floor.
+ * money typed in later with a day from before the books began; the sums are right without it, so it is no floor. 0.4.33
+ * lets each visit go to the books at its own tax rate (`ownRate`).
  */
-export const MIN_ADMINIUM = "0.4.25";
+export const MIN_ADMINIUM = "0.4.33";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

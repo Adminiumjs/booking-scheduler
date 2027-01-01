@@ -13,7 +13,7 @@ import { PlanSheet } from "./Plans.tsx";
 import { SaleRefundSheet } from "./Sales.tsx";
 import type { DayCount, Slot } from "../door.ts";
 import { byId, firstName, letGoAt, moveRefusal, onlinePaid, personDay } from "../facts.ts";
-import { amountKeys, amountTyped, useFmt } from "../format.ts";
+import { amountKeys, amountTyped, percentTyped, useFmt } from "../format.ts";
 import { offerText, useMailWords } from "../mailPreview.ts";
 import { useDeskT, type DeskKey } from "../i18n/index.ts";
 import { DESK_NAV, phoneTabs } from "../nav.ts";
@@ -997,11 +997,24 @@ function TimeOffSheet({ teamId }: { teamId: Id }) {
 
 // ── The service editor ──────────────────────────────────────────────────────
 
+/** A service's sums as they were typed, ready to be saved, and which of them can't be. */
+export function serviceMoney(form: { price: string; online: string; deposit: string; taxRate: string }, currency: string) {
+  const price = amountTyped(form.price, currency);
+  const deposit = form.online === "deposit" ? amountTyped(form.deposit, currency) : null;
+  const taxRate = form.taxRate === "" ? null : percentTyped(form.taxRate);
+  const bad: Record<string, boolean> = {};
+  if (price === null) bad["price"] = true;
+  if (form.online === "deposit" && !(deposit !== null && Number(deposit) > 0 && Number(deposit) <= Number(price))) bad["deposit"] = true;
+  if (form.taxRate !== "" && taxRate === null) bad["taxRate"] = true;
+  return { bad, values: { price, deposit, tax_rate: taxRate } };
+}
+
 function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
   const data = useData();
   const t = useDeskT();
   const fmt = useFmt();
   const { busy, run } = useRun();
+  const { currency } = useEnv().door.facts();
   const service = serviceId === null ? undefined : byId(data.services, serviceId);
   const links = useMemo(() => data.teamServices.filter((l) => same(l["service_id"], serviceId)), [data.teamServices, serviceId]);
   const [form, setForm] = useState({
@@ -1012,6 +1025,7 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
     price: String(num(service?.["price"]) ?? ""),
     online: String(service?.["online"] ?? "none"),
     deposit: String(num(service?.["deposit"]) ?? ""),
+    taxRate: String(num(service?.["tax_rate"]) ?? ""),
     bookable: service?.["bookable_online"] !== false,
     bring: text(service?.["bring"]) ?? "",
     anyone: String(service?.["anyone_pick"] ?? "even"),
@@ -1022,12 +1036,11 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
   const [errs, setErrs] = useState<Record<string, boolean>>({});
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
   const save = () => {
-    const bad: Record<string, boolean> = {};
+    const money = serviceMoney(form, currency);
+    const bad: Record<string, boolean> = { ...money.bad };
     if (form.name.trim() === "") bad["name"] = true;
     if (!(Number(form.minutes) >= 5 && Number(form.minutes) <= 600)) bad["minutes"] = true;
     if (!(Number(form.buffer) >= 0 && Number(form.buffer) <= 120)) bad["buffer"] = true;
-    if (form.price === "" || Number(form.price) < 0) bad["price"] = true;
-    if (form.online === "deposit" && !(Number(form.deposit) > 0 && Number(form.deposit) <= Number(form.price))) bad["deposit"] = true;
     setErrs(bad);
     if (Object.keys(bad).length > 0) return;
     const values = {
@@ -1035,9 +1048,8 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
       category_id: form.category,
       minutes: Number(form.minutes),
       buffer_min: Number(form.buffer),
-      price: form.price,
+      ...money.values,
       online: form.online,
-      deposit: form.online === "deposit" ? form.deposit : null,
       bookable_online: form.bookable,
       bring: form.bring.trim() === "" ? null : form.bring.trim(),
       anyone_pick: form.anyone,
@@ -1053,13 +1065,14 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
       return t("toast.serviceSaved");
     });
   };
-  const num2 = (id: string, label: string, value: string, patch: (v: string) => void, unit: string, err: boolean, errWord: string) => (
+  const num2 = (id: string, label: string, value: string, patch: (v: string) => void, unit: string, err: boolean, errWord: string, more: { keys?: (v: string) => string; help?: string } = {}) => (
     <div className="lm-field lm-grow">
       <label htmlFor={id}>{label}</label>
       <span className="lm-unit">
-        <input id={id} inputMode="decimal" className="lm-input-mono" value={value} aria-invalid={err} aria-describedby={err ? `${id}-err` : undefined} onChange={(e) => patch(e.target.value.replace(/[^0-9.]/g, ""))} />
+        <input id={id} inputMode="decimal" className="lm-input-mono" value={value} aria-invalid={err} aria-describedby={[more.help === undefined ? "" : `${id}-help`, err ? `${id}-err` : ""].filter((one) => one !== "").join(" ") || undefined} onChange={(e) => patch((more.keys ?? digitKeys)(e.target.value))} />
         <small>{unit}</small>
       </span>
+      {more.help !== undefined && <span id={`${id}-help`} className="lm-hint">{more.help}</span>}
       {err && <FieldError id={`${id}-err`}>{errWord}</FieldError>}
     </div>
   );
@@ -1098,7 +1111,7 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
       <div className="lm-row-gap">
         {num2("lm-se-len", t("service.length"), form.minutes, (v) => set({ minutes: v }), t("service.min"), errs["minutes"] === true, t("service.errLength"))}
         {num2("lm-se-buf", t("service.cleanup"), form.buffer, (v) => set({ buffer: v }), t("service.min"), errs["buffer"] === true, t("service.errCleanup"))}
-        {num2("lm-se-price", t("service.price"), form.price, (v) => set({ price: v }), door0(fmt), errs["price"] === true, t("service.errPrice"))}
+        {num2("lm-se-price", t("service.price"), form.price, (v) => set({ price: v }), door0(fmt), errs["price"] === true, t("service.errPrice"), { keys: amountKeys })}
       </div>
       <div className="lm-field">
         <span className="lm-label" id="lm-se-pay">{t("service.online")}</span>
@@ -1119,7 +1132,8 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
           ))}
         </div>
       </div>
-      {form.online === "deposit" && num2("lm-se-dep", t("service.depositAmount"), form.deposit, (v) => set({ deposit: v }), door0(fmt), errs["deposit"] === true, t("service.errDeposit"))}
+      {form.online === "deposit" && num2("lm-se-dep", t("service.depositAmount"), form.deposit, (v) => set({ deposit: v }), door0(fmt), errs["deposit"] === true, t("service.errDeposit"), { keys: amountKeys })}
+      {num2("lm-se-tax", t("service.taxRate"), form.taxRate, (v) => set({ taxRate: v }), "%", errs["taxRate"] === true, t("service.errTaxRate"), { keys: amountKeys, help: t("service.taxRateHelp") })}
       <div className="lm-switch-row">
         <strong id="lm-se-bookable">{t("service.bookable")}</strong>
         <Switch on={form.bookable} labelledBy="lm-se-bookable" onChange={(on) => set({ bookable: on })} />
@@ -1176,6 +1190,9 @@ function ServiceSheet({ serviceId }: { serviceId: Id | null }) {
     </Frame>
   );
 }
+
+/** What may stand in a field for a whole number while it is typed. */
+const digitKeys = (value: string): string => value.replace(/[^0-9]/g, "");
 
 /** The currency's sign, from how the studio's money is written. */
 const door0 = (fmt: { money(value: unknown): string }): string => fmt.money(0).replace(/[\d\s.,]/g, "");

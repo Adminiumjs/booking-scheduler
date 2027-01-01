@@ -28,8 +28,9 @@
  * `returned` and `went_elsewhere` are what a payment says went back in all,
  * and beside those rows: what no row and no message explains is not lost.
  *
- * Tax is inside every price. The app keeps no rate, so each line is split at
- * the rate the owner matches it with.
+ * Tax is inside every price. A visit goes at its service's own rate
+ * (`services.tax_rate`), each rate a line of its own. A service with none, and
+ * packs and memberships, go at the rate the owner matches their line with.
  */
 const GIVEN_BACK = { column: "kind", in: ["given_back"] };
 
@@ -44,7 +45,8 @@ export const BOOKS = {
       none: ["offered", "paying", "booked", "arrived", "lapsed"],
       unentered: "ask",
       total: "books_total",
-      parts: [{ as: "sales", amount: "books_total", tax: "inside" }],
+      ownRate: true,
+      parts: [{ as: "sales", net: "books_net", tax: "books_tax", rate: "tax_rate" }],
       money: { less: ["returned"], minus: GIVEN_BACK, undone: { method: ["gift_card"], when: { column: "gives_back", in: [1] } } },
       paid: { column: "paid", refunds: "taken-off" },
     },
