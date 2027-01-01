@@ -55,8 +55,8 @@ on:
 
 env:
   # The Adminium and add-ons releases this version was proved on.
-  ADMINIUM_REF: v0.4.32
-  ADD_ONS_REF: v1.0.68
+  ADMINIUM_REF: v0.4.33
+  ADD_ONS_REF: v1.0.70
   # The add-ons release before points: an update beside an Offers that keeps none.
   OLD_ADD_ONS_REF: v1.0.57
 
