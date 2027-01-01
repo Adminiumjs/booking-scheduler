@@ -177,7 +177,7 @@ export const EMAIL_EN: Words = {
   cancelBackNote: "Your bank decides when it shows on your statement.",
   latePre: "We've cancelled your visit as you asked.",
   lateIntro: "Hi {N}, we've cancelled your visit as you asked.",
-  lateKept: "The {WAS} you paid is kept, as our policy says.",
+  lateKept: "The {WAS} you paid is kept, as our policy says. If you can show that we lost less than that, we pay the difference back.",
   lateNote: "You cancelled less than {H} hours before the visit. There is no other charge.",
   studioSubject: "We've had to cancel your visit on {D}",
   studioPre: "{S} at {T}. We're sorry. Here's why.",

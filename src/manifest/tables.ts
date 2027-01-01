@@ -1517,7 +1517,8 @@ export const TABLES: Table[] = [
       fk("category_id", "categories", "Or this category", { ...opt, rules: { requiredWhen: { column: "what", in: ["category"] } } }),
       // What Offers is told it covers: this service, or this category. The link it names must be filled.
       choice("what", "Covers", { item: "This service", category: "This category" }, { default: "item" }),
-      int("valid_days", "Lasts (days)", { default: 365, rules: { validation: { min: 1, max: 1830 } } }),
+      // Three years to begin with: a shorter end often does not hold against the buyer (in Germany, for one).
+      int("valid_days", "Lasts (days)", { default: 1095, rules: { validation: { min: 1, max: 1830 } } }),
       int("position", "Position", { default: 0 }),
       bool("active", "On sale", true),
     ],
