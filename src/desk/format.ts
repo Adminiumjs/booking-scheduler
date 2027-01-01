@@ -33,7 +33,17 @@ export const coinDigits = (currency: string): number => new Intl.NumberFormat("e
  * point both stand for either thing: the last of two kinds is the decimal one, and one alone is too, unless exactly three
  * digits follow it and the currency has no thousandths. Arabic and full-width digits count as digits.
  */
-export function amountTyped(value: string, currency: string): string | null {
+export const amountTyped = (value: string, currency: string): string | null => numberTyped(value, coinDigits(currency));
+
+/** A tax rate as somebody typed it, in percent ("8,875" is 8.875); null for what is none: below 0, above 50, past three decimals. */
+export function percentTyped(value: string): string | null {
+  const typed = numberTyped(value, 3);
+  return typed !== null && Number(typed) <= RATE_MAX ? typed : null;
+}
+export const RATE_MAX = 50;
+
+/** A number with at most so many decimals, by the rules of `amountTyped`. */
+function numberTyped(value: string, places: number): string | null {
   const plain = value
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
@@ -41,7 +51,6 @@ export function amountTyped(value: string, currency: string): string | null {
     .replace(/[٫．]/g, ".")
     .replace(/[٬،，]/g, ",")
     .replace(/[^0-9.,]/g, "");
-  const places = coinDigits(currency);
   const marks = plain.replace(/[0-9]/g, "");
   const last = marks.at(-1);
   let point = -1;

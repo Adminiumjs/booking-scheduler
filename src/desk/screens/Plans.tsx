@@ -9,8 +9,8 @@
 import { BadgeCheck, Lock, Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { useData, useRun } from "../env.tsx";
-import { useFmt } from "../format.ts";
+import { useData, useEnv, useRun } from "../env.tsx";
+import { amountKeys, amountTyped, useFmt } from "../format.ts";
 import { useDeskT, type DeskKey, type DeskT } from "../i18n/index.ts";
 import { closeSheet, openSheet } from "../store.ts";
 import { Chip, FieldError, Fig, Switch } from "../ui.tsx";
@@ -128,36 +128,36 @@ export interface PlanForm {
 }
 
 /** What a plan's form refuses, field by field (the table's own rules, said before the write). */
-export function planErrors(form: PlanForm): Record<string, DeskKey> {
+export function planErrors(form: PlanForm, currency: string): Record<string, DeskKey> {
   const bad: Record<string, DeskKey> = {};
   const whole = (value: string, min: number, max: number) => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max;
   if (form.name.trim() === "") bad["name"] = "plan.errName";
-  if (!(form.price !== "" && Number(form.price) >= 1)) bad["price"] = "plan.errPrice";
+  if (!(Number(amountTyped(form.price, currency) ?? "") >= 1)) bad["price"] = "plan.errPrice";
   if (!whole(form.periodCount, 1, 12)) bad["periodCount"] = "plan.errEvery";
   if (form.credits !== "" && !whole(form.credits, 1, CREDITS_MAX)) bad["credits"] = "plan.errCredits";
   if (form.credits !== "" && form.creditsFor === "") bad["creditsFor"] = "plan.errCreditsFor";
-  if (form.joiningFee !== "" && !(Number(form.joiningFee) > 0)) bad["joiningFee"] = "plan.errFee";
+  if (form.joiningFee !== "" && !(Number(amountTyped(form.joiningFee, currency) ?? "") > 0)) bad["joiningFee"] = "plan.errFee";
   if (form.minimum !== "" && !whole(form.minimum, 1, 60)) bad["minimum"] = "plan.errMinimum";
   if (form.trial !== "" && !whole(form.trial, 1, 90)) bad["trial"] = "plan.errTrial";
   return bad;
 }
 
 /** The plan row's values from the form: an empty field is no credits, no fee, no minimum, no trial. */
-export function planValues(form: PlanForm, priceLocked: boolean): Record<string, unknown> {
+export function planValues(form: PlanForm, priceLocked: boolean, currency: string): Record<string, unknown> {
   const none = (value: string) => (value.trim() === "" ? null : value.trim());
   const credits = none(form.credits);
   const [kind, target] = credits === null || form.creditsFor === "" ? [null, null] : [form.creditsFor.slice(0, 1), form.creditsFor.slice(2)];
   return {
     name: form.name.trim(),
     description: none(form.description),
-    ...(priceLocked ? {} : { price: form.price }),
+    ...(priceLocked ? {} : { price: amountTyped(form.price, currency) }),
     period: form.period,
     period_count: Number(form.periodCount),
     credits: credits === null ? null : Number(credits),
     credits_for: kind === "s" ? "item" : kind === "c" ? "category" : null,
     credits_service_id: kind === "s" ? target : null,
     credits_category_id: kind === "c" ? target : null,
-    joining_fee: none(form.joiningFee),
+    joining_fee: none(form.joiningFee) === null ? null : amountTyped(form.joiningFee, currency),
     minimum_periods: none(form.minimum) === null ? null : Number(form.minimum),
     trial_days: none(form.trial) === null ? null : Number(form.trial),
     active: form.active,
@@ -165,12 +165,13 @@ export function planValues(form: PlanForm, priceLocked: boolean): Record<string,
   };
 }
 
-/** "12.50" for "$12.50" typed: digits and one point. */
-const decimal = (value: string): string => value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1");
+/** A stored sum as its field shows it: "220.00" is 220. */
+const typedOf = (value: unknown): string => (num(value) === null ? "" : String(num(value)));
 const digits = (value: string): string => value.replace(/[^0-9]/g, "");
 
 export function PlanSheet({ planId }: { planId: Id | null }) {
   const data = useData();
+  const { currency } = useEnv().door.facts();
   const t = useDeskT();
   const { busy, run } = useRun();
   const rows = data.members;
@@ -183,12 +184,12 @@ export function PlanSheet({ planId }: { planId: Id | null }) {
   const [form, setForm] = useState<PlanForm>({
     name: text(plan?.["name"]) ?? "",
     description: text(plan?.["description"]) ?? "",
-    price: text(plan?.["price"]) ?? "",
+    price: typedOf(plan?.["price"]),
     period: text(plan?.["period"]) ?? "month",
     periodCount: String(num(plan?.["period_count"]) ?? 1),
     credits: num(plan?.["credits"]) === null ? "" : String(num(plan?.["credits"])),
     creditsFor: forOf(plan),
-    joiningFee: text(plan?.["joining_fee"]) ?? "",
+    joiningFee: typedOf(plan?.["joining_fee"]),
     minimum: num(plan?.["minimum_periods"]) === null ? "" : String(num(plan?.["minimum_periods"])),
     trial: num(plan?.["trial_days"]) === null ? "" : String(num(plan?.["trial_days"])),
     active: plan?.["active"] !== false,
@@ -200,10 +201,10 @@ export function PlanSheet({ planId }: { planId: Id | null }) {
   if (rows === null || rows === undefined) return null;
   const set = (patch: Partial<PlanForm>) => setForm((f) => ({ ...f, ...patch }));
   const save = () => {
-    const bad = planErrors(form);
+    const bad = planErrors(form, currency);
     setErrs(bad);
     if (Object.keys(bad).length > 0) return;
-    const values = planValues(form, plan !== undefined && locked);
+    const values = planValues(form, plan !== undefined && locked, currency);
     void run(async (d) => {
       if (d.createPlan === undefined || d.savePlan === undefined || d.addPlanService === undefined || d.removePlanService === undefined) return;
       const row = plan === undefined ? await d.createPlan(values) : await d.savePlan(plan, values);
@@ -245,7 +246,7 @@ export function PlanSheet({ planId }: { planId: Id | null }) {
         {field("lm-pf-name", "name", t("plan.name"), { max: 80 })}
         {field("lm-pf-what", "description", t("plan.what"), { max: 200 })}
         <div className="lm-stack-col lm-gap-8">
-          {field("lm-pf-price", "price", t("plan.price"), { mono: true, clean: decimal, readOnly: plan !== undefined && locked, ...(plan !== undefined && locked ? { hint: t("plan.priceLocked") } : {}) })}
+          {field("lm-pf-price", "price", t("plan.price"), { mono: true, clean: amountKeys, readOnly: plan !== undefined && locked, ...(plan !== undefined && locked ? { hint: t("plan.priceLocked") } : {}) })}
           {plan !== undefined && locked && (
             <span className="lm-plan-lock">
               <Lock size={14} aria-hidden="true" />
@@ -321,7 +322,7 @@ export function PlanSheet({ planId }: { planId: Id | null }) {
           </div>
           <span className="lm-hint">{t("plan.coversHint")}</span>
         </div>
-        {field("lm-pf-fee", "joiningFee", t("plan.joiningFee"), { mono: true, clean: decimal })}
+        {field("lm-pf-fee", "joiningFee", t("plan.joiningFee"), { mono: true, clean: amountKeys })}
         {field("lm-pf-min", "minimum", t("plan.minimumLabel"), { mono: true, clean: digits })}
         {field("lm-pf-trial", "trial", t("plan.trialLabel"), { mono: true, clean: digits })}
         <div className="lm-field">

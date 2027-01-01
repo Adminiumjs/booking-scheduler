@@ -59,26 +59,40 @@ function draw(node: React.ReactNode, members: MemberRows): string {
 
 describe("a plan's rules", () => {
   it("takes a plan as the table allows it", () => {
-    expect(planErrors(FORM)).toEqual({});
-    expect(planErrors({ ...FORM, credits: "", creditsFor: "" })).toEqual({});
+    expect(planErrors(FORM, "USD")).toEqual({});
+    expect(planErrors({ ...FORM, credits: "", creditsFor: "" }, "USD")).toEqual({});
   });
 
   it("takes 1 to 50 credits, or none for unlimited, and wants a target for them", () => {
-    expect(planErrors({ ...FORM, credits: "51" })["credits"]).toBe("plan.errCredits");
-    expect(planErrors({ ...FORM, credits: "0" })["credits"]).toBe("plan.errCredits");
-    expect(planErrors({ ...FORM, credits: "50" })["credits"]).toBeUndefined();
-    expect(planErrors({ ...FORM, creditsFor: "" })["creditsFor"]).toBe("plan.errCreditsFor");
+    expect(planErrors({ ...FORM, credits: "51" }, "USD")["credits"]).toBe("plan.errCredits");
+    expect(planErrors({ ...FORM, credits: "0" }, "USD")["credits"]).toBe("plan.errCredits");
+    expect(planErrors({ ...FORM, credits: "50" }, "USD")["credits"]).toBeUndefined();
+    expect(planErrors({ ...FORM, creditsFor: "" }, "USD")["creditsFor"]).toBe("plan.errCreditsFor");
   });
 
   it("wants a name, a price of at least 1, a period of 1 to 12, and the optional terms in their ranges", () => {
-    const bad = planErrors({ ...FORM, name: " ", price: "0.5", periodCount: "13", joiningFee: "0", minimum: "61", trial: "91" });
+    const bad = planErrors({ ...FORM, name: " ", price: "0.5", periodCount: "13", joiningFee: "0", minimum: "61", trial: "91" }, "USD");
     expect(Object.keys(bad).sort()).toEqual(["joiningFee", "minimum", "name", "periodCount", "price", "trial"]);
   });
 
   it("writes empty credits as unlimited, a category target by its id, and leaves a locked price out", () => {
-    expect(planValues({ ...FORM, credits: "" }, false)).toMatchObject({ credits: null, credits_for: null, credits_service_id: null, credits_category_id: null, price: "160" });
-    expect(planValues({ ...FORM, creditsFor: "c:9" }, false)).toMatchObject({ credits: 10, credits_for: "category", credits_service_id: null, credits_category_id: "9" });
-    expect(planValues(FORM, true)).not.toHaveProperty("price");
+    expect(planValues({ ...FORM, credits: "" }, false, "USD")).toMatchObject({ credits: null, credits_for: null, credits_service_id: null, credits_category_id: null, price: "160" });
+    expect(planValues({ ...FORM, creditsFor: "c:9" }, false, "USD")).toMatchObject({ credits: 10, credits_for: "category", credits_service_id: null, credits_category_id: "9" });
+    expect(planValues(FORM, true, "USD")).not.toHaveProperty("price");
+  });
+});
+
+describe("sums typed on a plan", () => {
+  it("take a comma for the cents, and a sum that can't be read is refused, never read as another", () => {
+    const typed = { ...FORM, price: "1,50", joiningFee: "20,5" };
+    expect(planErrors(typed, "USD")).toEqual({});
+    expect(planValues(typed, false, "USD")).toMatchObject({ price: "1.50", joining_fee: "20.5" });
+    expect(planErrors({ ...FORM, price: "1,505,2", joiningFee: "1.2345" }, "USD")).toEqual({ price: "plan.errPrice", joiningFee: "plan.errFee" });
+  });
+
+  it("show a stored price as it would be typed, so that saving it again changes nothing", () => {
+    const html = draw(<PlanSheet planId={1} />, rows({ plans: [{ ...plan, price: "160.0000", joining_fee: "12.50" }], members: [] }));
+    expect([/id="lm-pf-price"[^>]*value="160"/.test(html), /id="lm-pf-fee"[^>]*value="12.5"/.test(html)]).toEqual([true, true]);
   });
 });
 

@@ -1,7 +1,7 @@
 /** A sum typed the way people of eight languages type it, read as the one Adminium takes. */
 import { describe, expect, it } from "vitest";
 
-import { amountKeys, amountTyped } from "./format.ts";
+import { amountKeys, amountTyped, percentTyped } from "./format.ts";
 
 const read = (value: string, currency = "USD") => amountTyped(amountKeys(value), currency);
 
@@ -24,5 +24,15 @@ describe("a sum somebody typed", () => {
 
   it("refuses what is no sum", () => {
     expect(["", ".", "1.505.2", "1,50,5", "12,34.5", "1.2345", "abc"].map((v) => read(v))).toEqual([null, null, null, null, null, null, null]);
+  });
+});
+
+describe("a tax rate somebody typed", () => {
+  it("takes a comma and a point, and three decimals are never thousands", () => {
+    expect(["19", "8,875", "8.875", "7,7", "0", "٥"].map(percentTyped)).toEqual(["19", "8.875", "8.875", "7.7", "0", "5"]);
+  });
+
+  it("refuses what is no rate", () => {
+    expect(["", "8.8755", "51", "1900", ","].map(percentTyped)).toEqual([null, null, null, null, null]);
   });
 });
