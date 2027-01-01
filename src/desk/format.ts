@@ -44,6 +44,8 @@ export const RATE_MAX = 50;
 
 /** A number with at most so many decimals, by the rules of `amountTyped`. */
 function numberTyped(value: string, places: number): string | null {
+  // A minus is a slip, not something to leave out: -7 is not 7.
+  if (/[-\u2212\u2010-\u2013\uff0d]/.test(value)) return null;
   const plain = value
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))

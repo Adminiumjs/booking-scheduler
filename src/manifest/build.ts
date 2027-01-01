@@ -19,7 +19,7 @@ import { ROLES } from "./roles.ts";
 import { TABLES } from "./tables.ts";
 
 /** The manifest alone carries an app's version (`package.json`'s is never read). Releases move only the patch. */
-export const VERSION = "0.2.21";
+export const VERSION = "0.2.22";
 
 /**
  * The engine release that keeps the state the desk saw through a table's before hook, so a booking may carry the
@@ -65,9 +65,10 @@ export const VERSION = "0.2.21";
  * (a rollup's `cap`), so that refunds of a payment never come to more than was taken; it also knows every word the
  * takings in the books use (`books.ts`; 0.4.23 was the first with all of them). 0.4.30 names
  * money typed in later with a day from before the books began; the sums are right without it, so it is no floor. 0.4.33
- * lets each visit go to the books at its own tax rate (`ownRate`).
+ * lets each visit go to the books at its own tax rate (`ownRate`). 0.4.34 writes a member's payment down after the
+ * studio changed its currency; before, the money was taken and never recorded.
  */
-export const MIN_ADMINIUM = "0.4.33";
+export const MIN_ADMINIUM = "0.4.34";
 
 /**
  * The skin contract the customer side speaks (`public/skin-contract.json`, served beside its `index.html`): a studio's

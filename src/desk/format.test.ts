@@ -23,7 +23,7 @@ describe("a sum somebody typed", () => {
   });
 
   it("refuses what is no sum", () => {
-    expect(["", ".", "1.505.2", "1,50,5", "12,34.5", "1.2345", "abc"].map((v) => read(v))).toEqual([null, null, null, null, null, null, null]);
+    expect(["", ".", "1.505.2", "1,50,5", "12,34.5", "1.2345", "abc", "-7", "−7,50"].map((v) => amountTyped(v, "USD"))).toEqual([null, null, null, null, null, null, null, null, null]);
   });
 });
 
@@ -33,6 +33,6 @@ describe("a tax rate somebody typed", () => {
   });
 
   it("refuses what is no rate", () => {
-    expect(["", "8.8755", "51", "1900", ","].map(percentTyped)).toEqual([null, null, null, null, null]);
+    expect(["", "8.8755", "51", "1900", ",", "-7", "−7"].map(percentTyped)).toEqual([null, null, null, null, null, null, null]);
   });
 });

@@ -1,14 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.22 (January 2027)
 
-Needs Adminium **0.4.33 or later**.
+Bookings 0.2.22 needs **Adminium 0.4.34 or later**, which also writes members' payments down after a studio changed its currency.
 
 - **Points to check.** Adminium lists, in Studio beside your legal texts, 27 matters where the law or the tax office may
   ask something of a studio: what the app does, why it can matter, and what we chose. Each says whether to ask a lawyer
   or a tax adviser, and for which countries it is. In eight languages.
 - **A tax rate for each service.** Visits at different rates can now go to your books. A service without a rate of its
-  own takes the one you chose for visits. Adminium no longer asks whether everything you sell has one rate.
+  own takes the one you chose for visits. Adminium no longer asks whether everything you sell has one rate. **If you had
+  answered no to that question after switching the days on, switch the days of Bookings off in your books before you
+  update,** set the rates, then switch them on again: the days held back would go out at the rate for visits.
 - **A price typed with a comma keeps its cents.** In a membership plan "29,50" became 2950; a joining fee too.
 - **No cash on an online refund.** Money paid online goes back the way it came; the desk no longer lets you note it as
   given back in cash.

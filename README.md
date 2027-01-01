@@ -178,7 +178,7 @@ day, splits the tax, and compares the books with Bookings' own rows. Nothing is 
 | In Bookings | In the books |
 |---|---|
 | A visit marked done | A sale on that day, at its price after codes, packs and member prices |
-| A deposit | Money on the day it came, not yet income until the visit is done |
+| A deposit | Money on the day it came, not yet income until the visit is done. Its tax counts on the day it came or on the day of the visit, as you answer in your books |
 | A late cancel or a no-show | What was paid and not given back is income, from the day the books look |
 | A gift card sold | Owed to whoever holds it, until it pays for a visit |
 | A pack sold, a member's payment | Income on the day it was paid. A visit it covers brings nothing more |
@@ -191,6 +191,9 @@ day, splits the tax, and compares the books with Bookings' own rows. Nothing is 
   rate each. A visit takes its service's rate on the day it is done, missed or cancelled, and keeps it. Visits that
   were over before you set the rates take the one for visits. Adminium no longer asks whether everything you sell has
   one tax rate. When the first visit at a new rate is done, choose that rate's account and tax code in Adminium.
+- **A deposit's tax** counts on the day the deposit comes if your books say so; in euros, pounds and some other currencies
+  they start that way. A day with a deposit for a service at a new rate then waits under "needs you" until the first
+  visit at that rate is done and you have chosen its account.
 - **Part of a deposit given back before the visit** makes the visit cheaper, unless it is paid again. The visit then
   goes to the books at what is left.
 - **Keep corrections switched on in the books.** They are off until you turn them on: open **Switches** in your
@@ -219,15 +222,17 @@ tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
 
-## Updating to the next version (unreleased)
+## Updating to 0.2.22
 
-Needs Adminium **0.4.33 or later** (0.2.21 needed 0.4.25): **update Adminium first, then the app**. It updates a studio on
+Needs Adminium **0.4.34 or later** (0.2.21 needed 0.4.25): **update Adminium first, then the app**. It updates a studio on
 0.2.21 in place and keeps every row.
 
 - **Points to check** are new in Adminium, in Studio beside your legal texts: where the law or the tax office may ask
   something of a studio like yours, what the app does, and whom to ask. Nothing is blocked while one is open.
-- **A tax rate for each service.** If you answered no to one rate for all visits because yours differ, set the rates at
-  your services first, then look at that answer again.
+- **A tax rate for each service.** If Bookings already hands days to your books and you later answered no to "one tax rate
+  for everything", **switch off the days of Bookings in your books before you update**. That question is gone, so the days
+  held back would go out at the rate you chose for visits. After the update set the rates at your services, then switch
+  the days on again. Visits that were over before the update go at the rate for visits; correct those in your books.
 - **New packs are good for three years** unless you choose another time. Packs you have, and those already sold, keep
   theirs.
 - **Read your page about late cancels again.** It now says that guests get the difference back if they show that you

@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "key": "bookings",
   "name": "Bookings",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -18,7 +18,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.33",
+    "minAdminiumVersion": "0.4.34",
     "updatesFrom": ">=0.2.0",
     "engines": [
       "sqlite",
@@ -24201,14 +24201,14 @@
           "zh-TW": "訂金的增值稅"
         },
         "does": {
-          "en-US": "Your books get a deposit as money on the day it came. It counts as a sale, with its tax, on the day of the visit.",
-          "de-DE": "Ihre Bücher bekommen eine Anzahlung am Tag des Eingangs als Geld. Als Umsatz mit Steuer zählt sie erst am Tag des Besuchs.",
-          "fr-FR": "Votre comptabilité reçoit l’acompte comme de l’argent le jour où il arrive. Il compte comme vente, avec sa taxe, le jour de la visite.",
-          "da-DK": "Dit regnskab får et depositum som penge den dag, det kom ind. Som salg med moms tæller det først på dagen for besøget.",
-          "cs-CZ": "Do účetnictví jde záloha jako peníze v den, kdy přišla. Jako tržba s daní se počítá až v den návštěvy.",
-          "ar-EG": "يدخل العربون دفاترك كمال في يوم وصوله. ولا يُحسب مبيعًا مع ضريبته إلا في يوم الزيارة.",
-          "zh-CN": "定金在到账当天作为款项进入您的账簿，到访当天才连同税额计为销售。",
-          "zh-TW": "訂金在入帳當天作為款項進入您的帳簿，到訪當天才連同稅額計為銷售。"
+          "en-US": "Your books get a deposit as money on the day it came. In euros, pounds and some other currencies its tax counts on that day too, and is taken off again on the day of the visit, when the whole sale is booked.",
+          "de-DE": "Ihre Bücher bekommen eine Anzahlung am Tag des Eingangs als Geld. In Euro, Pfund und einigen anderen Währungen zählt auch ihre Steuer an diesem Tag. Am Tag des Besuchs wird der ganze Umsatz gebucht und diese Steuer wieder abgezogen.",
+          "fr-FR": "Votre comptabilité reçoit l’acompte comme de l’argent le jour où il arrive. En euros, en livres et dans quelques autres monnaies, sa taxe compte aussi ce jour-là. Le jour de la visite, la vente entière est comptée et cette taxe est déduite.",
+          "da-DK": "Dit regnskab får et depositum som penge den dag, det kom ind. I euro, pund og nogle andre valutaer tæller momsen også den dag. På dagen for besøget bogføres hele salget, og den moms trækkes fra igen.",
+          "cs-CZ": "Do účetnictví jde záloha jako peníze v den, kdy přišla. V eurech, librách a některých dalších měnách se v ten den počítá i její daň. V den návštěvy se zaúčtuje celá tržba a tato daň se zase odečte.",
+          "ar-EG": "يدخل العربون دفاترك كمال في يوم وصوله. وباليورو والجنيه الإسترليني وبعض العملات الأخرى تُحسب ضريبته في ذلك اليوم أيضًا. وفي يوم الزيارة يُسجَّل المبيع كاملًا وتُخصم تلك الضريبة.",
+          "zh-CN": "定金在到账当天作为款项进入您的账簿。使用欧元、英镑和部分其他货币时，其税额也计入当天；到访当天入账全部销售，并扣回这笔税额。",
+          "zh-TW": "訂金在入帳當天作為款項進入您的帳簿。使用歐元、英鎊和部分其他貨幣時，其稅額也計入當天；到訪當天入帳全部銷售，並扣回這筆稅額。"
         },
         "why": {
           "en-US": "In many countries the VAT on a deposit is due when the money arrives, even if the visit is in the next month.",
@@ -24221,14 +24221,14 @@
           "zh-TW": "在許多國家，訂金一入帳就應繳增值稅，即使到訪在下個月。"
         },
         "choice": {
-          "en-US": "We book the sale when you have done the work, because only then is it earned. Show your tax adviser the deposits still open at the end of each tax period.",
-          "de-DE": "Wir buchen den Umsatz, wenn die Leistung erbracht ist, denn erst dann ist er verdient. Zeigen Sie Ihrer Steuerberatung am Ende jedes Steuerzeitraums die noch offenen Anzahlungen.",
-          "fr-FR": "Nous comptons la vente une fois le travail fait, car elle n’est acquise qu’à ce moment. À la fin de chaque période de taxe, montrez à votre conseiller fiscal les acomptes encore ouverts.",
-          "da-DK": "Vi bogfører salget, når arbejdet er gjort, for først da er det tjent. Vis din skatterådgiver de depositummer, der stadig er åbne ved slutningen af hver momsperiode.",
-          "cs-CZ": "Tržbu účtujeme, až když je práce hotová, protože teprve tehdy je vydělaná. Na konci každého daňového období ukažte daňovému poradci zálohy, které jsou ještě otevřené.",
-          "ar-EG": "نسجّل المبيع بعد إنجاز العمل، لأنه لا يُكتسب إلا عندئذ. اعرض على مستشارك الضريبي العربونات التي ما زالت مفتوحة في نهاية كل فترة ضريبية.",
-          "zh-CN": "我们在服务完成后才入账销售，因为那时才算真正赚得。请在每个报税期结束时，把尚未结清的定金交给税务顾问查看。",
-          "zh-TW": "我們在服務完成後才入帳銷售，因為那時才算真正賺得。請在每個報稅期結束時，把尚未結清的訂金交給稅務顧問查看。"
+          "en-US": "We start with what is usual for your currency. You can change it in your books, under the question about tax on deposits. Ask your tax adviser which answer is right for you.",
+          "de-DE": "Wir beginnen mit dem, was bei Ihrer Währung üblich ist. Ändern können Sie das in Ihren Büchern bei der Frage zur Steuer auf Anzahlungen. Fragen Sie Ihre Steuerberatung, welche Antwort für Sie stimmt.",
+          "fr-FR": "Nous partons de ce qui est habituel pour votre monnaie. Vous pouvez le changer dans votre comptabilité, à la question sur la taxe des acomptes. Demandez à votre conseiller fiscal quelle réponse convient.",
+          "da-DK": "Vi begynder med det, der er almindeligt for din valuta. Du kan ændre det i dit regnskab ved spørgsmålet om moms på depositummer. Spørg din skatterådgiver, hvilket svar der er rigtigt for dig.",
+          "cs-CZ": "Začínáme tím, co je u vaší měny obvyklé. Změnit to můžete v účetnictví u otázky na daň ze záloh. Zeptejte se daňového poradce, která odpověď je pro vás správná.",
+          "ar-EG": "نبدأ بما هو معتاد لعملتك. ويمكنك تغييره في دفاترك عند السؤال عن ضريبة العربون. اسأل مستشارك الضريبي عن الإجابة الصحيحة لك.",
+          "zh-CN": "我们按您所用货币的通常做法预设。您可以在账簿中关于定金税的问题处更改。请向税务顾问确认哪个答案适合您。",
+          "zh-TW": "我們按您所用貨幣的通常做法預設。您可以在帳簿中關於訂金稅的問題處更改。請向稅務顧問確認哪個答案適合您。"
         }
       },
       {
@@ -25128,14 +25128,14 @@
           "zh-TW": "由您撰寫。應用程式保存客人的姓名、電子郵件和電話，他們的到訪、付款和備註、評價，以及誰願意接收簡訊或評價郵件。已連接的日曆會顯示每次到訪和客人的名字。"
         },
         "why": {
-          "en-US": "Only you know which hosting, e-mail, payment and parcel services you use, where they are, and what else you collect.",
-          "de-DE": "Nur Sie wissen, welche Dienste für Hosting, E-Mail, Zahlung und Versand Sie nutzen, wo diese sitzen und was Sie sonst noch erheben.",
-          "fr-FR": "Vous seul savez quels services d’hébergement, d’e-mail, de paiement et de colis vous utilisez, où ils se trouvent et ce que vous recueillez d’autre.",
-          "da-DK": "Kun du ved, hvilke tjenester til hosting, mail, betaling og pakker du bruger, hvor de er, og hvad du ellers indsamler.",
-          "cs-CZ": "Jen vy víte, jaký hosting, e-mail, platební službu a dopravce používáte, kde sídlí a co dalšího sbíráte.",
-          "ar-EG": "أنت وحدك تعرف خدمات الاستضافة والبريد والدفع والشحن التي تستخدمها وأين تقع وماذا تجمع غير ذلك.",
-          "zh-CN": "只有您知道自己使用哪些托管、邮件、支付和快递服务，它们位于何处，以及您还收集哪些信息。",
-          "zh-TW": "只有您知道自己使用哪些主機、郵件、支付和快遞服務，它們位於何處，以及您還收集哪些資料。"
+          "en-US": "Only you know which hosting, e-mail and payment services you use, where they are, and what else you collect.",
+          "de-DE": "Nur Sie wissen, welche Dienste für Hosting, E-Mail und Zahlung Sie nutzen, wo diese sitzen und was Sie sonst noch erheben.",
+          "fr-FR": "Vous seul savez quels services d’hébergement, d’e-mail et de paiement vous utilisez, où ils se trouvent et ce que vous recueillez d’autre.",
+          "da-DK": "Kun du ved, hvilke tjenester til hosting, mail og betaling du bruger, hvor de er, og hvad du ellers indsamler.",
+          "cs-CZ": "Jen vy víte, jaký hosting, e-mail a platební službu používáte, kde sídlí a co dalšího sbíráte.",
+          "ar-EG": "أنت وحدك تعرف خدمات الاستضافة والبريد والدفع التي تستخدمها وأين تقع وماذا تجمع غير ذلك.",
+          "zh-CN": "只有您知道自己使用哪些托管、邮件和支付服务，它们位于何处，以及您还收集哪些信息。",
+          "zh-TW": "只有您知道自己使用哪些主機、郵件和支付服務，它們位於何處，以及您還收集哪些資料。"
         },
         "choice": {
           "en-US": "The app brings no finished text for your business. Name each service, what it gets and how long you keep things, and don't forget the calendars, the text provider and the payment service you connected.",
