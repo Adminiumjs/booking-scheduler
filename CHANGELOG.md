@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Needs Adminium **0.4.33 or later**.
+
+- **Points to check.** Adminium lists, in Studio beside your legal texts, 27 matters where the law or the tax office may
+  ask something of a studio: what the app does, why it can matter, and what we chose. Each says whether to ask a lawyer
+  or a tax adviser, and for which countries it is. In eight languages.
+- **A tax rate for each service.** Visits at different rates can now go to your books. A service without a rate of its
+  own takes the one you chose for visits.
+- **A price typed with a comma keeps its cents.** In a membership plan "29,50" became 2950; a joining fee too.
+- **No cash on an online refund.** Money paid online goes back the way it came; the desk no longer lets you note it as
+  given back in cash.
+- **What you keep of a late cancel.** The page and the e-mail now say that guests get the difference back if they show
+  that you lost less.
+- **A new pack is good for three years** unless you choose another time; it used to be one. Packs you have keep theirs.
+- **Your price is the whole price:** the page on how booking works now says that any tax is in it.
+
 ## 0.2.21 (December 2026)
 
 Bookings 0.2.21 needs **Adminium 0.4.25 or later**, as 0.2.20 did. It updates a studio on 0.2.20 in place, keeps every row

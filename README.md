@@ -14,7 +14,7 @@ specialists and twelve services across hair, spa, nails and movement.
 
 ## What it needs
 
-- Adminium **0.4.25** or later, on SQLite, Postgres or MySQL.
+- Adminium **0.4.33** or later, on SQLite, Postgres or MySQL.
 - A working mail setup in Adminium, for the confirmations and reminders.
 - For text messages, which are optional: the studio's own Twilio or Telnyx
   account, connected in Adminium under **Studio → Texts**. Without one,
@@ -186,13 +186,12 @@ day, splits the tax, and compares the books with Bookings' own rows. Nothing is 
 
 - **Is every payment entered in Bookings?** Adminium asks you once. If guests also pay at a till you don't note here,
   answer no: a visit then counts as far as its money is written down, and the rest is listed.
-- **Visits at different tax rates can't go to the books yet.** Know this before you connect them. Prices include tax, and
-  Bookings keeps no rate, so you choose one for visits, one for packs and one for memberships. If your visits have
-  different rates, answer no when Adminium asks: the takings are then not sent, and you enter them yourself.
-- **Part of a deposit given back before the visit** makes the visit cheaper, unless it is paid again. If you wrote that
-  refund down by hand on a day before the visit, the visit first goes to the books at its full price. The refund comes
-  off it the day after, once corrections are on (next point). Without them your books show that visit too high by the
-  refund.
+- **Visits at different tax rates:** prices include tax. Set **Tax rate** at each service that has one of its own; a
+  service without one takes the rate you choose for visits when you connect the books. Packs and memberships have one
+  rate each. A visit takes its service's rate on the day it is done, missed or cancelled, and keeps it. Visits that
+  were over before you set the rates take the one for visits.
+- **Part of a deposit given back before the visit** makes the visit cheaper, unless it is paid again. The visit then
+  goes to the books at what is left.
 - **Keep corrections switched on in the books.** They are off until you turn them on: open **Switches** in your
   accounting add-on and turn on **Corrections**. Without them, whatever changes after its day was sent stays as it was: a
   gift card that gets its value back after a cancelled visit, a deposit handed back before the visit was cancelled, a
@@ -216,6 +215,20 @@ standalone example with its own tables. This version installs beside those
 tables under its own `bookings_` names and leaves them and their rows as they
 were. It does not copy them across. An install of the 0.1.0 package cannot be
 updated to this version.
+
+## Updating to the next version (unreleased)
+
+Needs Adminium **0.4.33 or later** (0.2.21 needed 0.4.25): **update Adminium first, then the app**. It updates a studio on
+0.2.21 in place and keeps every row.
+
+- **Points to check** are new in Adminium, in Studio beside your legal texts: where the law or the tax office may ask
+  something of a studio like yours, what the app does, and whom to ask. Nothing is blocked while one is open.
+- **A tax rate for each service.** If you answered no to one rate for all visits because yours differ, set the rates at
+  your services first, then look at that answer again.
+- **New packs are good for three years** unless you choose another time. Packs you have, and those already sold, keep
+  theirs.
+- **Read your page about late cancels again.** It now says that guests get the difference back if they show that you
+  lost less. If you wrote these words yourself, yours stay.
 
 ## Updating to 0.2.21
 
