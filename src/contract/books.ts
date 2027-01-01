@@ -47,6 +47,11 @@ export class Studio {
   want: Days = {};
   /** What the books find out by looking, on the day they do: today or, looked at last thing, tomorrow. By the visit it is about. */
   found: { row: unknown; day: string; sums: Day }[] = [];
+  /**
+   * Cents given back of a gift card's price while the card kept its whole value: the books owe that much less on cards
+   * than is left on them, and the comparison names it until somebody puts the card right in Offers.
+   */
+  cardsApart = 0;
   day: string;
   private readonly stand: Stand;
   private readonly live: (steps: LiveStep[], answers?: string) => unknown[];
@@ -162,6 +167,8 @@ export async function connectBooks(stand: Stand, startDay: string, choices: { en
     void ok(await stand.staff.put(`${books}/lines`, { lines: (await lines()).map((one) => ({ line: one.line, account: one.group === "money" || one.group === "debts" ? "acc-cash" : "acc-sales", taxCode: one.taxed ? taxCodes.find((code) => code.rateBp === (one.rateBp ?? rateOf(one.line)))!.id : null })) }));
   await match();
   const { company } = ok(await stand.staff.get<{ company: { questions: { question: string; about: string | null; needed: { answer: string | null } | string | null }[]; rules: { rule: string }[] } }>("/api/v1/books"));
+  // Each sale says its own rate, or that it has none: nobody is asked whether all have one, which would stop the days at a new rate.
+  expect(company.questions.map((one) => one.question).filter((one) => one.startsWith("one-rate:bookings"))).toEqual([]);
   for (const one of company.questions) {
     const needed = typeof one.needed === "string" ? one.needed : one.needed?.answer;
     const answer = one.question.startsWith("unentered:") ? choices.entered : needed;
@@ -197,9 +204,17 @@ export async function connectBooks(stand: Stand, startDay: string, choices: { en
   /**
    * Up to the end of day `to` the books hold exactly what the studio's steps mean, and their own comparison agrees. What
    * was found by looking stands on one day from its own to that one, or is on its way with the next, where the comparison
-   * must name it: which day it is hangs on when the books looked, and is no promise.
+   * must name it: which day it is hangs on when the books looked, and is no promise. `named`: what the comparison has to
+   * name as not the same, by its number and why; with corrections on there is none. What is apart on the gift cards
+   * (`cardsApart`) it names by its sum.
    */
-  const agree = async (studio: Studio, to: string, what: string) => {
+  const differing = (proved: Proof) =>
+    proved.apps
+      .flatMap((one) => one.differ as { label?: string; why?: string; figures?: { cards?: number[] } }[])
+      .map((one) => `${String(one.label)} ${String(one.why)}${one.why === "cards-differ" ? ` ${String(one.figures?.cards?.[0])}` : ""}`)
+      .sort();
+  const agree = async (studio: Studio, to: string, what: string, named: readonly string[] = []) => {
+    const differ = [...named, ...(studio.cardsApart === 0 ? [] : [`Offers & gift cards cards-differ ${String(studio.cardsApart)}`])].sort();
     type Way = { later: Studio["found"]; days: Days };
     const upTo = (from: string): string[] => (from > to ? [] : [from, ...upTo(nextDay(from))]);
     const ways = studio.found
@@ -219,6 +234,7 @@ export async function connectBooks(stand: Stand, startDay: string, choices: { en
       const way = ways.find((one) => one.text === textOf(now));
       if (way === undefined) return undefined;
       const proved = await proof(to);
+      if (JSON.stringify(differing(proved)) !== JSON.stringify(differ)) return undefined;
       const waiting = proved.apps.flatMap((one) => one.waiting.map((row) => `${row.rowKey} ${row.why}`)).sort();
       // Ways that come to the same sums are told apart by what the comparison still waits for.
       const same = ways.filter((one) => one.text === way.text).find((one) => JSON.stringify(one.later.map(({ row }) => `${String(row)} next-day`).sort()) === JSON.stringify(waiting));
@@ -233,7 +249,7 @@ export async function connectBooks(stand: Stand, startDay: string, choices: { en
     }
     studio.want = held.way.days;
     studio.found = held.way.later;
-    expect([what, held.proved.undated.count, held.proved.apps.map((one) => one.whole["differ"]!.count), held.proved.equal], JSON.stringify(held.proved).slice(0, 3000)).toEqual([what, 0, [0], held.way.later.length === 0]);
+    expect([what, held.proved.undated.count, held.proved.apps.reduce((sum, one) => sum + one.whole["differ"]!.count, 0), held.proved.equal], JSON.stringify(held.proved).slice(0, 3000)).toEqual([what, 0, differ.length, held.way.later.length === 0 && differ.length === 0]);
     return held.proved;
   };
   /**
@@ -257,7 +273,8 @@ export async function connectBooks(stand: Stand, startDay: string, choices: { en
       studio.means({ cards: 5000, cash: 5000 });
       addTo(byHand, over, { cards: 5000, cash: 5000 });
       await studio.at(nextDay(over), "09:00");
-      const { equal } = await agree(studio, over, `${what}, ${over}`);
+      await agree(studio, over, `${what}, ${over}`);
+      const equal = studio.found.length === 0;
       expect(total(await booked()), `${what}, ${over}: the sums by hand`).toEqual(total(equal ? byHand : studio.want));
       return equal;
     };

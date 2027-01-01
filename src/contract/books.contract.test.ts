@@ -9,7 +9,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { bare, connectBooks, Studio } from "./books.ts";
+import { connectBooks, Studio } from "./books.ts";
 import { ENGINES, missing, missingAddOn, PORTS_PER_ENGINE, until, type Engine } from "./harness.ts";
 import { ADD_ONS, num, standUp, type Stand } from "./stand.ts";
 
@@ -101,6 +101,7 @@ describe.skipIf(why !== null)(`the studio's takings in the books${why === null ?
         studio.means({ cards: -2000, cash: -2000 });
         studio.service({ do: "there", payment: sold["there"]!.payment, amount: "20.00" });
         studio.means({ cards: -2000, online: -2000 });
+        studio.cardsApart = 4000;
         member["fee"] = await studio.period(v["member"], "fee", "cash", 4000);
         studio.means({ memberships: 4000, cash: 4000 });
         member["lost"] = await studio.period(v["member"], "period", "online", 15000);
@@ -171,7 +172,7 @@ describe.skipIf(why !== null)(`the studio's takings in the books${why === null ?
         studio.service({ do: "settle", payment: sold["pack"]!.payment });
         studio.means({ packs: -PACK, online: -PACK });
         // Asked for on Thursday and done today: its row says both.
-        const back = (await stand.rows("purchase_refunds")).find((one) => String(one["payment_id"]) === String(sold["pack"]!.payment))!;
+        const back = await until(async () => (await stand.rows("purchase_refunds")).find((one) => String(one["payment_id"]) === String(sold["pack"]!.payment) && one["refund_state"] === "done"), "the pack's refund done", 60_000);
         expect([back["refund_state"], ...["made_at", "refund_done_at"].map((one) => new Date(Date.parse(String(back[one])) - 7 * 3_600_000).toISOString().slice(0, 10))]).toEqual(["done", THU, FRI]);
         studio.service({ do: "lost", payment: member["lost"]!.payment, amount: "150.00" });
         studio.means({ memberships: -15000, online: -15000 });
@@ -197,10 +198,10 @@ describe.skipIf(why !== null)(`the studio's takings in the books${why === null ?
         await studio.at("2026-09-24", "09:00");
         const proof = await until(async () => {
           const now = await books.proof("2026-09-23");
-          return now.equal ? undefined : now;
+          return JSON.stringify(now.apps).includes("corrections-off") ? now : undefined;
         }, "the change named", 240_000);
-        expect(proof.apps.map((one) => one.whole["differ"]!.count)).toEqual([1]);
-        expect(JSON.stringify(proof.apps[0]!.differ)).toContain("corrections-off");
+        // The one change, and what is apart on the gift cards since Wednesday.
+        expect(proof.apps.flatMap((one) => one.differ as { why: string }[]).map((one) => one.why).sort()).toEqual(["cards-differ", "corrections-off"]);
         expect(await books.booked()).toEqual(before);
       }, 600_000);
     });
@@ -236,17 +237,8 @@ describe.skipIf(why !== null)(`the studio's takings in the books${why === null ?
         }
         await studio.at(WED, "10:00");
         const books = await connectBooks(stand, TUE, { entered: "yes", corrections: false });
-        const named = async (to: string) => (await books.proof(to)).apps.flatMap((one) => one.differ as { label?: string; why?: string }[]).map((one) => `${String(one.label)} ${String(one.why)}`).sort();
         const code = async (one: string) => String((await stand.row("bookings", v[one]))["code"]);
-        const hold = async (to: string, differ: string[]) => {
-          const want = JSON.stringify(bare(studio.want));
-          const now = await until(async () => {
-            await books.match();
-            return JSON.stringify(await books.booked()) === want && JSON.stringify(await named(to)) === JSON.stringify(differ) ? true : undefined;
-          }, `the books up to ${to}`, 150_000).catch(() => null);
-          if (now === null) expect({ booked: await books.booked(), differ: await named(to) }, await books.said(to)).toEqual({ booked: JSON.parse(want), differ });
-        };
-        await hold(TUE, []);
+        await books.agree(studio, TUE, "Tuesday");
 
         // Cancelled in time: the gift card has its value again, which changes Tuesday.
         await studio.cancelled(v["card"]);
@@ -254,28 +246,33 @@ describe.skipIf(why !== null)(`the studio's takings in the books${why === null ?
         await studio.back(visit(v["backFirst"]), "cash", DEPOSIT);
         studio.means({ cash: -DEPOSIT, open: -DEPOSIT });
         await studio.cancelled(v["backLater"]);
-        studio.means({ sales: DEPOSIT, open: -DEPOSIT });
+        // What is kept is found by looking: on the day itself, or on the next.
+        studio.isFound(v["backLater"], { sales: DEPOSIT, open: -DEPOSIT });
         await studio.at(THU, "09:00");
-        await hold(WED, [`${await code("card")} corrections-off`]);
+        await books.agree(studio, WED, "Wednesday", [`${await code("card")} corrections-off`]);
 
         await studio.at(THU, "18:30");
         await studio.cancelled(v["backFirst"]);
+        // Nothing of it is kept, but it is looked at like any change.
+        studio.isFound(v["backFirst"], {});
         await studio.is(v["twice"], "arrived", "done");
         await studio.take(visit(v["twice"]), "card", COLOR);
         studio.means({ sales: COLOR, card: COLOR });
         await studio.at(FRI, "09:00");
-        await hold(THU, [`${await code("card")} corrections-off`]);
+        await books.agree(studio, THU, "Thursday", [`${await code("card")} corrections-off`]);
 
         await studio.at(FRI, "18:30");
         await studio.back(visit(v["backLater"]), "cash", DEPOSIT);
-        studio.means({ sales: -DEPOSIT, cash: -DEPOSIT });
+        studio.means({ cash: -DEPOSIT, open: -DEPOSIT });
+        // The money goes on its day. That it is no income any more is found by looking, like what was kept.
+        studio.isFound(v["backLater"], { sales: -DEPOSIT, open: DEPOSIT });
         // The whole price handed back, and paid again in another way: the visit is sold at its price all the same.
         await studio.back(visit(v["twice"]), "card", COLOR);
         studio.means({ sales: -COLOR, card: -COLOR });
         await studio.take(visit(v["twice"]), "cash", COLOR);
         studio.means({ cash: COLOR, open: COLOR });
         await studio.at(SAT, "09:00");
-        await hold(FRI, [`${await code("card")} corrections-off`, `${await code("twice")} corrections-off`]);
+        await books.agree(studio, FRI, "Friday", [`${await code("card")} corrections-off`, `${await code("twice")} corrections-off`]);
       }, 1_200_000);
     });
   });

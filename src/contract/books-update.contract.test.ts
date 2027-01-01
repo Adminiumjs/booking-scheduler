@@ -155,6 +155,8 @@ describe.skipIf(why !== null)(`the books after an update${why === null ? "" : ` 
             if (start === TUE) studio.isFound(v["late"], { sales: DEPOSIT, open: -DEPOSIT });
             // The free cancel changes nothing in the books, but is looked at like any change.
             if (start === TUE) studio.isFound(v["free"], {});
+            // Part of a gift card's price went back, and the card kept its value: apart only where the books know of it.
+            if (start === TUE) studio.cardsApart = 2000;
             books = await connectBooks(stand, start, { entered, corrections: true });
             await studio.is(v["cash"], "arrived", "done");
             await studio.take(visit(v["cash"]), "cash", CUT);
@@ -176,7 +178,8 @@ describe.skipIf(why !== null)(`the books after an update${why === null ? "" : ` 
             await studio.at(FRI, "09:00");
             await books.agree(studio, THU, `${version}, Thursday`);
             const { apps } = await books.proof(THU);
-            expect(apps.map((one) => one.whole["unentered"]!.count)).toEqual([entered === "yes" ? 0 : 1]);
+            // Said of the studio's own rows; Offers' gift cards have none.
+            expect(apps.map((one) => one.whole["unentered"]!.count)).toEqual([entered === "yes" ? 0 : 1, 0]);
           }, 900_000);
 
           it("and a week on nothing old has come in", async () => {
