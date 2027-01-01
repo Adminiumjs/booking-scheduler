@@ -210,6 +210,8 @@ export function appBundle(options: { built?: boolean; manifest?: string; sample?
   if (options.sample === undefined) for (const section of Object.values(manifest.sampleData?.addOns ?? {})) files[section.file] = readFileSync(join(REPO, section.file));
   // …and the files its rows name (`seeds/showcase/`: photos, models, cut files), packed as the release packs all of `seeds/`.
   if (options.sample === undefined && manifest.sampleData !== undefined) filesUnder(join(REPO, "seeds"), "seeds/", files);
+  // …and the pages' words, which a release packs too: Adminium refuses points to check that name words it can't find.
+  if (options.sample === undefined && existsSync(join(REPO, "translations"))) filesUnder(join(REPO, "translations"), "translations/", files);
   return { ...bundle(files), key: manifest.key, version: manifest.version };
 }
 

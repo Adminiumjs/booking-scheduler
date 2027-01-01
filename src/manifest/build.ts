@@ -3,6 +3,7 @@
  * checked in; `npm run manifest` writes it and the drift test holds the two
  * together.
  */
+import { POINTS_TO_CHECK } from "../legal/points-to-check.ts";
 import { ADD_ONS } from "./add-ons.ts";
 import { AUTOMATIONS } from "./automations.ts";
 import { BOOKS } from "./books.ts";
@@ -195,6 +196,8 @@ export function buildManifest(): Record<string, unknown> {
     memberships: MEMBERSHIPS,
     books: BOOKS,
     legal: LEGAL,
+    // What a studio should ask a lawyer or a tax adviser about, listed in Studio beside the legal texts.
+    points: POINTS_TO_CHECK,
     outbox: OUTBOX,
     emailTemplates: emailTemplates(),
     textTemplates: textTemplates(),
