@@ -189,7 +189,8 @@ day, splits the tax, and compares the books with Bookings' own rows. Nothing is 
 - **Visits at different tax rates:** prices include tax. Set **Tax rate** at each service that has one of its own; a
   service without one takes the rate you choose for visits when you connect the books. Packs and memberships have one
   rate each. A visit takes its service's rate on the day it is done, missed or cancelled, and keeps it. Visits that
-  were over before you set the rates take the one for visits.
+  were over before you set the rates take the one for visits. Adminium no longer asks whether everything you sell has
+  one tax rate. When the first visit at a new rate is done, choose that rate's account and tax code in Adminium.
 - **Part of a deposit given back before the visit** makes the visit cheaper, unless it is paid again. The visit then
   goes to the books at what is left.
 - **Keep corrections switched on in the books.** They are off until you turn them on: open **Switches** in your
@@ -197,6 +198,8 @@ day, splits the tax, and compares the books with Bookings' own rows. Nothing is 
   gift card that gets its value back after a cancelled visit, a deposit handed back before the visit was cancelled, a
   visit paid again on a later day. The comparison names each.
 - **Also after a cancel in time,** a deposit counts as income until you have given it back.
+- **Part of a gift card's price given back** at your payment service or written down by hand leaves the card its whole
+  value. The comparison names the difference on your gift cards until you lower the card in Offers & gift cards.
 - **A payment or a refund typed later for an earlier day** is listed in the comparison from Adminium 0.4.30 on, if that
   day is before the first day of your books. On an earlier Adminium look for it yourself.
 

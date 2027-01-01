@@ -8,7 +8,7 @@ Needs Adminium **0.4.33 or later**.
   ask something of a studio: what the app does, why it can matter, and what we chose. Each says whether to ask a lawyer
   or a tax adviser, and for which countries it is. In eight languages.
 - **A tax rate for each service.** Visits at different rates can now go to your books. A service without a rate of its
-  own takes the one you chose for visits.
+  own takes the one you chose for visits. Adminium no longer asks whether everything you sell has one rate.
 - **A price typed with a comma keeps its cents.** In a membership plan "29,50" became 2950; a joining fee too.
 - **No cash on an online refund.** Money paid online goes back the way it came; the desk no longer lets you note it as
   given back in cash.

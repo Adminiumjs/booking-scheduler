@@ -9266,6 +9266,56 @@
             "hidden": true
           },
           {
+            "ref": "books_rate",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Tax rate (%)",
+              "de-DE": "Steuersatz (%)",
+              "fr-FR": "Taux de taxe (%)",
+              "da-DK": "Momssats (%)",
+              "cs-CZ": "Sazba daně (%)",
+              "ar-EG": "نسبة الضريبة (%)",
+              "zh-CN": "税率（%）",
+              "zh-TW": "稅率（%）"
+            },
+            "rules": {
+              "formula": {
+                "div": [
+                  0,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_tax",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax for the books",
+              "de-DE": "Steuer für die Buchhaltung",
+              "fr-FR": "Taxe pour la comptabilité",
+              "da-DK": "Moms til regnskabet",
+              "cs-CZ": "Daň pro účetnictví",
+              "ar-EG": "الضريبة للدفاتر",
+              "zh-CN": "计入账簿的税额",
+              "zh-TW": "計入帳簿的稅額"
+            },
+            "rules": {
+              "formula": {
+                "mul": [
+                  0,
+                  0
+                ]
+              }
+            },
+            "hidden": true
+          },
+          {
             "ref": "paid",
             "type": "decimal",
             "scale": "currency",
@@ -13423,6 +13473,56 @@
                 "mode": "always"
               }
             }
+          },
+          {
+            "ref": "books_rate",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Tax rate (%)",
+              "de-DE": "Steuersatz (%)",
+              "fr-FR": "Taux de taxe (%)",
+              "da-DK": "Momssats (%)",
+              "cs-CZ": "Sazba daně (%)",
+              "ar-EG": "نسبة الضريبة (%)",
+              "zh-CN": "税率（%）",
+              "zh-TW": "稅率（%）"
+            },
+            "rules": {
+              "formula": {
+                "div": [
+                  0,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_tax",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax for the books",
+              "de-DE": "Steuer für die Buchhaltung",
+              "fr-FR": "Taxe pour la comptabilité",
+              "da-DK": "Moms til regnskabet",
+              "cs-CZ": "Daň pro účetnictví",
+              "ar-EG": "الضريبة للدفاتر",
+              "zh-CN": "计入账簿的税额",
+              "zh-TW": "計入帳簿的稅額"
+            },
+            "rules": {
+              "formula": {
+                "mul": [
+                  0,
+                  0
+                ]
+              }
+            },
+            "hidden": true
           }
         ]
       },
@@ -23868,10 +23968,12 @@
           },
           {
             "as": "packs",
-            "amount": "packs_sold",
-            "tax": "inside"
+            "net": "packs_sold",
+            "tax": "books_tax",
+            "rate": "books_rate"
           }
         ],
+        "ownRate": true,
         "money": {
           "less": [
             "went_elsewhere"
@@ -23913,11 +24015,13 @@
           "void"
         ],
         "total": "amount",
+        "ownRate": true,
         "parts": [
           {
             "as": "memberships",
-            "amount": "amount",
-            "tax": "inside"
+            "net": "amount",
+            "tax": "books_tax",
+            "rate": "books_rate"
           }
         ],
         "money": {

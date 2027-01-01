@@ -140,6 +140,15 @@ const stamp = (set: unknown, on: unknown) => ({ stamp: { set, on } });
 const onState = (column: string, ...values: string[]) => ({ column, values });
 export const setting = (column: string) => ({ table: "settings", column });
 const c0 = (column: string) => ({ coalesce: [column, 0] });
+/**
+ * A sum whose row has no tax rate of its own, said as the books read it: an empty rate (nothing divided by nothing) and
+ * no tax beside it. Without these two, Adminium asks the owner whether everything sold here has one rate, and on "no"
+ * sends nothing at all: visits go at their service's rate, and packs and memberships at the one their line is matched with.
+ */
+const noRateOfItsOwn = (): Column[] => [
+  { ref: "books_rate", type: "decimal", scale: 3, nullable: true, hidden: true, label: l("Tax rate (%)"), rules: { formula: { div: [0, 0] } } },
+  { ...money("books_tax", "Tax for the books", { formula: { mul: [0, 0] } }), hidden: true },
+];
 /** A formula's way of writing nothing: a division by zero is empty. */
 const NOTHING = { div: [1, 0] };
 /** Booked, and neither made nor moved inside the last day: its own mail was the reminder (cQ11, FIL-8). */
@@ -1375,6 +1384,7 @@ export const TABLES: Table[] = [
       money("total", "Total", { rollup: { from: "purchase_lines", via: "purchase_id", sum: "amount" } }),
       { ...money("cards_sold", "Gift cards in it", { rollup: { from: "purchase_lines", via: "purchase_id", sum: "card_sum" } }), hidden: true },
       { ...money("packs_sold", "Packs in it, their price", { rollup: { from: "purchase_lines", via: "purchase_id", sum: "pack_sum" } }), hidden: true },
+      ...noRateOfItsOwn(),
       money("paid", "Paid", { rollup: { from: "payments", via: "purchase_id", sum: "kept", balance: { column: "due", of: "total" }, cap: true } }),
       amount("due", "Still to pay"),
       money("refunded", "Refunded", { rollup: { from: "payments", via: "purchase_id", sum: "returned" } }),
@@ -1684,6 +1694,7 @@ export const TABLES: Table[] = [
       choice("way", "Pays with", MEMBER_WAYS, { nullable: true, rules: memberCopy("way") }),
       choice("member_status", "Membership status then", MEMBER_STATUSES, { nullable: true, rules: memberCopy("status") }),
       { ref: "language", type: "text", maxLength: 16, nullable: true, label: l("Language"), rules: memberCopy("language") },
+      ...noRateOfItsOwn(),
     ],
   },
   {

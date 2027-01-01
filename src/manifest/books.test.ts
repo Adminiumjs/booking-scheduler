@@ -19,7 +19,7 @@ describe("the takings that go to the books", () => {
   });
 
   it("reads figures that nobody types and no screen shows", () => {
-    for (const [table, ref] of [["bookings", "books_total"], ["bookings", "tax_rate"], ["bookings", "service_rate"], ["bookings", "books_net"], ["bookings", "books_tax"], ["payments", "went_elsewhere"]] as const) {
+    for (const [table, ref] of [["bookings", "books_total"], ["bookings", "tax_rate"], ["bookings", "service_rate"], ["bookings", "books_net"], ["bookings", "books_tax"], ["purchases", "books_rate"], ["purchases", "books_tax"], ["membership_periods", "books_rate"], ["membership_periods", "books_tax"], ["payments", "went_elsewhere"]] as const) {
       expect([ref, column(table, ref)?.hidden]).toEqual([ref, true]);
       for (const role of ROLES as unknown as { key: string; limits?: Limits }[]) {
         const limits = role.limits?.[table];
@@ -31,6 +31,10 @@ describe("the takings that go to the books", () => {
     expect(reads("specialist", "services")).not.toContain("tax_rate");
   });
 
+  it("says of every sale what its tax rate is, so that no owner is asked whether all of them have one", () => {
+    expect(BOOKS.takings.map((entry) => [entry.id, entry.ownRate])).toEqual([["bookings", true], ["purchases", true], ["memberships", true]]);
+  });
+
   it("is understood by the Adminium the app asks for, and by none before 0.4.33", () => {
     const shipped = JSON.parse(manifestText()) as Record<string, unknown> & { compatibility: Record<string, unknown> };
     const refused = (floor: string) => {
@@ -38,7 +42,7 @@ describe("the takings that go to the books", () => {
       return said.ok ? [] : said.issues.map((one) => one.path).filter((path) => path.startsWith("books"));
     };
     expect(refused(String(shipped.compatibility["minAdminiumVersion"]))).toEqual([]);
-    expect(refused("0.4.32")).toEqual(["books.takings.0.ownRate"]);
-    expect(refused("0.4.22").sort()).toEqual(["books.takings.0.ownRate", "books.takings.0.unentered", "books.takings.1.refunds.done", "books.takings.2.refunds.done"]);
+    expect(refused("0.4.32")).toEqual(["books.takings.0.ownRate", "books.takings.1.ownRate", "books.takings.2.ownRate"]);
+    expect(refused("0.4.22").sort()).toEqual(["books.takings.0.ownRate", "books.takings.0.unentered", "books.takings.1.ownRate", "books.takings.1.refunds.done", "books.takings.2.ownRate", "books.takings.2.refunds.done"]);
   });
 });

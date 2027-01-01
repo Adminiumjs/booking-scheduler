@@ -30,7 +30,10 @@
  *
  * Tax is inside every price. A visit goes at its service's own rate
  * (`services.tax_rate`), each rate a line of its own. A service with none, and
- * packs and memberships, go at the rate the owner matches their line with.
+ * packs and memberships, go at the rate the owner matches their line with:
+ * their rate is empty and no tax stands beside it. All three say so
+ * (`ownRate`), or Adminium would ask whether everything sold here has one
+ * rate, stop at a "no", and ask again at each new rate.
  */
 const GIVEN_BACK = { column: "kind", in: ["given_back"] };
 
@@ -59,8 +62,9 @@ export const BOOKS = {
       total: "total",
       parts: [
         { as: "cards", amount: "cards_sold" },
-        { as: "packs", amount: "packs_sold", tax: "inside" },
+        { as: "packs", net: "packs_sold", tax: "books_tax", rate: "books_rate" },
       ],
+      ownRate: true,
       money: { less: ["went_elsewhere"], minus: GIVEN_BACK },
       paid: { column: "paid", refunds: "taken-off" },
       refunds: { at: "made_at", way: "given_as", done: "refund_done_at" },
@@ -72,7 +76,8 @@ export const BOOKS = {
       sold: { when: { column: "state", in: ["paid", "disputed", "refunded"] }, at: "paid" },
       none: ["due", "void"],
       total: "amount",
-      parts: [{ as: "memberships", amount: "amount", tax: "inside" }],
+      ownRate: true,
+      parts: [{ as: "memberships", net: "amount", tax: "books_tax", rate: "books_rate" }],
       money: { less: ["went_elsewhere"], minus: GIVEN_BACK },
       refunds: { at: "made_at", way: "given_as", done: "refund_done_at" },
     },
